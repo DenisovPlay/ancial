@@ -65,47 +65,76 @@ export function splitLyricText(text: string) {
 }
 
 const LYRIC_LINE_TAIL = 0.5;
+/** Запас на звучание последнего слова: метка не может стоять позже конца строки. */
+const LYRIC_WORD_TAIL = 0.25;
+/** Слишком короткое окно слова не показывает заливку — оно проскакивает мгновенно. */
+const LYRIC_WORD_MIN_SPAN = 0.05;
+
+/** Та же пара ключ/значение, что и у CSS-переменных в стилях, но без React-типов. */
+export type LyricWordVars = Record<string, string | number>;
 
 /** Длительность строки до появления следующей — одна для подсветки и для заливки слов. */
 export function getLyricLineDuration(lines: PulseLyricsLine[], index: number): number {
   const line = lines[index];
   if (!line) return 0.1;
   const nextLine = lines[index + 1];
-  return Math.max(0.1, (nextLine?.time ?? line.time + 4) - line.time - LYRIC_LINE_TAIL);
+  let end = (nextLine?.time ?? line.time + 4) - LYRIC_LINE_TAIL;
+  // Метка слова позже расчётного конца строки: продлеваем строку, иначе последнее слово
+  // оказывается за краем прогресса и светится целиком ещё до своей метки.
+  for (const word of line.words ?? []) {
+    if (typeof word.time === 'number' && word.time + LYRIC_WORD_TAIL > end) end = word.time + LYRIC_WORD_TAIL;
+  }
+  return Math.max(0.1, end - line.time);
 }
 
-type WordFill = { a: string; b: string };
-
 /**
- * Пороги заливки слов. Метка расширенного LRC задаёт начало слова, слова без метки делят
- * промежуток до следующей метки. Доля заливки = p * a + b: только умножение и сложение,
- * поэтому CSS не делит на переменную и не рискует невалидным calc.
+ * CSS-переменные заливки слов строки с метками.
+ * Окно слова — от его метки до метки следующего слова; слова без своей метки идут по общему
+ * времени строки и делят своё окно поровну. Доля заливки = p * a + b: только умножение
+ * и сложение, поэтому CSS не делит на переменную и не рискует невалидным calc.
  */
-function getWordFills(times: (number | null)[], lineTime: number, duration: number): WordFill[] {
-  const fills: WordFill[] = [];
+export function getLyricWordVars(times: (number | null)[], lineTime: number, duration: number): LyricWordVars[] {
+  const vars: LyricWordVars[] = [];
   const lineEnd = lineTime + duration;
-  let index = 0;
 
+  const pushSpan = (startTime: number, endTime: number) => {
+    const from = clamp((startTime - lineTime) / duration, 0, 1);
+    const to = clamp((endTime - lineTime) / duration, 0, 1);
+    const span = to - from;
+    // Слово ещё не началось (окно вне строки или ничтожно короткое) — держим заливку на нуле.
+    if (span <= 1e-3 || endTime - startTime < LYRIC_WORD_MIN_SPAN) {
+      vars.push({ '--a': '0', '--b': '0' });
+      return;
+    }
+    vars.push({ '--a': (1 / span).toFixed(4), '--b': (-from / span).toFixed(4) });
+  };
+
+  let index = 0;
   while (index < times.length) {
-    const startTime = times[index] ?? lineTime;
+    const startTime = times[index];
     let next = index + 1;
     while (next < times.length && times[next] === null) next += 1;
-    const endTime = Math.max(startTime + 1e-3, next < times.length ? (times[next] as number) : lineEnd);
-    const count = next - index;
 
-    for (let offset = 0; offset < count; offset += 1) {
-      const spanStart = startTime + ((endTime - startTime) * offset) / count;
-      const spanEnd = startTime + ((endTime - startTime) * (offset + 1)) / count;
-      const from = clamp((spanStart - lineTime) / duration, 0, 1);
-      const to = clamp((spanEnd - lineTime) / duration, 0, 1);
-      const span = to - from;
-      fills.push(span > 1e-3 ? { a: (1 / span).toFixed(4), b: (-from / span).toFixed(4) } : { a: '0', b: '1' });
+    if (startTime === null) {
+      // Слова без метки: делят промежуток от начала строки (или от прошлой метки) до следующей.
+      const spanStart = index === 0 ? lineTime : lineTime;
+      const spanEnd = Math.max(spanStart + LYRIC_WORD_MIN_SPAN, next < times.length ? (times[next] as number) : lineEnd);
+      const count = next - index;
+      for (let offset = 0; offset < count; offset += 1) {
+        pushSpan(
+          spanStart + ((spanEnd - spanStart) * offset) / count,
+          spanStart + ((spanEnd - spanStart) * (offset + 1)) / count,
+        );
+      }
+    } else {
+      const spanEnd = Math.max(startTime + LYRIC_WORD_MIN_SPAN, next < times.length ? (times[next] as number) : lineEnd);
+      pushSpan(startTime, spanEnd);
     }
 
     index = next;
   }
 
-  return fills;
+  return vars;
 }
 
 function renderLyricWords(text: string, words: LyricsWord[] | undefined, lineTime: number, duration: number) {
@@ -117,10 +146,10 @@ function renderLyricWords(text: string, words: LyricsWord[] | undefined, lineTim
 
   // Заливка слов считается в CSS из --lyric-p строки: кадры анимации не трогают React.
   // Со своими метками слово получает --a/--b, без меток — прежние --i/--n.
-  const fills = timed ? getWordFills(timed.map((word) => word.time), lineTime, duration) : null;
+  const fills = timed ? getLyricWordVars(timed.map((word) => word.time), lineTime, duration) : null;
   return tokens.map((token, tokenIndex) => {
     const style = fills
-      ? ({ '--a': fills[tokenIndex].a, '--b': fills[tokenIndex].b } as CSSProperties)
+      ? (fills[tokenIndex] as CSSProperties)
       : ({ '--i': tokenIndex, '--n': tokens.length } as CSSProperties);
     return (
       <React.Fragment key={`${token}:${tokenIndex}`}>

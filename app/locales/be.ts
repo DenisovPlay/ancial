@@ -1098,6 +1098,7 @@ export const be: Record<string, string> = {
     "pulse_repeat_all": "Паўтор усіх трэкаў",
     "pulse_repeat_one": "Паўтор бягучага трэка",
     "pulse_queue_title": "Чарга прайгравання",
+    "track_link_copied": "Спасылка на трэк скапіявана",
     "pulse_lyrics_show": "Паказаць тэкст",
     "pulse_lyrics_hide": "Схаваць тэкст",
     "pulse_lyrics_full": "Увесь тэкст",

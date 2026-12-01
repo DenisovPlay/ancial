@@ -60,7 +60,7 @@ export function usePulseTrackShare(
       copyLabel={lang?.copylink || 'Скопировать ссылку'}
       isOpen={share !== null}
       onClose={() => setShare(null)}
-      onCopied={() => showPulseNote(lang?.linkcopied || 'Ссылка скопирована', 'success', 3)}
+      onCopied={() => showPulseNote(lang?.track_link_copied || 'Ссылка на трек скопирована', 'success', 3)}
       onCopyFailed={() => showPulseNote(share?.url ?? '', 'info', 5)}
       shareUrl={share?.url ?? ''}
       title={lang?.share || 'Поделиться'}

@@ -1108,6 +1108,7 @@ export const en: Record<string, string> = {
   "pulse_repeat_all": "Repeat all tracks",
   "pulse_repeat_one": "Repeat current track",
   "pulse_queue_title": "Playback queue",
+  "track_link_copied": "Track link copied",
   "pulse_lyrics_show": "Show lyrics",
   "pulse_lyrics_hide": "Hide lyrics",
   "pulse_lyrics_full": "Full lyrics",

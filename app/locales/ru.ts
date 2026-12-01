@@ -1098,6 +1098,7 @@ export const ru: Record<string, string> = {
     "pulse_repeat_all": "Повтор всех треков",
     "pulse_repeat_one": "Повтор текущего трека",
     "pulse_queue_title": "Очередь воспроизведения",
+    "track_link_copied": "Ссылка на трек скопирована",
     "pulse_lyrics_show": "Показать текст",
     "pulse_lyrics_hide": "Скрыть текст",
     "pulse_lyrics_full": "Весь текст",
