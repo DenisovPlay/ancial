@@ -10,7 +10,7 @@ type LyricsTrack = {
 };
 
 export type PulseLyricsData = {
-  /** Сервер не ответил (сеть, 5xx) — значит, текст стоит попросить ещё раз. */
+  /** Сервер не ответил (сеть, 5xx). Повтор возможен после короткого кэша ошибки. */
   failed?: boolean;
   lines: LyricsLine[];
   source: string;
@@ -20,6 +20,7 @@ const EMPTY_LYRICS: PulseLyricsData = { lines: [], source: '' };
 const CACHE_OPTIONS = { category: 'pulse', subcategory: 'lyrics' } as const;
 // Автор может поправить текст в Creators — слушатели увидят правку не позже чем через сутки.
 const LYRICS_CACHE_TTL = 24 * 60 * 60 * 1000;
+const LYRICS_FAILURE_CACHE_TTL = 15 * 60 * 1000;
 
 /** v2: до перехода на music_lyrics в кэше лежали ответы старого поиска — их не читаем. */
 export function lyricsCacheKey(songId: number): string {
@@ -37,22 +38,24 @@ export async function loadPulseLyrics(
   const cacheKey = lyricsCacheKey(songId);
   try {
     const hit = cache.get<PulseLyricsData>(cacheKey, CACHE_OPTIONS);
-    if (hit && Array.isArray(hit.lines) && hit.lines.length > 0) return hit;
+    if (hit && Array.isArray(hit.lines) && typeof hit.source === 'string') return hit;
   } catch { /* битый кэш — просто спросим сервер */ }
 
   try {
     const response = await AncialAPI.pulseLyrics(songId, { cache: 'no-store', signal });
     const data: PulseLyricsData = { lines: parseLyricsText(response.lyrics), source: response.source };
-    if (data.lines.length > 0) {
-      try {
-        cache.set(cacheKey, data, { ...CACHE_OPTIONS, ttl: LYRICS_CACHE_TTL });
-      } catch { /* best-effort */ }
-    }
+    try {
+      cache.set(cacheKey, data, { ...CACHE_OPTIONS, ttl: LYRICS_CACHE_TTL });
+    } catch { /* best-effort */ }
     return data;
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') throw err;
-    // 4xx — трека нет или он скрыт: повторять бессмысленно. Сеть и 5xx — стоит.
-    if (err instanceof AncialAPIError && err.status < 500) return EMPTY_LYRICS;
-    return { ...EMPTY_LYRICS, failed: true };
+    const data = err instanceof AncialAPIError && err.status < 500
+      ? EMPTY_LYRICS
+      : { ...EMPTY_LYRICS, failed: true };
+    try {
+      cache.set(cacheKey, data, { ...CACHE_OPTIONS, ttl: LYRICS_FAILURE_CACHE_TTL });
+    } catch { /* best-effort */ }
+    return data;
   }
 }

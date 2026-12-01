@@ -298,10 +298,7 @@ const loadPulsePlayerFull = () => {
   return pulsePlayerFullPromise;
 };
 const PLAYER_MEDIA_POSITION_UPDATE_INTERVAL_MS = 1000;
-/** Сервис текстов иногда просто не отвечает: без повтора трек доигрывал бы без текста до перезагрузки. */
 const PULSE_COLLECTION_KINDS: PulseCollectionKind[] = ['artist', 'downloads', 'genlist', 'playlist', 'track'];
-const LYRICS_RETRY_LIMIT = 2;
-const LYRICS_RETRY_DELAY_MS = 2000;
 
 type SyncTrackProgressOptions = {
   forceProgressUpdate?: boolean;
@@ -2373,31 +2370,14 @@ export function PulsePlayerProvider({
     }
 
     void (async () => {
-      for (let attempt = 0; attempt <= LYRICS_RETRY_LIMIT; attempt += 1) {
-        try {
-          const lyricsData = await loadPulseLyrics({ ...capturedTrack, sid: currentSongId }, controller.signal);
-          if (cancelled) return;
-
-          // Текста нет — так и есть. Сервис не ответил — пробуем ещё раз, а не ждём перезагрузки.
-          if (!lyricsData.failed || attempt === LYRICS_RETRY_LIMIT) {
-            setLyricsLines(lyricsData.lines);
-            setLyricsSource(lyricsData.source);
-            return;
-          }
-        } catch (e) {
-          if (e instanceof Error && e.name === 'AbortError') return;
-          console.error('Failed to load lyrics', e);
-          if (attempt === LYRICS_RETRY_LIMIT) return;
-        }
-
-        const waited = await new Promise<boolean>((resolve) => {
-          const timer = window.setTimeout(() => resolve(true), LYRICS_RETRY_DELAY_MS);
-          controller.signal.addEventListener('abort', () => {
-            window.clearTimeout(timer);
-            resolve(false);
-          }, { once: true });
-        });
-        if (!waited || cancelled) return;
+      try {
+        const lyricsData = await loadPulseLyrics({ ...capturedTrack, sid: currentSongId }, controller.signal);
+        if (cancelled) return;
+        setLyricsLines(lyricsData.lines);
+        setLyricsSource(lyricsData.source);
+      } catch (e) {
+        if (e instanceof Error && e.name === 'AbortError') return;
+        console.error('Failed to load lyrics', e);
       }
     })();
 
