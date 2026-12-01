@@ -18,6 +18,8 @@ export type LrcDraftLine = {
 export const UNSYNCED_TIME = -1;
 
 const TIMESTAMP = /^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s?(.*)$/;
+const WORD_TIMESTAMP = /<\d+:\d+(?:\.\d+)?>/g;
+const FIRST_WORD_TIMESTAMP = /^\s*<(\d+):(\d+(?:\.\d+)?)>/;
 /** Служебные теги LRC: [ar:…], [ti:…], [length:…] — не строки песни. */
 const META_TAG = /^\s*\[[a-z#]+:.*\]\s*$/i;
 
@@ -25,6 +27,11 @@ function readTimestamp(line: string): { text: string; time: number } | null {
   const match = line.match(TIMESTAMP);
   if (!match) return null;
   return { text: match[3].trim(), time: Number.parseInt(match[1], 10) * 60 + Number.parseFloat(match[2]) };
+}
+
+/** Расширенный LRC содержит метки времени перед словами; это не текст песни. */
+export function stripLrcWordTimestamps(text: string): string {
+  return text.replace(WORD_TIMESTAMP, '').trim();
 }
 
 /** Текст песни → строки для плеера. Синхронизированный — по времени и с «♪» до первой строки. */
@@ -45,7 +52,10 @@ export function parseLyricsText(value: string): LyricsLine[] {
   const synced: LyricsLine[] = [];
   rawLines.forEach((line) => {
     const stamped = readTimestamp(line);
-    if (stamped?.text) synced.push(stamped);
+    const firstWord = stamped ? null : line.match(FIRST_WORD_TIMESTAMP);
+    const time = stamped?.time ?? (firstWord ? Number.parseInt(firstWord[1], 10) * 60 + Number.parseFloat(firstWord[2]) : null);
+    const text = stripLrcWordTimestamps(stamped?.text ?? line);
+    if (time !== null && text) synced.push({ text, time });
   });
 
   if (synced.length > 0) {
@@ -55,7 +65,7 @@ export function parseLyricsText(value: string): LyricsLine[] {
   }
 
   return rawLines
-    .map((line) => line.trim())
+    .map(stripLrcWordTimestamps)
     .filter((line) => line.length > 0 && !META_TAG.test(line))
     .map((text) => ({ text, time: UNSYNCED_TIME }));
 }

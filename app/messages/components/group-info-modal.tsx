@@ -13,6 +13,7 @@ import { SITE_URL } from '../../config';
 import { globalWS } from '../../lib/global-ws';
 import type { CommunityPermissionMap } from '../../group/[link]/lib/community-types';
 import { resolveCommunityChatAccess } from '../lib/community-chat-access';
+import { groupInfoActions } from '../lib/group-info-actions';
 import {
   getCommunityRoleBadgeStyle,
   getCommunityRoleLabel,
@@ -24,7 +25,7 @@ import { publicUrl, apiUrl } from '../../lib/api-url';
 import BrandLoader from '../../components/brand-loader';
 import { useDialogMedia, type DialogMediaKind } from '../lib/use-dialog-media';
 import { ActionTile, DialogMediaPane, InfoSectionList, useMediaSections } from './chat-info-parts';
-import { MutedBell, PinIcon } from './dialog-swipe-row';
+import { MutedBell } from './dialog-swipe-row';
 
 interface GroupMember {
   id: number;
@@ -57,11 +58,9 @@ interface GroupInfoModalProps {
   voiceEnabled?: boolean | number | string | null;
   onGroupUpdated: (partial?: { avatar?: string; title?: string; background?: string }) => void;
   onLeave?: () => void;
-  /** Личные настройки беседы: звук и закрепление в списке чатов. */
+  /** Личная настройка звука беседы. */
   muted?: boolean;
-  onToggleMute?: () => void;
-  onTogglePin?: () => void;
-  pinned?: boolean;
+  onToggleMute: () => void;
 }
 
 type ModalView = 'main' | 'add_members' | 'edit_title' | 'community_settings' | 'members' | DialogMediaKind;
@@ -102,8 +101,6 @@ export default function GroupInfoModal({
   onLeave,
   muted = false,
   onToggleMute,
-  onTogglePin,
-  pinned = false,
 }: GroupInfoModalProps) {
   const { lang, user } = useAuth();
   const { showNote } = useNotification();
@@ -158,6 +155,14 @@ export default function GroupInfoModal({
   const canManageMembers = access.canManageMembers;
   const canManageJoinRequests = access.canManageJoinRequests;
   const canManageInvites = access.canManageInvites && Boolean(inviteCode || initialInviteCode);
+  const isChatAdmin = myRole === 'owner' || myRole === 'admin';
+  const { canOpenSettings, showInviteBelow, showLeaveTile, showMembersTile } = groupInfoActions({
+    canManageChannel, canManageInvites, canManageJoinRequests, isChatAdmin,
+  });
+  const infoSections = [
+    ...(!showMembersTile ? [{ bg: 'bg-purple-500/15', count: members.length, fill: 'fill-purple-400', icon: 'IC-user', key: 'members', label: lang?.members || 'Участники' }] : []),
+    ...(initialCommunityId ? [] : mediaSections),
+  ];
   const currentUserId = user?.id ? Number(user.id) : 0;
 
   useEffect(() => {
@@ -598,8 +603,8 @@ export default function GroupInfoModal({
             </div>
 
             {/* Быстрые действия */}
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-3">
-              {canManageInvites ? (
+            <div className="grid grid-cols-3 gap-3">
+              {canManageInvites && !showInviteBelow ? (
                 <ActionTile label={lang?.invite || 'Пригласить'} onClick={copyInviteLink}>
                   <Icon name="IC-plus" className="h-6 w-6 fill-current" />
                 </ActionTile>
@@ -615,33 +620,43 @@ export default function GroupInfoModal({
                   <Icon name="IC-edit" className="h-6 w-6 fill-current" />
                 </ActionTile>
               ) : null}
-              {(canManageChannel || canManageJoinRequests) ? (
+              {canOpenSettings ? (
                 <ActionTile label={lang?.settings || 'Настройки'} onClick={() => void openCommunitySettings()}>
                   <Icon name="IC-settings" className="h-6 w-6 fill-current" />
                 </ActionTile>
               ) : null}
-              {onToggleMute ? (
-                <ActionTile active={muted} label={muted ? (lang?.dialog_unmute || 'Включить звук') : (lang?.dialog_mute || 'Без звука')} onClick={onToggleMute}>
-                  {muted ? <Icon name="IC-notification" className="h-6 w-6 fill-current" /> : <MutedBell className="h-6 w-6" />}
+              <ActionTile active={muted} label={muted ? (lang?.dialog_unmute || 'Включить звук') : (lang?.dialog_mute || 'Без звука')} onClick={onToggleMute}>
+                {muted ? <Icon name="IC-notification" className="h-6 w-6 fill-current" /> : <MutedBell className="h-6 w-6" />}
+              </ActionTile>
+              {showMembersTile ? (
+                <ActionTile label={lang?.members || 'Участники'} onClick={() => setView('members')}>
+                  <Icon name="IC-user" className="h-6 w-6 fill-current" />
                 </ActionTile>
               ) : null}
-              {onTogglePin ? (
-                <ActionTile active={pinned} label={pinned ? (lang?.dialog_unpin || 'Открепить') : (lang?.dialog_pin || 'Закрепить')} onClick={onTogglePin}>
-                  <PinIcon off={pinned} className="h-6 w-6" />
+              {showLeaveTile ? (
+                <ActionTile danger disabled={loadingAction} label={lang?.leave || 'Покинуть'} onClick={() => void handleLeaveGroup()}>
+                  <Icon name="IC-exit" className="h-6 w-6 fill-current" />
                 </ActionTile>
               ) : null}
             </div>
 
             {/* Разделы: каждый — на своём экране. Содержимое переписки у чатов сообществ недоступно (там свои права на канал). */}
-            <InfoSectionList
-              onOpen={(key) => setView(key as ModalView)}
-              sections={[
-                { bg: 'bg-purple-500/15', count: members.length, fill: 'fill-purple-400', icon: 'IC-user', key: 'members', label: lang?.members || 'Участники' },
-                ...(initialCommunityId ? [] : mediaSections),
-              ]}
-            />
+            {infoSections.length > 0 ? (
+              <InfoSectionList onOpen={(key) => setView(key as ModalView)} sections={infoSections} />
+            ) : null}
 
-            <button
+            {showInviteBelow ? (
+              <button
+                type="button"
+                onClick={copyInviteLink}
+                className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-white transition-[background-color,transform] duration-300 hover:bg-zinc-700 active:scale-95"
+              >
+                <Icon name="IC-plus" className="h-5 w-5 fill-current" />
+                {lang?.invite || 'Пригласить'}
+              </button>
+            ) : null}
+
+            {!showLeaveTile ? <button
               type="button"
               onClick={handleLeaveGroup}
               disabled={loadingAction}
@@ -649,7 +664,7 @@ export default function GroupInfoModal({
             >
               <Icon name="IC-exit" className="h-5 w-5 fill-current" />
               {lang?.leave || 'Покинуть'}
-            </button>
+            </button> : null}
           </>
         )}
 

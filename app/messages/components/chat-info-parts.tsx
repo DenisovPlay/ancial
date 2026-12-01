@@ -19,13 +19,14 @@ import ChatTrackList from './chat-track-list';
 /** Общие куски окон «Информация о чате» (личный диалог и беседа): плитки действий, список разделов, экран содержимого. */
 
 /** Плитка действия под именем (профиль, звонок, звук, закрепление, пригласить…). */
-export function ActionTile({ active, children, danger, label, onClick }: { active?: boolean; children: ReactNode; danger?: boolean; label: string; onClick: () => void }) {
+export function ActionTile({ active, children, danger, disabled, label, onClick }: { active?: boolean; children: ReactNode; danger?: boolean; disabled?: boolean; label: string; onClick: () => void }) {
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={onClick}
       className={cn(
-        'flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-3xl border border-zinc-600/30 px-1.5 py-3 text-xs duration-300 active:scale-95',
+        'flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-3xl border border-zinc-600/30 px-1.5 py-3 text-xs duration-300 active:scale-95 disabled:opacity-50',
         danger
           ? 'bg-red-500/15 text-red-300 hover:bg-red-500/25'
           : active ? 'bg-purple-500/20 text-purple-200 hover:bg-purple-500/30' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700',

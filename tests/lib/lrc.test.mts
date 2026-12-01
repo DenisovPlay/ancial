@@ -13,6 +13,26 @@ test('синхронизированный текст сортируется и 
   assert.equal(isSyncedLyrics(lines), true);
 });
 
+test('расширенный LRC скрывает метки слов, сохраняя тайминг строк', () => {
+  const lines = parseLyricsText('[00:14.84]<00:14.84>I\'ve <00:15.66>done <00:16.03>before, <00:16.72>');
+  assert.deepEqual(lines, [
+    { text: '♪', time: 0 },
+    { text: "I've done before,", time: 14.84 },
+  ]);
+});
+
+test('строки с метками слов без квадратного тайм-кода тоже синхронизируются', () => {
+  assert.deepEqual(parseLyricsText('<00:00.40>Da-na-na <00:02.32>\n<00:03.66>Na-na <00:05.68>'), [
+    { text: 'Da-na-na', time: 0.4 },
+    { text: 'Na-na', time: 3.66 },
+  ]);
+});
+
+test('тайминги слов сохраняются в черновике редактора', () => {
+  const source = '[00:01.00]<00:01.00>One <00:01.50>two';
+  assert.equal(draftToText(parseLrcDraft(source)), source);
+});
+
 test('простой текст — без фальшивых тайм-кодов и служебных тегов', () => {
   const lines = parseLyricsText('[ar:Кто-то]\nРаз\n\nДва');
   assert.deepEqual(lines, [

@@ -2,7 +2,7 @@
 
 import { AncialAPI, AncialAPIError } from '../../lib/api-v2';
 import { cache } from '../../lib/cache';
-import { parseLyricsText, type LyricsLine } from '../../lib/lrc';
+import { parseLyricsText, stripLrcWordTimestamps, type LyricsLine } from '../../lib/lrc';
 import { getResolvedExternalIds, songIdWith } from './external-track-ids';
 
 type LyricsTrack = {
@@ -38,7 +38,9 @@ export async function loadPulseLyrics(
   const cacheKey = lyricsCacheKey(songId);
   try {
     const hit = cache.get<PulseLyricsData>(cacheKey, CACHE_OPTIONS);
-    if (hit && Array.isArray(hit.lines) && typeof hit.source === 'string') return hit;
+    if (hit && Array.isArray(hit.lines) && typeof hit.source === 'string') {
+      return { ...hit, lines: hit.lines.map((line) => ({ ...line, text: stripLrcWordTimestamps(line.text) })).filter((line) => line.text) };
+    }
   } catch { /* битый кэш — просто спросим сервер */ }
 
   try {

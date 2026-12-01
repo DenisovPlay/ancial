@@ -1643,7 +1643,7 @@ export const en: Record<string, string> = {
   "edit_action": "Edit",
   "leave": "Leave",
   "members": "Members",
-  "add_member_btn": "+ Add",
+  "add_member_btn": "Add",
   "role_owner": "Owner",
   "role_admin": "Admin",
   "role_editor": "Editor",

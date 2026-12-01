@@ -3346,8 +3346,6 @@ export default function MessagesContent() {
           dialogId={Number(selectedDialog.id)}
           muted={Boolean(dialogListItem?.muted)}
           onToggleMute={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.muted ? 'unmute' : 'mute'); }}
-          onTogglePin={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.pinned_at ? 'unpin' : 'pin'); }}
-          pinned={Boolean(dialogListItem?.pinned_at)}
           title={selectedDialog.title || 'Групповой чат'}
           avatar={selectedDialog.avatar || ''}
           background={dialogBackgroundUrl}

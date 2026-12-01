@@ -1643,7 +1643,7 @@ export const ru: Record<string, string> = {
     "edit_action": "Изменить",
     "leave": "Покинуть",
     "members": "Участники",
-    "add_member_btn": "+ Добавить",
+    "add_member_btn": "Добавить",
     "role_owner": "Создатель",
     "role_admin": "Администратор",
     "role_editor": "Редактор",

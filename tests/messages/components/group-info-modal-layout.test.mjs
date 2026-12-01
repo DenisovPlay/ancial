@@ -18,13 +18,13 @@ assert.match(
 );
 assert.match(
   source,
-  /\{canManageInvites \? \(/,
+  /\{canManageInvites && !showInviteBelow \? \(/,
   'the invite action must not render for members without invite permission',
 );
 assert.match(
   source,
-  /onClick=\{handleLeaveGroup\}[\s\S]{0,160}className="flex w-full[^"]*bg-red-500\/15/,
-  'the Leave button must be a full-width red button under the sections list, like Delete in a direct chat',
+  /!showLeaveTile \? <button[\s\S]{0,200}onClick=\{handleLeaveGroup\}[\s\S]{0,200}bg-red-500\/15/,
+  'when Leave is not a tile, it must remain a full-width red button',
 );
 assert.match(
   source,

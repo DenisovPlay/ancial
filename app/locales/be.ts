@@ -1643,7 +1643,7 @@ export const be: Record<string, string> = {
     "edit_action": "Змяніць",
     "leave": "Пакінуць",
     "members": "Удзельнікі",
-    "add_member_btn": "+ Дадаць",
+    "add_member_btn": "Дадаць",
     "role_owner": "Стваральнік",
     "role_admin": "Адміністратар",
     "role_editor": "Рэдактар",
