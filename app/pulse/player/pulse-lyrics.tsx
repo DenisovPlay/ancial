@@ -26,7 +26,7 @@ export function getActiveLyricState(lines: PulseLyricsLine[], currentTime: numbe
   let activeIndex = -1;
 
   for (let index = 0; index < lines.length; index += 1) {
-    if (lines[index].time <= currentTime + 0.2) {
+    if (lines[index].time <= currentTime) {
       activeIndex = index;
       continue;
     }
@@ -41,8 +41,8 @@ export function getActiveLyricState(lines: PulseLyricsLine[], currentTime: numbe
   }
 
   const currentLine = lines[activeIndex];
-  const nextLine = lines[activeIndex + 1];
-  const duration = Math.max(0.1, (nextLine?.time ?? currentLine.time + 4) - currentLine.time - 0.5);
+  // Та же длительность, что и у заливки слов: строка догорает целиком к моменту смены.
+  const duration = getLyricLineDuration(lines, activeIndex);
   const progress = clamp((currentTime - currentLine.time) / duration, 0, 1);
 
   return {
@@ -69,6 +69,8 @@ const LYRIC_LINE_TAIL = 0.5;
 const LYRIC_WORD_TAIL = 0.25;
 /** Слишком короткое окно слова не показывает заливку — оно проскакивает мгновенно. */
 const LYRIC_WORD_MIN_SPAN = 0.05;
+/** Окно короче двух кадров rAF: плавная заливка не видна, слово зажигается сразу в своей метке. */
+const LYRIC_FLASH_SPAN = 0.04;
 
 /** Та же пара ключ/значение, что и у CSS-переменных в стилях, но без React-типов. */
 export type LyricWordVars = Record<string, string | number>;
@@ -94,47 +96,50 @@ export function getLyricLineDuration(lines: PulseLyricsLine[], index: number): n
  * и сложение, поэтому CSS не делит на переменную и не рискует невалидным calc.
  */
 export function getLyricWordVars(times: (number | null)[], lineTime: number, duration: number): LyricWordVars[] {
-  const vars: LyricWordVars[] = [];
   const lineEnd = lineTime + duration;
-
-  const pushSpan = (startTime: number, endTime: number) => {
-    const from = clamp((startTime - lineTime) / duration, 0, 1);
-    const to = clamp((endTime - lineTime) / duration, 0, 1);
-    const span = to - from;
-    // Слово ещё не началось (окно вне строки или ничтожно короткое) — держим заливку на нуле.
-    if (span <= 1e-3 || endTime - startTime < LYRIC_WORD_MIN_SPAN) {
-      vars.push({ '--a': '0', '--b': '0' });
-      return;
-    }
-    vars.push({ '--a': (1 / span).toFixed(4), '--b': (-from / span).toFixed(4) });
-  };
+  // Окна слов в секундах: [начало, конец]. Метка слова — всегда начало его окна.
+  const windows: [number, number][] = [];
 
   let index = 0;
   while (index < times.length) {
     const startTime = times[index];
     let next = index + 1;
     while (next < times.length && times[next] === null) next += 1;
+    const spanEnd = next < times.length ? (times[next] as number) : lineEnd;
 
     if (startTime === null) {
-      // Слова без метки: делят промежуток от начала строки (или от прошлой метки) до следующей.
+      // Слова без метки: делят промежуток строки до следующей метки поровну.
       const spanStart = index === 0 ? lineTime : lineTime;
-      const spanEnd = Math.max(spanStart + LYRIC_WORD_MIN_SPAN, next < times.length ? (times[next] as number) : lineEnd);
+      const end = Math.max(spanStart + LYRIC_WORD_MIN_SPAN, spanEnd);
       const count = next - index;
       for (let offset = 0; offset < count; offset += 1) {
-        pushSpan(
-          spanStart + ((spanEnd - spanStart) * offset) / count,
-          spanStart + ((spanEnd - spanStart) * (offset + 1)) / count,
-        );
+        windows.push([
+          spanStart + ((end - spanStart) * offset) / count,
+          spanStart + ((end - spanStart) * (offset + 1)) / count,
+        ]);
       }
     } else {
-      const spanEnd = Math.max(startTime + LYRIC_WORD_MIN_SPAN, next < times.length ? (times[next] as number) : lineEnd);
-      pushSpan(startTime, spanEnd);
+      windows.push([startTime, Math.max(startTime, spanEnd)]);
     }
 
     index = next;
   }
 
-  return vars;
+  // Окно слова — от его метки до метки следующего. Очень короткое окно («them» между
+  // 54.46 и 54.48) короче кадра rAF: плавно его не видно, поэтому такое слово зажигается
+  // сразу в своей метке. Последнее слово строки растягивается до её конца, чтобы строка догорала.
+  return windows.map(([startTime, endTime]) => {
+    const from = clamp((startTime - lineTime) / duration, 0, 1);
+    const to = clamp((endTime - lineTime) / duration, 0, 1);
+    // Окно целиком вне строки (метка позже её конца) — слово не должно гореть раньше времени.
+    if (to - from <= 1e-4) return { '--a': '0', '--b': '0' };
+    if (endTime - startTime < LYRIC_FLASH_SPAN) {
+      // Мгновенная вспышка: до метки 0%, сразу после — 100%. Ступенька, а не плавная заливка,
+      // потому что окно короче кадра rAF и плавный переход глаз не поймает.
+      return { '--a': '10000', '--b': (-from * 10000).toFixed(2) };
+    }
+    return { '--a': (1 / (to - from)).toFixed(4), '--b': (-from / (to - from)).toFixed(4) };
+  });
 }
 
 function renderLyricWords(text: string, words: LyricsWord[] | undefined, lineTime: number, duration: number) {
@@ -273,7 +278,10 @@ export function PulseLyricsMobile({
     >
       <div className="relative flex min-h-[140px] w-full flex-col items-center justify-center text-center text-zinc-100 drop-shadow-lg">
         <div key={`lyric-${activeIndex}-${mainText}`} className="pulse-mobile-lyric-enter flex flex-col items-center justify-center px-3">
-          <span ref={activeLineRef} className="pulse-lyric-line is-active block text-2xl font-bold leading-tight">
+          <span
+            ref={activeLineRef}
+            className={cn('pulse-lyric-line is-active block text-2xl font-bold leading-tight', timedWords && 'pulse-lyric-timed')}
+          >
             {renderLyricWords(mainText, timedWords, activeLine?.time ?? 0, duration)}
           </span>
           {backText ? (
