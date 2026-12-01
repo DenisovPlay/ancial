@@ -96,6 +96,7 @@ export function getLyricLineDuration(lines: PulseLyricsLine[], index: number): n
  * и сложение, поэтому CSS не делит на переменную и не рискует невалидным calc.
  */
 export function getLyricWordVars(times: (number | null)[], lineTime: number, duration: number): LyricWordVars[] {
+  // Единая форма переменных: TS не спорит о необязательных ключах, CSS читает только нужные.
   const lineEnd = lineTime + duration;
   // Окна слов в секундах: [начало, конец]. Метка слова — всегда начало его окна.
   const windows: [number, number][] = [];
@@ -132,13 +133,17 @@ export function getLyricWordVars(times: (number | null)[], lineTime: number, dur
     const from = clamp((startTime - lineTime) / duration, 0, 1);
     const to = clamp((endTime - lineTime) / duration, 0, 1);
     // Окно целиком вне строки (метка позже её конца) — слово не должно гореть раньше времени.
-    if (to - from <= 1e-4) return { '--a': '0', '--b': '0' };
-    if (endTime - startTime < LYRIC_FLASH_SPAN) {
-      // Мгновенная вспышка: до метки 0%, сразу после — 100%. Ступенька, а не плавная заливка,
-      // потому что окно короче кадра rAF и плавный переход глаз не поймает.
-      return { '--a': '10000', '--b': (-from * 10000).toFixed(2) };
+    // Строго отрицательное окно — метка за концом строки, тоже не горит.
+    if (to - from < -1e-4) return { '--a': '0', '--b': '0', '--hit': '0' };
+    // Нулевое или очень короткое окно: метки соседних слов совпали или идут вплотную.
+    // Плавно такое не показать — слово вспыхивает в своей метке и остаётся белым.
+    if (to - from <= 1e-4 || endTime - startTime < LYRIC_FLASH_SPAN) {
+      // Окно короче кадра rAF: плавно слово не видно. Оно вспыхивает в своей метке и горит
+      // белым до конца окна — не откатываясь назад на следующем кадре.
+      // Верхняя граница — метка следующего слова, чтобы короткое слово не гасло раньше времени.
+      return { '--hit': `clamp(0, calc((var(--lyric-p, 0) - ${from.toFixed(4)}) * 10000), 1)`, '--a': '0', '--b': '0', '--until': to.toFixed(4) };
     }
-    return { '--a': (1 / (to - from)).toFixed(4), '--b': (-from / (to - from)).toFixed(4) };
+    return { '--a': (1 / (to - from)).toFixed(4), '--b': (-from / (to - from)).toFixed(4), '--hit': '0' };
   });
 }
 
@@ -153,12 +158,14 @@ function renderLyricWords(text: string, words: LyricsWord[] | undefined, lineTim
   // Со своими метками слово получает --a/--b, без меток — прежние --i/--n.
   const fills = timed ? getLyricWordVars(timed.map((word) => word.time), lineTime, duration) : null;
   return tokens.map((token, tokenIndex) => {
-    const style = fills
-      ? (fills[tokenIndex] as CSSProperties)
+    const wordVars = fills?.[tokenIndex];
+    const style = wordVars
+      ? (wordVars as CSSProperties)
       : ({ '--i': tokenIndex, '--n': tokens.length } as CSSProperties);
+    const isFlash = Boolean(wordVars && wordVars['--hit'] !== '0');
     return (
       <React.Fragment key={`${token}:${tokenIndex}`}>
-        <span className="pulse-lyric-word" style={style}>
+        <span className="pulse-lyric-word" style={style} data-flash={isFlash ? '' : undefined}>
           {token}
         </span>
         {tokenIndex < tokens.length - 1 ? ' ' : null}
