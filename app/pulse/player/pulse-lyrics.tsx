@@ -129,22 +129,25 @@ export function getLyricWordVars(times: (number | null)[], lineTime: number, dur
   // Окно слова — от его метки до метки следующего. Очень короткое окно («them» между
   // 54.46 и 54.48) короче кадра rAF: плавно его не видно, поэтому такое слово зажигается
   // сразу в своей метке. Последнее слово строки растягивается до её конца, чтобы строка догорала.
-  return windows.map(([startTime, endTime]) => {
+  const vars: LyricWordVars[] = [];
+  windows.forEach(([startTime, endTime]) => {
     const from = clamp((startTime - lineTime) / duration, 0, 1);
     const to = clamp((endTime - lineTime) / duration, 0, 1);
     // Окно целиком вне строки (метка позже её конца) — слово не должно гореть раньше времени.
     // Строго отрицательное окно — метка за концом строки, тоже не горит.
-    if (to - from < -1e-4) return { '--a': '0', '--b': '0', '--hit': '0' };
+    if (to - from < -1e-4) {
+      vars.push({ '--a': '0', '--b': '0', '--hit': '0' });
+      return;
+    }
     // Нулевое или очень короткое окно: метки соседних слов совпали или идут вплотную.
     // Плавно такое не показать — слово вспыхивает в своей метке и остаётся белым.
     if (to - from <= 1e-4 || endTime - startTime < LYRIC_FLASH_SPAN) {
-      // Окно короче кадра rAF: плавно слово не видно. Оно вспыхивает в своей метке и горит
-      // белым до конца окна — не откатываясь назад на следующем кадре.
-      // Верхняя граница — метка следующего слова, чтобы короткое слово не гасло раньше времени.
-      return { '--hit': `clamp(0, calc((var(--lyric-p, 0) - ${from.toFixed(4)}) * 10000), 1)`, '--a': '0', '--b': '0', '--until': to.toFixed(4) };
+      vars.push({ '--hit': `clamp(0, calc((var(--lyric-p, 0) - ${from.toFixed(4)}) * 10000), 1)`, '--a': '0', '--b': '0' });
+      return;
     }
-    return { '--a': (1 / (to - from)).toFixed(4), '--b': (-from / (to - from)).toFixed(4), '--hit': '0' };
+    vars.push({ '--a': (1 / (to - from)).toFixed(4), '--b': (-from / (to - from)).toFixed(4), '--hit': '0' });
   });
+  return vars;
 }
 
 function renderLyricWords(text: string, words: LyricsWord[] | undefined, lineTime: number, duration: number) {
