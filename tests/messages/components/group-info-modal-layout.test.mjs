@@ -31,5 +31,7 @@ assert.match(
   /lang\?\.settings \|\| 'Настройки'/,
   'the settings action must use the concise localized label',
 );
+assert.match(source, /\.\.\.mediaSections/, 'media sections must be included in the group info screen');
+assert.doesNotMatch(source, /initialCommunityId\s*\?\s*\[\]\s*:\s*mediaSections/, 'community chats must not hide media sections');
 
 console.log('group info modal layout: ok');

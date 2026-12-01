@@ -482,6 +482,12 @@ body:has([data-pulse-mini-slot]:not(:empty)) #dialog-list-container {
   color: transparent;
 }
 
+/* Слова из меток расширенного LRC (<mm:ss.xx>) получают свои --a/--b из времени слова:
+   доля заливки = p * a + b. Строка без меток этот блок не задевает. */
+.pulse-lyric-line.is-active.pulse-lyric-timed .pulse-lyric-word {
+  --fill: clamp(0%, calc((var(--lyric-p, 0) * var(--a, 1) + var(--b, 0)) * 100%), 100%);
+}
+
 /* «Анимация текста: построчно» (Интерфейс → Анимации): активная строка подсвечивается целиком, без заливки по словам. */
 html[data-motion-lyrics='lines'] .pulse-lyric-line.is-active .pulse-lyric-word {
   --fill: 100%;

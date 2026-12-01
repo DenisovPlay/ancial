@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { stripLrcWordTimestamps } from '../../../app/lib/lrc.ts';
+import { parseLyricsText } from '../../../app/lib/lrc.ts';
 
 function createService(respond) {
   const entries = new Map();
@@ -16,7 +16,7 @@ function createService(respond) {
   const modules = {
     '../../lib/api-v2': { AncialAPI: { pulseLyrics: async (...args) => { requests++; return respond(...args); } }, AncialAPIError: ApiError },
     '../../lib/cache': { cache },
-    '../../lib/lrc': { parseLyricsText: (lyrics) => lyrics ? [{ text: lyrics }] : [], stripLrcWordTimestamps },
+    '../../lib/lrc': { parseLyricsText },
     './external-track-ids': { getResolvedExternalIds: () => ({}), songIdWith: (_map, sid) => Number(sid) || 0 },
   };
   const source = readFileSync(new URL('../../../app/pulse/player/lyrics-service.ts', import.meta.url), 'utf8');
@@ -49,11 +49,19 @@ test('aborted requests are not cached', async () => {
   assert.equal(service.entries.size, 0);
 });
 
-test('older cached lyrics are cleaned without another network request', async () => {
+test('cached lyrics with per-word timestamps are re-read instead of shown stripped', async () => {
+  const service = createService(async () => ({ lyrics: '[00:00.40]<00:00.40>One <00:01.00>two', source: 'lrc.red' }));
+  service.entries.set('lyrics:v2:46', { value: { lines: [{ text: '<00:00.40>One <00:01.00>two', time: 0.4 }], source: 'lrc.red' } });
+  const result = await service.load({ sid: 46 });
+  assert.equal(service.calls(), 1);
+  assert.deepEqual(result.lines[0].words, [{ text: 'One', time: 0.4 }, { text: 'two', time: 1 }]);
+});
+
+test('cached lyrics without markers are served without another network request', async () => {
   const service = createService(async () => { throw new Error('unexpected request'); });
-  service.entries.set('lyrics:v2:45', { value: { lines: [{ text: '<00:01.00>One <00:02.00>two', time: 1 }], source: 'lrc.red' } });
-  const result = await service.load({ sid: 45 });
+  service.entries.set('lyrics:v2:47', { value: { lines: [{ text: 'One two', time: 1 }], source: 'lrc.red' } });
+  const result = await service.load({ sid: 47 });
   assert.equal(result.lines[0].text, 'One two');
-  assert.equal(result.lines[0].time, 1);
+  assert.equal(result.lines[0].words, undefined);
   assert.equal(service.calls(), 0);
 });

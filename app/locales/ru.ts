@@ -1203,6 +1203,8 @@ export const ru: Record<string, string> = {
     "report_explicit": "Откровенное изображение",
     "report_copyright": "Нарушение интеллектуальных прав",
     "language_changed": "Язык изменен",
+    "language_updated": "Язык успешно изменён!",
+    "language_update_error": "Ошибка при смене языка",
     "service_worker_not_supported": "Service Worker не поддерживается в этом браузере",
     "firebase_not_initialized": "Firebase ещё не инициализирован. Попробуйте перезагрузить страницу.",
     "connection_error": "Ошибка при подключении",

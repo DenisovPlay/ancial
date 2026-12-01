@@ -9,7 +9,7 @@ import SettingSelect from '../../components/setting-select';
 import AppImage from '../../components/app-image';
 import { AncialAPI } from '../../lib/api-v2';
 import { cn } from '../../lib/cn';
-import { availableLocales, type SupportedLang } from '../../locales';
+import { availableLocales, loadLocaleDict, type SupportedLang } from '../../locales';
 import {
   APPEARANCE_CHANGE_EVENT,
   APPEARANCE_STORAGE_KEY,
@@ -240,14 +240,17 @@ export default function UiSettingsContent() {
 
   const selectLanguage = async (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedLang = e.target.value as SupportedLang;
+    // Словарь выбранного языка нужен до показа тоста: setLanguage() применяет язык асинхронно,
+    // поэтому lang из замыкания здесь ещё прежний и сообщение вышло бы на старом языке.
+    const nextDict = await loadLocaleDict(selectedLang);
     setLanguage(selectedLang);
     try {
       if (isAuthenticated) {
         await AncialAPI.updateProfile<{ lang?: string }>({ lang: selectedLang });
       }
-      showNote({ content: lang?.language_updated || 'Язык успешно изменён!', type: 'success' });
+      showNote({ content: nextDict?.language_updated || 'Язык успешно изменён!', type: 'success' });
     } catch {
-      showNote({ content: lang?.language_update_error || 'Ошибка при смене языка', type: 'error' });
+      showNote({ content: nextDict?.language_update_error || 'Ошибка при смене языка', type: 'error' });
     }
   };
 

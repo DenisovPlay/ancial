@@ -15,7 +15,7 @@ test('синхронизированный текст сортируется и 
 
 test('расширенный LRC скрывает метки слов, сохраняя тайминг строк', () => {
   const lines = parseLyricsText('[00:14.84]<00:14.84>I\'ve <00:15.66>done <00:16.03>before, <00:16.72>');
-  assert.deepEqual(lines, [
+  assert.deepEqual(lines.map(({ text, time }) => ({ text, time })), [
     { text: '♪', time: 0 },
     { text: "I've done before,", time: 14.84 },
   ]);
@@ -31,6 +31,32 @@ test('строки с метками слов без квадратного та
 test('тайминги слов сохраняются в черновике редактора', () => {
   const source = '[00:01.00]<00:01.00>One <00:01.50>two';
   assert.equal(draftToText(parseLrcDraft(source)), source);
+});
+
+test('расширенный LRC отдаёт слова с метками для анимации', () => {
+  const [line] = parseLyricsText('[00:14.84]<00:14.84>I\'ve <00:15.66>done <00:16.03>before,').slice(1);
+  assert.equal(line.text, "I've done before,");
+  assert.deepEqual(line.words, [
+    { text: "I've", time: 14.84 },
+    { text: 'done', time: 15.66 },
+    { text: 'before,', time: 16.03 },
+  ]);
+});
+
+test('метка посреди слова режет фрагмент и даёт ему время', () => {
+  const [, line] = parseLyricsText('[00:01.00]<00:01.00>Сов е<00:01.50>т без <00:02.00>пробела');
+  assert.equal(line.text, 'Сов ет без пробела');
+  assert.deepEqual(line.words, [
+    { text: 'Сов е', time: 1 },
+    { text: 'т без', time: 1.5 },
+    { text: 'пробела', time: 2 },
+  ]);
+});
+
+test('строка без меток слов не получает words', () => {
+  const [, line] = parseLyricsText('[00:01.00]просто строка без меток');
+  assert.deepEqual(line, { text: 'просто строка без меток', time: 1 });
+  assert.equal(line.words, undefined);
 });
 
 test('простой текст — без фальшивых тайм-кодов и служебных тегов', () => {

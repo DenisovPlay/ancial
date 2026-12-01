@@ -1203,6 +1203,8 @@ export const en: Record<string, string> = {
   "empty_here": "It's empty here for now",
   "history_cleared": "History cleared!",
   "language_changed": "Language changed",
+  "language_updated": "Language changed successfully!",
+  "language_update_error": "Failed to change language",
   "service_worker_not_supported": "Service Worker is not supported in this browser",
   "firebase_not_initialized": "Firebase is not initialized yet. Try refreshing the page.",
   "connection_error": "Connection error",

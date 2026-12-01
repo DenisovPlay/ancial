@@ -3,7 +3,7 @@
 import React, { type CSSProperties, useEffect, useRef } from 'react';
 import { normalizeText } from './player-utils';
 import { cn } from '../../lib/cn';
-import type { LyricsLine } from '../../lib/lrc';
+import type { LyricsLine, LyricsWord } from '../../lib/lrc';
 
 /**
  * Часы для текста песни. Обычно это само аудио, но когда звук идёт на другом устройстве —
@@ -64,21 +64,73 @@ export function splitLyricText(text: string) {
   };
 }
 
-function renderLyricWords(text: string) {
-  const words = text.split(' ').filter(Boolean);
-  if (!words.length) {
+const LYRIC_LINE_TAIL = 0.5;
+
+/** Длительность строки до появления следующей — одна для подсветки и для заливки слов. */
+export function getLyricLineDuration(lines: PulseLyricsLine[], index: number): number {
+  const line = lines[index];
+  if (!line) return 0.1;
+  const nextLine = lines[index + 1];
+  return Math.max(0.1, (nextLine?.time ?? line.time + 4) - line.time - LYRIC_LINE_TAIL);
+}
+
+type WordFill = { a: string; b: string };
+
+/**
+ * Пороги заливки слов. Метка расширенного LRC задаёт начало слова, слова без метки делят
+ * промежуток до следующей метки. Доля заливки = p * a + b: только умножение и сложение,
+ * поэтому CSS не делит на переменную и не рискует невалидным calc.
+ */
+function getWordFills(times: (number | null)[], lineTime: number, duration: number): WordFill[] {
+  const fills: WordFill[] = [];
+  const lineEnd = lineTime + duration;
+  let index = 0;
+
+  while (index < times.length) {
+    const startTime = times[index] ?? lineTime;
+    let next = index + 1;
+    while (next < times.length && times[next] === null) next += 1;
+    const endTime = Math.max(startTime + 1e-3, next < times.length ? (times[next] as number) : lineEnd);
+    const count = next - index;
+
+    for (let offset = 0; offset < count; offset += 1) {
+      const spanStart = startTime + ((endTime - startTime) * offset) / count;
+      const spanEnd = startTime + ((endTime - startTime) * (offset + 1)) / count;
+      const from = clamp((spanStart - lineTime) / duration, 0, 1);
+      const to = clamp((spanEnd - lineTime) / duration, 0, 1);
+      const span = to - from;
+      fills.push(span > 1e-3 ? { a: (1 / span).toFixed(4), b: (-from / span).toFixed(4) } : { a: '0', b: '1' });
+    }
+
+    index = next;
+  }
+
+  return fills;
+}
+
+function renderLyricWords(text: string, words: LyricsWord[] | undefined, lineTime: number, duration: number) {
+  const timed = words && words.length > 1 ? words : null;
+  const tokens = timed ? timed.map((word) => word.text) : text.split(' ').filter(Boolean);
+  if (!tokens.length) {
     return <span>{text}</span>;
   }
 
   // Заливка слов считается в CSS из --lyric-p строки: кадры анимации не трогают React.
-  return words.map((word, wordIndex) => (
-    <React.Fragment key={`${word}:${wordIndex}`}>
-      <span className="pulse-lyric-word" style={{ '--i': wordIndex, '--n': words.length } as CSSProperties}>
-        {word}
-      </span>
-      {wordIndex < words.length - 1 ? ' ' : null}
-    </React.Fragment>
-  ));
+  // Со своими метками слово получает --a/--b, без меток — прежние --i/--n.
+  const fills = timed ? getWordFills(timed.map((word) => word.time), lineTime, duration) : null;
+  return tokens.map((token, tokenIndex) => {
+    const style = fills
+      ? ({ '--a': fills[tokenIndex].a, '--b': fills[tokenIndex].b } as CSSProperties)
+      : ({ '--i': tokenIndex, '--n': tokens.length } as CSSProperties);
+    return (
+      <React.Fragment key={`${token}:${tokenIndex}`}>
+        <span className="pulse-lyric-word" style={style}>
+          {token}
+        </span>
+        {tokenIndex < tokens.length - 1 ? ' ' : null}
+      </React.Fragment>
+    );
+  });
 }
 
 /**
@@ -175,6 +227,9 @@ export function PulseLyricsMobile({
   const lyric = activeLine ? splitLyricText(activeLine.text) : null;
   const mainText = lyric?.mainText || '♪';
   const backText = lyric?.backText || '';
+  const duration = getLyricLineDuration(lines, activeIndex);
+  // Слова с метками идут в общий текст, только если у строки нет вокальных скобок: их мы показываем отдельно.
+  const timedWords = activeLine?.words && !activeLine.text.includes('(') ? activeLine.words : undefined;
 
   // Подложку с блюром держит родитель: при смене режима она не мигает, меняется только контент.
   return (
@@ -190,7 +245,7 @@ export function PulseLyricsMobile({
       <div className="relative flex min-h-[140px] w-full flex-col items-center justify-center text-center text-zinc-100 drop-shadow-lg">
         <div key={`lyric-${activeIndex}-${mainText}`} className="pulse-mobile-lyric-enter flex flex-col items-center justify-center px-3">
           <span ref={activeLineRef} className="pulse-lyric-line is-active block text-2xl font-bold leading-tight">
-            {renderLyricWords(mainText)}
+            {renderLyricWords(mainText, timedWords, activeLine?.time ?? 0, duration)}
           </span>
           {backText ? (
             <span className="mt-3 block text-sm font-semibold text-white/60">
@@ -210,11 +265,12 @@ export function PulseLyricsMobile({
 const PulseLyricLine = React.memo(
   React.forwardRef<HTMLButtonElement, {
     className?: string;
+    duration: number;
     isActive: boolean;
     line: PulseLyricsLine;
     onSeek: (time: number) => void;
     style?: CSSProperties;
-  }>(function PulseLyricLine({ className, isActive, line, onSeek, style }, ref) {
+  }>(function PulseLyricLine({ className, duration, isActive, line, onSeek, style }, ref) {
     return (
       <button
         ref={ref}
@@ -224,6 +280,7 @@ const PulseLyricLine = React.memo(
           'pulse-lyric-line block cursor-pointer py-1.5 text-center text-white/40 duration-300',
           isActive && 'is-active scale-[1.03] text-white',
           !isActive && 'hover:text-white/70',
+          line.words && 'pulse-lyric-timed',
           className,
         )}
         style={{
@@ -232,11 +289,13 @@ const PulseLyricLine = React.memo(
           transformOrigin: 'center',
         }}
       >
-        {renderLyricWords(line.text)}
+        {renderLyricWords(line.text, line.words, line.time, duration)}
       </button>
     );
   }),
-  (prevProps, nextProps) => prevProps.isActive === nextProps.isActive && prevProps.line === nextProps.line,
+  (prevProps, nextProps) => prevProps.isActive === nextProps.isActive
+    && prevProps.line === nextProps.line
+    && prevProps.duration === nextProps.duration,
 );
 
 /** Автопрокрутка к активной строке с паузой, пока пользователь листает сам. */
@@ -331,6 +390,7 @@ export function PulseLyricsMobileSheet({
             ref={isActive ? activeLineRef : null}
             className={fadesIn ? 'pulse-lyrics-context-in' : undefined}
             style={fadesIn ? ({ '--d': `${distance * SHEET_STAGGER_STEP_MS}ms` } as CSSProperties) : undefined}
+            duration={getLyricLineDuration(lines, lineIndex)}
             isActive={isActive}
             line={line}
             onSeek={onSeek}
@@ -381,6 +441,7 @@ export function PulseLyricsDesktop({
               <PulseLyricLine
                 key={`${line.time}:${lineIndex}`}
                 ref={isActive ? activeLineRef : null}
+                duration={getLyricLineDuration(lines, lineIndex)}
                 isActive={isActive}
                 line={line}
                 onSeek={onSeek}

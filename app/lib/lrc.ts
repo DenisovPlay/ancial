@@ -1,12 +1,21 @@
 /**
  * Тексты песен в формате LRC: разбор для плеера, для редактора в Creators и обратная сборка.
  * Строка без тайм-кода — time < 0 (плеер) или null (редактор).
+ * Расширенный LRC метит время отдельных слов (<mm:ss.xx>) — такие строки несут `words` с собственными таймингами.
  */
+
+/** Слово с таймингом; time — секунды от начала, null — у слова нет своей метки. */
+export type LyricsWord = {
+  text: string;
+  time: number | null;
+};
 
 export type LyricsLine = {
   text: string;
   /** Секунды от начала; UNSYNCED_TIME — у текста нет тайм-кодов. */
   time: number;
+  /** Только у расширенного LRC: слова с временными метками из строки. Без меток поля нет. */
+  words?: LyricsWord[];
 };
 
 /** Строка редактора: время появляется, когда автор её отметил. */
@@ -34,6 +43,46 @@ export function stripLrcWordTimestamps(text: string): string {
   return text.replace(WORD_TIMESTAMP, '').trim();
 }
 
+/** «mm:ss.xx» или «ss.xx» → секунды. */
+function readWordTime(raw: string): number {
+  const colon = raw.indexOf(':');
+  if (colon < 0) return Number.parseFloat(raw);
+  const minutes = Number.parseInt(raw.slice(0, colon), 10);
+  return minutes * 60 + Number.parseFloat(raw.slice(colon + 1));
+}
+
+/**
+ * Строка расширенного LRC → слова со своими таймингами.
+ * Метка ставит время: когда слово начинает звучать. Метка посреди слова (или без пробела после)
+ * начинает новый фрагмент, поэтому заливка пойдёт точно по метке, а не по середине слова.
+ * Возвращает null, если меток слов в строке нет — тогда всё работает по общему времени строки.
+ */
+function readTimedWords(text: string): LyricsWord[] | null {
+  const marker = /<(\d+:\d+(?:\.\d+)?)>/g;
+  const parts: { offset: number; length: number; time: number }[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = marker.exec(text)) !== null) {
+    parts.push({ offset: match.index, length: match[0].length, time: readWordTime(match[1]) });
+  }
+  if (parts.length === 0) return null;
+
+  const words: LyricsWord[] = [];
+  const pushChunk = (chunk: string, time: number | null) => {
+    const trimmed = chunk.trim();
+    if (trimmed) words.push({ text: trimmed, time });
+  };
+
+  // Текст до первой метки звучит с начала строки — время ему даёт сама строка.
+  pushChunk(text.slice(0, parts[0].offset), null);
+  parts.forEach((part, index) => {
+    const start = part.offset + part.length;
+    const end = index + 1 < parts.length ? parts[index + 1].offset : text.length;
+    pushChunk(text.slice(start, end), part.time);
+  });
+
+  return words.length > 1 ? words : null;
+}
+
 /** Текст песни → строки для плеера. Синхронизированный — по времени и с «♪» до первой строки. */
 export function parseLyricsText(value: string): LyricsLine[] {
   if (!value || typeof value !== 'string') return [];
@@ -54,8 +103,12 @@ export function parseLyricsText(value: string): LyricsLine[] {
     const stamped = readTimestamp(line);
     const firstWord = stamped ? null : line.match(FIRST_WORD_TIMESTAMP);
     const time = stamped?.time ?? (firstWord ? Number.parseInt(firstWord[1], 10) * 60 + Number.parseFloat(firstWord[2]) : null);
-    const text = stripLrcWordTimestamps(stamped?.text ?? line);
-    if (time !== null && text) synced.push({ text, time });
+    const source = stamped?.text ?? line;
+    const text = stripLrcWordTimestamps(source);
+    if (time !== null && text) {
+      const words = readTimedWords(source);
+      synced.push(words ? { text, time, words } : { text, time });
+    }
   });
 
   if (synced.length > 0) {

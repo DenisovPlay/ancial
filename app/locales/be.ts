@@ -1203,6 +1203,8 @@ export const be: Record<string, string> = {
     "report_explicit": "Адкрытая выява",
     "report_copyright": "Парушэнне інтэлектуальных правоў",
     "language_changed": "Мова зменена",
+    "language_updated": "Мова паспяхова зменена!",
+    "language_update_error": "Памылка пры змене мовы",
     "service_worker_not_supported": "Service Worker не падтрымліваецца ў гэтым браўзеры",
     "firebase_not_initialized": "Firebase яшчэ не ініцыялізаваны. Паспрабуйце перазагрузіць старонку.",
     "connection_error": "Памылка пры падключэнні",

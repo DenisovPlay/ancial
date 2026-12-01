@@ -161,7 +161,7 @@ export default function GroupInfoModal({
   });
   const infoSections = [
     ...(!showMembersTile ? [{ bg: 'bg-purple-500/15', count: members.length, fill: 'fill-purple-400', icon: 'IC-user', key: 'members', label: lang?.members || 'Участники' }] : []),
-    ...(initialCommunityId ? [] : mediaSections),
+    ...mediaSections,
   ];
   const currentUserId = user?.id ? Number(user.id) : 0;
 
@@ -640,7 +640,7 @@ export default function GroupInfoModal({
               ) : null}
             </div>
 
-            {/* Разделы: каждый — на своём экране. Содержимое переписки у чатов сообществ недоступно (там свои права на канал). */}
+            {/* Разделы: каждый — на своём экране. */}
             {infoSections.length > 0 ? (
               <InfoSectionList onOpen={(key) => setView(key as ModalView)} sections={infoSections} />
             ) : null}
