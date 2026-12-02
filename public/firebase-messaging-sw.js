@@ -1,7 +1,9 @@
-// Версия SW: при её повышении ротируются кэши static/pages (см. CACHE_* ниже)
+// Версия SW: при её повышении ротируются кэши static/pages/rsc (см. CACHE_* ниже)
 // v31: HTML-навигация была Stale-While-Revalidate. v58: снова Network-First с таймаутом — SWR при каждом
-// заходе сначала показывал страницу прошлого визита (после деплоя мелькала старая версия сайта)
-const SW_VERSION = '104';
+// заходе сначала показывал страницу прошлого визита (после деплоя мелькала старая версия сайта).
+// v105: синхронизация build-id с сервером (автосброс устаревших HTML/RSC/чанков при деплое),
+// кэширование RSC-переходов с защитой по состоянию роутера, прогрев чанков HTML и честный offline fallback.
+const SW_VERSION = '105';
 
 // Нативное приложение (Capacitor) регистрирует SW с ?app=1: там он только кэширует картинки для офлайна.
 // Пуши приложения нативные (FCM через @capacitor/push-notifications), web-push и его скрипты не нужны.
@@ -77,15 +79,19 @@ if (!IS_NATIVE_APP_SW) {
 
 const CACHE_STATIC = `ancial-static-v${SW_VERSION}`;
 const CACHE_PAGES = `ancial-pages-v${SW_VERSION}`;
+const CACHE_RSC = `ancial-rsc-v${SW_VERSION}`;
+const CACHE_META = 'ancial-meta-v1';
 const CACHE_IMAGES = 'ancial-images-v1';
 const CACHE_API = 'ancial-api-v1';
+
+const META_BUILD_KEY = '/__sw_meta/build_id';
 
 /** Soft cap for image cache entries (FIFO trim). Keeps phones from filling storage. */
 const IMAGE_CACHE_MAX_ENTRIES = 280;
 
 const CACHEABLE_API_PATHS = [];
 
-// App shell — манифесты, иконки + HTML-маршруты, нужные для cold offline open
+// App shell — манифесты, иконки
 const PRECACHE_STATIC = [
   '/manifest.webmanifest',
   '/icons.svg',
@@ -93,36 +99,303 @@ const PRECACHE_STATIC = [
   '/img/zypo/logo-rounded.webp',
 ];
 
-// HTML-страницы НЕ precache-ятся при install:
-// закешированный HTML ссылается на /_next/static/chunkXXX.js — после деплоя
-// эти чанки удаляются → ChunkLoadError. Страницы попадают в CACHE_PAGES
-// только через networkFirst при живых посещениях (Network-First = всегда свежий HTML).
-const PRECACHE_PAGES = [];
+const ROUTE_LABELS = [
+  ['/', 'Главная'],
+  ['/feed', 'Лента'],
+  ['/messages', 'Чаты'],
+  ['/friends', 'Друзья'],
+  ['/groups', 'Сообщества'],
+  ['/notifications', 'Уведомления'],
+  ['/pulse', 'Pulse'],
+  ['/pulse/my', 'Моя музыка'],
+  ['/pulse/library', 'Библиотека'],
+  ['/wallet', 'Кошелёк'],
+  ['/apps', 'Приложения'],
+  ['/cinema', 'Кино'],
+  ['/settings', 'Настройки'],
+  ['/settings/cache', 'Кэш'],
+];
 
-function offlineShellHtml() {
+let activeBuildId = null;
+let buildSyncQueue = Promise.resolve();
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function normalizeUrlPathAndSearch(rawUrl) {
+  try {
+    const url = new URL(String(rawUrl), self.location.origin);
+    url.searchParams.delete('_sw');
+    return url.pathname + url.search;
+  } catch {
+    return String(rawUrl || '/');
+  }
+}
+
+function normalizeNavCacheRequest(request) {
+  try {
+    const raw = typeof request === 'string' ? request : request.url;
+    const url = new URL(raw, self.location.origin);
+    if (url.searchParams.has('_sw')) {
+      url.searchParams.delete('_sw');
+      return new Request(url.pathname + url.search, { method: 'GET' });
+    }
+  } catch {
+    // ignore
+  }
+  return request;
+}
+
+function extractBuildInfoFromHtml(html) {
+  if (!html) return { buildId: null, assetUrls: [] };
+
+  let buildId = null;
+  const metaMatch =
+    html.match(/<meta[^>]+name=["']zypo-build["'][^>]+content=["']([^"']+)["']/i) ||
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']zypo-build["']/i);
+  if (metaMatch && metaMatch[1]) {
+    const candidate = metaMatch[1].trim();
+    if (candidate) buildId = candidate;
+  }
+
+  const assetSet = new Set();
+  const assetRegex = /(?:src|href)=["'](\/_next\/static\/[^"'#]+)["']/gi;
+  let match;
+  while ((match = assetRegex.exec(html)) !== null) {
+    if (match[1]) {
+      assetSet.add(match[1]);
+    }
+  }
+  const assetUrls = Array.from(assetSet);
+
+  if (!buildId && assetUrls.length > 0) {
+    const coreAssets = assetUrls
+      .filter((u) => /\/_next\/static\/(?:css\/|chunks\/(?:webpack|main-app|app\/layout|framework))/.test(u))
+      .sort();
+    if (coreAssets.length > 0) {
+      buildId = `assets:${coreAssets.join('|')}`;
+    }
+  }
+
+  return { buildId, assetUrls };
+}
+
+async function readStoredBuildId() {
+  if (activeBuildId) return activeBuildId;
+  try {
+    const metaCache = await caches.open(CACHE_META);
+    const res = await metaCache.match(META_BUILD_KEY);
+    if (res) {
+      const value = (await res.text()).trim();
+      if (value) {
+        activeBuildId = value;
+        return value;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+async function writeStoredBuildId(buildId) {
+  activeBuildId = buildId;
+  try {
+    const metaCache = await caches.open(CACHE_META);
+    await metaCache.put(
+      META_BUILD_KEY,
+      new Response(buildId, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }),
+    );
+  } catch {
+    // ignore
+  }
+}
+
+async function purgeStaleBuildCaches(keepPageKey, keepAssetUrls) {
+  try {
+    const pageCache = await caches.open(CACHE_PAGES);
+    const pageKeys = await pageCache.keys();
+    await Promise.all(
+      pageKeys.map((req) => {
+        const keyPath = normalizeUrlPathAndSearch(req.url);
+        if (keepPageKey && keyPath === keepPageKey) return undefined;
+        return pageCache.delete(req);
+      }),
+    );
+  } catch {
+    // ignore
+  }
+
+  try {
+    await caches.delete(CACHE_RSC);
+  } catch {
+    // ignore
+  }
+
+  try {
+    const keepSet = new Set((keepAssetUrls || []).map((u) => new URL(u, self.location.origin).pathname));
+    const staticCache = await caches.open(CACHE_STATIC);
+    const staticKeys = await staticCache.keys();
+    await Promise.all(
+      staticKeys.map((req) => {
+        const pathname = new URL(req.url).pathname;
+        if (pathname.startsWith('/_next/static/') && !keepSet.has(pathname)) {
+          return staticCache.delete(req);
+        }
+        return undefined;
+      }),
+    );
+  } catch {
+    // ignore
+  }
+}
+
+function syncServerBuildFromHtml(html, currentPageUrlKey, notifyClients = true) {
+  const { buildId, assetUrls } = extractBuildInfoFromHtml(html);
+
+  const run = buildSyncQueue.then(async () => {
+    if (!buildId) {
+      return { buildId: await readStoredBuildId(), changed: false, assetUrls };
+    }
+
+    const stored = await readStoredBuildId();
+    if (!stored) {
+      await writeStoredBuildId(buildId);
+      return { buildId, changed: false, assetUrls };
+    }
+
+    if (stored === buildId) {
+      return { buildId, changed: false, assetUrls };
+    }
+
+    await writeStoredBuildId(buildId);
+    await purgeStaleBuildCaches(currentPageUrlKey, assetUrls);
+
+    if (notifyClients) {
+      try {
+        const windowClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (const client of windowClients) {
+          client.postMessage({ type: 'BUILD_UPDATED', buildId });
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    return { buildId, changed: true, assetUrls };
+  });
+
+  buildSyncQueue = run.catch(() => null);
+  return run;
+}
+
+async function warmStaticAssets(assetUrls) {
+  if (!Array.isArray(assetUrls) || assetUrls.length === 0) return;
+  try {
+    const staticCache = await caches.open(CACHE_STATIC);
+    const candidates = assetUrls.filter((raw) => {
+      try {
+        const u = new URL(raw, self.location.origin);
+        return u.origin === self.location.origin && u.pathname.startsWith('/_next/static/');
+      } catch {
+        return false;
+      }
+    });
+
+    const BATCH_SIZE = 5;
+    for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
+      const batch = candidates.slice(i, i + BATCH_SIZE);
+      await Promise.all(
+        batch.map(async (raw) => {
+          try {
+            const u = new URL(raw, self.location.origin);
+            const req = new Request(u.pathname + u.search, { credentials: 'same-origin' });
+            const existing = await staticCache.match(req);
+            if (existing) return;
+            const res = await fetch(req);
+            if (isCacheableResponse(res)) {
+              await staticCache.put(req, res);
+            }
+          } catch {
+            // ignore individual chunk warm failures
+          }
+        }),
+      );
+    }
+  } catch {
+    // ignore
+  }
+}
+
+async function handleFreshHtmlResponse(cacheKeyReq, responseClone) {
+  try {
+    const contentType = responseClone.headers.get('Content-Type') || '';
+    if (!contentType.includes('text/html')) return;
+    const html = await responseClone.text();
+    const keyPath = normalizeUrlPathAndSearch(typeof cacheKeyReq === 'string' ? cacheKeyReq : cacheKeyReq.url);
+    const { assetUrls } = await syncServerBuildFromHtml(html, keyPath, true);
+    await warmStaticAssets(assetUrls);
+  } catch {
+    // ignore
+  }
+}
+
+function offlineShellHtml(requestedPath = '/', availablePaths = []) {
+  const safePath = escapeHtml(requestedPath || '/');
+  const cachedSet = new Set(availablePaths);
+  const availableLinks = ROUTE_LABELS.filter(([href]) => cachedSet.has(href)).slice(0, 10);
+
+  const linksHtml = availableLinks.length > 0
+    ? availableLinks
+        .map(([href, label]) => `<a class="link-pill" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`)
+        .join('')
+    : '<a class="link-pill" href="/">Главная</a>';
+
+  const subtitle = availableLinks.length > 0
+    ? `Страница «${safePath}» не сохранена локально. Когда появится сеть, она откроется автоматически — а пока можно открыть сохранённые разделы:`
+    : `Нет подключения к сети. Страница «${safePath}» загрузится автоматически, как только вернётся интернет.`;
+
   return new Response(
     `<!doctype html><html lang="ru"><head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
 <meta name="theme-color" content="#000000"/>
-<title>Zypo</title>
+<title>Zypo — Офлайн</title>
 <style>
+  *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,sans-serif}
-  .wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
-  .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9999px;background:rgba(39,39,42,.9);border:1px solid rgba(82,82,91,.3);font-size:12px}
-  .spin{width:18px;height:18px;border:2px solid #a855f7;border-top-color:transparent;border-radius:50%;animation:s .8s linear infinite}
-  @keyframes s{to{transform:rotate(360deg)}}
-  a{color:#c4b5fd;text-decoration:none}
+  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{width:100%;max-width:460px;background:#18181b;border:1px solid rgba(82,82,91,.3);border-radius:24px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+  .pill{display:inline-flex;align-items:center;gap:12px;padding:6px 12px;border-radius:9999px;background:rgba(39,39,42,.9);border:1px solid rgba(82,82,91,.3);font-size:12px;color:#e4e4e7}
+  .dot{width:8px;height:8px;border-radius:9999px;background:#a855f7;animation:p 1.4s ease-in-out infinite}
+  @keyframes p{0%,100%{opacity:.4;transform:scale(.9)}50%{opacity:1;transform:scale(1.15)}}
+  .title{font-size:18px;font-weight:600;color:#fafafa;margin:0}
+  .desc{font-size:14px;line-height:1.45;color:#a1a1aa;margin:0}
+  .links{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+  .link-pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:9999px;background:rgba(39,39,42,.95);border:1px solid rgba(82,82,91,.3);color:#f4f4f5;font-size:13px;font-weight:500;text-decoration:none;transition:transform .2s,background .2s}
+  .link-pill:active{transform:scale(.95)}
+  .actions{display:flex;gap:12px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+  .btn{cursor:pointer;padding:10px 18px;border-radius:9999px;border:1px solid rgba(82,82,91,.3);background:#fafafa;color:#09090b;font-size:13px;font-weight:600}
+  .btn-sec{background:transparent;color:#e4e4e7}
+  .btn:active{transform:scale(.95)}
 </style>
 </head><body>
   <div class="wrap">
-    <div class="pill"><span class="spin"></span><span>Переподключение...</span></div>
-    <div style="opacity:.7;font-size:14px">Нет сети. Можно открыть сохранённые разделы Pulse.</div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px">
-      <a href="/">Главная</a>
-      <a href="/pulse">Pulse</a>
-      <a href="/pulse/library">Библиотека</a>
-      <a href="/pulse/my">Моё</a>
+    <div class="card">
+      <div class="pill"><span class="dot"></span><span>Офлайн-режим</span></div>
+      <h1 class="title">Нет подключения к сети</h1>
+      <p class="desc">${subtitle}</p>
+      <div class="links">${linksHtml}</div>
+      <div class="actions">
+        <button class="btn" type="button" onclick="location.reload()">Повторить</button>
+        <button class="btn btn-sec" type="button" onclick="history.back()">Назад</button>
+      </div>
     </div>
   </div>
   <script>
@@ -157,26 +430,113 @@ function precacheList(cacheName, urls) {
 self.addEventListener('install', (event) => {
   // skipWaiting сразу: новый SW активируется без кнопки «Обновить»
   event.waitUntil(
-    precacheList(CACHE_STATIC, PRECACHE_STATIC).then(() => self.skipWaiting())
+    precacheList(CACHE_STATIC, PRECACHE_STATIC).then(() => self.skipWaiting()),
   );
 });
 
 // ─── Activate ────────────────────────────────────────────────────────────────
 self.addEventListener('activate', (event) => {
-  const allowed = [CACHE_STATIC, CACHE_PAGES, CACHE_IMAGES, CACHE_API];
+  const allowed = [CACHE_STATIC, CACHE_PAGES, CACHE_RSC, CACHE_META, CACHE_IMAGES, CACHE_API];
   event.waitUntil(
     caches.keys()
       .then((names) =>
         Promise.all(
-          names.map((n) => (!allowed.includes(n)) ? caches.delete(n) : undefined)
-        )
+          names.map((n) => (!allowed.includes(n)) ? caches.delete(n) : undefined),
+        ),
       )
       // clients.claim: новый SW сразу контролирует все вкладки
-      .then(() => self.clients.claim())
+      .then(() => self.clients.claim()),
   );
 });
 
-// Клиент: SKIP_WAITING | WARM_URLS
+async function warmUrlEntry(rawUrl, { onlyIfMissing = false } = {}) {
+  const pageCache = await caches.open(CACHE_PAGES);
+  const staticCache = await caches.open(CACHE_STATIC);
+  const imageCache = await caches.open(CACHE_IMAGES);
+
+  try {
+    const url = new URL(String(rawUrl), self.location.origin);
+    if (url.origin !== self.location.origin) return;
+    url.searchParams.delete('_sw');
+
+    const normalizedPath = url.pathname + url.search;
+    const req = new Request(normalizedPath, { credentials: 'same-origin' });
+    const path = url.pathname;
+    const isImage =
+      /\.(png|jpe?g|webp|avif|gif|svg)(\?|$)/i.test(path) ||
+      path.includes('/includes/img/');
+    const isStatic =
+      path.startsWith('/_next/static/') ||
+      path.startsWith('/img/') ||
+      path.startsWith('/fonts/') ||
+      path.startsWith('/includes/') ||
+      /\.(js|css|woff2?|ico)(\?|$)/i.test(path);
+
+    if (isImage) {
+      if (onlyIfMissing && (await imageCache.match(req))) return;
+      const res = await fetch(req);
+      if (!isCacheableResponse(res)) return;
+      await imageCache.put(req, res.clone());
+      await trimImageCache(imageCache);
+      return;
+    }
+
+    if (isStatic) {
+      if (onlyIfMissing && (await staticCache.match(req))) return;
+      const res = await fetch(req);
+      if (!isCacheableResponse(res)) return;
+      await staticCache.put(req, res.clone());
+      return;
+    }
+
+    if (onlyIfMissing) {
+      const existing = await pageCache.match(req);
+      if (existing) {
+        const knownBuild = await readStoredBuildId();
+        const existingHtml = await existing.clone().text().catch(() => '');
+        const existingInfo = extractBuildInfoFromHtml(existingHtml);
+        if (existingInfo.buildId && (!knownBuild || existingInfo.buildId === knownBuild)) {
+          await warmStaticAssets(existingInfo.assetUrls);
+          return;
+        }
+      }
+    }
+
+    const res = await fetch(new Request(normalizedPath, { cache: 'no-store', credentials: 'same-origin' }));
+    if (!res || res.status !== 200 || res.redirected) return;
+    const contentType = res.headers.get('Content-Type') || '';
+    if (!contentType.includes('text/html')) return;
+
+    const html = await res.clone().text();
+    const { assetUrls } = await syncServerBuildFromHtml(html, normalizedPath, true);
+    await pageCache.put(req, res);
+    await warmStaticAssets(assetUrls);
+  } catch {
+    // ignore warm failures
+  }
+}
+
+async function checkServerBuild() {
+  if (IS_NATIVE_APP_SW) return;
+  try {
+    const res = await fetch(new Request('/', { cache: 'no-store', credentials: 'same-origin' }));
+    if (!res || res.status !== 200 || res.redirected) return;
+    const contentType = res.headers.get('Content-Type') || '';
+    if (!contentType.includes('text/html')) return;
+
+    const html = await res.clone().text();
+    const { changed, assetUrls } = await syncServerBuildFromHtml(html, '/', true);
+    const pageCache = await caches.open(CACHE_PAGES);
+    if (changed || !(await pageCache.match('/'))) {
+      await pageCache.put(new Request('/', { method: 'GET' }), res);
+    }
+    await warmStaticAssets(assetUrls);
+  } catch {
+    // ignore offline check failures
+  }
+}
+
+// Клиент: SKIP_WAITING | WARM_URLS | CHECK_BUILD
 self.addEventListener('message', (event) => {
   const data = event.data || {};
   if (data.type === 'SKIP_WAITING') {
@@ -184,47 +544,21 @@ self.addEventListener('message', (event) => {
     return;
   }
 
+  if (data.type === 'CHECK_BUILD') {
+    event.waitUntil(checkServerBuild());
+    return;
+  }
+
   if (data.type === 'WARM_URLS' && Array.isArray(data.urls)) {
+    if (IS_NATIVE_APP_SW) return;
+    const onlyIfMissing = data.onlyIfMissing === true;
     event.waitUntil(
       (async () => {
-        const pageCache = await caches.open(CACHE_PAGES);
-        const staticCache = await caches.open(CACHE_STATIC);
-        const imageCache = await caches.open(CACHE_IMAGES);
-
-        await Promise.all(
-          data.urls.map(async (rawUrl) => {
-            try {
-              const url = new URL(String(rawUrl), self.location.origin);
-              if (url.origin !== self.location.origin) return;
-
-              const req = new Request(url.pathname + url.search, { credentials: 'same-origin' });
-              const res = await fetch(req);
-              if (!isCacheableResponse(res)) return;
-
-              const path = url.pathname;
-              const isImage =
-                /\.(png|jpe?g|webp|avif|gif|svg)(\?|$)/i.test(path) ||
-                path.includes('/includes/img/');
-              const isStatic =
-                path.startsWith('/_next/static/') ||
-                path.startsWith('/img/') ||
-                path.startsWith('/fonts/') ||
-                path.startsWith('/includes/') ||
-                /\.(js|css|woff2?|ico)(\?|$)/i.test(path);
-
-              if (isImage) {
-                await imageCache.put(req, res.clone());
-                await trimImageCache(imageCache);
-              } else if (isStatic) {
-                await staticCache.put(req, res.clone());
-              } else {
-                await pageCache.put(req, res.clone());
-              }
-            } catch {
-              // ignore warm failures
-            }
-          }),
-        );
+        const CONCURRENCY = 3;
+        for (let i = 0; i < data.urls.length; i += CONCURRENCY) {
+          const chunk = data.urls.slice(i, i + CONCURRENCY);
+          await Promise.all(chunk.map((rawUrl) => warmUrlEntry(rawUrl, { onlyIfMissing })));
+        }
       })(),
     );
   }
@@ -267,6 +601,53 @@ async function trimImageCache(cache) {
   }
 }
 
+function simpleHash(str) {
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function buildRscCacheRequest(request) {
+  try {
+    const url = new URL(request.url);
+    url.searchParams.delete('_rsc');
+    url.searchParams.delete('_sw');
+    const nextUrl = request.headers.get('Next-Url') || '';
+    const stateTree = request.headers.get('Next-Router-State-Tree') || '';
+    url.searchParams.set('__sw_ctx', simpleHash(`${nextUrl}|${stateTree}`));
+    return new Request(url.pathname + url.search, { method: 'GET' });
+  } catch {
+    return request;
+  }
+}
+
+function networkFirstRsc(event, cacheName) {
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName);
+    const cacheKeyReq = buildRscCacheRequest(event.request);
+    try {
+      const res = await fetch(event.request);
+      if (res && res.status === 200) {
+        const contentType = res.headers.get('Content-Type') || '';
+        if (!contentType.includes('text/html')) {
+          await cache.put(cacheKeyReq, res.clone());
+        }
+      }
+      if (res && res.status >= 500) {
+        throw new Error('Server error ' + res.status);
+      }
+      return res;
+    } catch {
+      const cached = await cache.match(cacheKeyReq);
+      if (cached) return cached;
+      return new Response('', { status: 504, statusText: 'Offline' });
+    }
+  })());
+}
+
 /** Сколько ждём сеть при HTML-навигации, прежде чем показать кэш (медленная связь). */
 const NAVIGATION_TIMEOUT_MS = 3000;
 
@@ -279,8 +660,19 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 function networkFirstNavigation(event, cacheName, offlineFallback) {
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
+    const cacheKeyReq = typeof normalizeNavCacheRequest === 'function'
+      ? normalizeNavCacheRequest(event.request)
+      : event.request;
     const network = fetch(event.request).then((res) => {
-      if (isCacheableResponse(res)) cache.put(event.request, res.clone());
+      if (res && typeof res.status === 'number' && res.status >= 500) {
+        throw new Error('Server error ' + res.status);
+      }
+      if (isCacheableResponse(res)) {
+        cache.put(cacheKeyReq, res.clone());
+        if (typeof handleFreshHtmlResponse === 'function' && typeof event.waitUntil === 'function') {
+          event.waitUntil(handleFreshHtmlResponse(cacheKeyReq, res.clone()));
+        }
+      }
       return res;
     });
     try {
@@ -289,15 +681,17 @@ function networkFirstNavigation(event, cacheName, offlineFallback) {
         new Promise((_, reject) => setTimeout(() => reject(new Error('navigation timeout')), NAVIGATION_TIMEOUT_MS)),
       ]);
     } catch {
-      const cached = await cache.match(event.request);
+      const cached = await cache.match(cacheKeyReq);
       if (cached) {
-        event.waitUntil(network.catch(() => null));
+        if (typeof event.waitUntil === 'function') {
+          event.waitUntil(network.catch(() => null));
+        }
         return cached;
       }
       try {
         return await network;
       } catch {
-        return offlineFallback ? offlineFallback() : new Response('', { status: 503, statusText: 'Offline' });
+        return offlineFallback ? offlineFallback(event.request) : new Response('', { status: 503, statusText: 'Offline' });
       }
     }
   })());
@@ -424,14 +818,50 @@ function networkFirstStatic(event, cacheName) {
   );
 }
 
-async function navigationOfflineFallback() {
-  // Prefer real shell, then any warm pulse page, then minimal offline HTML
-  const preferred = ['/', '/pulse', '/pulse/my', '/pulse/library'];
-  for (const path of preferred) {
-    const hit = await caches.match(path);
+async function navigationOfflineFallback(request) {
+  const pageCache = await caches.open(CACHE_PAGES);
+  let reqUrl = null;
+  try {
+    reqUrl = request ? new URL(typeof request === 'string' ? request : request.url, self.location.origin) : null;
+  } catch {
+    reqUrl = null;
+  }
+
+  const pathname = reqUrl?.pathname || '/';
+  const candidates = [];
+
+  // 1. Точный путь без query (например /feed?topic=music → /feed, /friends?tab=requests → /friends)
+  candidates.push(pathname);
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    candidates.push(pathname.slice(0, -1));
+  } else if (pathname.length > 1) {
+    candidates.push(`${pathname}/`);
+  }
+
+  // 2. Catch-all оболочки, которые читают параметры из URL на клиенте
+  if (pathname.startsWith('/messages/') && !pathname.startsWith('/messages/invite/')) {
+    candidates.push('/messages');
+  }
+  if (pathname.startsWith('/pay/')) {
+    candidates.push('/pay');
+  }
+
+  for (const path of candidates) {
+    const hit = await pageCache.match(path);
     if (hit) return hit;
   }
-  return offlineShellHtml();
+
+  // Никогда не подменяем /messages или /feed главной страницей '/':
+  // показываем честный офлайн-экран со списком реально сохранённых разделов.
+  let availablePaths = [];
+  try {
+    const keys = await pageCache.keys();
+    availablePaths = keys.map((req) => new URL(req.url).pathname);
+  } catch {
+    availablePaths = [];
+  }
+
+  return offlineShellHtml(pathname, availablePaths);
 }
 
 // ─── Fetch ───────────────────────────────────────────────────────────────────
@@ -457,7 +887,7 @@ self.addEventListener('fetch', (event) => {
   ) return;
 
   // ── 0. Избранные API-эндпоинты → Stale-While-Revalidate ─────────────────
-  if (CACHEABLE_API_PATHS.some((p) => url.pathname === p || url.pathname.endsWith(p))) {
+  if (!IS_NATIVE_APP_SW && CACHEABLE_API_PATHS.some((p) => url.pathname === p || url.pathname.endsWith(p))) {
     staleWhileRevalidate(event, CACHE_API);
     return;
   }
@@ -465,19 +895,33 @@ self.addEventListener('fetch', (event) => {
   // Бэкенд PHP/V2 API (динамические данные — кэшируются в localStorage)
   if (url.pathname.includes('/V2/') || url.pathname.includes('/api/V2/')) return;
 
-  // Next RSC / data payloads — всегда сеть (иначе SPA-навигация залипает на старом билде)
-  if (
+  // Next RSC / data payloads (SPA-переходы по Link):
+  // В онлайне — всегда сеть + сохранение в CACHE_RSC под контекстом роутера;
+  // В офлайне — отдаём сохранённый payload или 504 (Next переключит на HTML из CACHE_PAGES).
+  const isRscRequest =
     url.searchParams.has('_rsc') ||
     req.headers.get('RSC') === '1' ||
-    url.pathname.includes('/_next/data/')
-  ) {
+    url.pathname.includes('/_next/data/');
+
+  if (isRscRequest) {
+    if (IS_NATIVE_APP_SW) return;
+    const isPrefetch =
+      req.headers.get('Next-Router-Prefetch') === '1' ||
+      req.headers.has('Next-Router-Segment-Prefetch');
+    if (isPrefetch) {
+      event.respondWith(
+        fetch(req).catch(() => new Response('', { status: 504, statusText: 'Offline' }))
+      );
+      return;
+    }
+    networkFirstRsc(event, CACHE_RSC);
     return;
   }
 
   // Аудио .mp3 — IndexedDB-плеер, HTTP Range не дружит с Cache API
   if (req.destination === 'audio' || url.pathname.endsWith('.mp3')) return;
 
-  // ── 1. Изображения → Stale-While-Revalidate (сначала кэш, потом обновление)
+  // ── 1. Изображения → Cache-First (0ms из кэша)
   const isImage =
     req.destination === 'image' ||
     url.pathname.includes('/includes/img/') ||
@@ -488,6 +932,9 @@ self.addEventListener('fetch', (event) => {
     cacheFirstImages(event, CACHE_IMAGES);
     return;
   }
+
+  // В нативном приложении SW отвечает только за картинки.
+  if (IS_NATIVE_APP_SW) return;
 
   // ── 2a. Hashed Next chunks/CSS → Cache-First (URL = content hash)
   // Это и скорость, и офлайн. 404 на сервере → eviction + клиентский hard-reload.
@@ -511,10 +958,10 @@ self.addEventListener('fetch', (event) => {
   }
 
   // ── 3. HTML-навигация — Network First (онлайн всегда свежий shell без мёртвых чанков)
-  // Офлайн → кэш страницы → fallback shell `/` → minimal offline HTML
+  // Офлайн → кэш страницы → совместимая оболочка → честный offline screen
   const isNavigate = req.mode === 'navigate' || (req.headers.get('Accept') || '').includes('text/html');
 
   if (isNavigate) {
-    networkFirstNavigation(event, CACHE_PAGES, () => navigationOfflineFallback());
+    networkFirstNavigation(event, CACHE_PAGES, (request) => navigationOfflineFallback(request));
   }
 });

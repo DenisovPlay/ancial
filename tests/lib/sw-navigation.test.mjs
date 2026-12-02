@@ -17,7 +17,7 @@ function setup({ fetchImpl, cachedBody }) {
   };
   let result;
   const event = { request: 'req', respondWith: (promise) => { result = promise; }, waitUntil() {} };
-  const handler = new Function('caches', 'fetch', 'isCacheableResponse', 'Response', `${code}; return networkFirstNavigation;`)(
+  const handler = new Function('caches', 'fetch', 'isCacheableResponse', 'Response', `${code}; return networkFirstNavigation;`) (
     caches,
     fetchImpl,
     () => true,
@@ -29,9 +29,86 @@ function setup({ fetchImpl, cachedBody }) {
   };
 }
 
+function loadSwOfflineHelpers() {
+  const start = src.indexOf('const CACHE_STATIC =');
+  const end = src.indexOf('// ─── Install');
+  const helperCode = src.slice(start, end);
+
+  const fallbackStart = src.indexOf('async function navigationOfflineFallback(request)');
+  const fallbackEnd = src.indexOf('// ─── Fetch');
+  const fallbackCode = src.slice(fallbackStart, fallbackEnd);
+
+  const buckets = new Map();
+  const postedMessages = [];
+
+  const getBucket = (name) => {
+    if (!buckets.has(name)) buckets.set(name, new Map());
+    return buckets.get(name);
+  };
+
+  const toKey = (req) => {
+    const raw = typeof req === 'string' ? req : req.url;
+    return new URL(raw, 'https://zypo.cc').pathname + new URL(raw, 'https://zypo.cc').search;
+  };
+
+  const cachesMock = {
+    open: async (name) => {
+      const map = getBucket(name);
+      return {
+        match: async (req) => map.get(toKey(req)),
+        put: async (req, res) => { map.set(toKey(req), res); },
+        delete: async (req) => map.delete(toKey(req)),
+        keys: async () => Array.from(map.keys()).map((k) => ({ url: `https://zypo.cc${k}` })),
+      };
+    },
+    delete: async (name) => buckets.delete(name),
+  };
+
+  class MockResponse {
+    constructor(body = '', init = {}) {
+      this._body = String(body);
+      this.status = init.status ?? 200;
+      const hdrs = new Map(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
+      this.headers = { get: (k) => hdrs.get(String(k).toLowerCase()) ?? null };
+    }
+    async text() { return this._body; }
+    clone() { return new MockResponse(this._body, { status: this.status }); }
+  }
+
+  class MockRequest {
+    constructor(url) {
+      this.url = new URL(url, 'https://zypo.cc').toString();
+    }
+  }
+
+  const selfMock = {
+    location: { origin: 'https://zypo.cc' },
+    clients: {
+      matchAll: async () => [{ postMessage: (msg) => postedMessages.push(msg) }],
+    },
+  };
+
+  const fns = new Function(
+    'SW_VERSION',
+    'caches',
+    'self',
+    'Response',
+    'Request',
+    'URL',
+    `${helperCode}\n${fallbackCode}\nreturn { extractBuildInfoFromHtml, syncServerBuildFromHtml, navigationOfflineFallback, CACHE_PAGES, CACHE_RSC, CACHE_STATIC };`,
+  )('105', cachesMock, selfMock, MockResponse, MockRequest, URL);
+
+  return { ...fns, buckets, postedMessages, MockResponse };
+}
+
 test('онлайн отдаётся свежий HTML, даже если в кэше есть прошлая версия', async () => {
   const run = setup({ fetchImpl: async () => ({ body: 'fresh', clone() { return this; } }), cachedBody: 'stale' });
   assert.equal((await run(() => ({ body: 'offline' }))).body, 'fresh');
+});
+
+test('ошибка 502 на сервере — отдаёт кэш страницы вместо страницы ошибки', async () => {
+  const run = setup({ fetchImpl: async () => ({ status: 502, body: 'bad gateway', clone() { return this; } }), cachedBody: 'cached-ok' });
+  assert.equal((await run(() => ({ body: 'offline' }))).body, 'cached-ok');
 });
 
 test('без сети отдаётся кэш страницы', async () => {
@@ -42,4 +119,54 @@ test('без сети отдаётся кэш страницы', async () => {
 test('нет ни сети, ни кэша — офлайн-заглушка', async () => {
   const run = setup({ fetchImpl: async () => { throw new Error('offline'); } });
   assert.equal((await run(() => ({ body: 'offline' }))).body, 'offline');
+});
+
+test('смена zypo-build чистит старый HTML/RSC/чанки и уведомляет вкладки', async () => {
+  const { syncServerBuildFromHtml, buckets, postedMessages, CACHE_PAGES, CACHE_RSC, CACHE_STATIC, MockResponse } = loadSwOfflineHelpers();
+
+  const htmlBuild1 = '<head><meta name="zypo-build" content="2.1.0-a"><script src="/_next/static/chunks/old-111.js"></script></head>';
+  await syncServerBuildFromHtml(htmlBuild1, '/feed', true);
+
+  const pagesMap = new Map([['/friends', new MockResponse('old friends')], ['/feed', new MockResponse('fresh feed v2')]]);
+  buckets.set(CACHE_PAGES, pagesMap);
+  buckets.set(CACHE_RSC, new Map([['/friends?__sw_ctx=abc', new MockResponse('old rsc')]]));
+  const staticMap = buckets.get(CACHE_STATIC) || new Map();
+  buckets.set(CACHE_STATIC, staticMap);
+  staticMap.set('/_next/static/chunks/old-111.js', new MockResponse('old js'));
+  staticMap.set('/_next/static/chunks/new-222.js', new MockResponse('new js'));
+  staticMap.set('/img/zypo/logo-rounded.webp', new MockResponse('logo'));
+
+  const htmlBuild2 = '<head><meta name="zypo-build" content="2.1.0-b"><script src="/_next/static/chunks/new-222.js"></script></head>';
+  const res = await syncServerBuildFromHtml(htmlBuild2, '/feed', true);
+
+  assert.equal(res.changed, true);
+  assert.equal(buckets.get(CACHE_PAGES)?.has('/friends'), false);
+  assert.equal(buckets.get(CACHE_PAGES)?.has('/feed'), true);
+  assert.equal(buckets.has(CACHE_RSC), false);
+  assert.equal(staticMap.has('/_next/static/chunks/old-111.js'), false);
+  assert.equal(staticMap.has('/_next/static/chunks/new-222.js'), true);
+  assert.equal(staticMap.has('/img/zypo/logo-rounded.webp'), true);
+  assert.deepEqual(postedMessages, [{ type: 'BUILD_UPDATED', buildId: '2.1.0-b' }]);
+});
+
+test('offline fallback возвращает нужный раздел (/feed?topic -> /feed, /messages/hash -> /messages) и не подменяет неизвестный маршрут главной', async () => {
+  const { navigationOfflineFallback, buckets, CACHE_PAGES, MockResponse } = loadSwOfflineHelpers();
+  const pages = new Map([
+    ['/', new MockResponse('HOME_HTML')],
+    ['/feed', new MockResponse('FEED_HTML')],
+    ['/messages', new MockResponse('MESSAGES_HTML')],
+  ]);
+  buckets.set(CACHE_PAGES, pages);
+
+  const feedTopic = await navigationOfflineFallback('https://zypo.cc/feed?topic=music');
+  assert.equal(await feedTopic.text(), 'FEED_HTML');
+
+  const chatHash = await navigationOfflineFallback('https://zypo.cc/messages/abc123');
+  assert.equal(await chatHash.text(), 'MESSAGES_HTML');
+
+  const uncached = await navigationOfflineFallback('https://zypo.cc/profile/someone');
+  const uncachedBody = await uncached.text();
+  assert.notEqual(uncachedBody, 'HOME_HTML');
+  assert.equal(uncachedBody.includes('/feed'), true);
+  assert.equal(uncachedBody.includes('/messages'), true);
 });

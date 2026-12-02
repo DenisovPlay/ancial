@@ -67,6 +67,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* Идентификатор сборки для SW: при деплое новой версии старые HTML/RSC-кэши сбрасываются автоматически. */}
+        {!IS_NATIVE_APP ? <meta name="zypo-build" content={process.env.NEXT_PUBLIC_BUILD_ID || 'dev'} /> : null}
         {/* Приложение: адреса динамических страниц обслуживают заготовки «_» — до запуска Next (см. app-route-boot.ts). */}
         {IS_NATIVE_APP ? <BootScript code={APP_ROUTE_BOOT_SCRIPT} /> : null}
         {/* iOS-приложение: WebView начинается под статус-баром, а нативный сплеш центрирован по экрану — высоту выреза (экран минус окно) отдаём CSS для загрузчика (.brand-loader-screen/-page). */}

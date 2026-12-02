@@ -48,10 +48,12 @@ function GroupsContent() {
   }, [authLoading, isAuthenticated, router]);
 
   const loadGroups = async (searchQuery: string) => {
+    let hasCached = false;
     try {
       if (!searchQuery) {
         const parsed = cache.get<Group[]>('groups_cache', { category: 'groups', subcategory: 'list' });
         if (parsed) {
+          hasCached = true;
           setGroups(parsed);
           setIsSearch(false);
           setIsLoading(false);
@@ -75,7 +77,9 @@ function GroupsContent() {
       }
     } catch (error) {
       console.error('Ошибка при загрузке сообществ:', error);
-      setErrorMsg(lang?.loading_error || 'Ошибка загрузки');
+      if (!hasCached) {
+        setErrorMsg(lang?.loading_error || 'Ошибка загрузки');
+      }
     } finally {
       setIsLoading(false);
     }

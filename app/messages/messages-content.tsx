@@ -751,7 +751,7 @@ export default function MessagesContent() {
     } catch (error) {
       console.error('Failed to load dialogs', error);
 
-      if (!dialogs.length) {
+      if (!dialogCache?.dialogs?.length && !dialogs.length) {
         setDialogsError(getApiMessage(error instanceof Error ? error.message : null, lang, lang?.connection_lost || 'Связь потеряна'));
         setDialogsLoading(false);
       }
@@ -1177,7 +1177,8 @@ export default function MessagesContent() {
 
     if (session !== dialogSessionRef.current) return;
 
-    if (cachedDialogMeta && cachedForeignUser) {
+    const hasCachedDialog = Boolean(cachedDialogMeta && cachedForeignUser);
+    if (hasCachedDialog && cachedDialogMeta && cachedForeignUser) {
       setSelectedDialog(cachedDialogMeta);
       currentDialogMetaRef.current = cachedDialogMeta;
       setForeignUser(cachedForeignUser);
@@ -1248,6 +1249,7 @@ export default function MessagesContent() {
       console.error('Failed to load dialog by hash', error);
 
       if (session !== dialogSessionRef.current) return;
+      if (hasCachedDialog) return;
 
       setDialogError(getApiMessage(error instanceof Error ? error.message : null, lang, lang?.failed_to_open_dialog || 'Не удалось открыть диалог'));
       router.replace('/messages');

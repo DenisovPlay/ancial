@@ -20,8 +20,8 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
-# Кэш компиляции Next между сборками: повторная сборка не перекомпилирует всё заново.
-RUN --mount=type=cache,target=/app/.next/cache npm run build
+# Кэш компиляции Next между сборками (привязан к версии Next, чтобы при апгрейде не тянуть старый .next/cache).
+RUN --mount=type=cache,id=next-cache-16.5,target=/app/.next/cache npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app

@@ -10,9 +10,10 @@ import {
   loadLocaleDict,
   type SupportedLang,
 } from '../lib/lang';
-import { restoreLegacyAuthSession } from '../lib/auth-fetch';
-import { AncialAPI } from '../lib/api-v2';
+import { restoreLegacyAuthSessionDetailed, type RestoreSessionStatus } from '../lib/auth-fetch';
+import { AncialAPI, AncialAPIError } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
+import { IS_NATIVE_APP } from '../lib/platform';
 
 // Типизация пользователя на основе данных обоих методов (check.php и info.php)
 export interface User {
@@ -69,6 +70,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // Canonical localStorage key for user_profile — must match cache.set() output.
 // cache.set('user_profile', val, { category: 'profile' }) → key = 'ancial:profile:user_profile'
 const USER_PROFILE_STORAGE_KEY = 'ancial:profile:user_profile';
+const AUTH_CHECK_TIMEOUT_MS = 5000;
+
+function hasRealUserData(candidate: User | null | undefined): boolean {
+  return Boolean(candidate && (candidate.id || candidate.username || candidate.login || candidate.email));
+}
 
 function getInitialUser(): User | null {
   if (typeof window === 'undefined') return null;
@@ -84,7 +90,7 @@ function getInitialAuth(): boolean {
   try {
     const cachedUser = cache.get<User>('user_profile', { category: 'profile' });
     const token = cache.get<string>('token');
-    return Boolean(cachedUser && token);
+    return Boolean((cachedUser && token) || (token && typeof navigator !== 'undefined' && !navigator.onLine));
   } catch {
     return false;
   }
@@ -158,7 +164,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     let nextPublishedAuth = authStateRef.current.isAuthenticated;
     let nextPublishedUser = authStateRef.current.user;
 
-    const applyAuthState = (auth: boolean, nextUser: User | null) => {
+    const clearStoredCredentials = () => {
+      cache.remove('token');
+      try {
+        window.localStorage.removeItem(USER_PROFILE_STORAGE_KEY);
+      } catch (e) {
+        console.error('[Auth] Failed to remove user_profile from localStorage', e);
+      }
+    };
+
+    const applyAuthState = (auth: boolean, nextUser: User | null, opts?: { persistProfile?: boolean }) => {
       nextPublishedAuth = auth;
       nextPublishedUser = nextUser;
       authStateRef.current = {
@@ -169,11 +184,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setIsAuthenticated(auth);
       publishAuthState(auth, nextUser, false);
 
-      if (auth && nextUser) {
-        try {
-          cache.set('user_profile', nextUser, { category: 'profile' });
-        } catch (e) {
-          console.error('[Auth] Failed to cache user profile', e);
+      if (auth && nextUser && hasRealUserData(nextUser)) {
+        if (opts?.persistProfile !== false) {
+          try {
+            // Профиль храним бессрочно и не вытесняем при нехватке места — иначе в офлайне теряется сессия
+            cache.set('user_profile', nextUser, { category: 'profile', isPersistent: true, ttl: 0 });
+          } catch (e) {
+            console.error('[Auth] Failed to cache user profile', e);
+          }
         }
 
         const userLang = (nextUser.language || nextUser.lang) as string | undefined;
@@ -190,8 +208,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const cachedUser = cache.get<User>('user_profile', { category: 'profile' });
         const token = cache.get<string>('token');
         if (cachedUser && token) {
-          console.log('[Auth] Восстановление авторизации из локального кэша в офлайне.');
-          applyAuthState(true, cachedUser);
+          applyAuthState(true, cachedUser, { persistProfile: false });
+          return true;
+        }
+        if (token) {
+          // Профиль мог быть очищен вручную, но persistent token на месте —
+          // удерживаем сессию офлайн с безопасным объектом до выхода в сеть.
+          applyAuthState(true, authStateRef.current.user ?? {}, { persistProfile: false });
           return true;
         }
       } catch (e) {
@@ -200,15 +223,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       return false;
     };
 
-    // Если устройство офлайн — сразу используем локальный кэш профиля
+    const storedToken = cache.get<string>('token');
+    const cachedUser = cache.get<User>('user_profile', { category: 'profile' });
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const isAuthScreen = pathname === '/login' || pathname === '/signup';
+
+    // Если устройство офлайн — сразу используем локальный кэш профиля (или мгновенно завершаем без сети)
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      if (tryRestoreFromOfflineCache()) {
-        if (!silent) setIsLoading(false);
-        return;
+      if (!tryRestoreFromOfflineCache() && !silent) {
+        applyAuthState(false, null);
       }
+      if (!silent) setIsLoading(false);
+      return;
     }
 
-    if (!silent) {
+    // Оптимистичная гидратация из локального кэша на старте вне страниц входа:
+    // на нестабильном Wi-Fi интерфейс открывается сразу из кэша, пока сервер проверяется в фоне.
+    let optimisticallyHydrated = false;
+    if (!silent && storedToken && cachedUser && !isAuthScreen) {
+      applyAuthState(true, cachedUser, { persistProfile: false });
+      setIsLoading(false);
+      optimisticallyHydrated = true;
+    } else if (!silent) {
       setIsLoading(true);
     }
     publishAuthState(authStateRef.current.isAuthenticated, authStateRef.current.user, true);
@@ -220,26 +256,41 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         token?: string;
         isNetworkError?: boolean;
       }> => {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller && typeof window !== 'undefined'
+          ? window.setTimeout(() => controller.abort(), AUTH_CHECK_TIMEOUT_MS)
+          : null;
         try {
-          const result = await AncialAPI.checkStatusResponse<{ auth?: boolean; user?: User; token?: string }>();
+          const result = await AncialAPI.checkStatusResponse<{ auth?: boolean; user?: User; token?: string }>(
+            controller ? { signal: controller.signal } : undefined
+          );
           if (result.success && result.data) {
             return result.data;
           }
           return { auth: false };
-        } catch {
+        } catch (error) {
+          if (error instanceof AncialAPIError && (error.status === 401 || error.status === 403)) {
+            return { auth: false };
+          }
           return { auth: false, isNetworkError: true };
+        } finally {
+          if (timer !== null && typeof window !== 'undefined') {
+            window.clearTimeout(timer);
+          }
         }
       };
 
       // Шаг 0: Если есть токен — сначала восстанавливаем PHP-сессию ДО CheckStatus.
       // Это решает проблему «разлогинивает без перезагрузки»: PHP-сессия протухла,
       // но токен валидный — устанавливаем сессию, потом CheckStatus видит auth: true.
-      const storedToken = cache.get<string>('token');
-      if (storedToken) {
-        try {
-          await restoreLegacyAuthSession(storedToken);
-        } catch {
-          // Сеть недоступна — пропускаем, CheckStatus сам вернёт isNetworkError
+      let step0Status: RestoreSessionStatus | null = null;
+      if (storedToken && !IS_NATIVE_APP) {
+        step0Status = await restoreLegacyAuthSessionDetailed(storedToken, { timeoutMs: AUTH_CHECK_TIMEOUT_MS });
+        if (step0Status === 'network') {
+          if (tryRestoreFromOfflineCache()) {
+            return;
+          }
+          return;
         }
       }
 
@@ -257,44 +308,55 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (checkData.auth === true && checkData.user) {
         if (checkData.token) {
-          cache.set('token', checkData.token, { category: 'profile' });
+          cache.set('token', checkData.token, { category: 'profile', isPersistent: true });
         }
         // Пользователь авторизован на сервере
         applyAuthState(true, checkData.user);
         window.GlobalWS?.init();
       } else if (storedToken) {
-        // CheckStatus вернул auth: false, но токен есть.
-        // restoreLegacyAuthSession уже вызван выше — пробуем ещё раз (вдруг первый был гонкой).
-        const restored = await restoreLegacyAuthSession(storedToken);
+        if (IS_NATIVE_APP) {
+          // В приложении авторизация идёт по Bearer: раз CheckStatus онлайн ответил auth: false — токен отозван.
+          if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            tryRestoreFromOfflineCache();
+          } else {
+            applyAuthState(false, null);
+            clearStoredCredentials();
+          }
+          return;
+        }
 
-        if (restored) {
-          console.log('[Auth] Авторизован через токен. Обновляем данные.');
+        // CheckStatus вернул auth: false, но токен есть.
+        // Если на Шаге 0 Login.php ответил success, даём ещё один шанс (возможна гонка установки куки).
+        const finalStatus = step0Status === 'restored'
+          ? await restoreLegacyAuthSessionDetailed(storedToken, { timeoutMs: AUTH_CHECK_TIMEOUT_MS })
+          : step0Status;
+
+        if (finalStatus === 'restored') {
           checkData = await readSessionUser();
 
           if (checkData.auth === true && checkData.user) {
             if (checkData.token) {
-              cache.set('token', checkData.token, { category: 'profile' });
+              cache.set('token', checkData.token, { category: 'profile', isPersistent: true });
             }
             applyAuthState(true, checkData.user);
             window.GlobalWS?.init();
           } else if (checkData.isNetworkError) {
             // Сеть пропала — фоллбэк на кэш, без удаления токена
             tryRestoreFromOfflineCache();
+          } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            tryRestoreFromOfflineCache();
           } else {
             // Токен невалидный (не нашёл пользователя в БД после двух попыток)
             applyAuthState(false, null);
-            cache.remove('token');
+            clearStoredCredentials();
           }
+        } else if (finalStatus === 'network' || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+          // Офлайн / таймаут / 5xx — сохраняем сессию из кэша, не удаляем токен
+          tryRestoreFromOfflineCache();
         } else {
-          // restoreLegacyAuthSession вернул false.
-          if (typeof navigator !== 'undefined' && !navigator.onLine) {
-            // Офлайн — сохраняем сессию из кэша, не удаляем токен
-            tryRestoreFromOfflineCache();
-          } else {
-            // Онлайн, сервер отклонил токен — это настоящий разлогин
-            applyAuthState(false, null);
-            cache.remove('token');
-          }
+          // Онлайн, сервер явно отклонил токен (invalid) — это настоящий разлогин
+          applyAuthState(false, null);
+          clearStoredCredentials();
         }
       } else {
         // Ни сессии, ни токена
@@ -303,15 +365,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (error) {
       console.error('Ошибка при проверке авторизации:', error);
       if (!tryRestoreFromOfflineCache()) {
-        if (!silent) {
+        if (!silent && !optimisticallyHydrated) {
           applyAuthState(false, null);
         }
       }
     } finally {
-      if (!silent) {
+      if (!silent && !optimisticallyHydrated) {
         setIsLoading(false);
       }
-      if (silent) {
+      if (silent || optimisticallyHydrated) {
         publishAuthState(nextPublishedAuth, nextPublishedUser, false);
       }
     }
@@ -331,28 +393,46 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, [checkAuth, setLanguage]);
 
   useEffect(() => {
-    const refreshAuth = () => {
+    let onlineRetryTimer: number | undefined;
+
+    const refreshAuth = (withReconnectRetry = false) => {
       if (isLoggingOutRef.current) return;
       if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-      if (window.location.pathname === '/login' || window.location.pathname === '/signup') {
+      const onAuthPage = window.location.pathname === '/login' || window.location.pathname === '/signup';
+      const hasToken = Boolean(cache.get<string>('token'));
+      if (onAuthPage && !hasToken) {
         return;
       }
 
       void checkAuth({ silent: true });
+
+      if (withReconnectRetry) {
+        // При появлении сети браузер часто шлёт 'online' чуть раньше, чем поднимается DNS/Wi-Fi.
+        window.clearTimeout(onlineRetryTimer);
+        onlineRetryTimer = window.setTimeout(() => {
+          if (!isLoggingOutRef.current && (typeof navigator === 'undefined' || navigator.onLine)) {
+            void checkAuth({ silent: true });
+          }
+        }, 2000);
+      }
     };
+
+    const onFocusOrEvent = () => refreshAuth(false);
+    const onOnline = () => refreshAuth(true);
 
     // 'storage' намеренно исключён: cache.set() внутри checkAuth сам генерирует
     // storage-события, что создаёт рекурсивный цикл CheckStatus запросов.
-    window.addEventListener('focus', refreshAuth);
-    window.addEventListener('online', refreshAuth);
-    window.addEventListener('ancial-auth-session-restored', refreshAuth);
-    window.addEventListener('ancial-auth-session-failed', refreshAuth);
+    window.addEventListener('focus', onFocusOrEvent);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('ancial-auth-session-restored', onFocusOrEvent);
+    window.addEventListener('ancial-auth-session-failed', onFocusOrEvent);
 
     return () => {
-      window.removeEventListener('focus', refreshAuth);
-      window.removeEventListener('online', refreshAuth);
-      window.removeEventListener('ancial-auth-session-restored', refreshAuth);
-      window.removeEventListener('ancial-auth-session-failed', refreshAuth);
+      window.clearTimeout(onlineRetryTimer);
+      window.removeEventListener('focus', onFocusOrEvent);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('ancial-auth-session-restored', onFocusOrEvent);
+      window.removeEventListener('ancial-auth-session-failed', onFocusOrEvent);
     };
   }, [checkAuth]);
 

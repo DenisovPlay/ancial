@@ -423,11 +423,11 @@ export default function FeedContent() {
     const requestedTopic = topic;
     const cacheKey = getFeedCacheKey(requestedTopic, user?.id, isAuthenticated);
 
+    const preserveExisting = !append && Boolean(options?.preserveExisting);
     setErrorMessage('');
     if (append) {
       setIsLoadingMore(true);
     } else {
-      const preserveExisting = options?.preserveExisting ?? false;
 
       setIsInitialLoading(!preserveExisting);
       if (!preserveExisting) {
@@ -495,7 +495,7 @@ export default function FeedContent() {
       }
 
       console.error('Failed to load feed', error);
-      if (!append) {
+      if (!append && !preserveExisting) {
         setErrorMessage(strings.somethingwrong);
       }
     } finally {

@@ -87,6 +87,10 @@ export function useNotificationFeed(filter: NotificationFilter, enabled: boolean
       } catch (error) {
         if (cancelled) return;
         console.error('Failed to load notifications', error);
+        const existing = stateRef.current;
+        if (existing && existing.filter === filter && !existing.error) {
+          return;
+        }
         setState({ error: true, filter, hasMore: false, highlight: new Set(), items: [], nextBefore: null });
       }
     })();

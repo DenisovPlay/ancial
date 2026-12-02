@@ -480,8 +480,8 @@ export class AncialAPI {
     return this.request<T>('/auth/LogOut.php');
   }
 
-  static async checkStatusResponse<T = unknown>(): Promise<AncialV2Response<T>> {
-    return this.requestRaw<T>('/auth/CheckStatus.php', { cache: 'no-store' });
+  static async checkStatusResponse<T = unknown>(options?: RequestInit): Promise<AncialV2Response<T>> {
+    return this.requestRaw<T>('/auth/CheckStatus.php', { cache: 'no-store', ...options });
   }
 
   static async checkStatus<T = unknown>(): Promise<T> {

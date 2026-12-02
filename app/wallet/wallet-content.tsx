@@ -213,7 +213,7 @@ export default function WalletContent() {
       setError(null);
       cache.set('wallet_overview_cache', overview, { category: 'wallet', subcategory: 'overview' });
     } catch (err) {
-      if (accounts.length === 0) {
+      if (showLoading) {
         setError(getApiMessage(err instanceof Error ? err.message : null, lang, lang?.walletloaderror || 'Ошибка загрузки кошелька'));
       }
     } finally {

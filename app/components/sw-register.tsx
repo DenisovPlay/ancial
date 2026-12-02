@@ -1,11 +1,66 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 import { IS_NATIVE_APP } from '../lib/platform';
 
 const RELOAD_GUARD_KEY = 'ancial:sw-auto-reload-at';
 const RELOAD_GUARD_MS = 15_000;
+const CURRENT_BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID || 'dev';
+
+// Ключевые разделы, которые должны открываться офлайн после первого визита на сайт.
+const CORE_OFFLINE_ROUTES = [
+  '/',
+  '/feed',
+  '/messages',
+  '/friends',
+  '/groups',
+  '/notifications',
+  '/pulse',
+  '/pulse/my',
+  '/pulse/library',
+  '/wallet',
+  '/apps',
+  '/settings',
+  '/settings/cache',
+];
+
+// Остальные статические страницы приложения: догреваются мягко в фоне, только если отсутствуют в текущем билде.
+const EXTENDED_OFFLINE_ROUTES = [
+  '/feed/create',
+  '/pulse/library/dislikes',
+  '/pulse/search',
+  '/pulse/create',
+  '/wallet/history',
+  '/wallet/merchant',
+  '/settings/account',
+  '/settings/ui',
+  '/settings/notifications',
+  '/settings/security',
+  '/settings/socials',
+  '/cinema',
+  '/about',
+  '/login',
+];
+
+function isOnline(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false;
+}
+
+function isSaveDataEnabled(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return Boolean(conn?.saveData);
+}
+
+function isUserEditing(): boolean {
+  if (typeof document === 'undefined') return false;
+  const active = document.activeElement as HTMLElement | null;
+  if (!active) return false;
+  const tag = active.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable;
+}
 
 function canAutoReload(): boolean {
   try {
@@ -22,6 +77,7 @@ function canAutoReload(): boolean {
 }
 
 function hardReloadForNewBuild() {
+  if (!isOnline()) return;
   if (!canAutoReload()) return;
   // cache-bust query, чтобы не залипнуть на старом HTML из любого промежуточного кэша
   const url = new URL(window.location.href);
@@ -47,6 +103,8 @@ function isChunkLoadError(reason: unknown): boolean {
 }
 
 export default function SWRegister() {
+  const pathname = usePathname();
+
   // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- Регистрация ServiceWorker управляется глобальным жизненным циклом PWA
   useEffect(() => {
     // Приложение: код и страницы уже в APK — SW там только офлайн-кэш картинок (?app=1 выключает в нём
@@ -64,15 +122,27 @@ export default function SWRegister() {
       return () => {};
     }
 
+    // Убираем технический cache-bust _sw из адресной строки после перезагрузки
+    try {
+      const currentUrl = new URL(window.location.href);
+      if (currentUrl.searchParams.has('_sw')) {
+        currentUrl.searchParams.delete('_sw');
+        window.history.replaceState(
+          window.history.state,
+          '',
+          `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`,
+        );
+      }
+    } catch {
+      // ignore
+    }
+
     // 1) Авто-активация нового SW без кнопки «Обновить»
     // Когда waiting SW становится active и берёт control — один hard reload,
     // чтобы текущая вкладка подтянула HTML/чанки нового билда.
     let refreshing = false;
     const onControllerChange = () => {
-      if (refreshing) return;
-      // Не релоадим, если это первая установка SW (раньше controller не было)
-      // — иначе лишний reload при первом визите.
-      // controllerchange после update = был старый controller, пришёл новый.
+      if (refreshing || !isOnline()) return;
       refreshing = true;
       hardReloadForNewBuild();
     };
@@ -111,57 +181,95 @@ export default function SWRegister() {
         console.error('[SW] Registration failed:', error);
       });
 
-    // Прогрев HTML shell для cold offline open (после первого online-визита)
-    const warmOfflineShell = () => {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const postToSW = (message: Record<string, unknown>) => {
+      if (!isOnline()) return;
       navigator.serviceWorker.ready
         .then((reg) => {
-          reg.active?.postMessage({
-            type: 'WARM_URLS',
-            urls: ['/', '/pulse', '/pulse/my', '/pulse/library', '/settings/cache'],
-          });
+          reg.active?.postMessage(message);
         })
         .catch(() => {});
     };
-    // Не блокируем first paint — прогрев чуть позже
-    const warmTimer = window.setTimeout(warmOfflineShell, 2500);
 
-    // Явная проверка новой версии SW — чтобы после деплоя не застревать на старой
+    // Прогрев HTML shell + /_next/static чанков для cold offline open
+    const warmOfflineShell = (onlyIfMissing = true) => {
+      if (!isOnline()) return;
+      const urls = Array.from(new Set([window.location.pathname + window.location.search, ...CORE_OFFLINE_ROUTES]));
+      postToSW({ type: 'WARM_URLS', urls, onlyIfMissing });
+    };
+
+    const warmExtendedRoutes = () => {
+      if (!isOnline() || isSaveDataEnabled()) return;
+      postToSW({ type: 'WARM_URLS', urls: EXTENDED_OFFLINE_ROUTES, onlyIfMissing: true });
+    };
+
+    const checkBuildFreshness = () => {
+      if (!isOnline()) return;
+      postToSW({ type: 'CHECK_BUILD' });
+    };
+
+    // Реакция на смену билда на сервере: SW уже вычистил старый кэш страниц/RSC/чанков.
+    // Прогреваем заново ключевые разделы под новый билд; если текущая вкладка жила со старым билдом — обновляемся.
+    const onSwMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; buildId?: string } | undefined;
+      if (data?.type !== 'BUILD_UPDATED' || !data.buildId) return;
+
+      warmOfflineShell(false);
+      if (
+        !data.buildId.startsWith('assets:') &&
+        CURRENT_BUILD_ID !== 'dev' &&
+        data.buildId !== CURRENT_BUILD_ID &&
+        !isUserEditing() &&
+        !refreshing
+      ) {
+        refreshing = true;
+        hardReloadForNewBuild();
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', onSwMessage);
+
+    // Не блокируем first paint — проверка версии и прогрев чуть позже
+    const checkBuildTimer = window.setTimeout(checkBuildFreshness, 1200);
+    const warmTimer = window.setTimeout(() => warmOfflineShell(true), 2500);
+    const extendedWarmTimer = window.setTimeout(warmExtendedRoutes, 8000);
+
+    // Явная проверка новой версии SW + build-id — чтобы после деплоя не застревать на старой
     const checkForUpdate = () => {
+      if (!isOnline()) return;
       navigator.serviceWorker.getRegistration().then((reg) => {
         reg?.update().catch(() => {});
       });
+      checkBuildFreshness();
     };
 
     // Периодическая проверка обновлений (вкладка открыта долго)
     const updateInterval = window.setInterval(checkForUpdate, 5 * 60 * 1000);
 
-    // При возврате на вкладку — тоже check update + soft warm
+    // При возврате на вкладку — тоже check update + build freshness + soft warm
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         checkForUpdate();
-        warmOfflineShell();
+        warmOfflineShell(true);
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    // При возврате сети — сразу проверяем обновление и прогреваем кэш заново
+    // При возврате сети — сразу проверяем обновление/версию билда и прогреваем кэш заново
     const onOnline = () => {
       checkForUpdate();
-      warmOfflineShell();
+      warmOfflineShell(true);
     };
     window.addEventListener('online', onOnline);
 
-    // 2) ChunkLoadError / dynamic import fail → hard reload за новым HTML
-    // Это как раз кейс «страница ссылается на старые /_next/static чанки после деплоя»
+    // 2) ChunkLoadError / dynamic import fail → hard reload за новым HTML (только если есть сеть)
+    // Это кейс «страница ссылается на старые /_next/static чанки после деплоя»
     const onUnhandledRejection = (event: PromiseRejectionEvent) => {
-      if (isChunkLoadError(event.reason)) {
+      if (isChunkLoadError(event.reason) && isOnline()) {
         console.warn('[SW] Chunk load failed, reloading for fresh build', event.reason);
         hardReloadForNewBuild();
       }
     };
     const onError = (event: ErrorEvent) => {
-      if (isChunkLoadError(event.error || event.message)) {
+      if (isChunkLoadError(event.error || event.message) && isOnline()) {
         console.warn('[SW] Chunk load error, reloading for fresh build', event.error || event.message);
         hardReloadForNewBuild();
       }
@@ -170,15 +278,38 @@ export default function SWRegister() {
     window.addEventListener('error', onError);
 
     return () => {
+      window.clearTimeout(checkBuildTimer);
       window.clearTimeout(warmTimer);
+      window.clearTimeout(extendedWarmTimer);
       window.clearInterval(updateInterval);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', onOnline);
       navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+      navigator.serviceWorker.removeEventListener('message', onSwMessage);
       window.removeEventListener('unhandledrejection', onUnhandledRejection);
       window.removeEventListener('error', onError);
     };
   }, []);
+
+  // Любую посещённую через SPA (<Link>) страницу (включая динамические /profile/[login], /feed/post/[id],
+  // /pulse/playlist/[id]) догреваем как HTML + её статические чанки, чтобы она открылась и после F5 в офлайне.
+  useEffect(() => {
+    if (IS_NATIVE_APP) return;
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+    if (!pathname || !isOnline()) return;
+
+    const timer = window.setTimeout(() => {
+      if (!isOnline()) return;
+      const target = `${pathname}${window.location.search}`;
+      navigator.serviceWorker.ready
+        .then((reg) => {
+          reg.active?.postMessage({ type: 'WARM_URLS', urls: [target], onlyIfMissing: true });
+        })
+        .catch(() => {});
+    }, 600);
+
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
 
   return null;
 }

@@ -8,7 +8,9 @@ const FALLBACK_ORIGIN = 'https://ancial.local';
 export const AUTH_SESSION_RESTORED_EVENT = 'ancial-auth-session-restored';
 export const AUTH_SESSION_FAILED_EVENT = 'ancial-auth-session-failed';
 
-let authSessionRefreshPromise: Promise<boolean> | null = null;
+export type RestoreSessionStatus = 'restored' | 'invalid' | 'network';
+
+let authSessionRefreshPromise: Promise<RestoreSessionStatus> | null = null;
 
 function getBaseOrigin() {
   if (typeof window !== 'undefined' && window.location?.origin) {
@@ -69,20 +71,29 @@ export function getStoredAuthToken() {
   return getAuthToken();
 }
 
-export async function restoreLegacyAuthSession(token = getStoredAuthToken()) {
+export async function restoreLegacyAuthSessionDetailed(
+  token = getStoredAuthToken(),
+  options?: { timeoutMs?: number }
+): Promise<RestoreSessionStatus> {
   // Приложение живёт без PHP-сессии по куке: авторизует заголовок Bearer.
-  if (IS_NATIVE_APP) return false;
+  if (IS_NATIVE_APP) return 'invalid';
   const nextToken = String(token ?? '').trim();
-  if (!nextToken) return false;
+  if (!nextToken) return 'invalid';
 
   if (authSessionRefreshPromise) {
     return authSessionRefreshPromise;
   }
 
-  authSessionRefreshPromise = (async () => {
+  authSessionRefreshPromise = (async (): Promise<RestoreSessionStatus> => {
     const params = new URLSearchParams();
     params.set('do_login', 'True');
     params.set('token', nextToken);
+
+    const timeoutMs = options?.timeoutMs ?? 8000;
+    const controller = typeof AbortController !== 'undefined' && timeoutMs > 0 ? new AbortController() : null;
+    const timer = controller && typeof window !== 'undefined'
+      ? window.setTimeout(() => controller.abort(), timeoutMs)
+      : null;
 
     try {
       const response = await fetch('/api/V2/auth/Login.php', {
@@ -91,30 +102,61 @@ export async function restoreLegacyAuthSession(token = getStoredAuthToken()) {
         credentials: 'include',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         method: 'POST',
+        signal: controller?.signal,
       });
-      const data = await response.json().catch(() => null) as { success?: boolean } | null;
-      const restored = data?.success === true;
 
-      if (typeof window !== 'undefined') {
-        if (restored) {
-          window.dispatchEvent(new Event(AUTH_SESSION_RESTORED_EVENT));
-        } else if (response.ok) {
-          // Сервер ответил (200 OK), но токен оказался недействительным
+      if (response.status === 401 || response.status === 403) {
+        if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event(AUTH_SESSION_FAILED_EVENT));
         }
+        return 'invalid';
       }
 
-      return restored;
+      if (!response.ok) {
+        // 502/503/504/429 и прочие временные ошибки прокси/сервера — не считаем токен протухшим
+        return 'network';
+      }
+
+      const data = await response.json().catch(() => null) as { success?: boolean } | null;
+      if (!data || typeof data !== 'object') {
+        return 'network';
+      }
+
+      if (data.success === true) {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event(AUTH_SESSION_RESTORED_EVENT));
+        }
+        return 'restored';
+      }
+
+      if (data.success === false) {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event(AUTH_SESSION_FAILED_EVENT));
+        }
+        return 'invalid';
+      }
+
+      return 'network';
     } catch {
-      // При сетевой ошибке (офлайн) событие AUTH_SESSION_FAILED_EVENT не генерируется,
-      // чтобы AuthContext не пытался сбросить токен пользователя.
-      return false;
+      // При сетевой ошибке или таймауте (офлайн / captive portal) событие AUTH_SESSION_FAILED_EVENT
+      // не генерируется, чтобы AuthContext не сбросил токен пользователя.
+      return 'network';
     } finally {
+      if (timer !== null && typeof window !== 'undefined') {
+        window.clearTimeout(timer);
+      }
       authSessionRefreshPromise = null;
     }
   })();
 
   return authSessionRefreshPromise;
+}
+
+export async function restoreLegacyAuthSession(
+  token = getStoredAuthToken(),
+  options?: { timeoutMs?: number }
+): Promise<boolean> {
+  return (await restoreLegacyAuthSessionDetailed(token, options)) === 'restored';
 }
 
 export function withAuthToken(input: string, token = getStoredAuthToken()) {

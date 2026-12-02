@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
 import { API_BASE, CINEMA_API_BASE } from './app/config';
 import { IMAGE_HOSTS } from './app/lib/image-hosts';
-
+import pkg from './package.json';
 
 /**
  * Сборка приложения (Capacitor): `NEXT_PUBLIC_BUILD_TARGET=app` → статический экспорт в `out/`.
@@ -10,156 +11,174 @@ import { IMAGE_HOSTS } from './app/lib/image-hosts';
  */
 const IS_APP_BUILD = process.env.NEXT_PUBLIC_BUILD_TARGET === 'app';
 
-const webConfig: NextConfig = {
-  output: 'standalone',
-  // Дев-сервер по умолчанию отдаёт свои ресурсы (HMR и прочее) только своему хосту.
-  // Разрешаем локальную сеть, чтобы открывать сборку с телефона и второго компьютера.
-  allowedDevOrigins: ['192.168.1.18', '192.168.1.*', '*.local'],
-  transpilePackages: ['gradualblur'],
-  images: {
-    localPatterns: [
-      {
-        pathname: '/**',
-      },
-    ],
-    dangerouslyAllowSVG: true,
-    dangerouslyAllowLocalIP: true,
-    contentDispositionType: 'inline',
-    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
-    remotePatterns: IMAGE_HOSTS.filter(({ optimize }) => optimize !== false).flatMap(({ hostname, insecure }) =>
-      (insecure ? (['https', 'http'] as const) : (['https'] as const)).map((protocol) => ({
-        protocol,
-        hostname,
-        pathname: '/**',
-      })),
-    ),
-  },
-  async headers() {
-    return [
-      {
-        // HTML нельзя кэшировать промежуточным прокси (nginx/aapanel):
-        // иначе после деплоя отдаётся старая разметка со ссылками на уже
-        // несуществующие чанки /_next/static (404 на /settings и др.).
-        // Хэшированные ассеты Next при этом остаются immutable — их это правило не трогает.
-        source: '/:path*',
-        has: [{ type: 'header', key: 'accept', value: '.*text/html.*' }],
-        headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
-      },
-      {
-        // То же для RSC-payload'ов клиентской навигации (заголовок RSC: 1) —
-        // иначе прокси закэширует их и SPA-переходы будут тянуть старый билд
-        source: '/:path*',
-        has: [{ type: 'header', key: 'rsc' }],
-        headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
-      },
-    ];
-  },
-  async redirects() {
-    return [
-      {
-        source: '/legal',
-        destination: '/about/legal',
-        permanent: true, // or false if it's temporary
-      },
-      {
-        source: '/security',
-        destination: '/settings/security',
-        permanent: true,
-      },
-      {
-        source: '/security/:path*',
-        destination: '/settings/security/:path*',
-        permanent: true,
-      },
-    ];
-  },
-  async rewrites() {
-    return {
-      afterFiles: [
-        { // Proxy for group links
-          source: '/$:link',
-          destination: '/group/:link',
-        },
-        { // Proxy for profile links
-          source: '/@:login',
-          destination: '/profile/:login',
+export default function nextConfig(phase: string): NextConfig {
+  const buildId =
+    process.env.NEXT_PUBLIC_BUILD_ID ||
+    (phase === PHASE_PRODUCTION_BUILD
+      ? `${pkg.version}-${Date.now().toString(36)}`
+      : 'dev');
+
+  const webConfig: NextConfig = {
+    output: 'standalone',
+    env: {
+      NEXT_PUBLIC_BUILD_ID: buildId,
+    },
+    experimental: {
+      agentUpgrade: 'security',
+    },
+    // Дев-сервер по умолчанию отдаёт свои ресурсы (HMR и прочее) только своему хосту.
+    // Разрешаем локальную сеть, чтобы открывать сборку с телефона и второго компьютера.
+    allowedDevOrigins: ['192.168.1.18', '192.168.1.*', '*.local'],
+    transpilePackages: ['gradualblur'],
+    images: {
+      localPatterns: [
+        {
+          pathname: '/**',
         },
       ],
-      fallback: [
-        { // Proxy for Cinema API requests
-          source: '/api/V2/cinema/:path*',
-          destination: `${CINEMA_API_BASE.replace(/\/$/, '')}/:path*`,
-        },
-        { // Proxy for API requests only when there is no local route handler
-          source: '/api/:path*',
-          destination: `${API_BASE}/api/:path*`,
-        },
-        // AMC
+      dangerouslyAllowSVG: true,
+      dangerouslyAllowLocalIP: true,
+      contentDispositionType: 'inline',
+      contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+      remotePatterns: IMAGE_HOSTS.filter(({ optimize }) => optimize !== false).flatMap(({ hostname, insecure }) =>
+        (insecure ? (['https', 'http'] as const) : (['https'] as const)).map((protocol) => ({
+          protocol,
+          hostname,
+          pathname: '/**',
+        })),
+      ),
+    },
+    async headers() {
+      return [
         {
-          source: '/amc',
-          destination: `${API_BASE.replace(/\/$/, '')}/amc/index.php`,
+          // HTML нельзя кэшировать промежуточным прокси (nginx/aapanel):
+          // иначе после деплоя отдаётся старая разметка со ссылками на уже
+          // несуществующие чанки /_next/static (404 на /settings и др.).
+          // Хэшированные ассеты Next при этом остаются immutable — их это правило не трогает.
+          source: '/:path*',
+          has: [{ type: 'header', key: 'accept', value: '.*text/html.*' }],
+          headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
         },
         {
-          source: '/amc/:path*',
-          destination: `${API_BASE.replace(/\/$/, '')}/amc/:path*`,
+          // То же для RSC-payload'ов клиентской навигации (заголовок RSC: 1) —
+          // иначе прокси закэширует их и SPA-переходы будут тянуть старый билд
+          source: '/:path*',
+          has: [{ type: 'header', key: 'rsc' }],
+          headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
         },
-        // OAuth SSO authorize endpoint
+      ];
+    },
+    async redirects() {
+      return [
         {
-          source: '/oauth/authorize',
-          destination: `${API_BASE.replace(/\/$/, '')}/api/V2/oauth/Authorize.php`,
+          source: '/legal',
+          destination: '/about/legal',
+          permanent: true, // or false if it's temporary
         },
-        { // Proxy for image.php
-          source: '/image.php',
-          destination: `${API_BASE}/image.php`,
+        {
+          source: '/security',
+          destination: '/settings/security',
+          permanent: true,
         },
-        { // Proxy for track.php
-          source: '/track.php',
-          destination: `${API_BASE}/track.php`,
+        {
+          source: '/security/:path*',
+          destination: '/settings/security/:path*',
+          permanent: true,
         },
-        { // Proxy for legacy engine endpoints still used by settings flows
-          source: '/engine/:path*',
-          destination: `${API_BASE}/engine/:path*`,
-        },
-        { // Proxy for static assets like images, CSS, etc. that are served from the API server
-          source: '/includes/:path*',
-          destination: `${API_BASE}/includes/:path*`,
-        },
+      ];
+    },
+    async rewrites() {
+      return {
+        afterFiles: [
+          { // Proxy for group links
+            source: '/$:link',
+            destination: '/group/:link',
+          },
+          { // Proxy for profile links
+            source: '/@:login',
+            destination: '/profile/:login',
+          },
+        ],
+        fallback: [
+          { // Proxy for Cinema API requests
+            source: '/api/V2/cinema/:path*',
+            destination: `${CINEMA_API_BASE.replace(/\/$/, '')}/:path*`,
+          },
+          { // Proxy for API requests only when there is no local route handler
+            source: '/api/:path*',
+            destination: `${API_BASE}/api/:path*`,
+          },
+          // AMC
+          {
+            source: '/amc',
+            destination: `${API_BASE.replace(/\/$/, '')}/amc/index.php`,
+          },
+          {
+            source: '/amc/:path*',
+            destination: `${API_BASE.replace(/\/$/, '')}/amc/:path*`,
+          },
+          // OAuth SSO authorize endpoint
+          {
+            source: '/oauth/authorize',
+            destination: `${API_BASE.replace(/\/$/, '')}/api/V2/oauth/Authorize.php`,
+          },
+          { // Proxy for image.php
+            source: '/image.php',
+            destination: `${API_BASE}/image.php`,
+          },
+          { // Proxy for track.php
+            source: '/track.php',
+            destination: `${API_BASE}/track.php`,
+          },
+          { // Proxy for legacy engine endpoints still used by settings flows
+            source: '/engine/:path*',
+            destination: `${API_BASE}/engine/:path*`,
+          },
+          { // Proxy for static assets like images, CSS, etc. that are served from the API server
+            source: '/includes/:path*',
+            destination: `${API_BASE}/includes/:path*`,
+          },
 
-        { // Proxy for legacy in-site apps (Pixel Battle, bingo и т.д.)
-          source: '/anui/:path*',
-          destination: `${API_BASE}/anui/:path*`,
-        },
-        { // Proxy for weather app and other included legacy apps
-          source: '/apps/included/:path*',
-          destination: `${API_BASE}/apps/included/:path*`,
-        },
-        { // Proxy for sitemap
-          source: '/sitemap',
-          destination: `${API_BASE}/sitemap.php`,
-        },
-        { // Proxy for sitemap.xml
-          source: '/sitemap.xml',
-          destination: `${API_BASE}/sitemap.php`,
-        },
-      ],
-    };
-  },
-};
+          { // Proxy for legacy in-site apps (Pixel Battle, bingo и т.д.)
+            source: '/anui/:path*',
+            destination: `${API_BASE}/anui/:path*`,
+          },
+          { // Proxy for weather app and other included legacy apps
+            source: '/apps/included/:path*',
+            destination: `${API_BASE}/apps/included/:path*`,
+          },
+          { // Proxy for sitemap
+            source: '/sitemap',
+            destination: `${API_BASE}/sitemap.php`,
+          },
+          { // Proxy for sitemap.xml
+            source: '/sitemap.xml',
+            destination: `${API_BASE}/sitemap.php`,
+          },
+        ],
+      };
+    },
+  };
 
-/**
- * Приложение: HTML/JS/CSS внутри APK, данные — напрямую с бэкенда (API_BASE, CORS + Bearer).
- * Экспорт не поддерживает rewrites/redirects/headers/proxy — они в приложении и не нужны:
- * пути к бэкенду собирает apiUrl(), красивые адреса /@login и /$link разбирает клиентский роутинг.
- * Картинки — свой загрузчик (оптимизатора Next в APK нет).
- */
-const appConfig: NextConfig = {
-  output: 'export',
-  trailingSlash: true,
-  transpilePackages: webConfig.transpilePackages,
-  images: {
-    loader: 'custom',
-    loaderFile: './app/lib/app-image-loader.ts',
-  },
-};
+  /**
+   * Приложение: HTML/JS/CSS внутри APK, данные — напрямую с бэкенда (API_BASE, CORS + Bearer).
+   * Экспорт не поддерживает rewrites/redirects/headers/proxy — они в приложении и не нужны:
+   * пути к бэкенду собирает apiUrl(), красивые адреса /@login и /$link разбирает клиентский роутинг.
+   * Картинки — свой загрузчик (оптимизатора Next в APK нет).
+   */
+  const appConfig: NextConfig = {
+    output: 'export',
+    trailingSlash: true,
+    env: {
+      NEXT_PUBLIC_BUILD_ID: buildId,
+    },
+    experimental: webConfig.experimental,
+    transpilePackages: webConfig.transpilePackages,
+    images: {
+      loader: 'custom',
+      loaderFile: './app/lib/app-image-loader.ts',
+    },
+  };
 
-export default IS_APP_BUILD ? appConfig : webConfig;
+  return IS_APP_BUILD ? appConfig : webConfig;
+}

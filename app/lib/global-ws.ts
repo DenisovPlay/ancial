@@ -133,7 +133,7 @@ function notifyEvent(eventName: string, payload?: unknown) {
   if (typeof window !== 'undefined') {
     if (eventName === 'message:new') {
       const data = ((payload as WsPayload)?.data ?? payload) as WsPayloadData;
-      const currentUserId = Number(cache.get<{ id?: number | string }>('user_profile')?.id || 0);
+      const currentUserId = Number(cache.get<{ id?: number | string }>('user_profile', { category: 'profile' })?.id || 0);
       const senderId = Number(data?.sender_id || 0);
       const msgDialogId = Number(data?.dialog_id || (payload as WsPayload)?.dialog_id || 0);
       const msgDialogHash = String(data?.dialog_hash || (payload as WsPayload)?.dialog_hash || '');

@@ -608,7 +608,7 @@ export const cache = {
       if (options.ttl > 0) {
         envelope.expiresAt = Date.now() + options.ttl;
       }
-    } else {
+    } else if (!options.isPersistent) {
       let userTtl = DEFAULT_CACHE_TTL;
       try {
         const raw = window.localStorage.getItem(SETTING_KEY_CACHE_TTL);
