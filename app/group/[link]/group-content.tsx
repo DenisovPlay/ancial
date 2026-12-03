@@ -1205,9 +1205,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
       {groupData && communityStructure ? (
         <CommunityManageModal
           key={`${groupData.id}:${groupData.slnk}:${groupData.name}:${groupData.description}`}
-          communityAvatar={currentAvatar}
           communityDescription={groupData.description || ''}
-          communityVerify={groupData.verify}
           communityId={toNumber(groupData.id)}
           communityLink={String(groupData.slnk || link)}
           communityName={groupData.name || ''}
