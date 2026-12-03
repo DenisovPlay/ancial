@@ -1,16 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 
+import Icon from '../../../components/svg-icon';
 import Modal from '../../../components/modal';
+import { SettingsItem } from '../../../components/settings-item';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI } from '../../../lib/api-v2';
-import { useDragScroll } from '../../../hooks/useDragScroll';
+import { cn } from '../../../lib/cn';
 import CommunityChannelEditor from './community-channel-editor';
 import CommunityModeration from './community-moderation';
 import CommunityRoleEditor from './community-role-editor';
 import CommunitySettingsEditor from './community-settings-editor';
+import { Button, SCREEN_TRANSITION, rowClass, useIsDesktop, useScreenSlide } from './community-ui';
 import {
   canCommunity,
   visibleManagementTabs,
@@ -23,7 +27,6 @@ import {
 } from '../lib/community-types';
 import { communityErrorText } from '../lib/community-error';
 import { communityAuditActionLabel, formatCommunityAuditDate } from '../lib/community-presentation';
-import Icon from '../../../components/svg-icon';
 
 type Props = {
   communityId: number;
@@ -40,9 +43,29 @@ type Props = {
 
 type ManagementView = 'overview' | 'create_channel' | 'edit_channel' | 'categories' | 'channel_permissions' | 'create_role' | 'edit_role';
 
+const TAB_ICONS: Record<CommunityManagementTab, { bg: string; fill: string; icon: string }> = {
+  community: { icon: 'IC-groups', bg: 'bg-purple-500/10', fill: 'fill-purple-500' },
+  channels: { icon: 'IC-chats', bg: 'bg-blue-500/10', fill: 'fill-blue-500' },
+  roles: { icon: 'IC-crown', bg: 'bg-amber-500/10', fill: 'fill-amber-500' },
+  members: { icon: 'IC-user', bg: 'bg-emerald-500/10', fill: 'fill-emerald-500' },
+  link_requests: { icon: 'IC-link', bg: 'bg-pink-500/10', fill: 'fill-pink-500' },
+  audit: { icon: 'IC-history-all', bg: 'bg-zinc-500/10', fill: 'fill-zinc-400' },
+};
+
+const VIEW_TITLE_KEYS: Record<Exclude<ManagementView, 'overview'>, string> = {
+  create_channel: 'community_create_channel',
+  edit_channel: 'community_edit_channel',
+  categories: 'community_categories',
+  channel_permissions: 'community_channel_permissions',
+  create_role: 'community_create_role',
+  edit_role: 'community_edit_role',
+};
+
 export default function CommunityManageModal({ communityDescription, communityId, communityLink, communityName, initialTab = 'community', isOpen, onClose, onCommunitySaved, onStructureChanged, structure }: Props) {
   const { lang } = useAuth();
   const { showNote } = useNotification();
+  const isDesktop = useIsDesktop();
+  const slide = useScreenSlide();
   const tabs = useMemo(() => visibleManagementTabs(structure.permissions), [structure.permissions]);
   const [activeTab, setActiveTab] = useState<CommunityManagementTab>(initialTab);
   const [roles, setRoles] = useState<CommunityRoleList | null>(null);
@@ -51,11 +74,15 @@ export default function CommunityManageModal({ communityDescription, communityId
   const [audit, setAudit] = useState<CommunityAuditEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [managementView, setManagementView] = useState<ManagementView>('overview');
-  const tabsScrollRef = useDragScroll({ speed: 2 });
+  // Сначала главный экран со списком разделов (как в настройках), раздел открывается поверх него.
+  const [mobileSection, setMobileSection] = useState(false);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const contentScrollRef = useRef<HTMLDivElement>(null);
+  // Скелетон — только при первой загрузке; при обновлении после действия список остаётся на месте (без сброса прокрутки и состояния).
+  const hasLoadedRef = useRef(false);
 
   const loadManagement = useCallback(async () => {
-    setLoading(true);
+    if (!hasLoadedRef.current) setLoading(true);
     try {
       const [nextRoles, nextMembers, nextLinks, nextAudit] = await Promise.all([
         canCommunity(structure.permissions, 'manage_roles') || canCommunity(structure.permissions, 'manage_channels') || canCommunity(structure.permissions, 'manage_members') ? AncialAPI.communityRoles(communityId) : Promise.resolve(null),
@@ -67,6 +94,7 @@ export default function CommunityManageModal({ communityDescription, communityId
       setMembers(nextMembers.members);
       setLinkRequests(nextLinks.requests);
       setAudit(nextAudit.entries);
+      hasLoadedRef.current = true;
     } catch (error) {
       console.error('Community management loading failed', error);
       showNote({ content: communityErrorText(error, lang), type: 'error', time: 5 });
@@ -87,16 +115,32 @@ export default function CommunityManageModal({ communityDescription, communityId
     return () => clearTimeout(timer);
   }, [activeTab, tabs]);
 
-  const selectTab = (tab: CommunityManagementTab) => {
-    setActiveTab(tab);
-    setManagementView('overview');
-    if (contentScrollRef.current) contentScrollRef.current.scrollTop = 0;
+  const scrollTop = () => {
+    const el = contentScrollRef.current;
+    const target = isDesktop ? el : el?.parentElement;
+    if (target) target.scrollTop = 0;
   };
 
+  const selectTab = (tab: CommunityManagementTab) => {
+    setDirection(1);
+    setActiveTab(tab);
+    setManagementView('overview');
+    setMobileSection(true);
+    scrollTop();
+  };
+
+  const openView = useCallback((view: ManagementView) => {
+    setDirection(view === 'overview' ? -1 : 1);
+    setManagementView(view);
+    scrollTop();
+  }, []);
+
   const resolvedActiveTab = tabs.includes(activeTab) ? activeTab : tabs[0] ?? null;
+  const showSection = isDesktop || mobileSection;
 
   const closeManagement = useCallback(() => {
     setManagementView('overview');
+    setMobileSection(false);
     setActiveTab(initialTab);
     onClose();
   }, [initialTab, onClose]);
@@ -117,7 +161,21 @@ export default function CommunityManageModal({ communityDescription, communityId
 
   const tabLabel = (tab: CommunityManagementTab) => lang?.[`community_tab_${tab}`] || tab;
 
-  const tabContent = (
+  const modalTitle = managementView !== 'overview'
+    ? (lang?.[VIEW_TITLE_KEYS[managementView]] || '')
+    : showSection && !isDesktop && resolvedActiveTab
+      ? tabLabel(resolvedActiveTab)
+      : (lang?.community_management || '');
+
+  const handleBack = managementView !== 'overview'
+    ? () => openView('overview')
+    : !isDesktop && mobileSection
+      ? () => { setDirection(-1); setMobileSection(false); scrollTop(); }
+      : undefined;
+
+  const emptyText = (text?: string) => <p className="py-10 text-center text-sm text-zinc-500">{text || '—'}</p>;
+
+  const sectionContent = (
     <>
       {loading && resolvedActiveTab !== 'community' ? (
         <div className="flex flex-col gap-3">
@@ -130,10 +188,10 @@ export default function CommunityManageModal({ communityDescription, communityId
         <CommunitySettingsEditor communityId={communityId} description={communityDescription} link={communityLink} name={communityName} onSaved={onCommunitySaved} />
       ) : null}
       {!loading && resolvedActiveTab === 'channels' ? (
-        <CommunityChannelEditor communityId={communityId} onChanged={refreshAll} onOpenView={setManagementView} roles={roles?.roles ?? []} structure={structure} view={managementView} />
+        <CommunityChannelEditor communityId={communityId} onChanged={refreshAll} onOpenView={openView} roles={roles?.roles ?? []} structure={structure} view={managementView} />
       ) : null}
       {!loading && resolvedActiveTab === 'roles' && roles ? (
-        <CommunityRoleEditor communityId={communityId} onChanged={refreshAll} onOpenView={setManagementView} roleList={roles} view={managementView} />
+        <CommunityRoleEditor communityId={communityId} onChanged={refreshAll} onOpenView={openView} roleList={roles} view={managementView} />
       ) : null}
       {!loading && resolvedActiveTab === 'members' ? (
         <CommunityModeration
@@ -148,17 +206,15 @@ export default function CommunityManageModal({ communityDescription, communityId
       ) : null}
       {!loading && resolvedActiveTab === 'link_requests' ? (
         <div className="flex flex-col gap-3">
-          {linkRequests.length === 0 ? (
-            <p className="py-6 text-center text-sm text-zinc-500">{lang?.community_link_requests_empty}</p>
-          ) : null}
+          {linkRequests.length === 0 ? emptyText(lang?.community_link_requests_empty) : null}
           {linkRequests.map((request) => (
-            <div key={request.id} className="rounded-3xl border border-zinc-700/40 bg-zinc-800/50 p-3">
+            <div key={request.id} className={cn(rowClass, 'flex-col !items-stretch !gap-0')}>
               <p className="font-semibold text-zinc-100">{request.title}</p>
               <p className="text-xs text-zinc-500">@{request.username}</p>
               {request.message ? <p className="mt-2 text-sm text-zinc-300">{request.message}</p> : null}
-              <div className="mt-3 flex gap-3">
-                <button type="button" onClick={() => void resolveLinkRequest(request.id, 'approve')} className="cursor-pointer rounded-3xl bg-green-600/20 px-3 py-2 text-sm font-semibold text-green-400 duration-300 hover:bg-green-600 hover:text-white active:scale-95">{lang?.approve}</button>
-                <button type="button" onClick={() => void resolveLinkRequest(request.id, 'reject')} className="cursor-pointer rounded-3xl bg-red-600/20 px-3 py-2 text-sm font-semibold text-red-400 duration-300 hover:bg-red-600 hover:text-white active:scale-95">{lang?.reject}</button>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <Button size="sm" onClick={() => void resolveLinkRequest(request.id, 'approve')} className="!bg-green-600/20 !text-green-400 hover:!bg-green-600 hover:!text-white">{lang?.approve}</Button>
+                <Button size="sm" variant="danger" onClick={() => void resolveLinkRequest(request.id, 'reject')}>{lang?.reject}</Button>
               </div>
             </div>
           ))}
@@ -166,11 +222,9 @@ export default function CommunityManageModal({ communityDescription, communityId
       ) : null}
       {!loading && resolvedActiveTab === 'audit' ? (
         <div className="flex flex-col gap-3">
-          {audit.length === 0 ? (
-            <p className="py-6 text-center text-sm text-zinc-500">{lang?.community_audit_empty || '—'}</p>
-          ) : null}
+          {audit.length === 0 ? emptyText(lang?.community_audit_empty) : null}
           {audit.map((entry) => (
-            <div key={entry.id} className="rounded-3xl border border-zinc-700/40 bg-zinc-800/50 p-3">
+            <div key={entry.id} className={cn(rowClass, 'flex-col !items-stretch !gap-0')}>
               <p className="text-sm font-semibold text-zinc-100">{communityAuditActionLabel(entry.action, lang)}</p>
               <p className="mt-0.5 text-xs text-zinc-500">@{entry.username} · {formatCommunityAuditDate(entry.created_at, lang?.langname)}</p>
               {entry.reason ? <p className="mt-1.5 text-sm text-zinc-300">{entry.reason}</p> : null}
@@ -181,89 +235,88 @@ export default function CommunityManageModal({ communityDescription, communityId
     </>
   );
 
+  const mainMenu = (
+    <div className="rounded-3xl flex flex-col border border-zinc-600/30 bg-zinc-900 overflow-hidden">
+      {tabs.map((tab) => (
+        <SettingsItem
+          key={tab}
+          title={tabLabel(tab)}
+          iconBgClass={TAB_ICONS[tab].bg}
+          icon={<Icon name={TAB_ICONS[tab].icon} className={cn('w-6 h-6', TAB_ICONS[tab].fill)} />}
+          onClick={() => selectTab(tab)}
+        />
+      ))}
+    </div>
+  );
+
+  // Ключ без managementView: редакторы хранят выбранную роль/канал в своём состоянии и не должны пересоздаваться при открытии формы.
+  const screenKey = showSection ? String(resolvedActiveTab) : 'menu';
+
+  const screen = (
+    <AnimatePresence mode="wait" initial={false} custom={direction}>
+      <motion.div
+        key={screenKey}
+        custom={direction}
+        variants={{
+          enter: (dir: number) => ({ opacity: 0, x: slide * dir }),
+          center: { opacity: 1, x: 0 },
+          exit: (dir: number) => ({ opacity: 0, x: -slide * dir * 0.5 }),
+        }}
+        initial="enter"
+        animate="center"
+        exit="exit"
+        transition={SCREEN_TRANSITION}
+      >
+        {showSection ? sectionContent : mainMenu}
+      </motion.div>
+    </AnimatePresence>
+  );
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={closeManagement}
-      title={lang?.community_management || ''}
+      title={modalTitle}
       closeLabel={lang?.close || lang?.cancel || 'Закрыть'}
-      showHeader={false}
-      swipeable={false}
-      width="xl"
-      panelClassName="h-[90dvh]"
-      bodyClassName="flex min-h-0 flex-1 !overflow-hidden !p-0"
+      width={isDesktop ? 'lg' : 'md'}
+      panelClassName={isDesktop ? 'h-[640px]' : undefined}
+      bodyClassName={isDesktop ? 'flex min-h-0 flex-1 !overflow-hidden !p-0' : undefined}
+      onBack={handleBack}
+      backLabel={lang?.back || 'Назад'}
     >
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="absolute inset-x-0 top-0 z-20 flex flex-col items-center bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent">
-          {/* title + close */}
-          <div className="flex w-full items-center justify-between p-3">
-            <h2 className="text-xl font-bold text-white">{lang?.community_management}</h2>
-            <button
-              type="button"
-              aria-label={lang?.close || lang?.cancel || 'Закрыть'}
-              onClick={closeManagement}
-              className="flex cursor-pointer rounded-full border border-transparent p-1.5 duration-300 hover:border-zinc-600/30 hover:bg-zinc-800/50 focus-visible:outline-2 focus-visible:outline-purple-400 active:scale-95"
-            >
-              <Icon name="IC-times" className="h-5 w-5 fill-zinc-300" />
-            </button>
-          </div>
-
-          {/* Мобильный таббар (под заголовком, тоже в хедере) */}
-          <div
-            ref={tabsScrollRef}
-            className="drag-scroll viewport flex w-full flex-nowrap gap-1.5 overflow-x-auto px-3 pb-3 lg:hidden"
-            style={{ scrollbarWidth: 'none' }}
-            onTouchStart={(e) => e.stopPropagation()}
-            onTouchMove={(e) => e.stopPropagation()}
-          >
-            {tabs.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => selectTab(tab)}
-                className={`shrink-0 cursor-pointer rounded-3xl px-3 py-2 text-sm duration-300 focus-visible:outline-2 focus-visible:outline-purple-400 active:scale-95 ${
-                  resolvedActiveTab === tab
-                    ? 'bg-purple-600 text-white'
-                    : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-100'
-                }`}
-              >
-                {tabLabel(tab)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex min-h-0 flex-1 overflow-hidden">
-          {/* Десктопный сайдбар */}
-          <aside className="hidden w-56 shrink-0 flex-col gap-1 overflow-y-auto border-r border-zinc-800/60 p-3 pt-[72px] lg:flex">
-            {tabs.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => selectTab(tab)}
-                className={`cursor-pointer rounded-3xl px-3 py-3 text-left text-sm duration-300 focus-visible:outline-2 focus-visible:outline-purple-400 active:scale-95 ${
-                  resolvedActiveTab === tab
-                    ? 'bg-purple-600 text-white'
-                    : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'
-                }`}
-              >
-                {tabLabel(tab)}
-              </button>
-            ))}
+      {isDesktop ? (
+        <>
+          <aside className="flex w-60 shrink-0 flex-col gap-1.5 overflow-y-auto border-r border-zinc-600/30 px-3 pb-3 pt-16">
+            {tabs.map((tab) => {
+              const active = resolvedActiveTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => selectTab(tab)}
+                  className={cn(
+                    'relative cursor-pointer rounded-full px-3 py-2 text-left duration-300 active:scale-95',
+                    active ? 'text-white' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100',
+                  )}
+                >
+                  {active ? (
+                    <motion.span layoutId="community-tab-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} className="absolute inset-0 rounded-full bg-purple-600" />
+                  ) : null}
+                  <span className="relative flex items-center gap-3">
+                    <Icon name={TAB_ICONS[tab].icon} className={cn('h-6 w-6 shrink-0 duration-300', active ? 'fill-white' : 'fill-zinc-500')} />
+                    {tabLabel(tab)}
+                  </span>
+                </button>
+              );
+            })}
           </aside>
-
-          <div
-            ref={contentScrollRef}
-            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
-            onTouchStart={(e) => e.stopPropagation()}
-            onTouchMove={(e) => e.stopPropagation()}
-          >
-            <div className="p-3 pt-[112px] lg:pt-[72px]">
-              {tabContent}
-            </div>
+          <div ref={contentScrollRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pt-16">
+            <div className="px-3 pb-3">{screen}</div>
           </div>
-        </div>
-      </div>
+        </>
+      ) : (
+        <div ref={contentScrollRef}>{screen}</div>
+      )}
     </Modal>
   );
 }

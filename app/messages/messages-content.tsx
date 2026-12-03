@@ -2383,6 +2383,17 @@ export default function MessagesContent() {
     }
   };
 
+  /**
+   * ПКМ вне сообщения (пустое место, запись о звонке, дата) не открывает браузерное меню.
+   * Сообщения сами открывают своё меню и гасят событие; ссылки, картинки и поля ввода оставляем с обычным.
+   */
+  const handleChatContextMenu = (event: React.MouseEvent<HTMLElement>) => {
+    if (event.defaultPrevented) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('a, img, button, input, textarea, [contenteditable="true"]')) return;
+    event.preventDefault();
+  };
+
   const handleMessagesScroll = () => {
     const scrollContainer = messageScrollRef.current;
     if (!scrollContainer) return;
@@ -2883,6 +2894,7 @@ export default function MessagesContent() {
                     ref={messageScrollRef}
                     id="msg-scroll"
                     onScroll={handleMessagesScroll}
+                    onContextMenu={handleChatContextMenu}
                     className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-3 pt-18"
                   >
                     {dialogLoading && !selectedDialog ? (

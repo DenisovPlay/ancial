@@ -211,8 +211,11 @@ export function canManageCommunityMember({
   targetIsOwner: boolean;
   targetPosition: number | null;
 }): boolean {
-  if (targetIsOwner || actorPosition === null || targetPosition === null) return false;
-  return actorIsOwner || targetPosition > actorPosition;
+  if (targetIsOwner) return false;
+  if (actorIsOwner) return true;
+  if (actorPosition === null) return false;
+  // Участник без своих ролей — самый низкий ранг: им управляет любой, у кого есть роль.
+  return targetPosition === null || targetPosition > actorPosition;
 }
 
 export function canManageCommunityRole({

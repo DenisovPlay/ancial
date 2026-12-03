@@ -137,6 +137,49 @@ const MentionSafeHtml = memo(function MentionSafeHtml({ html }: { html: string }
 });
 
 
+/**
+ * Блокировка прокрутки ленты и страницы, пока открыто меню сообщения. Со счётчиком: исходные стили запоминает
+ * только первая блокировка, возвращает последняя — иначе при двух подряд открытиях «исходным» становилось
+ * заблокированное состояние, и лента переставала скроллиться после закрытия меню.
+ */
+let chatScrollLocks = 0;
+let chatScrollSaved: { bodyOverflow: string; bodyUserSelect: string; el: HTMLElement | null; htmlOverflow: string; overflow: string; touchAction: string } | null = null;
+
+function lockChatScroll() {
+  chatScrollLocks += 1;
+  if (chatScrollLocks > 1) return;
+  const el = document.getElementById('msg-scroll');
+  chatScrollSaved = {
+    bodyOverflow: document.body.style.overflow,
+    bodyUserSelect: document.body.style.userSelect,
+    el,
+    htmlOverflow: document.documentElement.style.overflow,
+    overflow: el?.style.overflow ?? '',
+    touchAction: el?.style.touchAction ?? '',
+  };
+  if (el) {
+    el.style.overflow = 'hidden';
+    el.style.touchAction = 'none';
+  }
+  document.body.style.overflow = 'hidden';
+  document.body.style.userSelect = 'none';
+  document.documentElement.style.overflow = 'hidden';
+}
+
+function unlockChatScroll() {
+  chatScrollLocks = Math.max(0, chatScrollLocks - 1);
+  if (chatScrollLocks > 0 || !chatScrollSaved) return;
+  const saved = chatScrollSaved;
+  chatScrollSaved = null;
+  if (saved.el) {
+    saved.el.style.overflow = saved.overflow;
+    saved.el.style.touchAction = saved.touchAction;
+  }
+  document.body.style.overflow = saved.bodyOverflow;
+  document.body.style.userSelect = saved.bodyUserSelect;
+  document.documentElement.style.overflow = saved.htmlOverflow;
+}
+
 function MessageBubble({
   authUserImage,
   currentUserId,
@@ -193,6 +236,8 @@ function MessageBubble({
   const replyIconRef = useRef<HTMLDivElement>(null);
   const swipeRef = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null; dx: number } | null>(null);
   const swipedRef = useRef(false);
+  // Нажатие пришло на само сообщение: клик-вне у Dropdown (слушатель на document) не должен закрывать меню.
+  const pressInsideRef = useRef(false);
   const cvResetRef = useRef(0);
   const { showNote } = useNotification();
   const copyToClipboard = useCopyToClipboard();
@@ -385,22 +430,11 @@ function MessageBubble({
       // ignore
     }
 
-    const msgScrollEl = document.getElementById('msg-scroll');
-    const prevMsgScrollOverflow = msgScrollEl ? msgScrollEl.style.overflow : '';
-    const prevMsgScrollTouchAction = msgScrollEl ? msgScrollEl.style.touchAction : '';
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevBodyUserSelect = document.body.style.userSelect;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
+    lockChatScroll();
 
-    if (msgScrollEl) {
-      msgScrollEl.style.overflow = 'hidden';
-      msgScrollEl.style.touchAction = 'none';
-    }
-    document.body.style.overflow = 'hidden';
-    document.body.style.userSelect = 'none';
-    document.documentElement.style.overflow = 'hidden';
-
+    let active = true;
     const handleWheelOrTouch = (e: Event) => {
+      if (!active) return;
       // Разрешаем скролл внутри меню, если оно само имеет прокрутку
       if (e.target instanceof Node && containerRef.current?.contains(e.target)) {
         return;
@@ -419,13 +453,8 @@ function MessageBubble({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      if (msgScrollEl) {
-        msgScrollEl.style.overflow = prevMsgScrollOverflow;
-        msgScrollEl.style.touchAction = prevMsgScrollTouchAction;
-      }
-      document.body.style.overflow = prevBodyOverflow;
-      document.body.style.userSelect = prevBodyUserSelect;
-      document.documentElement.style.overflow = prevHtmlOverflow;
+      active = false;
+      unlockChatScroll();
 
       window.removeEventListener('wheel', handleWheelOrTouch);
       window.removeEventListener('touchmove', handleWheelOrTouch);
@@ -458,14 +487,36 @@ function MessageBubble({
     }
   };
 
+  /** Capture срабатывает раньше слушателя Dropdown на document; флаг живёт до конца текущего события. */
+  const markPressInside = (event: React.SyntheticEvent) => {
+    // Только нажатие на сам пузырь: контейнер тянется на всю ширину ленты, пустое место рядом с ним — это «вне».
+    if (!(event.target instanceof Element) || !event.target.closest('[data-message-bubble]')) return;
+    pressInsideRef.current = true;
+    window.setTimeout(() => { pressInsideRef.current = false; }, 0);
+  };
+
+  /** Сбрасывает незавершённый свайп: меню или потеря pointerup не должны оставлять сообщение «зажатым». */
+  const cancelSwipe = () => {
+    const swipe = swipeRef.current;
+    if (!swipe) return;
+    swipeRef.current = null;
+    if (swipe.axis === 'x') paintSwipe(0, true);
+  };
+
   const handleSwipeStart = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    // Мышью — только левая кнопка без Ctrl (Ctrl+клик на Mac — это ПКМ и открывает меню).
+    if (menuOpen) return;
+    if (event.pointerType === 'mouse' && (event.button !== 0 || event.ctrlKey)) return;
     swipeRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null, dx: 0 };
   };
 
   const handleSwipeMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const swipe = swipeRef.current;
     if (!swipe || swipe.id !== event.pointerId) return;
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      cancelSwipe();
+      return;
+    }
     const dx = event.clientX - swipe.x;
     const dy = event.clientY - swipe.y;
     if (!swipe.axis) {
@@ -501,6 +552,12 @@ function MessageBubble({
     paintSwipe(0, true);
   };
 
+  // Меню перехватывает pointerup, поэтому при его открытии свайп сбрасываем.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- cancelSwipe работает только с ref'ами и DOM
+  useEffect(() => {
+    if (menuOpen) cancelSwipe();
+  }, [menuOpen]);
+
   return (
     <>
       <AnimatePresence>
@@ -508,7 +565,7 @@ function MessageBubble({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, pointerEvents: 'none' }}
             transition={{ duration: 0.2 }}
             className="glass-overlay [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:16px] fixed inset-0 z-[40] select-none touch-none overscroll-none"
             onClick={() => setMenuOpen(false)}
@@ -525,11 +582,18 @@ function MessageBubble({
         className={cn('relative mb-2 transition-transform duration-300 ease-out', menuOpen ? 'z-[50]' : 'cv-auto [--cv-size:var(--chat-row-size,64px)]')}
         style={{ transform: `translateY(${transformY}px)` }}
         onContextMenu={(event) => {
+          cancelSwipe();
           if (isMessageMenuIgnoredTarget(event.target)) return;
+          // Браузерное меню не показываем никогда: оно обрывает последовательность касаний (pointercancel без touchend),
+          // и лента после него перестаёт скроллиться. Выбранное сообщение остаётся открытым, а не открывается заново.
           event.preventDefault();
-          setMenuOpen(true);
+          if (!menuOpen) setMenuOpen(true);
         }}
+        onMouseDownCapture={markPressInside}
+        onTouchStartCapture={markPressInside}
         onMouseDown={(event) => {
+          // Меню уже открыто: нажатие на сообщение не запускает долгое нажатие заново, иначе оно «отлетает» и «прилетает».
+          if (menuOpen) return;
           if (event.button !== 0) return;
           if (isMessageMenuIgnoredTarget(event.target)) return;
           startLongPress();
@@ -539,6 +603,7 @@ function MessageBubble({
         onTouchEnd={stopLongPress}
         onTouchMove={stopLongPress}
         onTouchStart={(event) => {
+          if (menuOpen) return;
           if (isMessageMenuIgnoredTarget(event.target)) return;
           startLongPress();
         }}
@@ -581,7 +646,10 @@ function MessageBubble({
             <div className={cn("relative flex flex-col min-w-0 max-w-[90vw] lg:max-w-[40vw]", isOwn ? "items-end" : "items-start")}>
               <Dropdown
                 open={menuOpen}
-                onOpenChange={setMenuOpen}
+                onOpenChange={(open) => {
+                  if (!open && pressInsideRef.current) return;
+                  setMenuOpen(open);
+                }}
                 renderTrigger={false}
                 position="top"
                 align={isOwn ? 'end' : 'start'}
@@ -693,7 +761,7 @@ function MessageBubble({
                 ) : null}
               </Dropdown>
 
-              <div id={`msg-${messageId}`} className={cn("flex flex-col gap-1 max-w-[90vw] lg:max-w-[40vw]", isOwn ? "items-end" : "items-start")}>
+              <div id={`msg-${messageId}`} data-message-bubble className={cn("flex flex-col gap-1 max-w-[90vw] lg:max-w-[40vw]", isOwn ? "items-end" : "items-start")}>
                 {blocks.map((block, index) => {
                   const isLast = index === blocks.length - 1;
 
@@ -820,8 +888,9 @@ function MessageBubble({
                       {block.type === 'main' && (
                         <div
                           id={`msg-body-${messageId}`}
-                          className="flex flex-col gap-2 select-text cursor-text"
-                          style={{ userSelect: 'text', WebkitUserSelect: 'text' }}
+                          // На ПК текст выделяется всегда. На телефоне (pointer-coarse) — только когда сообщение уже выбрано
+                          // (открыто меню): иначе долгое нажатие, которое открывает меню, выделяет случайный кусок текста.
+                          className={cn('flex flex-col gap-2 select-text cursor-text', !menuOpen && 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]')}
                         >
                           {!isOwn && senderName && !hideName && (!hasAnyImages || index === 0) && (
                             <span className="px-1 text-[10px] -mb-2 font-bold text-purple-400 select-none">{senderName}</span>

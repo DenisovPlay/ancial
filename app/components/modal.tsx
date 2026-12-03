@@ -78,6 +78,14 @@ export default function Modal({
   const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
   const scrollLockedRef = useRef(false);
   const titleId = useId();
+  // Плавная смена высоты тела: блок content меряется ResizeObserver'ом, высота тела анимируется CSS-переходом.
+  // Тела с собственной flex/grid-раскладкой (bodyClassName) не трогаем — их высоту задаёт раскладка.
+  const animateHeight = !/\b(flex|grid)\b/.test(bodyClassName ?? '');
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const lastHeightRef = useRef<number | null>(null);
+  const [bodyHeight, setBodyHeight] = useState<number | null>(null);
+  const [heightReady, setHeightReady] = useState(false);
+  const [heightBusy, setHeightBusy] = useState(false);
 
   // Блокировка прокрутки фона при открытом окне и управление анимацией
   useEffect(() => {
@@ -115,6 +123,9 @@ export default function Modal({
     const timer = setTimeout(() => {
       setRender(false);
       setOffsetY(0);
+      setBodyHeight(null);
+      setHeightReady(false);
+      lastHeightRef.current = null;
     }, 300);
 
     return () => {
@@ -188,6 +199,39 @@ export default function Modal({
     });
     return () => cancelAnimationFrame(focusFrame);
   }, [isOpen, render, visible]);
+
+  useEffect(() => {
+    if (!render || !animateHeight) return undefined;
+    const content = contentRef.current;
+    const body = content?.parentElement;
+    if (!content || !body) return undefined;
+    const style = getComputedStyle(body);
+    const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    let busyTimer: ReturnType<typeof setTimeout> | undefined;
+    let readyFrame = 0;
+    const measure = () => {
+      const next = Math.ceil(content.offsetHeight + padding);
+      const prev = lastHeightRef.current;
+      if (next === prev) return;
+      lastHeightRef.current = next;
+      setBodyHeight(next);
+      if (prev === null) {
+        // Первый замер — без перехода (окно только появилось), переход включаем со следующего кадра.
+        readyFrame = requestAnimationFrame(() => { readyFrame = requestAnimationFrame(() => setHeightReady(true)); });
+        return;
+      }
+      setHeightBusy(true);
+      clearTimeout(busyTimer);
+      busyTimer = setTimeout(() => setHeightBusy(false), 320);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(content);
+    return () => {
+      observer.disconnect();
+      clearTimeout(busyTimer);
+      cancelAnimationFrame(readyFrame);
+    };
+  }, [render, animateHeight]);
 
   if (typeof document === 'undefined' || !render) return null;
 
@@ -311,10 +355,15 @@ export default function Modal({
             showHeader ? 'p-3 pt-[64px]' : 'p-0',
             bodyClassName,
           )}
+          style={animateHeight && bodyHeight !== null ? {
+            height: bodyHeight,
+            transition: heightReady ? 'height 300ms cubic-bezier(0.32, 0.72, 0, 1)' : undefined,
+            overflowY: heightBusy ? 'hidden' : undefined,
+          } : undefined}
           onTouchStart={(e) => e.stopPropagation()}
           onTouchMove={(e) => e.stopPropagation()}
         >
-          {children}
+          {animateHeight ? <div ref={contentRef} className="flow-root">{children}</div> : children}
         </div>
       </div>
     </div>

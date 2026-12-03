@@ -1,6 +1,6 @@
 {
   "name": "ancial",
-  "version": "3.9.18h",
+  "version": "3.9.19",
   "private": true,
   "engines": {
     "node": ">=22"

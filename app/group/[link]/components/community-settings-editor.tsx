@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 
+import Icon from '../../../components/svg-icon';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI } from '../../../lib/api-v2';
 import { sanitizeUserHtml } from '../../../lib/sanitize-html';
 import { communityErrorText } from '../lib/community-error';
+import { Button, TextArea, TextInput } from './community-ui';
 
 type Props = {
   communityId: number;
@@ -25,9 +27,11 @@ export default function CommunitySettingsEditor({ communityId, description, link
   const { showNote } = useNotification();
   const [form, setForm] = useState({ desk: description, name, slnk: link });
   const [saving, setSaving] = useState(false);
+  const valid = form.name.trim() !== '' && form.slnk.trim() !== '';
+  const dirty = form.desk !== description || form.name !== name || form.slnk !== link;
 
   const save = async () => {
-    if (saving || !form.name.trim() || !form.slnk.trim()) return;
+    if (saving || !valid || !dirty) return;
     setSaving(true);
     try {
       await AncialAPI.updateGroupInfo({ gid: communityId, ...form });
@@ -40,26 +44,16 @@ export default function CommunitySettingsEditor({ communityId, description, link
     }
   };
 
-  const inputClass = 'w-full rounded-3xl border border-zinc-600/30 bg-zinc-800 p-3 text-zinc-100 outline-none duration-300 focus:border-purple-400';
   return (
-    <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-      <div className="rounded-3xl border border-amber-400/30 bg-amber-500/15 p-3 text-sm text-amber-300" dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(lang?.editgroupWARN || '') }} />
-      <label className="flex flex-col gap-1.5 text-sm text-zinc-300">
-        <span>{lang?.linktogroup}</span>
-        <span className="flex">
-          <span className="flex items-center rounded-l-3xl border border-zinc-600/30 bg-zinc-700 px-3 text-zinc-400">zypo.cc/$</span>
-          <input aria-label={lang?.linktogroup} className={`${inputClass} rounded-l-none`} value={form.slnk} onChange={(event) => setForm((current) => ({ ...current, slnk: sanitizeLink(event.target.value) }))} />
-        </span>
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm text-zinc-300">
-        <span>{lang?.groupname}</span>
-        <input className={inputClass} maxLength={80} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
-      </label>
-      <label className="flex flex-col gap-1.5 text-sm text-zinc-300">
-        <span>{lang?.groupdesc}</span>
-        <textarea className={`${inputClass} min-h-28 resize-y`} maxLength={1000} value={form.desk} onChange={(event) => setForm((current) => ({ ...current, desk: event.target.value }))} />
-      </label>
-      <button type="submit" disabled={saving || !form.name.trim() || !form.slnk.trim()} className="cursor-pointer rounded-3xl bg-purple-600 p-3 font-semibold text-white duration-300 hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">{lang?.apply}</button>
+    <form className="flex flex-col gap-0.5" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      <div className="mb-3 flex items-center gap-3 rounded-3xl border border-amber-400/30 bg-amber-500/15 p-3 text-sm text-amber-300">
+        <Icon name="IC-warning" className="h-8 w-8 shrink-0 fill-amber-400" />
+        <div className="min-w-0" dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(lang?.editgroupWARN || '') }} />
+      </div>
+      <TextInput label={lang?.linktogroup} prefix="zypo.cc/$" value={form.slnk} onChange={(event) => setForm((current) => ({ ...current, slnk: sanitizeLink(event.target.value) }))} />
+      <TextInput label={lang?.groupname} maxLength={80} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+      <TextArea label={lang?.groupdesc} maxLength={1000} value={form.desk} onChange={(event) => setForm((current) => ({ ...current, desk: event.target.value }))} />
+      <Button type="submit" className="mt-3" disabled={saving || !valid || !dirty}>{lang?.apply}</Button>
     </form>
   );
 }

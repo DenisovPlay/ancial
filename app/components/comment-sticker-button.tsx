@@ -14,6 +14,8 @@ const PICKER_WIDTH_PX = 336;
 /** Нужное место под список: меньше — разворачиваем вверх. */
 const PICKER_ROOM_PX = 360;
 const EDGE_PX = 12;
+/** Длительность перехода слоя (duration-300): столько же держим его в DOM после закрытия. */
+const CLOSE_MS = 300;
 
 /**
  * Кнопка стикеров в поле комментария. Список открывается отдельным слоем поверх страницы (портал в body),
@@ -26,10 +28,23 @@ export default function CommentStickerButton({ onSelect }: { onSelect: (shortcod
   // top — раскрытие вниз, bottom — вверх (якорь у кнопки: реальная высота списка заранее неизвестна).
   const [place, setPlace] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
   const [shown, setShown] = useState(false);
+  // Слой остаётся в DOM, пока играет анимация закрытия.
+  const [closing, setClosing] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
 
   const close = useCallback(() => {
     setShown(false);
-    setPlace(null);
+    setClosing(true);
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setPlace(null);
+      setClosing(false);
+    }, CLOSE_MS);
+  }, []);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
   }, []);
 
   // Появление: один кадр в начальном положении, затем плавно в своё.
@@ -40,7 +55,7 @@ export default function CommentStickerButton({ onSelect }: { onSelect: (shortcod
   }, [place]);
 
   const toggle = () => {
-    if (place) {
+    if (place && !closing) {
       close();
       return;
     }
@@ -50,12 +65,18 @@ export default function CommentStickerButton({ onSelect }: { onSelect: (shortcod
     const left = Math.max(EDGE_PX, Math.min(window.innerWidth - PICKER_WIDTH_PX - EDGE_PX, rect.right - PICKER_WIDTH_PX));
     const below = window.innerHeight - rect.bottom - EDGE_PX;
     const down = below >= PICKER_ROOM_PX || below >= rect.top;
+    // Открытие во время закрытия: отменяем таймер и начинаем заново.
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setClosing(false);
     setShown(false);
     setPlace(down ? { left, top: rect.bottom + EDGE_PX / 2 } : { left, bottom: window.innerHeight - rect.top + EDGE_PX / 2 });
   };
 
   useEffect(() => {
-    if (!place) return undefined;
+    if (!place || closing) return undefined;
     const onDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (layerRef.current?.contains(target) || buttonRef.current?.contains(target)) return;
@@ -72,7 +93,7 @@ export default function CommentStickerButton({ onSelect }: { onSelect: (shortcod
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', close);
     };
-  }, [close, place]);
+  }, [close, place, closing]);
 
   return (
     <>
@@ -80,7 +101,7 @@ export default function CommentStickerButton({ onSelect }: { onSelect: (shortcod
         ref={buttonRef}
         type="button"
         aria-label={lang?.stickers || 'Stickers'}
-        aria-expanded={Boolean(place)}
+        aria-expanded={Boolean(place) && !closing}
         onClick={toggle}
         className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-900 active:scale-95"
       >
@@ -100,6 +121,7 @@ export default function CommentStickerButton({ onSelect }: { onSelect: (shortcod
                 opacity: shown ? 1 : 0,
                 transform: shown ? 'scale(1)' : 'scale(0.92)',
                 transformOrigin: place.top !== undefined ? 'top right' : 'bottom right',
+                pointerEvents: closing ? 'none' : undefined,
                 transitionProperty: 'opacity, transform',
                 transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
               }}

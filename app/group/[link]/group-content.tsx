@@ -1016,12 +1016,12 @@ export default function GroupProfileContent({ link }: { link: string }) {
               </div>
 
               {isAuthenticated ? (
-                <div className="flex flex-col md:flex-row gap-3 items-center shrink-0">
+                <div className="flex flex-row gap-3 items-center shrink-0 w-full md:w-auto">
                   {flag(groupData.is_creator) || visibleManagementTabs(communityStructure?.permissions || {}).length > 0 ? (
                     <button
                       type="button"
                       onClick={() => setIsCommunityManageOpen(true)}
-                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 rounded-3xl w-full md:w-auto"
+                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none"
                     >
                       <Icon name="IC-edit" className="w-6 h-6 fill-white inline mr-2" />
                       <span>{strings.edit}</span>
@@ -1032,7 +1032,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
                     <button
                       type="button"
                       onClick={() => void handleSubscription('sub')}
-                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-emerald-500 hover:bg-emerald-600 duration-300 active:scale-95 rounded-3xl w-full md:w-auto"
+                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-emerald-500 hover:bg-emerald-600 duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none"
                     >
                       <Icon name="IC-plus" className="w-6 h-6 inline fill-white mr-2" />
                       <span>{strings.follow}</span>
@@ -1043,7 +1043,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
                     <button
                       type="button"
                       onClick={() => void handleSubscription('unsub')}
-                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-red-500 hover:bg-red-600 duration-300 active:scale-95 rounded-3xl w-full md:w-auto"
+                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-red-500 hover:bg-red-600 duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none"
                     >
                       <Icon name="IC-times" className="w-6 h-6 inline fill-white mr-2" />
                       <span>{strings.unfollow}</span>
@@ -1205,7 +1205,9 @@ export default function GroupProfileContent({ link }: { link: string }) {
       {groupData && communityStructure ? (
         <CommunityManageModal
           key={`${groupData.id}:${groupData.slnk}:${groupData.name}:${groupData.description}`}
+          communityAvatar={currentAvatar}
           communityDescription={groupData.description || ''}
+          communityVerify={groupData.verify}
           communityId={toNumber(groupData.id)}
           communityLink={String(groupData.slnk || link)}
           communityName={groupData.name || ''}
