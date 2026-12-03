@@ -80,7 +80,11 @@ export default function Modal({
   const titleId = useId();
   // Плавная смена высоты тела: блок content меряется ResizeObserver'ом, высота тела анимируется CSS-переходом.
   // Тела с собственной flex/grid-раскладкой (bodyClassName) не трогаем — их высоту задаёт раскладка.
-  const animateHeight = !/\b(flex|grid)\b/.test(bodyClassName ?? '');
+  // Не трогаем и модалки, чьё тело тянется по высоте родителя (h-full, фиксированная высота панели) и unstyled-окна
+  // (просмотр фото и т.п.): их высоту задаёт раскладка, а не содержимое.
+  const animateHeight = !unstyled
+    && !/\b(flex|grid|h-full|h-screen|h-dvh|min-h-full)\b|(?:^|\s)!?(?:h|min-h)-\[/.test(bodyClassName ?? '')
+    && !/(?:^|\s)!?(?:h|min-h)-/.test(panelClassName ?? '');
   const contentRef = useRef<HTMLDivElement | null>(null);
   const lastHeightRef = useRef<number | null>(null);
   const [bodyHeight, setBodyHeight] = useState<number | null>(null);

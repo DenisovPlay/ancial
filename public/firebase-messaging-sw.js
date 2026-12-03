@@ -3,7 +3,7 @@
 // заходе сначала показывал страницу прошлого визита (после деплоя мелькала старая версия сайта).
 // v105: синхронизация build-id с сервером (автосброс устаревших HTML/RSC/чанков при деплое),
 // кэширование RSC-переходов с защитой по состоянию роутера, прогрев чанков HTML и честный offline fallback.
-const SW_VERSION = '106';
+const SW_VERSION = '108';
 
 // Нативное приложение (Capacitor) регистрирует SW с ?app=1: там он только кэширует картинки для офлайна.
 // Пуши приложения нативные (FCM через @capacitor/push-notifications), web-push и его скрипты не нужны.
@@ -347,54 +347,52 @@ async function handleFreshHtmlResponse(cacheKeyReq, responseClone) {
 }
 
 function offlineShellHtml(requestedPath = '/', availablePaths = []) {
-  const safePath = escapeHtml(requestedPath || '/');
   const cachedSet = new Set(availablePaths);
-  const availableLinks = ROUTE_LABELS.filter(([href]) => cachedSet.has(href)).slice(0, 10);
+  const availableLinks = ROUTE_LABELS.filter(([href]) => cachedSet.has(href) && href !== requestedPath).slice(0, 8);
 
   const linksHtml = availableLinks.length > 0
-    ? availableLinks
-      .map(([href, label]) => `<a class="link-pill" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`)
-      .join('')
-    : '<a class="link-pill" href="/">Главная</a>';
-
-  const subtitle = availableLinks.length > 0
-    ? `Страница «${safePath}» не сохранена локально. Когда появится сеть, она откроется автоматически — а пока можно открыть сохранённые разделы:`
-    : `Нет подключения к сети. Страница «${safePath}» загрузится автоматически, как только вернётся интернет.`;
+    ? `<span class="label">Доступно офлайн</span><div class="links">${availableLinks
+      .map(([href, label]) => `<a class="link" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`)
+      .join('')}</div>`
+    : '';
 
   return new Response(
     `<!doctype html><html lang="ru"><head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
 <meta name="theme-color" content="#000000"/>
-<title>Zypo — Офлайн</title>
+<title>Zypo — Нет сети</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,sans-serif}
-  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
-  .card{width:100%;max-width:460px;background:#18181b;border:1px solid rgba(82,82,91,.3);border-radius:24px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
-  .pill{display:inline-flex;align-items:center;gap:12px;padding:6px 12px;border-radius:9999px;background:rgba(39,39,42,.9);border:1px solid rgba(82,82,91,.3);font-size:12px;color:#e4e4e7}
-  .dot{width:8px;height:8px;border-radius:9999px;background:#a855f7;animation:p 1.4s ease-in-out infinite}
-  @keyframes p{0%,100%{opacity:.4;transform:scale(.9)}50%{opacity:1;transform:scale(1.15)}}
-  .title{font-size:18px;font-weight:600;color:#fafafa;margin:0}
-  .desc{font-size:14px;line-height:1.45;color:#a1a1aa;margin:0}
-  .links{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-  .link-pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:9999px;background:rgba(39,39,42,.95);border:1px solid rgba(82,82,91,.3);color:#f4f4f5;font-size:13px;font-weight:500;text-decoration:none;transition:transform .2s,background .2s}
-  .link-pill:active{transform:scale(.95)}
-  .actions{display:flex;gap:12px;justify-content:center;margin-top:6px;flex-wrap:wrap}
-  .btn{cursor:pointer;padding:10px 18px;border-radius:9999px;border:1px solid rgba(82,82,91,.3);background:#fafafa;color:#09090b;font-size:13px;font-weight:600}
-  .btn-sec{background:transparent;color:#e4e4e7}
-  .btn:active{transform:scale(.95)}
+  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:12px}
+  .card{width:100%;max-width:420px;background:#18181b;border:1px solid rgba(82,82,91,.3);border-radius:24px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+  .icon{width:64px;height:64px;border-radius:9999px;background:#27272a;border:1px solid rgba(82,82,91,.3);display:flex;align-items:center;justify-content:center}
+  .icon svg{width:32px;height:32px;fill:none;stroke:#a1a1aa;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .title{font-size:20px;font-weight:700;color:#fff;margin:0}
+  .desc{font-size:14px;line-height:1.4;color:#a1a1aa;margin:0}
+  .label{font-size:12px;color:#71717a;margin-top:12px}
+  .links{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .link{padding:8px 12px;border-radius:9999px;background:#27272a;border:1px solid rgba(82,82,91,.3);color:#f4f4f5;font-size:14px;text-decoration:none;transition:transform .3s,background .3s}
+  .link:active,.btn:active{transform:scale(.95)}
+  .actions{display:flex;gap:12px;width:100%;margin-top:12px}
+  .btn{flex:1;cursor:pointer;padding:10px 16px;border-radius:9999px;border:1px solid rgba(82,82,91,.3);background:#7e22ce;color:#fafafa;font-size:16px;font-weight:600;transition:transform .3s,background .3s}
+  .btn:hover{background:#6b21a8}
+  .btn-sec{background:#27272a}
+  .btn-sec:hover{background:#3f3f46}
 </style>
 </head><body>
   <div class="wrap">
     <div class="card">
-      <div class="pill"><span class="dot"></span><span>Офлайн-режим</span></div>
-      <h1 class="title">Нет подключения к сети</h1>
-      <p class="desc">${subtitle}</p>
-      <div class="links">${linksHtml}</div>
+      <div class="icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M10.7 5.1A15 15 0 0 1 22 8.8"/><path d="M5 12.9a10 10 0 0 1 5.2-2.7"/><path d="M13.9 10.3A10 10 0 0 1 19 12.9"/><path d="M12 20h.01"/></svg>
+      </div>
+      <h1 class="title">Нет сети</h1>
+      <p class="desc">Страница откроется, когда вернётся интернет.</p>
+      ${linksHtml}
       <div class="actions">
-        <button class="btn" type="button" onclick="location.reload()">Повторить</button>
         <button class="btn btn-sec" type="button" onclick="history.back()">Назад</button>
+        <button class="btn" type="button" onclick="location.reload()">Повторить</button>
       </div>
     </div>
   </div>
