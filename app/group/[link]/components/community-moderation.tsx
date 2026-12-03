@@ -201,7 +201,7 @@ export default function CommunityModeration({ actorIsOwner, actorPosition, commu
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="sticky top-0 z-[30] -mx-3 -mb-6 bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent px-3 pb-9 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-16 before:bg-zinc-900">
+      <div className="sticky top-0 z-[30] -mx-3 -mb-6 bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent px-3 pb-6 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-16 before:bg-zinc-900">
         <div className="glass-panel [--glass-blur:8px] [--glass-sat:2] relative flex h-12 w-full items-center rounded-full border border-zinc-600/30 p-1 shadow">
           <input
             type="text"
