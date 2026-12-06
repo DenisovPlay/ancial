@@ -12,6 +12,7 @@ import { createPasskey, isPasskeySupported } from '../../../lib/webauthn';
 import Modal from '../../../components/modal';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
+import { LoadingButton } from '../../../components/loading-button';
 
 function PasskeysSkeleton() {
   return (
@@ -217,14 +218,14 @@ export default function PasskeysContent() {
         )}
 
         {supported ? (
-          <button
-            type="button"
+          <LoadingButton
             onClick={openAddModal}
-            disabled={busy}
-            className="w-full cursor-pointer rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40"
+            loading={busy}
+            loadingText={lang?.loading || 'Загрузка...'}
+            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40"
           >
-            {busy ? (lang?.loading || 'Загрузка...') : (lang?.passkey_add || 'Добавить passkey')}
-          </button>
+            {lang?.passkey_add || 'Добавить passkey'}
+          </LoadingButton>
         ) : null}
       </div>
 

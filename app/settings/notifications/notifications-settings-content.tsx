@@ -9,6 +9,7 @@ import { useNotification } from '../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../lib/api-v2';
 import { useFirebaseMessaging, FIREBASE_CONFIG } from '../../lib/useFirebaseMessaging';
 import Icon from '../../components/svg-icon';
+import { LoadingButton } from '../../components/loading-button';
 import NotificationPrefs from './notification-prefs';
 import { IS_NATIVE_APP } from '../../lib/platform';
 import { APP_VERSION } from '../../lib/app-version';
@@ -336,35 +337,31 @@ export default function NotificationsSettingsContent() {
       <div className="flex items-center px-3 lg:px-0 w-full justify-center">
         <div className="grid grid-cols-2 gap-3 w-full max-w-3xl">
           {!hasPush ? (
-            <button
+            <LoadingButton
               onClick={setupNotifications}
-              disabled={isDetecting}
+              loading={isDetecting}
+              loadingText={lang?.connecting || 'Подключение...'}
               className="border border-zinc-600/30 cursor-pointer col-span-2 flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow disabled:opacity-50"
             >
-              {isDetecting ? (
-                <>
-                  <Icon name="IC-loader" className="w-5 h-5 fill-white animate-spin" />
-                  {lang?.connecting || 'Подключение...'}
-                </>
-              ) : (
-                lang?.activate_notifications || 'Активировать уведомления'
-              )}
-            </button>
+              {lang?.activate_notifications || 'Активировать уведомления'}
+            </LoadingButton>
           ) : (
             <>
               <button
+                type="button"
                 onClick={cancelNotifications}
                 className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-full w-full shadow"
               >
                 {lang?.disable || 'Отключить'}
               </button>
-              <button
+              <LoadingButton
                 onClick={setupNotifications}
-                disabled={isDetecting}
+                loading={isDetecting}
+                loadingText={lang?.connecting || 'Подключение...'}
                 className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow disabled:opacity-50"
               >
-                {isDetecting ? (lang?.connecting || 'Подключение...') : (lang?.change_device || 'Сменить устройство')}
-              </button>
+                {lang?.change_device || 'Сменить устройство'}
+              </LoadingButton>
             </>
           )}
         </div>

@@ -11,6 +11,7 @@ import { cache } from '../../../lib/cache';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
 import ErrorState from '../../../components/error-state';
+import { LoadingButton } from '../../../components/loading-button';
 
 function formatDateTime(value: string, langName?: string): string {
   const ts = value?.includes('T') ? value : value?.replace(' ', 'T');
@@ -216,20 +217,15 @@ export default function SessionsContent() {
                 </div>
 
                 {!session.current ? (
-                  <button
-                    type="button"
+                  <LoadingButton
                     onClick={() => void revokeOne(session.id)}
-                    disabled={busyId === session.id}
+                    loading={busyId === session.id}
                     aria-label={lang?.sessions_revoke || 'Завершить'}
-                    title={lang?.sessions_revoke || 'Завершить'}
+                    data-tip={lang?.sessions_revoke || 'Завершить'}
                     className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-red-400 duration-300 hover:border-red-500/30 hover:bg-red-500/15 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    {busyId === session.id ? (
-                      <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-current" />
-                    ) : (
-                      <Icon name="IC-exit" className="w-5 h-5 fill-current" />
-                    )}
-                  </button>
+                    <Icon name="IC-exit" className="w-5 h-5 fill-current" />
+                  </LoadingButton>
                 ) : null}
               </div>
             ))}
@@ -237,16 +233,14 @@ export default function SessionsContent() {
         )}
 
         {hasOthers ? (
-          <button
-            type="button"
+          <LoadingButton
             onClick={() => void revokeOthers()}
-            disabled={revokingOthers}
-            className="w-full cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-200 duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            loading={revokingOthers}
+            loadingText={lang?.loading || 'Загрузка...'}
+            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-200 duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {revokingOthers
-              ? (lang?.loading || 'Загрузка...')
-              : (lang?.sessions_revoke_others || 'Выйти со всех других устройств')}
-          </button>
+            {lang?.sessions_revoke_others || 'Выйти со всех других устройств'}
+          </LoadingButton>
         ) : null}
       </div>
 

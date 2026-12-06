@@ -9,6 +9,7 @@ import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
+import { LoadingButton } from '../../../components/loading-button';
 
 function flag(value: boolean | number | string | null | undefined) {
   return value === true || value === 1 || value === '1' || value === 'true';
@@ -94,8 +95,6 @@ export default function PrivacySecurityContent() {
     }
   }, [isAuthenticated, isLoading, router]);
 
-  const privacyButtonLabel = isSavingPrivacy ? '...' : lang?.save || 'Сохранить';
-
   const updateInform = async () => {
     setIsSavingPrivacy(true);
 
@@ -168,29 +167,20 @@ export default function PrivacySecurityContent() {
           </div>
         </div>
 
-        <div className="flex flex-col lg:flex-row items-center gap-3">
-          <span className="w-full text-zinc-300">
-            {lang?.group_add_privacy_title || 'Кто может добавлять меня в групповые чаты'}
+        <label className="flex gap-3 text-zinc-300 items-center justify-between">
+          <span className="flex flex-grow flex-col">
+            <span>{lang?.group_add_privacy_title || 'Кто может добавлять меня в групповые чаты'}</span>
           </span>
-          <div className="flex flex-row gap-3 w-full lg:w-fit">
-            {[
-              { value: 0, label: lang?.privacy_everyone || 'Все' },
-              { value: 1, label: lang?.privacy_friends || 'Друзья' },
-              { value: 2, label: lang?.privacy_nobody || 'Никто' },
-            ].map((opt) => (
-              <div
-                key={opt.value}
-                onClick={() => setGroupAddPrivacy(opt.value)}
-                className={`w-full px-3 py-1.5 rounded-3xl border border-zinc-600/30 cursor-pointer duration-300 active:scale-95 flex items-center justify-center ${groupAddPrivacy === opt.value
-                  ? 'border-purple-500 bg-purple-500/25'
-                  : 'bg-zinc-800/30 hover:bg-zinc-800/60'
-                  }`}
-              >
-                <span className="text-white font-medium text-sm">{opt.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+          <select
+            value={groupAddPrivacy}
+            onChange={(event) => setGroupAddPrivacy(Number(event.target.value))}
+            className="h-10 shrink-0 cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-800 px-3 text-white outline-none"
+          >
+            <option value={0}>{lang?.privacy_everyone || 'Все пользователи'}</option>
+            <option value={1}>{lang?.privacy_friends || 'Только друзья'}</option>
+            <option value={2}>{lang?.privacy_nobody || 'Никто'}</option>
+          </select>
+        </label>
 
         <div className="flex flex-col gap-3">
           <span className="text-xl">{lang?.presence_privacy_title || 'Видимость активности'}</span>
@@ -225,14 +215,14 @@ export default function PrivacySecurityContent() {
           ))}
         </div>
 
-        <button
-          className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow disabled:opacity-60"
-          disabled={isSavingPrivacy}
+        <LoadingButton
+          className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow disabled:cursor-not-allowed disabled:opacity-60"
+          loading={isSavingPrivacy}
+          loadingText={lang?.saving || 'Сохранение...'}
           onClick={updateInform}
-          type="button"
         >
-          {privacyButtonLabel}
-        </button>
+          {lang?.save || 'Сохранить'}
+        </LoadingButton>
       </div>
 
       <div className="lg:hidden">

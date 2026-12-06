@@ -1,26 +1,59 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
+import { cn } from '../../../lib/cn';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
+import { LoadingButton } from '../../../components/loading-button';
 
-function guessNoteType(responseText: string) {
-  const normalized = responseText.toLowerCase();
-  if (
-    normalized.includes('ошиб') ||
-    normalized.includes('error') ||
-    normalized.includes('невер') ||
-    normalized.includes('invalid')
-  ) {
-    return 'error' as const;
-  }
+type PasswordField = 'old' | 'new' | 'repeat';
 
-  return 'success' as const;
+function PasswordInputField({
+  id,
+  label,
+  value,
+  onChange,
+  autoComplete,
+  hasError,
+  inputRef,
+  className,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  hasError?: boolean;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
+  className?: string;
+}) {
+  return (
+    <div className={cn('flex flex-col w-full', className)}>
+      <span className={cn('pl-4 z-20 transition-colors duration-300', hasError ? 'text-red-400' : 'text-zinc-400')}>{label}</span>
+      <div
+        className={cn(
+          'flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border transition-colors duration-300',
+          hasError ? 'border-red-500' : 'border-zinc-600/30',
+        )}
+      >
+        <input
+          ref={inputRef}
+          autoComplete={autoComplete}
+          aria-invalid={hasError || undefined}
+          className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600 text-white"
+          id={id}
+          onChange={(event) => onChange(event.target.value)}
+          type="password"
+          value={value}
+        />
+      </div>
+    </div>
+  );
 }
 
 export default function PasswordContent() {
@@ -31,7 +64,12 @@ export default function PasswordContent() {
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [repeatPassword, setRepeatPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<PasswordField, boolean>>>({});
   const [isSavingPassword, setIsSavingPassword] = useState(false);
+
+  const oldInputRef = useRef<HTMLInputElement>(null);
+  const newInputRef = useRef<HTMLInputElement>(null);
+  const repeatInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -39,49 +77,47 @@ export default function PasswordContent() {
     }
   }, [isAuthenticated, isLoading, router]);
 
+  useEffect(() => {
+    if (Object.keys(fieldErrors).length === 0) return;
+    const timer = setTimeout(() => setFieldErrors({}), 5000);
+    return () => clearTimeout(timer);
+  }, [fieldErrors]);
+
   // Аккаунт через Яндекс/Telegram: пароля ещё нет — задаётся без старого. undefined (старый бэкенд) = пароль есть.
   const needsOldPassword = user?.has_password !== false;
-  const passwordButtonLabel = isSavingPassword
-    ? '...'
-    : needsOldPassword ? (lang?.save || 'Сохранить') : (lang?.set_password || 'Установить пароль');
+  const passwordButtonLabel = needsOldPassword ? (lang?.save || 'Сохранить') : (lang?.set_password || 'Установить пароль');
+
+  const clearFieldError = (field: PasswordField) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const changePassword = async () => {
+    const errors: Partial<Record<PasswordField, boolean>> = {};
+
     if (needsOldPassword && !oldPassword) {
-      showNote({
-        content: lang?.enteroldpassword || 'Введите старый пароль',
-        time: 5,
-        type: 'info',
-      });
+      errors.old = true;
+    }
+    if (!newPassword || newPassword.length <= 6) {
+      errors.new = true;
+    }
+    if (!repeatPassword || (newPassword && newPassword !== repeatPassword)) {
+      errors.repeat = true;
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      if (errors.old) oldInputRef.current?.focus();
+      else if (errors.new) newInputRef.current?.focus();
+      else if (errors.repeat) repeatInputRef.current?.focus();
       return;
     }
 
-    if (!newPassword) {
-      showNote({
-        content: lang?.enternewpassword || 'Введите новый пароль',
-        time: 5,
-        type: 'info',
-      });
-      return;
-    }
-
-    if (!repeatPassword) {
-      showNote({
-        content: lang?.enterrepnewpassword || 'Повторите новый пароль',
-        time: 5,
-        type: 'info',
-      });
-      return;
-    }
-
-    if (newPassword.length <= 6) {
-      showNote({
-        content: lang?.newpasswordmustbe || 'Новый пароль должен быть длиннее 6 символов',
-        time: 5,
-        type: 'info',
-      });
-      return;
-    }
-
+    setFieldErrors({});
     setIsSavingPassword(true);
 
     try {
@@ -112,6 +148,11 @@ export default function PasswordContent() {
     } catch (error) {
       console.error(error);
       const rawMsg = error instanceof Error ? error.message : null;
+      if (rawMsg === 'wrongoldornewpassds' && needsOldPassword) {
+        setFieldErrors({ old: true });
+        oldInputRef.current?.focus();
+        return;
+      }
       showNote({
         content: getApiMessage(rawMsg, lang, lang?.errorhappend || 'Произошла ошибка =('),
         time: 5,
@@ -147,7 +188,13 @@ export default function PasswordContent() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-0.5 w-full max-w-3xl px-3 lg:px-0">
+      <form
+        className="flex flex-col gap-0.5 w-full max-w-3xl px-3 lg:px-0"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void changePassword();
+        }}
+      >
         {!needsOldPassword ? (
           <p className="text-sm text-zinc-400 px-1 pb-3">
             {lang?.set_password_hint || 'У аккаунта ещё нет пароля — вы входите через Яндекс или Telegram. Задайте пароль, чтобы входить и по логину.'}
@@ -155,59 +202,57 @@ export default function PasswordContent() {
         ) : null}
         <div className={`grid gap-3 w-full ${needsOldPassword ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
           {needsOldPassword ? (
-          <div className="flex flex-col w-full">
-            <span className="text-zinc-400 pl-4 z-20">{lang?.old_pass || 'Старый пароль'}</span>
-            <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-              <input
-                autoComplete="current-password"
-                className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
-                id="oldpas"
-                onChange={(event) => setOldPassword(event.target.value)}
-                type="password"
-                value={oldPassword}
-              />
-            </div>
-          </div>
+            <PasswordInputField
+              id="oldpas"
+              label={lang?.old_pass || 'Старый пароль'}
+              value={oldPassword}
+              onChange={(val) => {
+                setOldPassword(val);
+                clearFieldError('old');
+              }}
+              autoComplete="current-password"
+              hasError={fieldErrors.old}
+              inputRef={oldInputRef}
+            />
           ) : null}
-          <div className={`flex flex-col w-full ${needsOldPassword ? '-mt-3 lg:mt-0' : ''}`}>
-            <span className="text-zinc-400 pl-4 z-20">{lang?.new_pass || 'Новый пароль'}</span>
-            <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-              <input
-                autoComplete="new-password"
-                className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
-                id="newpas"
-                onChange={(event) => setNewPassword(event.target.value)}
-                type="password"
-                value={newPassword}
-              />
-            </div>
-          </div>
-          <div className="flex flex-col w-full -mt-3 lg:mt-0">
-            <span className="text-zinc-400 pl-4 z-20">
-              {lang?.repeat_new_pass || 'Повторите новый пароль'}
-            </span>
-            <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-              <input
-                autoComplete="new-password"
-                className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
-                id="nrepas"
-                onChange={(event) => setRepeatPassword(event.target.value)}
-                type="password"
-                value={repeatPassword}
-              />
-            </div>
-          </div>
+          <PasswordInputField
+            id="newpas"
+            label={lang?.new_pass || 'Новый пароль'}
+            value={newPassword}
+            onChange={(val) => {
+              setNewPassword(val);
+              clearFieldError('new');
+              clearFieldError('repeat');
+            }}
+            autoComplete="new-password"
+            hasError={fieldErrors.new}
+            inputRef={newInputRef}
+            className={needsOldPassword ? '-mt-3 lg:mt-0' : ''}
+          />
+          <PasswordInputField
+            id="nrepas"
+            label={lang?.repeat_new_pass || 'Повторите новый пароль'}
+            value={repeatPassword}
+            onChange={(val) => {
+              setRepeatPassword(val);
+              clearFieldError('repeat');
+            }}
+            autoComplete="new-password"
+            hasError={fieldErrors.repeat}
+            inputRef={repeatInputRef}
+            className="-mt-3 lg:mt-0"
+          />
         </div>
 
-        <button
+        <LoadingButton
+          type="submit"
           className="border border-zinc-600/30 cursor-pointer mt-3 flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow disabled:opacity-60"
-          disabled={isSavingPassword}
-          onClick={changePassword}
-          type="button"
+          loading={isSavingPassword}
+          loadingText={lang?.saving || 'Сохранение...'}
         >
           {passwordButtonLabel}
-        </button>
-      </div>
+        </LoadingButton>
+      </form>
 
       <div className="lg:hidden">
         <br />

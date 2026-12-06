@@ -249,28 +249,188 @@ function trySetItemWithEviction(key: string, valueStr: string): boolean {
 
 const DB_NAME = 'ancial-offline-audio';
 const STORE_NAME = 'tracks';
-const DB_VERSION = 1;
+const META_STORE_NAME = 'meta';
+const DB_VERSION = 2;
+
+export interface AudioTrackMeta {
+  id: string;
+  title?: string;
+  artist?: string;
+  artwork?: string;
+  size: number;
+  savedAt: number;
+}
+
+let dbPromise: Promise<IDBDatabase | null> | null = null;
 
 function getDB(): Promise<IDBDatabase | null> {
-  return new Promise((resolve) => {
-    if (typeof window === 'undefined' || !window.indexedDB) {
-      resolve(null);
-      return;
-    }
+  if (typeof window === 'undefined' || !window.indexedDB) {
+    return Promise.resolve(null);
+  }
+  if (dbPromise) return dbPromise;
+
+  dbPromise = new Promise((resolve) => {
     try {
       const request = window.indexedDB.open(DB_NAME, DB_VERSION);
-      request.onerror = () => resolve(null);
-      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => {
+        dbPromise = null;
+        resolve(null);
+      };
+      request.onblocked = () => {
+        dbPromise = null;
+        resolve(null);
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        db.onclose = () => {
+          dbPromise = null;
+        };
+        resolve(db);
+      };
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME, { keyPath: 'id' });
         }
+        if (!db.objectStoreNames.contains(META_STORE_NAME)) {
+          db.createObjectStore(META_STORE_NAME, { keyPath: 'id' });
+        }
       };
     } catch {
+      dbPromise = null;
       resolve(null);
     }
   });
+  return dbPromise;
+}
+
+function idbRequest<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function toAudioTrackMeta(record: {
+  id: string;
+  title?: string;
+  artist?: string;
+  artwork?: unknown;
+  blob?: Blob;
+  size?: number;
+  savedAt?: number;
+}): AudioTrackMeta {
+  return {
+    id: String(record.id),
+    title: record.title,
+    artist: record.artist,
+    artwork: typeof record.artwork === 'string' ? record.artwork : undefined,
+    size: typeof record.size === 'number' ? record.size : record.blob instanceof Blob ? record.blob.size : 0,
+    savedAt: record.savedAt || 0,
+  };
+}
+
+/**
+ * Читает лёгкие метаданные треков без загрузки Blob-ов (1.5+ ГБ не попадают в память).
+ * Для старых записей из v1 один раз добирает размер по ключу поштучно и кэширует в `meta`.
+ */
+async function readAllAudioMeta(db: IDBDatabase): Promise<AudioTrackMeta[]> {
+  if (!db.objectStoreNames.contains(META_STORE_NAME)) {
+    // Fallback, если БД открылась в старой схеме без `meta`: читаем курсором по одной записи.
+    return new Promise((resolve) => {
+      try {
+        const list: AudioTrackMeta[] = [];
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).openCursor();
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (cursor) {
+            list.push(toAudioTrackMeta(cursor.value));
+            cursor.continue();
+          } else {
+            resolve(list);
+          }
+        };
+        req.onerror = () => resolve(list);
+      } catch {
+        resolve([]);
+      }
+    });
+  }
+
+  const [trackKeysRaw, metaRaw] = await new Promise<[IDBValidKey[], AudioTrackMeta[]]>((resolve, reject) => {
+    try {
+      const tx = db.transaction([STORE_NAME, META_STORE_NAME], 'readonly');
+      const keysReq = tx.objectStore(STORE_NAME).getAllKeys();
+      const metaReq = tx.objectStore(META_STORE_NAME).getAll();
+      let keys: IDBValidKey[] | null = null;
+      let metas: AudioTrackMeta[] | null = null;
+      const done = () => {
+        if (keys !== null && metas !== null) resolve([keys, metas]);
+      };
+      keysReq.onsuccess = () => { keys = keysReq.result || []; done(); };
+      metaReq.onsuccess = () => { metas = (metaReq.result || []) as AudioTrackMeta[]; done(); };
+      tx.onerror = () => reject(tx.error);
+    } catch (e) {
+      reject(e);
+    }
+  });
+
+  const trackIds = new Set(trackKeysRaw.map((k) => String(k)));
+  const metaMap = new Map<string, AudioTrackMeta>();
+  const staleIds: string[] = [];
+
+  for (const item of metaRaw) {
+    if (!item || !item.id) continue;
+    const id = String(item.id);
+    if (trackIds.has(id)) {
+      metaMap.set(id, item);
+    } else {
+      staleIds.push(id);
+    }
+  }
+
+  const missingIds = [...trackIds].filter((id) => !metaMap.has(id));
+  if (missingIds.length === 0 && staleIds.length === 0) {
+    return metaRaw;
+  }
+
+  // Одноразовая ленивая миграция недостающих метаданных по одному треку (без getAll на весь стор).
+  const backfilled: AudioTrackMeta[] = [];
+  for (const id of missingIds) {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const record = await idbRequest(tx.objectStore(STORE_NAME).get(id));
+      if (record) {
+        const meta = toAudioTrackMeta(record);
+        metaMap.set(id, meta);
+        backfilled.push(meta);
+      }
+    } catch {
+      // Пропускаем битую запись, остальное читаем дальше.
+    }
+  }
+
+  if (backfilled.length > 0 || staleIds.length > 0) {
+    try {
+      await new Promise<void>((resolve) => {
+        const tx = db.transaction(META_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(META_STORE_NAME);
+        for (const meta of backfilled) store.put(meta);
+        for (const id of staleIds) store.delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {
+      // Игнорируем ошибку записи кэша метаданных — данные уже собраны в metaMap.
+    }
+  }
+
+  return [...metaMap.values()];
 }
 
 export const cache = {
@@ -328,19 +488,10 @@ export const cache = {
       if (!db) return;
 
       try {
-        const records = await new Promise<Array<{ id?: string; blob?: Blob; savedAt?: number }>>((resolve) => {
-          const transaction = db.transaction(STORE_NAME, 'readonly');
-          const store = transaction.objectStore(STORE_NAME);
-          const request = store.getAll();
-          request.onsuccess = () => resolve(request.result || []);
-          request.onerror = () => resolve([]);
-        });
-
+        const records = await readAllAudioMeta(db);
         let totalBytes = 0;
         for (const record of records) {
-          if (record && record.blob instanceof Blob) {
-            totalBytes += record.blob.size;
-          }
+          totalBytes += record.size;
         }
 
         if (totalBytes <= limitBytes) return;
@@ -348,15 +499,32 @@ export const cache = {
         // Sort by savedAt ascending (oldest first)
         records.sort((a, b) => (a.savedAt || 0) - (b.savedAt || 0));
 
+        const toDelete: string[] = [];
         for (const record of records) {
           if (totalBytes <= limitBytes) break;
-          if (record && record.id) {
-            await this.remove(record.id);
-            if (record.blob instanceof Blob) {
-              totalBytes -= record.blob.size;
-            }
+          if (record.id) {
+            toDelete.push(record.id);
+            totalBytes -= record.size;
           }
         }
+
+        if (toDelete.length === 0) return;
+
+        const stores = db.objectStoreNames.contains(META_STORE_NAME)
+          ? [STORE_NAME, META_STORE_NAME]
+          : [STORE_NAME];
+
+        await new Promise<void>((resolve) => {
+          const tx = db.transaction(stores, 'readwrite');
+          const tracksStore = tx.objectStore(STORE_NAME);
+          const metaStore = stores.includes(META_STORE_NAME) ? tx.objectStore(META_STORE_NAME) : null;
+          for (const id of toDelete) {
+            tracksStore.delete(id);
+            metaStore?.delete(id);
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
       } catch (err) {
         console.error('Failed to trim audio cache', err);
       }
@@ -427,20 +595,35 @@ export const cache = {
         if (!response.ok) return false;
         const blob = await response.blob();
         
+        const id = String(trackId);
+        const savedAt = Date.now();
+        const stores = db.objectStoreNames.contains(META_STORE_NAME)
+          ? [STORE_NAME, META_STORE_NAME]
+          : [STORE_NAME];
+
         await new Promise<void>((resolve, reject) => {
           try {
-            const transaction = db.transaction(STORE_NAME, 'readwrite');
-            const store = transaction.objectStore(STORE_NAME);
-            const request = store.put({
-              id: String(trackId),
+            const transaction = db.transaction(stores, 'readwrite');
+            transaction.objectStore(STORE_NAME).put({
+              id,
               blob,
               title: metadata?.title,
               artist: metadata?.artist,
               artwork: metadata?.artwork,
-              savedAt: Date.now(),
+              savedAt,
             });
-            request.onsuccess = () => resolve();
-            request.onerror = () => reject(request.error);
+            if (stores.includes(META_STORE_NAME)) {
+              transaction.objectStore(META_STORE_NAME).put({
+                id,
+                title: metadata?.title,
+                artist: metadata?.artist,
+                artwork: metadata?.artwork,
+                size: blob.size,
+                savedAt,
+              } satisfies AudioTrackMeta);
+            }
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
           } catch (e) {
             reject(e);
           }
@@ -458,43 +641,32 @@ export const cache = {
       }
     },
 
-    async getDownloadedList(): Promise<Array<{ id: string; title?: string; artist?: string; artwork?: string; size: number; savedAt: number }>> {
+    async getDownloadedList(): Promise<AudioTrackMeta[]> {
       const db = await getDB();
       if (!db) return [];
-      return new Promise((resolve) => {
-        try {
-          const transaction = db.transaction(STORE_NAME, 'readonly');
-          const store = transaction.objectStore(STORE_NAME);
-          const request = store.getAll();
-          request.onsuccess = () => {
-            const records = request.result || [];
-            const list = records.map((record) => ({
-              id: record.id,
-              title: record.title,
-              artist: record.artist,
-              artwork: typeof record.artwork === 'string' ? record.artwork : undefined,
-              size: record.blob instanceof Blob ? record.blob.size : 0,
-              savedAt: record.savedAt || 0,
-            }));
-            resolve(list);
-          };
-          request.onerror = () => resolve([]);
-        } catch {
-          resolve([]);
-        }
-      });
+      try {
+        return await readAllAudioMeta(db);
+      } catch {
+        return [];
+      }
     },
 
     async remove(trackId: number | string): Promise<void> {
       const db = await getDB();
       if (!db) return;
+      const stores = db.objectStoreNames.contains(META_STORE_NAME)
+        ? [STORE_NAME, META_STORE_NAME]
+        : [STORE_NAME];
+      const id = String(trackId);
       return new Promise((resolve) => {
         try {
-          const transaction = db.transaction(STORE_NAME, 'readwrite');
-          const store = transaction.objectStore(STORE_NAME);
-          const request = store.delete(String(trackId));
-          request.onsuccess = () => resolve();
-          request.onerror = () => resolve();
+          const transaction = db.transaction(stores, 'readwrite');
+          transaction.objectStore(STORE_NAME).delete(id);
+          if (stores.includes(META_STORE_NAME)) {
+            transaction.objectStore(META_STORE_NAME).delete(id);
+          }
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => resolve();
         } catch {
           resolve();
         }
@@ -504,13 +676,18 @@ export const cache = {
     async clear(): Promise<void> {
       const db = await getDB();
       if (!db) return;
+      const stores = db.objectStoreNames.contains(META_STORE_NAME)
+        ? [STORE_NAME, META_STORE_NAME]
+        : [STORE_NAME];
       return new Promise((resolve) => {
         try {
-          const transaction = db.transaction(STORE_NAME, 'readwrite');
-          const store = transaction.objectStore(STORE_NAME);
-          const request = store.clear();
-          request.onsuccess = () => resolve();
-          request.onerror = () => resolve();
+          const transaction = db.transaction(stores, 'readwrite');
+          transaction.objectStore(STORE_NAME).clear();
+          if (stores.includes(META_STORE_NAME)) {
+            transaction.objectStore(META_STORE_NAME).clear();
+          }
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => resolve();
         } catch {
           resolve();
         }
@@ -520,26 +697,12 @@ export const cache = {
     async getCacheSize(): Promise<number> {
       const db = await getDB();
       if (!db) return 0;
-      return new Promise((resolve) => {
-        try {
-          const transaction = db.transaction(STORE_NAME, 'readonly');
-          const store = transaction.objectStore(STORE_NAME);
-          const request = store.getAll();
-          request.onsuccess = () => {
-            const records = request.result || [];
-            let totalBytes = 0;
-            for (const record of records) {
-              if (record && record.blob instanceof Blob) {
-                totalBytes += record.blob.size;
-              }
-            }
-            resolve(totalBytes);
-          };
-          request.onerror = () => resolve(0);
-        } catch {
-          resolve(0);
-        }
-      });
+      try {
+        const metas = await readAllAudioMeta(db);
+        return metas.reduce((acc, item) => acc + item.size, 0);
+      } catch {
+        return 0;
+      }
     }
   },
 

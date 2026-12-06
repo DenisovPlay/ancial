@@ -11,6 +11,7 @@ import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
+import { LoadingButton } from '../../../components/loading-button';
 
 function flag(value: boolean | number | string | null | undefined) {
   return value === true || value === 1 || value === '1' || value === 'true';
@@ -57,6 +58,32 @@ function StatusBadge({
   );
 }
 
+function ContactRow({
+  icon,
+  label,
+  value,
+  status,
+}: {
+  icon: 'IC-call' | 'IC-email';
+  label: string;
+  value: string;
+  status: { iconId: 'IC-check' | 'IC-clock' | 'IC-times'; tone: 'green' | 'amber' | 'red' };
+}) {
+  return (
+    <div className="flex w-full items-center gap-3">
+      <span
+        aria-label={label}
+        className="flex h-5 w-5 shrink-0 items-center justify-center text-zinc-400"
+        data-tip={label}
+      >
+        <Icon name={icon} className="h-5 w-5 fill-current" />
+      </span>
+      <span className="text-zinc-200 text-sm min-w-0 flex-1 break-words">{value}</span>
+      <StatusBadge {...status} />
+    </div>
+  );
+}
+
 export default function ContactsSecurityContent() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading, lang, checkAuth } = useAuth();
@@ -92,11 +119,6 @@ export default function ContactsSecurityContent() {
   const phoneText = user?.phone || '--';
   const yandexEmailText = user?.connected_yacc || (lang?.unknown || 'Неизвестен');
   const yandexPhoneText = user?.yandex_phone || (lang?.unknown || 'Неизвестен');
-
-  const contactsButtonLabel = isSavingContacts ? '...' : lang?.save || 'Сохранить';
-  const verificationButtonLabel = isSendingVerification
-    ? '...'
-    : lang?.verifimyemail || 'Подтвердить почту';
 
   const sendVerificationEmail = async () => {
     setIsSendingVerification(true);
@@ -186,13 +208,13 @@ export default function ContactsSecurityContent() {
 
   return (
     <>
-      <div className="flex flex-col justify-center items-center gap-3 pb-3 w-full bg-gradient-to-b from-emerald-400/25 md:from-transparent via-transparent to-transparent">
+      <div className="flex flex-col justify-center items-center gap-3 pb-24 lg:pb-3 w-full bg-gradient-to-b from-emerald-400/25 md:from-transparent via-transparent to-transparent">
         {/* Sticky Header */}
         <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-40">
           <div className="w-full max-w-3xl flex items-center gap-3">
             <Link
               href="/settings/security"
-              className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+              className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
             >
               <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
               {lang?.phoneandnumber || 'Телефон и почта'}
@@ -201,31 +223,34 @@ export default function ContactsSecurityContent() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-3 w-full max-w-3xl px-3 lg:px-0">
-          <div className="border border-zinc-600/30 bg-zinc-800/90 w-full p-3 shadow rounded-3xl flex flex-col items-center">
-            <AppImage
-              alt="Zypo logo"
-              className="w-12 h-12 shadow rounded-2xl mb-3"
-              height={48}
-              src="/img/zypo/logo.webp"
-              unoptimized
-              width={48}
-            />
+          <div className="border border-zinc-600/30 bg-zinc-900 w-full p-3 shadow rounded-3xl flex flex-col justify-between gap-3">
+            <div className="flex flex-col gap-3 w-full">
+              <div className="flex items-center gap-3 w-full">
+                <AppImage
+                  alt="Zypo logo"
+                  className="w-12 h-12 shrink-0 shadow rounded-2xl object-cover"
+                  height={48}
+                  src="/img/zypo/logo.webp"
+                  unoptimized
+                  width={48}
+                />
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="text-base font-semibold text-white">Zypo</span>
+                  <span className="text-sm text-zinc-400 truncate">
+                    {user.username ? `@${user.username}` : (lang?.account || 'Аккаунт')}
+                  </span>
+                </div>
+              </div>
 
-            <div className="flex w-full items-center gap-1.5">
-              <span className="text-zinc-100 text-sm w-16">{lang?.phone || 'Телефон'}</span>
-              <span className="text-zinc-300">{phoneText}</span>
-              <StatusBadge {...securityStatus.phone} />
+              <div className="flex flex-col gap-3 w-full">
+                <ContactRow icon="IC-call" label={lang?.phone || 'Телефон'} value={phoneText} status={securityStatus.phone} />
+                <ContactRow icon="IC-email" label={lang?.email || 'Почта'} value={emailText} status={securityStatus.email} />
+              </div>
             </div>
 
-            <div className="flex w-full items-center gap-1.5">
-              <span className="text-zinc-100 text-sm w-16">{lang?.email || 'Почта'}</span>
-              <span className="text-zinc-300 truncate w-52 md:w-max">{emailText}</span>
-              <StatusBadge {...securityStatus.email} />
-            </div>
-
-            <div className="flex gap-3 mt-3 w-full justify-center">
+            <div className="flex gap-3 w-full justify-center">
               <button
-                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow"
+                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow font-medium"
                 onClick={() => setChangeModalOpen(true)}
                 type="button"
               >
@@ -233,85 +258,85 @@ export default function ContactsSecurityContent() {
               </button>
 
               {!emailVerified ? (
-                <button
-                  className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-zinc-700 hover:bg-zinc-700/80 text-zinc-100 rounded-full w-full shadow disabled:opacity-60"
-                  disabled={isSendingVerification}
+                <LoadingButton
+                  className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-full w-full shadow font-medium disabled:opacity-60"
+                  loading={isSendingVerification}
                   onClick={sendVerificationEmail}
-                  type="button"
                 >
-                  {verificationButtonLabel}
-                </button>
+                  {lang?.verifimyemail || 'Подтвердить почту'}
+                </LoadingButton>
               ) : null}
             </div>
           </div>
 
           {hasConnectedYandex ? (
-            <div className="border border-zinc-600/30 bg-zinc-800/90 w-full p-3 shadow rounded-3xl flex flex-col items-center">
-              <div className="mb-3 rounded-2xl h-12 w-12 shadow flex items-center justify-center relative">
-                <AppImage
-                  alt="Yandex"
-                  className="w-12 h-12 shadow rounded-2xl"
-                  height={48}
-                  src="/img/socials/yandexlogo.png"
-                  unoptimized
-                  width={48}
-                />
-                {hasYandexPhone ? (
-                  <div className="rounded-full h-4 w-4 bg-green-500 flex items-center justify-center text-white duration-300 absolute -bottom-0.5 -right-0.5 shadow">
-                    <Icon name="IC-check" className="h-3 w-3 fill-white" />
+            <div className="border border-zinc-600/30 bg-zinc-900 w-full p-3 shadow rounded-3xl flex flex-col justify-between gap-3">
+              <div className="flex flex-col gap-3 w-full">
+                <div className="flex items-center gap-3 w-full">
+                  <div className="relative rounded-2xl h-12 w-12 shrink-0 flex items-center justify-center">
+                    <AppImage
+                      alt="Yandex"
+                      className="w-12 h-12 shrink-0 shadow rounded-2xl object-cover"
+                      height={48}
+                      src="/img/socials/yandexlogo.png"
+                      unoptimized
+                      width={48}
+                    />
+                    {hasYandexPhone ? (
+                      <div className="rounded-full h-4 w-4 bg-green-500 flex items-center justify-center text-white duration-300 absolute -bottom-0.5 -right-0.5 shadow">
+                        <Icon name="IC-check" className="h-3 w-3 fill-white" />
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
+                  <div className="flex flex-col min-w-0 flex-1">
+                    <span className="text-base font-semibold text-white">{lang?.oauth_yandex || 'Яндекс ID'}</span>
+                    <span className="text-sm text-zinc-400 truncate">
+                      {lang?.phoneandnumber || 'Почта и телефон'}
+                    </span>
+                  </div>
+                </div>
 
-              <div className="flex w-full items-center gap-1.5">
-                <span className="text-zinc-100 text-sm w-16">{lang?.phone || 'Телефон'}</span>
-                <span className="text-zinc-300">{yandexPhoneText}</span>
-                <StatusBadge {...securityStatus.yandexPhone} />
-              </div>
-
-              <div className="flex w-full items-center gap-1.5">
-                <span className="text-zinc-100 text-sm w-16">{lang?.email || 'Почта'}</span>
-                <span className="text-zinc-300 truncate w-52 md:w-max">{yandexEmailText}</span>
-                <StatusBadge iconId="IC-check" tone="green" />
+                <div className="flex flex-col gap-3 w-full">
+                  <ContactRow icon="IC-call" label={lang?.phone || 'Телефон'} value={yandexPhoneText} status={securityStatus.yandexPhone} />
+                  <ContactRow icon="IC-email" label={lang?.email || 'Почта'} value={yandexEmailText} status={{ iconId: 'IC-check', tone: 'green' }} />
+                </div>
               </div>
 
               <Link
-                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow mt-3"
+                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 text-zinc-200 rounded-full w-full shadow font-medium"
                 href="/settings/socials"
               >
                 {lang?.unlink || 'Отвязать'}
               </Link>
             </div>
           ) : (
-            <div className="border border-zinc-600/30 bg-zinc-800/90 w-full p-3 shadow rounded-3xl flex flex-col items-center">
-              <div className="mb-3 rounded-full h-12 w-12 shadow flex items-center justify-center relative overflow-hidden">
-                <AppImage
-                  alt="Yandex"
-                  className="w-12 h-12 shadow rounded-full"
-                  height={48}
-                  src="/img/socials/yandexlogo.png"
-                  unoptimized
-                  width={48}
-                />
+            <div className="border border-zinc-600/30 bg-zinc-900 w-full p-3 shadow rounded-3xl flex flex-col justify-between gap-3">
+              <div className="flex items-start gap-3 w-full">
+                <div className="rounded-2xl h-12 w-12 shrink-0 flex items-center justify-center overflow-hidden">
+                  <AppImage
+                    alt="Yandex"
+                    className="w-12 h-12 shrink-0 shadow rounded-2xl object-cover"
+                    height={48}
+                    src="/img/socials/yandexlogo.png"
+                    unoptimized
+                    width={48}
+                  />
+                </div>
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="text-base font-semibold text-white">{lang?.oauth_yandex || 'Яндекс ID'}</span>
+                  <span className="text-sm text-zinc-400">
+                    {lang?.connyandextover || 'Привяжите Яндекс для подтверждения данных'}
+                  </span>
+                </div>
               </div>
-              <span className="text-zinc-300 text-center my-auto">
-                {lang?.connyandextover || 'Привяжите Яндекс для подтверждения данных'}
-              </span>
               <Link
-                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow mt-3"
+                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow font-medium"
                 href="/settings/socials"
               >
                 {lang?.yalink || 'Привязать Яндекс'}
               </Link>
             </div>
           )}
-        </div>
-
-        <div className="lg:hidden">
-          <br />
-          <br />
-          <br />
-          <br />
         </div>
       </div>
 
@@ -335,14 +360,14 @@ export default function ContactsSecurityContent() {
             }}
           >
             <input
-              className="border border-zinc-600/30 flex bg-zinc-800/90 rounded-full w-full p-1 h-12 focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
+              className="border border-zinc-600/30 flex bg-zinc-800/90 rounded-full w-full px-3 h-12 focus:ring-0 focus:outline-0 focus:border-0 placeholder-zinc-600 text-white"
               id="changeemail"
               onChange={(event) => setChangeEmail(event.target.value)}
               placeholder={lang?.email || 'Почта'}
               value={changeEmail}
             />
             <input
-              className="border border-zinc-600/30 flex bg-zinc-800/90 rounded-full w-full p-1 h-12 focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
+              className="border border-zinc-600/30 flex bg-zinc-800/90 rounded-full w-full px-3 h-12 focus:ring-0 focus:outline-0 focus:border-0 placeholder-zinc-600 text-white"
               id="changephone"
               onChange={(event) => setChangePhone(event.target.value)}
               placeholder={lang?.phone || 'Телефон'}
@@ -350,16 +375,16 @@ export default function ContactsSecurityContent() {
             />
           </form>
           <div className="gap-3 grid grid-cols-2 mt-3">
-            <button
-              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow text-lg disabled:opacity-60"
-              disabled={isSavingContacts}
+            <LoadingButton
+              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow text-lg disabled:opacity-60"
+              loading={isSavingContacts}
+              loadingText={lang?.saving || 'Сохранение...'}
               onClick={changePhoneEmail}
-              type="button"
             >
-              {contactsButtonLabel}
-            </button>
+              {lang?.save || 'Сохранить'}
+            </LoadingButton>
             <button
-              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-zinc-700 hover:bg-zinc-800 text-zinc-100 rounded-full w-full shadow text-lg"
+              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-700 hover:bg-zinc-800 text-zinc-100 rounded-full w-full shadow text-lg"
               onClick={() => setChangeModalOpen(false)}
               type="button"
             >

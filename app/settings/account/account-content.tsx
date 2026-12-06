@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../lib/api-v2';
 import Icon from '../../components/svg-icon';
+import { LoadingButton } from '../../components/loading-button';
 
 export default function AccountSettingsPage() {
   const { user, lang, checkAuth } = useAuth();
@@ -126,13 +127,14 @@ export default function AccountSettingsPage() {
                 </div>
             </div>
 
-            <button 
-              onClick={updateInform} 
-              disabled={isLoading}
+            <LoadingButton
+              onClick={updateInform}
+              loading={isLoading}
+              loadingText={lang?.saving || 'Сохранение...'}
               className="border border-zinc-600/30 cursor-pointer mt-3 flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow disabled:opacity-50"
             >
-              {isLoading ? '...' : (lang?.save || 'Сохранить')}
-            </button>
+              {lang?.save || 'Сохранить'}
+            </LoadingButton>
 
         </div>
         

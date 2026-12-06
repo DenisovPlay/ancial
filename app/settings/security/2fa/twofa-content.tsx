@@ -12,6 +12,7 @@ import { OtpInput } from '../../../components/otp-input';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
+import { LoadingButton } from '../../../components/loading-button';
 
 type View = 'idle' | 'enable_password' | 'enable_confirm' | 'recovery' | 'disable';
 
@@ -260,14 +261,14 @@ export default function TwoFactorContent() {
                 >
                   {lang?.cancel || 'Отмена'}
                 </button>
-                <button
-                  type="button"
-                  disabled={busy || code.length < 6}
+                <LoadingButton
+                  loading={busy}
+                  disabled={code.length < 6}
                   onClick={() => void confirmSetup()}
-                  className="flex-1 rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40 cursor-pointer"
+                  className="flex-1 flex items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40 cursor-pointer"
                 >
                   {lang?.twofa_confirm || 'Подтвердить'}
-                </button>
+                </LoadingButton>
               </div>
             </>
           ) : view === 'enable_password' || view === 'disable' ? (
@@ -303,14 +304,14 @@ export default function TwoFactorContent() {
                 >
                   {lang?.cancel || 'Отмена'}
                 </button>
-                <button
-                  type="button"
-                  disabled={busy || !password || (view === 'disable' && !code)}
+                <LoadingButton
+                  loading={busy}
+                  disabled={!password || (view === 'disable' && !code)}
                   onClick={() => (view === 'disable' ? void disable() : void startSetup())}
-                  className="flex-1 rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40 cursor-pointer"
+                  className="flex-1 flex items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40 cursor-pointer"
                 >
                   {lang?.continue_btn || 'Продолжить'}
-                </button>
+                </LoadingButton>
               </div>
             </>
           ) : (

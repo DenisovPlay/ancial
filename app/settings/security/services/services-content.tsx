@@ -11,6 +11,7 @@ import { cache } from '../../../lib/cache';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
 import ErrorState from '../../../components/error-state';
+import { LoadingButton } from '../../../components/loading-button';
 
 function formatDateTime(value: string, langName?: string): string {
   const ts = value?.includes('T') ? value : value?.replace(' ', 'T');
@@ -24,15 +25,36 @@ function ServicesSkeleton() {
   return (
     <div className="rounded-3xl flex flex-col border border-zinc-600/30 bg-zinc-900 overflow-hidden">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="flex items-center gap-3 p-3 border-b border-zinc-600/20 last:border-b-0">
-          <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-700/60 animate-pulse" />
-          <div className="flex min-w-0 flex-grow flex-col gap-2">
-            <div className="h-4 w-40 rounded-full bg-zinc-700/60 animate-pulse" />
-            <div className="h-3 w-56 rounded-full bg-zinc-800 animate-pulse" />
-            <div className="h-3 w-32 rounded-full bg-zinc-800 animate-pulse" />
+        <div key={i} className="flex flex-col gap-3 md:gap-0 p-3 border-b border-zinc-600/30 last:border-b-0">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 shrink-0 rounded-2xl bg-zinc-700/60 animate-pulse" />
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <div className="h-4 w-48 rounded-full bg-zinc-700/60 animate-pulse" />
+              <div className="h-3 w-64 rounded-full bg-zinc-800 animate-pulse" />
+            </div>
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+function ServiceIcon({ iconUrl, clientName }: { iconUrl?: string | null; clientName: string }) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 overflow-hidden">
+      {iconUrl && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={iconUrl}
+          alt={clientName}
+          className="h-8 w-8 object-contain"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <Icon name="IC-globe" className="h-6 w-6 fill-indigo-400" />
+      )}
     </div>
   );
 }
@@ -123,25 +145,21 @@ export default function ServicesContent() {
   if (!isAuthenticated || !user) return null;
 
   return (
-    <div className="flex flex-col justify-center items-center gap-3 pb-3 w-full bg-gradient-to-b from-indigo-500/25 md:from-transparent via-transparent to-transparent">
+    <div className="flex flex-col justify-center items-center gap-3 pb-24 lg:pb-3 w-full bg-gradient-to-b from-indigo-500/25 md:from-transparent via-transparent to-transparent">
       {/* Sticky Header */}
       <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-40">
         <div className="w-full max-w-3xl flex items-center gap-3">
           <Link
             href="/settings/security"
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+            className="w-fit text-3xl font-extralight leading-tight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
           >
-            <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
+            <Icon name="IC-chevron-left" className="w-8 h-8 shrink-0 fill-white inline" />
             {lang?.connected_services || 'Подключённые сервисы'}
           </Link>
         </div>
       </div>
 
       <div className="flex flex-col gap-3 w-full max-w-3xl px-3 lg:px-0">
-        <p className="text-sm text-zinc-400 px-1">
-          {lang?.services_subtitle || 'Сайты и приложения, которым вы разрешили вход через аккаунт Zypo.'}
-        </p>
-
         {loading && services.length === 0 ? (
           <ServicesSkeleton />
         ) : failed && services.length === 0 ? (
@@ -152,99 +170,76 @@ export default function ServicesContent() {
           </div>
         ) : (
           <div className="rounded-3xl flex flex-col border border-zinc-600/30 bg-zinc-900 overflow-hidden">
-            {services.map((service) => (
-              <div
-                key={service.id}
-                className="flex items-center gap-3 p-3 border-b border-zinc-600/20 last:border-b-0"
-              >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-500/10 overflow-hidden">
-                  {service.icon_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={service.icon_url}
-                      alt={service.client_name}
-                      className="h-7 w-7 object-contain"
-                      onError={(e) => {
-                        // Fallback на IC-globe при ошибке загрузки иконки сервиса
-                        (e.currentTarget as HTMLElement).style.display = 'none';
-                        const parent = e.currentTarget.parentElement;
-                        if (parent) {
-                          parent.innerHTML = '<svg class="h-6 w-6 fill-indigo-400" viewBox="0 0 48 48"><use href="#IC-globe" /></svg>';
-                        }
-                      }}
-                    />
-                  ) : (
-                    <Icon name="IC-globe" className="h-6 w-6 fill-indigo-400" />
-                  )}
-                </div>
+            {services.map((service) => {
+              const lastUsedText = `${lang?.services_last_used || 'Активность'}: ${formatDateTime(service.last_used_at, lang?.langname)}`;
+              const authorizedText = service.authorized_at
+                ? `${lang?.services_authorized_at || 'Подключён'}: ${formatDateTime(service.authorized_at, lang?.langname)}`
+                : null;
+              const domainText = service.site_url ? service.site_url.replace(/^https?:\/\//, '') : null;
 
-                <div className="flex min-w-0 flex-grow flex-col">
-                  <span className="flex items-center gap-1.5 truncate text-sm font-medium text-white">
-                    {service.site_url ? (
-                      <a
-                        href={service.site_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="hover:underline hover:text-indigo-300 duration-300"
-                      >
-                        {service.client_name}
-                      </a>
-                    ) : (
-                      service.client_name
-                    )}
-                    <span className="shrink-0 rounded-full bg-indigo-500/15 px-2 py-0.5 text-xs text-indigo-300">
-                      {lang?.services_scope_profile || 'Базовый профиль'}
-                    </span>
-                  </span>
-                  {service.site_url ? (
-                    <span className="truncate text-xs text-zinc-400">
-                      {service.site_url.replace(/^https?:\/\//, '')}
-                    </span>
-                  ) : null}
-                  <span className="truncate text-xs text-zinc-500">
-                    {lang?.services_last_used || 'Активность'}: {formatDateTime(service.last_used_at, lang?.langname)}
-                    {service.authorized_at ? ` · ${lang?.services_authorized_at || 'Подключён'}: ${formatDateTime(service.authorized_at, lang?.langname)}` : ''}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => void revokeOne(service.client_id)}
-                  disabled={busyClientId === service.client_id}
-                  aria-label={lang?.services_revoke || 'Отозвать доступ'}
-                  data-tip={lang?.services_revoke || 'Отозвать доступ'}
-                  className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-red-400 duration-300 hover:border-red-500/30 hover:bg-red-500/15 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+              return (
+                <div
+                  key={service.id}
+                  className="flex flex-col gap-3 md:gap-0 p-3 border-b border-zinc-600/30 last:border-b-0"
                 >
-                  {busyClientId === service.client_id ? (
-                    <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-current" />
-                  ) : (
-                    <Icon name="IC-times" className="w-5 h-5 fill-current" />
-                  )}
-                </button>
-              </div>
-            ))}
+                  <div className="flex items-center gap-3 w-full">
+                    <ServiceIcon iconUrl={service.icon_url} clientName={service.client_name} />
+
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-base font-semibold text-white">
+                        {service.site_url ? (
+                          <a
+                            href={service.site_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="hover:underline hover:text-indigo-300 duration-300"
+                          >
+                            {service.client_name}
+                          </a>
+                        ) : (
+                          service.client_name
+                        )}
+                      </span>
+                      <span className="truncate text-sm md:text-xs text-zinc-400">
+                        {domainText ? <>{domainText}<span className="hidden md:inline"> · </span></> : null}
+                        <span className="hidden md:inline">
+                          {lastUsedText}
+                          {authorizedText ? ` · ${authorizedText}` : ''}
+                        </span>
+                      </span>
+                    </div>
+
+                    <LoadingButton
+                      onClick={() => void revokeOne(service.client_id)}
+                      loading={busyClientId === service.client_id}
+                      aria-label={lang?.services_revoke || 'Отозвать доступ'}
+                      data-tip={lang?.services_revoke || 'Отозвать доступ'}
+                      className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-red-400 duration-300 hover:border-red-500/30 hover:bg-red-500/15 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Icon name="IC-times" className="w-5 h-5 fill-current" />
+                    </LoadingButton>
+                  </div>
+
+                  <div className="md:hidden flex flex-wrap items-center gap-3 text-xs text-zinc-400">
+                    <span>{lastUsedText}</span>
+                    {authorizedText ? <span>{authorizedText}</span> : null}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
         {services.length > 0 ? (
-          <button
-            type="button"
+          <LoadingButton
             onClick={() => void revokeAll()}
-            disabled={revokingAll}
-            className="w-full cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-200 duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            loading={revokingAll}
+            loadingText={lang?.loading || 'Загрузка...'}
+            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-200 duration-300 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {revokingAll
-              ? (lang?.loading || 'Загрузка...')
-              : (lang?.services_revoke_all || 'Отозвать у всех сервисов')}
-          </button>
+            {lang?.services_revoke_all || 'Отозвать у всех сервисов'}
+          </LoadingButton>
         ) : null}
-      </div>
-
-      <div className="lg:hidden">
-        <br />
-        <br />
-        <br />
-        <br />
       </div>
     </div>
   );

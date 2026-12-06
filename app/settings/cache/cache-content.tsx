@@ -1,25 +1,86 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { cache, PERSISTENT_KEYS, resolveKeyInfo, DEFAULT_CACHE_TTL, SETTING_KEY_CACHE_TTL, type AudioAutoSaveMode } from '../../lib/cache';
 import { clearAllDrafts } from '../../lib/drafts';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, animate } from 'framer-motion';
+import { cn } from '../../lib/cn';
+import { useAppearanceMotion } from '../../lib/use-appearance';
 import Modal from '../../components/modal';
 import Icon from '../../components/svg-icon';
 import SettingSelect from '../../components/setting-select';
 
+const SIZE_UNITS = ['B', 'KB', 'MB', 'GB'] as const;
+
 // Helper for formatting sizes
 const formatSize = (bytes: number) => {
-  if (bytes === 0) return '0 B';
+  if (bytes <= 0) return '0 B';
   const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  const i = Math.min(SIZE_UNITS.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + SIZE_UNITS[i];
 };
+
+function formatTweenSize(bytes: number, unitIndex: number, decimals: number): string {
+  const scaled = Math.max(0, bytes) / Math.pow(1024, unitIndex);
+  const text = decimals === 0 ? String(Math.round(scaled)) : scaled.toFixed(decimals);
+  return `${text} ${SIZE_UNITS[unitIndex]}`;
+}
+
+function AnimatedSize({
+  bytes,
+  smooth,
+  ignoreZero = false,
+}: {
+  bytes: number;
+  smooth: boolean;
+  ignoreZero?: boolean;
+}) {
+  const spanRef = useRef<HTMLSpanElement>(null);
+  const currentRef = useRef(bytes);
+  const [initialText] = useState(() => formatSize(bytes));
+
+  useEffect(() => {
+    const el = spanRef.current;
+    if (!el) return;
+    if (ignoreZero && bytes <= 0) return;
+
+    if (!smooth || bytes === currentRef.current) {
+      currentRef.current = bytes;
+      el.textContent = formatSize(bytes);
+      return;
+    }
+
+    // Фиксируем единицу измерения и число знаков после запятой по целевому значению,
+    // чтобы при анимации не скакали единицы и не обнулялись .x0 → .x (без тряски ширины).
+    const unitIndex = bytes <= 0 ? 0 : Math.min(SIZE_UNITS.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+    const targetScaled = bytes / Math.pow(1024, unitIndex);
+    const targetRounded = parseFloat(targetScaled.toFixed(2));
+    const targetDecimals = (String(targetRounded).split('.')[1] || '').length;
+    const tweenDecimals = unitIndex > 0 && targetScaled < 10 && targetDecimals === 0 ? 1 : targetDecimals;
+
+    const controls = animate(currentRef.current, bytes, {
+      duration: 0.35,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (latest) => {
+        const clamped = Math.max(0, latest);
+        currentRef.current = clamped;
+        el.textContent = formatTweenSize(clamped, unitIndex, tweenDecimals);
+      },
+      onComplete: () => {
+        currentRef.current = bytes;
+        el.textContent = formatSize(bytes);
+      },
+    });
+
+    return () => controls.stop();
+  }, [bytes, smooth, ignoreZero]);
+
+  return <span ref={spanRef}>{initialText}</span>;
+}
 
 // Donut Chart Component
 const DonutChart = ({ segments }: { segments: { color: string; value: number }[] }) => {
@@ -129,6 +190,7 @@ export default function CacheSettingsPage() {
   const [autoSaveMode, setAutoSaveModeState] = useState<AudioAutoSaveMode>(() => cache.audio.getAutoSaveMode());
   const [maxAudioCacheSizeMB, setMaxAudioCacheSizeMB] = useState<number>(() => cache.audio.getMaxCacheSizeMB());
   const [isLoadingCacheData, setIsLoadingCacheData] = useState<boolean>(true);
+  const expandMotion = useAppearanceMotion().expand;
 
   const [cacheData, setCacheData] = useState<{
     totalSize: number;
@@ -224,12 +286,12 @@ export default function CacheSettingsPage() {
   ], [lang]);
 
   const maxAudioSizeOptions = useMemo(() => [
-    { value: 0, label: lang?.cache_size_disabled || 'Отключено (0 МБ)', shortLabel: '0 MB' },
+    { value: 0, label: lang?.cache_size_disabled || 'Выключено', shortLabel: '0 MB' },
     { value: 500, label: '500 MB', shortLabel: '500 MB' },
     { value: 1000, label: '1 GB', shortLabel: '1 GB' },
     { value: 2000, label: '2 GB', shortLabel: '2 GB' },
     { value: 5000, label: '5 GB', shortLabel: '5 GB' },
-    { value: -1, label: lang?.cache_size_unlimited || 'Без ограничений', shortLabel: '∞' },
+    { value: -1, label: lang?.cache_size_unlimited || 'Без лимита', shortLabel: '∞' },
   ], [lang]);
 
   const autoSaveOptions = useMemo<{ value: AudioAutoSaveMode; label: string }[]>(() => [
@@ -239,9 +301,9 @@ export default function CacheSettingsPage() {
   ], [lang]);
 
   const autoSaveDescriptions: Record<AudioAutoSaveMode, string> = {
-    listened: lang?.cache_autosave_listened_desc || 'Каждый трек сохраняется для офлайна, как только начинает играть',
-    liked: lang?.cache_autosave_liked_desc || 'Сохраняются только лайкнутые треки — после того как вы их прослушали',
-    none: lang?.cache_autosave_none_desc || 'Треки сохраняются только вручную, кнопкой «Сохранить»',
+    listened: lang?.cache_autosave_listened_desc || 'Сохранять при запуске',
+    liked: lang?.cache_autosave_liked_desc || 'Только лайкнутые треки',
+    none: lang?.cache_autosave_none_desc || 'Только вручную',
   };
 
   const ttlIdx = useMemo(() => {
@@ -305,9 +367,63 @@ export default function CacheSettingsPage() {
       total += size;
     }
 
-    // Загружаем и добавляем размер IndexedDB кэша аудио
-    try {
-      const audioTracks = await cache.audio.getDownloadedList();
+    // Запускаем подсчёт IndexedDB и Cache Storage параллельно (без лишних последовательных ожиданий).
+    const readAudioStats = async () => {
+      try {
+        return await cache.audio.getDownloadedList();
+      } catch (err) {
+        console.error('Failed to load audio cache size', err);
+        return null;
+      }
+    };
+
+    const readSwCacheStats = async () => {
+      let pwaSize = 0;
+      let imagesSize = 0;
+      try {
+        // В приложении SW кэширует только картинки — пункт PWA там пустой и не показывается.
+        if (typeof window !== 'undefined' && 'caches' in window) {
+          const cacheKeys = (await window.caches.keys()).filter((key) => key.startsWith('ancial-'));
+          await Promise.all(
+            cacheKeys.map(async (cacheKey) => {
+              try {
+                const swCache = await window.caches.open(cacheKey);
+                const responses = typeof swCache.matchAll === 'function'
+                  ? await swCache.matchAll()
+                  : await Promise.all((await swCache.keys()).map((req) => swCache.match(req).catch(() => null)));
+
+                let currentSize = 0;
+                for (const res of responses) {
+                  if (!res) continue;
+                  const len = res.headers.get('content-length');
+                  const parsed = len ? parseInt(len, 10) : NaN;
+                  currentSize += Number.isFinite(parsed) && parsed > 0 ? parsed : 5120;
+                }
+
+                // Имена по префиксу, чтобы не разъезжаться с версиями кэшей в firebase-messaging-sw.js
+                if (cacheKey.startsWith('ancial-images-')) {
+                  imagesSize += currentSize;
+                } else {
+                  pwaSize += currentSize;
+                }
+              } catch (err) {
+                console.error('Failed to calculate size for cacheKey', cacheKey, err);
+              }
+            })
+          );
+        }
+      } catch (err) {
+        console.error('Failed to load Service Worker cache size', err);
+      }
+      return { pwaSize, imagesSize };
+    };
+
+    const [audioTracks, { pwaSize, imagesSize }] = await Promise.all([
+      readAudioStats(),
+      readSwCacheStats(),
+    ]);
+
+    if (audioTracks !== null) {
       setDownloadedTracks(audioTracks);
       const audioSize = audioTracks.reduce((acc, t) => acc + t.size, 0);
       if (audioSize > 0) {
@@ -320,89 +436,37 @@ export default function CacheSettingsPage() {
           keys: ['__indexeddb_offline_audio__']
         };
         total += audioSize;
-      } else {
-        if (cats['pulse'] && cats['pulse'].subcategories['offline_audio']) {
-          delete cats['pulse'].subcategories['offline_audio'];
-        }
+      } else if (cats['pulse'] && cats['pulse'].subcategories['offline_audio']) {
+        delete cats['pulse'].subcategories['offline_audio'];
       }
-    } catch (err) {
-      console.error('Failed to load audio cache size', err);
     }
 
-    // Загружаем и добавляем размер Cache Storage (Service Worker PWA & Images cache)
-    try {
-      let pwaSize = 0;
-      let imagesSize = 0;
-      // В приложении SW кэширует только картинки — пункт PWA там пустой и не показывается.
-      if (typeof window !== 'undefined' && 'caches' in window) {
-        const cacheKeys = await window.caches.keys();
-        await Promise.all(
-          cacheKeys.map(async (cacheKey) => {
-            try {
-              const swCache = await window.caches.open(cacheKey);
-              const requests = await swCache.keys();
-              const matchedResponses = await Promise.all(
-                requests.map((req) => swCache.match(req).catch(() => null))
-              );
-
-              let currentSize = 0;
-              for (const res of matchedResponses) {
-                if (res) {
-                  const len = res.headers.get('content-length');
-                  if (len) {
-                    currentSize += parseInt(len, 10);
-                  } else {
-                    currentSize += 5120; // 5KB fallback
-                  }
-                }
-              }
-
-              // Имена по префиксу, чтобы не разъезжаться с версиями кэшей в firebase-messaging-sw.js
-              if (cacheKey.startsWith('ancial-images-')) {
-                imagesSize += currentSize;
-              } else if (cacheKey.startsWith('ancial-')) {
-                pwaSize += currentSize;
-              }
-            } catch (err) {
-              console.error('Failed to calculate size for cacheKey', cacheKey, err);
-            }
-          })
-        );
+    if (pwaSize > 0) {
+      if (!cats['other']) {
+        cats['other'] = { size: 0, keys: [], subcategories: {} };
       }
+      cats['other'].size += pwaSize;
+      cats['other'].subcategories['pwa_cache'] = {
+        size: pwaSize,
+        keys: ['__sw_pwa_cache__']
+      };
+      total += pwaSize;
+    } else if (cats['other'] && cats['other'].subcategories['pwa_cache']) {
+      delete cats['other'].subcategories['pwa_cache'];
+    }
 
-      if (pwaSize > 0) {
-        if (!cats['other']) {
-          cats['other'] = { size: 0, keys: [], subcategories: {} };
-        }
-        cats['other'].size += pwaSize;
-        cats['other'].subcategories['pwa_cache'] = {
-          size: pwaSize,
-          keys: ['__sw_pwa_cache__']
-        };
-        total += pwaSize;
-      } else {
-        if (cats['other'] && cats['other'].subcategories['pwa_cache']) {
-          delete cats['other'].subcategories['pwa_cache'];
-        }
+    if (imagesSize > 0) {
+      if (!cats['other']) {
+        cats['other'] = { size: 0, keys: [], subcategories: {} };
       }
-
-      if (imagesSize > 0) {
-        if (!cats['other']) {
-          cats['other'] = { size: 0, keys: [], subcategories: {} };
-        }
-        cats['other'].size += imagesSize;
-        cats['other'].subcategories['images_cache'] = {
-          size: imagesSize,
-          keys: ['__sw_images_cache__']
-        };
-        total += imagesSize;
-      } else {
-        if (cats['other'] && cats['other'].subcategories['images_cache']) {
-          delete cats['other'].subcategories['images_cache'];
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load Service Worker cache size', err);
+      cats['other'].size += imagesSize;
+      cats['other'].subcategories['images_cache'] = {
+        size: imagesSize,
+        keys: ['__sw_images_cache__']
+      };
+      total += imagesSize;
+    } else if (cats['other'] && cats['other'].subcategories['images_cache']) {
+      delete cats['other'].subcategories['images_cache'];
     }
 
     setCacheData({ totalSize: total, categories: cats });
@@ -422,7 +486,6 @@ export default function CacheSettingsPage() {
     try {
       window.localStorage.setItem(SETTING_KEY_CACHE_TTL, ttl.toString());
     } catch { }
-    showNote({ content: lang?.settings_saved || 'Настройки сохранены', type: 'success', time: 3 });
   };
 
   useEffect(() => {
@@ -596,17 +659,11 @@ export default function CacheSettingsPage() {
   const handleSelectAutoSaveMode = (mode: AudioAutoSaveMode) => {
     cache.audio.setAutoSaveMode(mode);
     setAutoSaveModeState(mode);
-    showNote({ content: lang?.cache_settings_saved || 'Настройки кэша сохранены', type: 'success', time: 3 });
   };
 
   const handleSelectMaxAudioCacheSize = (sizeMB: number) => {
     cache.audio.setMaxCacheSizeMB(sizeMB);
     setMaxAudioCacheSizeMB(sizeMB);
-    showNote({
-      content: lang?.cache_settings_saved || 'Настройки кэша сохранены',
-      type: 'success',
-      time: 3,
-    });
     void loadCacheData();
   };
 
@@ -664,57 +721,92 @@ export default function CacheSettingsPage() {
         <div className="relative w-56 h-56 flex items-center justify-center">
           <DonutChart segments={chartSegments} />
           <div className="absolute flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-bold text-white leading-none">{formatSize(cacheData.totalSize)}</span>
+            <span className="text-2xl font-bold text-white leading-none tabular-nums">
+              <AnimatedSize bytes={cacheData.totalSize} smooth={expandMotion} />
+            </span>
             <span className="text-[10px] text-zinc-400 font-medium uppercase tracking-wider mt-1">{lang?.cache_usage || 'Использование памяти'}</span>
           </div>
         </div>
 
         {/* Clear Button - placed under the circle, visible always */}
-        <div className="w-full max-w-sm px-3 flex flex-row items-center gap-3">
-          <button
-            onClick={handleClear}
-            disabled={selectedSize === 0}
-            className={`h-[48px] grow border border-zinc-600/30 w-full h-12 rounded-3xl font-semibold text-white shadow-xl flex items-center justify-center gap-1.5 duration-300 active:scale-95 cursor-pointer ${selectedSize > 0
-              ? 'bg-purple-600 hover:bg-purple-500 shadow-purple-900/20'
-              : 'bg-zinc-800 text-zinc-500 cursor-not-allowed shadow-none opacity-50'
-              }`}
-          >
-            <span className={selectedSize > 0 ? 'text-xs' : 'text-md'}>{lang?.cache_clear_selected || 'Очистить выбранное'}</span>
-            {selectedSize > 0 && (
-              <span className="font-mono text-purple-200 text-sm">({formatSize(selectedSize)})</span>
-            )}
-          </button>
+        {(() => {
+          const nonEmptyCats = Object.keys(cacheData.categories).filter((catId) => cacheData.categories[catId].size > 0);
+          const areAllSelected = nonEmptyCats.length > 0 && nonEmptyCats.every((catId) => selectedCats.has(catId));
 
-          {!Object.keys(cacheData.categories).every(catId => cacheData.categories[catId].size === 0) && (
-            <button
-              onClick={() => {
-                const allCats = Object.keys(cacheData.categories).filter(catId => cacheData.categories[catId].size > 0);
-                const areAllSelected = allCats.every(catId => selectedCats.has(catId));
+          return (
+            <div className="w-full max-w-sm px-3 flex flex-row items-center gap-3">
+              <button
+                type="button"
+                onClick={handleClear}
+                disabled={selectedSize === 0}
+                className={cn(
+                  'h-12 grow border border-zinc-600/30 w-full rounded-full font-semibold shadow-xl flex items-center justify-center overflow-hidden transition-[background-color,color,opacity,transform,box-shadow] duration-300 active:scale-95',
+                  selectedSize > 0
+                    ? 'bg-purple-600 hover:bg-purple-500 text-white shadow-purple-900/20 cursor-pointer'
+                    : 'bg-zinc-800 text-zinc-500 cursor-not-allowed shadow-none opacity-50',
+                )}
+              >
+                <span>{lang?.clear || 'Очистить'}</span>
+                <AnimatePresence initial={false}>
+                  {selectedSize > 0 && (
+                    <motion.span
+                      key="selected-size"
+                      initial={expandMotion ? { width: 0, opacity: 0, marginLeft: 0 } : false}
+                      animate={{ width: 'auto', opacity: 1, marginLeft: 6 }}
+                      exit={expandMotion ? { width: 0, opacity: 0, marginLeft: 0 } : undefined}
+                      transition={{ duration: 0.22, ease: 'easeInOut' }}
+                      className="font-mono tabular-nums text-purple-200 text-sm whitespace-nowrap overflow-hidden"
+                    >
+                      (<AnimatedSize bytes={selectedSize} smooth={expandMotion} ignoreZero />)
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </button>
 
-                const nextCats = new Set<string>();
-                const nextSubs = new Set<string>();
+              {nonEmptyCats.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextCats = new Set<string>();
+                    const nextSubs = new Set<string>();
 
-                if (!areAllSelected) {
-                  allCats.forEach(catId => {
-                    nextCats.add(catId);
-                    Object.keys(cacheData.categories[catId].subcategories).forEach(subId => {
-                      nextSubs.add(`${catId}:${subId}`);
-                    });
-                  });
-                }
+                    if (!areAllSelected) {
+                      nonEmptyCats.forEach((catId) => {
+                        nextCats.add(catId);
+                        Object.keys(cacheData.categories[catId].subcategories).forEach((subId) => {
+                          nextSubs.add(`${catId}:${subId}`);
+                        });
+                      });
+                    }
 
-                setSelectedCats(nextCats);
-                setSelectedSubs(nextSubs);
-              }}
-              className="h-[48px] text-sm text-purple-400 hover:text-purple-300 font-medium cursor-pointer active:scale-95 duration-300 px-3 py-1 rounded-full bg-zinc-800/40 border border-zinc-700/30"
-            >
-              {Object.keys(cacheData.categories).filter(catId => cacheData.categories[catId].size > 0).every(catId => selectedCats.has(catId))
-                ? (lang?.cache_deselect_all || 'Снять выделение')
-                : (lang?.cache_select_all || 'Выбрать всё')}
-            </button>
-          )}
-
-        </div>
+                    setSelectedCats(nextCats);
+                    setSelectedSubs(nextSubs);
+                  }}
+                  className={cn(
+                    'h-12 min-w-24 shrink-0 overflow-hidden text-sm font-medium cursor-pointer active:scale-95 transition-[background-color,color,transform] duration-300 px-4 py-2 rounded-full border border-zinc-600/30 flex items-center justify-center',
+                    areAllSelected
+                      ? 'bg-purple-500/15 text-purple-300 hover:bg-purple-500/25'
+                      : 'bg-zinc-800/40 text-purple-400 hover:text-purple-300 hover:bg-zinc-800/70',
+                  )}
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={areAllSelected ? 'deselect' : 'select'}
+                      initial={expandMotion ? { opacity: 0, y: 6 } : false}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={expandMotion ? { opacity: 0, y: -6 } : undefined}
+                      transition={{ duration: 0.18, ease: 'easeOut' }}
+                    >
+                      {areAllSelected
+                        ? (lang?.cache_deselect_all || 'Снять')
+                        : (lang?.cache_select_all || 'Всё')}
+                    </motion.span>
+                  </AnimatePresence>
+                </button>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Category List */}
@@ -877,22 +969,25 @@ export default function CacheSettingsPage() {
       >
         <div className="flex flex-col gap-3">
           <SettingSelect
-            label={lang?.cache_settings_ttl || 'Срок хранения кэша'}
-            hint={lang?.cache_ttl_desc || 'Выберите, как долго хранить данные в кэше'}
+            selectClassName="w-40 shrink-0"
+            label={lang?.cache_settings_ttl || 'Срок кэша'}
+            hint={lang?.cache_ttl_desc || 'Сколько хранить данные'}
             options={ttlOptions}
             value={ttlOptions[ttlIdx]?.value ?? DEFAULT_CACHE_TTL}
             onChange={handleSaveTtl}
           />
           <SettingSelect
-            label={lang?.cache_autosave || 'Автосохранение треков'}
+            selectClassName="w-40 shrink-0"
+            label={lang?.cache_autosave || 'Автосохранение'}
             hint={autoSaveDescriptions[autoSaveMode]}
             options={autoSaveOptions}
             value={autoSaveMode}
             onChange={handleSelectAutoSaveMode}
           />
           <SettingSelect
-            label={lang?.max_audio_cache_size || 'Максимальный размер аудиокэша'}
-            hint={lang?.max_audio_cache_size_desc || 'При превышении лимита старые треки удаляются'}
+            selectClassName="w-40 shrink-0"
+            label={lang?.max_audio_cache_size || 'Лимит аудиокэша'}
+            hint={lang?.max_audio_cache_size_desc || 'Старые треки удаляются'}
             options={maxAudioSizeOptions}
             value={maxAudioSizeOptions[maxAudioIdx]?.value ?? -1}
             onChange={handleSelectMaxAudioCacheSize}

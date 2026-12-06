@@ -13,7 +13,10 @@ import Icon from '../../components/svg-icon';
 import { loadScript } from '../../lib/load-script';
 import { IS_NATIVE_APP } from '../../lib/platform';
 import { OAUTH_CANCELLED } from '../../lib/oauth-login';
+import { useAppearanceMotion } from '../../lib/use-appearance';
+import { cn } from '../../lib/cn';
 import BrandLoader from '../../components/brand-loader';
+import { LoadingButton } from '../../components/loading-button';
 
 
 /** Результат инициализации Яндекс ID (YaAuthSuggest). */
@@ -42,6 +45,8 @@ export default function SocialsContent() {
   const [yandexLoading, setYandexLoading] = useState(true);
   const [yandexErrorText, setYandexErrorText] = useState<string | null>(null);
   const [nativeLinking, setNativeLinking] = useState<'yandex' | 'telegram' | null>(null);
+  const [isNoticeOpen, setIsNoticeOpen] = useState(false);
+  const expandMotion = useAppearanceMotion().expand;
 
   const tgInitializedRef = useRef(false);
   const yandexInitializedRef = useRef(false);
@@ -269,14 +274,14 @@ export default function SocialsContent() {
   };
 
   const renderLinkButton = (provider: 'yandex' | 'telegram') => (
-    <button
-      type="button"
+    <LoadingButton
       onClick={() => void linkInApp(provider)}
+      loading={nativeLinking === provider}
       disabled={nativeLinking !== null}
       className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 text-zinc-100 rounded-full w-full shadow font-medium"
     >
-      {nativeLinking === provider ? <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-white" /> : (lang?.app_link_account || 'Привязать')}
-    </button>
+      {lang?.app_link_account || 'Привязать'}
+    </LoadingButton>
   );
 
   const telegramContainer = useMemo(() => {
@@ -294,7 +299,7 @@ export default function SocialsContent() {
   }
 
   return (
-    <div className="flex flex-col justify-center items-center gap-3 pb-3 w-full bg-gradient-to-b from-lime-400/25 md:from-transparent via-transparent to-transparent">
+    <div className="flex flex-col justify-center items-center gap-3 pb-24 lg:pb-3 w-full bg-gradient-to-b from-lime-400/25 md:from-transparent via-transparent to-transparent">
       {/* Sticky Header */}
       <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-40">
         <div className="w-full max-w-3xl flex items-center gap-3">
@@ -310,114 +315,177 @@ export default function SocialsContent() {
 
       <div className="grid lg:grid-cols-2 gap-3 w-full max-w-3xl px-3 lg:px-0">
         {/* Telegram Card */}
-        <div className="border border-zinc-600/30 bg-zinc-800/90 w-full p-3 shadow rounded-3xl flex flex-col items-center min-h-[220px]">
-          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white">
-            <AppImage width={32} height={32} className="h-8 w-8 shrink-0 rounded-2xl object-contain" src="/img/socials/tg.png" alt="Telegram logo" />
+        <div className="border border-zinc-600/30 bg-zinc-900 w-full p-3 shadow rounded-3xl flex flex-col justify-between gap-3">
+          {/* Connected State */}
+          <div className={cn('flex flex-col justify-between gap-3 flex-grow', !user.connected_telegram && 'hidden')}>
+            <div className="flex items-start gap-3 w-full">
+              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
+                <AppImage
+                  width={48}
+                  height={48}
+                  className="h-12 w-12 shrink-0 rounded-2xl bg-blue-600 p-2 object-contain"
+                  pendingStyle={{ backgroundColor: 'transparent' }}
+                  src="/img/socials/tg.png"
+                  alt="Telegram logo"
+                />
+                <div className="rounded-full h-4 w-4 bg-green-500 flex items-center justify-center text-white duration-300 absolute -bottom-0.5 -right-0.5 shadow">
+                  <Icon name="IC-check" className="h-3 w-3 fill-white" />
+                </div>
+              </div>
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="text-base font-semibold text-white">Telegram</span>
+                <span className="text-sm text-zinc-400">
+                  {lang?.telegramconnected || 'Аккаунт Telegram подключён'}
+                </span>
+              </div>
+            </div>
+            <LoadingButton
+              onClick={handleDisconnectTelegram}
+              loading={isUnlinkingTg}
+              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 disabled:opacity-50 text-zinc-200 rounded-full w-full font-medium"
+            >
+              {lang?.unlink || 'Отвязать'}
+            </LoadingButton>
           </div>
-          <div className="flex flex-col w-full h-full items-center justify-center gap-2 mt-3 flex-grow">
-            {/* Connected State */}
-            <div className={`flex flex-col items-center justify-center w-full h-full gap-2 ${!user.connected_telegram ? 'hidden' : ''}`}>
-              <span className="text-sm md:text-base text-zinc-400 text-center my-auto">
-                {lang?.telegramconnected || 'Аккаунт Telegram подключён'}
-              </span>
-              <div className="flex-grow" />
-              <button
-                onClick={handleDisconnectTelegram}
-                disabled={isUnlinkingTg}
-                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 text-zinc-100 rounded-full w-full shadow mt-1.5 font-medium"
-              >
-                {isUnlinkingTg ? (
-                  <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-white" />
-                ) : (
-                  lang?.unlink || 'Отвязать'
-                )}
-              </button>
-            </div>
 
-            {/* Disconnected State */}
-            <div className={`flex flex-col items-center justify-center w-full h-full gap-2 ${user.connected_telegram ? 'hidden' : ''}`}>
-              <span className="text-zinc-300 text-center my-auto text-sm md:text-base">
-                {lang?.connecttelegram || 'Подключите аккаунт Telegram, чтобы ускорить вход.'}
-              </span>
-              {IS_NATIVE_APP ? renderLinkButton('telegram') : telegramContainer}
+          {/* Disconnected State */}
+          <div className={cn('flex flex-col justify-between gap-3 flex-grow', user.connected_telegram && 'hidden')}>
+            <div className="flex items-start gap-3 w-full">
+              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
+                <AppImage
+                  width={48}
+                  height={48}
+                  className="h-12 w-12 shrink-0 rounded-2xl bg-blue-600 p-2 object-contain"
+                  pendingStyle={{ backgroundColor: 'transparent' }}
+                  src="/img/socials/tg.png"
+                  alt="Telegram logo"
+                />
+              </div>
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="text-base font-semibold text-white">Telegram</span>
+                <span className="text-sm text-zinc-400">
+                  {lang?.connecttelegram || 'Подключите аккаунт Telegram, чтобы ускорить вход.'}
+                </span>
+              </div>
             </div>
+            {IS_NATIVE_APP ? renderLinkButton('telegram') : telegramContainer}
           </div>
         </div>
 
         {/* Yandex Card */}
-        <div className="border border-zinc-600/30 bg-zinc-800/90 w-full p-3 shadow rounded-3xl flex flex-col items-center min-h-[220px]">
-          <div className="rounded-2xl h-12 w-12 shrink-0 flex items-center justify-center overflow-hidden">
-            <AppImage width={48} height={48} src="/img/socials/yandexlogo.png" className="w-12 h-12 shrink-0 shadow rounded-2xl object-cover" alt="Yandex logo" />
+        <div className="border border-zinc-600/30 bg-zinc-900 w-full p-3 shadow rounded-3xl flex flex-col justify-between gap-3">
+          {/* Connected State */}
+          <div className={cn('flex flex-col justify-between gap-3 flex-grow', !user.connected_yacc && 'hidden')}>
+            <div className="flex items-start gap-3 w-full">
+              <div className="relative rounded-2xl h-12 w-12 shrink-0 flex items-center justify-center">
+                <AppImage width={48} height={48} src="/img/socials/yandexlogo.png" className="w-12 h-12 shrink-0 shadow rounded-2xl object-cover" alt="Yandex logo" />
+                <div className="rounded-full h-4 w-4 bg-green-500 flex items-center justify-center text-white duration-300 absolute -bottom-0.5 -right-0.5 shadow">
+                  <Icon name="IC-check" className="h-3 w-3 fill-white" />
+                </div>
+              </div>
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="text-base font-semibold text-white">{lang?.oauth_yandex || 'Яндекс ID'}</span>
+                <span className="text-sm text-zinc-400 break-words">
+                  {user.connected_yacc}
+                </span>
+              </div>
+            </div>
+            <LoadingButton
+              onClick={handleDisconnectYandex}
+              loading={isUnlinkingYandex}
+              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 disabled:opacity-50 text-zinc-200 rounded-full w-full font-medium"
+            >
+              {lang?.unlink || 'Отвязать'}
+            </LoadingButton>
           </div>
-          <div className="flex flex-col w-full items-center justify-center gap-2 mt-3 flex-grow">
-            {/* Connected State */}
-            <div className={`flex flex-col items-center justify-center w-full h-full gap-2 ${!user.connected_yacc ? 'hidden' : ''}`}>
-              <span className="text-sm md:text-base text-zinc-400 text-center my-auto break-all">
-                {(lang?.yaccconnected || 'Этот аккаунт связан с аккаунтом Yandex') + ': ' + user.connected_yacc}
-              </span>
-              <div className="flex-grow" />
-              <button
-                onClick={handleDisconnectYandex}
-                disabled={isUnlinkingYandex}
-                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-1.5 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 text-zinc-100 rounded-full w-full shadow mt-1.5 font-medium"
-              >
-                {isUnlinkingYandex ? (
-                  <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-white" />
-                ) : (
-                  lang?.unlink || 'Отвязать'
-                )}
-              </button>
+
+          {/* Disconnected State */}
+          <div className={cn('flex flex-col justify-between gap-3 flex-grow', user.connected_yacc && 'hidden')}>
+            <div className="flex items-start gap-3 w-full">
+              <div className="rounded-2xl h-12 w-12 shrink-0 flex items-center justify-center overflow-hidden">
+                <AppImage width={48} height={48} src="/img/socials/yandexlogo.png" className="w-12 h-12 shrink-0 shadow rounded-2xl object-cover" alt="Yandex logo" />
+              </div>
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="text-base font-semibold text-white">{lang?.oauth_yandex || 'Яндекс ID'}</span>
+                <span className="text-sm text-zinc-400">
+                  {lang?.connyandextover || 'Подключите аккаунт Яндекс, чтобы подтвердить свою почту и телефон.'}
+                </span>
+                <span id="moreinfoyandex" className="text-xs text-zinc-500">
+                  {lang?.socialnetworksdesc2 || 'Здесь вы можете подключить свой Yandex для более быстрого входа. Для этого нажмите на кнопку ниже!'}
+                </span>
+              </div>
             </div>
 
-            {/* Disconnected State */}
-            <div className={`flex flex-col items-center justify-center w-full h-full gap-2 ${user.connected_yacc ? 'hidden' : ''}`}>
-              <span className="text-zinc-300 text-center my-auto text-sm md:text-base">
-                {lang?.connyandextover || 'Подключите аккаунт Яндекс, чтобы подтвердить свою почту и телефон.'}
+            {yandexErrorText && (
+              <span className="text-sm text-red-400 text-center">
+                {yandexErrorText}
               </span>
+            )}
 
-              {/* Description and Info */}
-              <span id="moreinfoyandex" className="text-xs text-zinc-400 text-center">
-                {lang?.socialnetworksdesc2 || 'Здесь вы можете подключить свой Yandex для более быстрого входа. Для этого нажмите на кнопку ниже!'}
-              </span>
-
-              {yandexErrorText && (
-                <span className="text-sm text-red-500 text-center">
-                  {yandexErrorText}
-                </span>
+            <div className="w-full relative">
+              {IS_NATIVE_APP ? renderLinkButton('yandex') : yandexContainer}
+              {!IS_NATIVE_APP && yandexLoading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-zinc-900/90 rounded-full">
+                  <Icon name="IC-loader" className="w-5 h-5 inline animate-spin fill-purple-500" />
+                </div>
               )}
-
-              <div className="w-full relative mt-2">
-                {IS_NATIVE_APP ? renderLinkButton('yandex') : yandexContainer}
-                {!IS_NATIVE_APP && yandexLoading && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-zinc-800/90 rounded-full">
-                    <Icon name="IC-loader" className="w-8 h-8 inline animate-spin fill-purple-500" />
-                  </div>
-                )}
-              </div>
             </div>
           </div>
         </div>
       </div>
 
       <div className="w-full max-w-3xl px-3 lg:px-0">
-        <div className="bg-amber-500/10 text-amber-500 rounded-3xl w-full p-4 border border-zinc-600/30 flex flex-col justify-center gap-2">
-          <span className="font-semibold text-lg">Важная информация для пользователей из России</span>
+        <div className="bg-amber-500/10 text-amber-400 rounded-3xl w-full p-3 border border-zinc-600/30 flex flex-col">
+          <button
+            type="button"
+            aria-expanded={isNoticeOpen}
+            aria-controls="socials-149fz-details"
+            onClick={() => setIsNoticeOpen((prev) => !prev)}
+            className="flex w-full items-center justify-between gap-3 text-left cursor-pointer rounded-3xl active:scale-[0.99] duration-300"
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <Icon name="IC-warning" className="w-6 h-6 shrink-0 fill-amber-400" />
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="font-semibold text-sm md:text-base text-amber-300">
+                  {lang?.socials_149fz_title || 'Важная информация для пользователей из России'}
+                </span>
+                <span className="text-xs md:text-sm text-amber-400/80">
+                  {lang?.socials_149fz_summary || 'Вход через Telegram больше не поддерживается по 149-ФЗ — доступна только привязка'}
+                </span>
+              </div>
+            </div>
+            <Icon
+              name="IC-chevron-down"
+              className={cn(
+                'w-5 h-5 shrink-0 fill-amber-400 transition-transform duration-300',
+                isNoticeOpen && 'rotate-180',
+              )}
+            />
+          </button>
 
-          <span className="font-light">
-            В соответствии с требованиями Федерального закона № 149-ФЗ, вход на сайт через иностранные мессенджеры и сервисы <b>(в частности, через Telegram)</b> больше не поддерживается.
-          </span>
-
-          <span className="font-light">
-            <b className="font-semibold">Обращаем ваше внимание:</b> вы по-прежнему можете привязать ваш Telegram-аккаунт в настройках профиля, однако использовать его для авторизации на сайте больше нельзя.
-          </span>
-
-          <span className="font-light">
-            Поскольку регистрация аккаунтов всегда осуществлялась иными способами, ваши данные в полной безопасности. Для входа, пожалуйста, используйте ваш <b>номер телефона, почту или логин</b> (подтверждение номера, как и прежде, осуществляется через сервисы Яндекса).
-          </span>
+          <div
+            id="socials-149fz-details"
+            aria-hidden={!isNoticeOpen}
+            inert={!isNoticeOpen}
+            className={cn(
+              'grid',
+              expandMotion && 'transition-[grid-template-rows,opacity] duration-300 ease-in-out',
+              isNoticeOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+            )}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className="pt-3 mt-3 border-t border-zinc-600/30 flex flex-col gap-3 text-sm font-light text-amber-400/90 leading-relaxed">
+                <p>{lang?.socials_149fz_p1 || 'В соответствии с требованиями Федерального закона № 149-ФЗ, вход на сайт через иностранные мессенджеры и сервисы (в частности, через Telegram) больше не поддерживается.'}</p>
+                <p>
+                  <b className="font-semibold text-amber-300">{lang?.socials_149fz_p2_lead || 'Обращаем ваше внимание:'}</b>{' '}
+                  {lang?.socials_149fz_p2 || 'вы по-прежнему можете привязать ваш Telegram-аккаунт в настройках профиля, однако использовать его для авторизации на сайте больше нельзя.'}
+                </p>
+                <p>{lang?.socials_149fz_p3 || 'Поскольку регистрация аккаунтов всегда осуществлялась иными способами, ваши данные в полной безопасности. Для входа, пожалуйста, используйте ваш номер телефона, почту или логин (подтверждение номера, как и прежде, осуществляется через сервисы Яндекса).'}</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-
-      <div className="lg:hidden"><br /><br /><br /><br /></div>
     </div>
   );
 }
