@@ -2451,4 +2451,9 @@ export const en: Record<string, string> = {
   "reject": "Reject",
   "community_roles_empty": "No roles yet",
   "community_members_empty": "No members yet",
+  "cookie_banner_text": "We use essential cookies to run the site and, with your consent, anonymous analytics.",
+  "cookie_banner_more": "Learn more",
+  "cookie_banner_href": "/about/legal/cookies-en",
+  "cookie_banner_essential": "Essential only",
+  "cookie_banner_accept": "Accept",
 };

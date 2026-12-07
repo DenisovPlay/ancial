@@ -2451,4 +2451,9 @@ export const ru: Record<string, string> = {
     "reject": "Отклонить",
     "community_roles_empty": "Ролей пока нет",
     "community_members_empty": "Участников пока нет",
+    "cookie_banner_text": "Мы используем обязательные cookie для работы сайта и, с вашего согласия, обезличенную аналитику.",
+    "cookie_banner_more": "Подробнее",
+    "cookie_banner_href": "/about/legal/cookies",
+    "cookie_banner_essential": "Только нужные",
+    "cookie_banner_accept": "Принять",
 };

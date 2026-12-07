@@ -81,7 +81,7 @@ export default function LegalDocument({ doc }: { doc: LegalDoc }) {
   const isRu = doc.lang === 'ru';
 
   return (
-    <div className="flex flex-col items-center gap-3 py-3 w-full">
+    <div className="flex flex-col items-center gap-3 pt-3 pb-24 lg:pb-3 w-full">
       <div className="w-full max-w-3xl flex items-center">
         <Link href="/about/legal" className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer">
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
@@ -117,8 +117,6 @@ export default function LegalDocument({ doc }: { doc: LegalDoc }) {
           {isRu ? 'Оператор' : 'Operator'}: ZeniFlow · <a href="mailto:contact@zypo.cc" className={LINK}>contact@zypo.cc</a>
         </footer>
       </article>
-
-      <div className="lg:hidden"><br /><br /><br /><br /></div>
     </div>
   );
 }

@@ -16,7 +16,7 @@ export default function ContactsPage() {
     };
 
     return (
-        <div className="flex flex-col jusitify-center items-center gap-3 py-3">
+        <div className="flex flex-col justify-center items-center gap-3 pt-3 pb-24 lg:pb-3">
             <div className="w-full max-w-4xl flex items-center">
                 <Link href="/about" className="cursor-pointer w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"><Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" /> {lang?.contacts} </Link>
             </div>
@@ -141,8 +141,6 @@ export default function ContactsPage() {
                 </a>
 
             </div>
-
-            <div className="lg:hidden"><br /><br /><br /><br /></div>
         </div>
     );
 }

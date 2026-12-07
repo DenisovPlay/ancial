@@ -48,12 +48,13 @@ function SessionsSkeleton() {
   return (
     <div className="rounded-3xl flex flex-col border border-zinc-600/30 bg-zinc-900 overflow-hidden">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="flex items-center gap-3 p-3 border-b border-zinc-600/20 last:border-b-0">
-          <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-700/60 animate-pulse" />
-          <div className="flex min-w-0 flex-grow flex-col gap-2">
-            <div className="h-4 w-40 rounded-full bg-zinc-700/60 animate-pulse" />
-            <div className="h-3 w-56 rounded-full bg-zinc-800 animate-pulse" />
-            <div className="h-3 w-32 rounded-full bg-zinc-800 animate-pulse" />
+        <div key={i} className="flex flex-col gap-3 md:gap-0 p-3 border-b border-zinc-600/30 last:border-b-0">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 shrink-0 rounded-full bg-zinc-700/60 animate-pulse" />
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <div className="h-4 w-48 rounded-full bg-zinc-700/60 animate-pulse" />
+              <div className="h-3 w-64 rounded-full bg-zinc-800 animate-pulse" />
+            </div>
           </div>
         </div>
       ))}
@@ -155,24 +156,20 @@ export default function SessionsContent() {
   const hasOthers = sessions.some((session) => !session.current);
 
   return (
-    <div className="flex flex-col justify-center items-center gap-3 pb-3 w-full bg-gradient-to-b from-sky-400/25 md:from-transparent via-transparent to-transparent">
+    <div className="flex flex-col justify-center items-center gap-3 pb-24 lg:pb-3 w-full bg-gradient-to-b from-sky-400/25 md:from-transparent via-transparent to-transparent">
       <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-40">
         <div className="w-full max-w-3xl flex items-center gap-3">
           <Link
             href="/settings/security"
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+            className="w-fit text-3xl font-extralight leading-tight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
           >
-            <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
+            <Icon name="IC-chevron-left" className="w-8 h-8 shrink-0 fill-white inline" />
             {lang?.active_sessions || 'Активные сессии'}
           </Link>
         </div>
       </div>
 
       <div className="flex flex-col gap-3 w-full max-w-3xl px-3 lg:px-0">
-        <p className="text-sm text-zinc-400 px-1">
-          {lang?.sessions_subtitle || 'Устройства и браузеры, в которых выполнен вход в ваш аккаунт.'}
-        </p>
-
         {loading && sessions.length === 0 ? (
           <SessionsSkeleton />
         ) : failed && sessions.length === 0 ? (
@@ -183,52 +180,76 @@ export default function SessionsContent() {
           </div>
         ) : (
           <div className="rounded-3xl flex flex-col border border-zinc-600/30 bg-zinc-900 overflow-hidden">
-            {sessions.map((session) => (
-              <div
-                key={session.id}
-                className="flex items-center gap-3 p-3 border-b border-zinc-600/20 last:border-b-0"
-              >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-500/10">
-                  <Icon name={deviceIcon(session.device_type)} className="h-6 w-6 fill-sky-400" />
-                </div>
+            {sessions.map((session) => {
+              const metaParts = [methodLabel(session, lang), session.country_name, session.ip_masked].filter(Boolean);
+              const metaLine = metaParts.join(' · ');
+              const lastSeenText = `${lang?.session_last_seen || 'Активность'}: ${formatDateTime(session.last_seen_at, lang?.langname)}`;
+              const hasBadges = session.current || session.is_trusted;
 
-                <div className="flex min-w-0 flex-grow flex-col">
-                  <span className="flex items-center gap-1.5 truncate text-sm font-medium text-white">
-                    {deviceTitle(session, lang)}
-                    {session.current ? (
-                      <span className="shrink-0 rounded-full bg-emerald-500/15 px-1 py-0.5 text-xs text-emerald-400">
-                        {lang?.session_this_device || 'Это устройство'}
-                      </span>
-                    ) : null}
-                    {session.is_trusted ? (
-                      <span className="shrink-0 rounded-full bg-purple-500/15 px-1 py-0.5 text-xs text-purple-300">
-                        {lang?.session_trusted || 'Доверенное'}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="truncate text-xs text-zinc-400">
-                    {methodLabel(session, lang)}
-                    {session.country_name ? ` · ${session.country_name}` : ''}
-                    {session.ip_masked ? ` · ${session.ip_masked}` : ''}
-                  </span>
-                  <span className="truncate text-xs text-zinc-500">
-                    {lang?.session_last_seen || 'Активность'}: {formatDateTime(session.last_seen_at, lang?.langname)}
-                  </span>
-                </div>
+              return (
+                <div
+                  key={session.id}
+                  className="flex flex-col gap-3 md:gap-0 p-3 border-b border-zinc-600/30 last:border-b-0"
+                >
+                  <div className="flex items-center gap-3 w-full">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-500/10">
+                      <Icon name={deviceIcon(session.device_type)} className="h-6 w-6 fill-sky-400" />
+                    </div>
 
-                {!session.current ? (
-                  <LoadingButton
-                    onClick={() => void revokeOne(session.id)}
-                    loading={busyId === session.id}
-                    aria-label={lang?.sessions_revoke || 'Завершить'}
-                    data-tip={lang?.sessions_revoke || 'Завершить'}
-                    className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-red-400 duration-300 hover:border-red-500/30 hover:bg-red-500/15 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <Icon name="IC-exit" className="w-5 h-5 fill-current" />
-                  </LoadingButton>
-                ) : null}
-              </div>
-            ))}
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="truncate text-base font-semibold text-white">
+                          {deviceTitle(session, lang)}
+                        </span>
+                        {session.current ? (
+                          <span className="hidden md:inline-flex shrink-0 rounded-full bg-emerald-500/15 px-3 py-1.5 text-xs text-emerald-400">
+                            {lang?.session_this_device || 'Это устройство'}
+                          </span>
+                        ) : null}
+                        {session.is_trusted ? (
+                          <span className="hidden md:inline-flex shrink-0 rounded-full bg-purple-500/15 px-3 py-1.5 text-xs text-purple-300">
+                            {lang?.session_trusted || 'Доверенное'}
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className="truncate text-sm md:text-xs text-zinc-400">
+                        {metaLine}
+                        <span className="hidden md:inline"> · {lastSeenText}</span>
+                      </span>
+                    </div>
+
+                    {!session.current ? (
+                      <LoadingButton
+                        onClick={() => void revokeOne(session.id)}
+                        loading={busyId === session.id}
+                        aria-label={lang?.sessions_revoke || 'Завершить'}
+                        data-tip={lang?.sessions_revoke || 'Завершить'}
+                        className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-red-400 duration-300 hover:border-red-500/30 hover:bg-red-500/15 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Icon name="IC-exit" className="w-5 h-5 fill-current" />
+                      </LoadingButton>
+                    ) : null}
+                  </div>
+
+                  {hasBadges ? (
+                    <div className="md:hidden flex flex-wrap items-center gap-3">
+                      {session.current ? (
+                        <span className="rounded-full bg-emerald-500/15 px-3 py-1.5 text-xs text-emerald-400">
+                          {lang?.session_this_device || 'Это устройство'}
+                        </span>
+                      ) : null}
+                      {session.is_trusted ? (
+                        <span className="rounded-full bg-purple-500/15 px-3 py-1.5 text-xs text-purple-300">
+                          {lang?.session_trusted || 'Доверенное'}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <span className="md:hidden text-xs text-zinc-400">{lastSeenText}</span>
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -237,18 +258,11 @@ export default function SessionsContent() {
             onClick={() => void revokeOthers()}
             loading={revokingOthers}
             loadingText={lang?.loading || 'Загрузка...'}
-            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-200 duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-200 duration-300 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {lang?.sessions_revoke_others || 'Выйти со всех других устройств'}
           </LoadingButton>
         ) : null}
-      </div>
-
-      <div className="lg:hidden">
-        <br />
-        <br />
-        <br />
-        <br />
       </div>
     </div>
   );

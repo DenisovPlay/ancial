@@ -382,7 +382,7 @@ function FormContentInner() {
     return (
       <div className="flex flex-col w-full items-center justify-start pt-4 pb-6 gap-3 bg-zinc-950 min-h-screen text-zinc-100">
         <div className="w-full max-w-3xl h-14 flex items-center gap-3 px-3 lg:px-0">
-          <div className="h-8 w-32 bg-zinc-900 border border-zinc-800 rounded-xl animate-pulse" />
+          <div className="h-8 w-32 bg-zinc-900 border border-zinc-600/30 rounded-full animate-pulse" />
         </div>
         <div className="w-full max-w-3xl flex flex-col gap-3 px-3 lg:px-0">
           <div className="w-full h-48 bg-zinc-900/40 border border-zinc-800/60 rounded-3xl animate-pulse" />
@@ -492,7 +492,7 @@ function FormContentInner() {
             {/* Recipient Selector (Login, Email, Phone) */}
             {recipientType !== 'account' ? (
               <>
-                <div className="flex gap-2 p-1 bg-zinc-900 border border-zinc-800 rounded-2xl">
+                <div className="flex gap-3 p-1.5 bg-zinc-900 border border-zinc-600/30 rounded-full">
                   {(['username', 'email', 'phone'] as const).map((type) => (
                     <button
                       type="button"
@@ -502,7 +502,7 @@ function FormContentInner() {
                         setRecipientAccountId(null);
                         setRecipientValue('');
                       }}
-                      className={`flex-1 py-2 text-sm font-semibold rounded-xl duration-300 active:scale-95 capitalize ${recipientType === type ? 'bg-purple-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                      className={`flex-1 py-2 text-sm font-semibold rounded-full duration-300 active:scale-95 capitalize cursor-pointer ${recipientType === type ? 'bg-purple-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
                         }`}
                     >
                       {type === 'username' ? (lang?.login || 'Логин') : type === 'email' ? (lang?.email || 'Email') : (lang?.phone || 'Телефон')}

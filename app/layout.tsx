@@ -11,6 +11,7 @@ import MainContent from './components/main-content';
 import Navigation from './components/navigation';
 import RichPresenceReporter from './components/rich-presence-reporter';
 import SWRegister from './components/sw-register';
+import CookieConsentSlot from './components/cookie-consent-slot';
 import { AuthProvider } from './context/AuthContext';
 import { GlobalWSProvider } from './context/GlobalWSProvider';
 import { NotificationProvider } from './context/NotificationContext';
@@ -85,31 +86,8 @@ export default function RootLayout({
           crossOrigin="anonymous"
           strategy="afterInteractive"
         />*/}
-        <Script id="yandex-metrika" strategy="afterInteractive">
-          {`
-            (function(m,e,t,r,i,k,a){
-                m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-                m[i].l=1*new Date();
-                for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-                k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-            })(window, document,'script','https://mc.yandex.ru/metrika/tag.js', 'ym');
-        
-            ym(95401676, 'init', {
-                clickmap:true, 
-                referrer: document.referrer, 
-                url: location.href, 
-                accurateTrackBounce:true, 
-                trackLinks:true
-            });
-          `}
-        </Script>
         {/* Замеры с устройства для страницы статуса (status.zypo.cc): без cookie. В приложении не грузим — внешний код рядом с нативным мостом ни к чему. */}
         {IS_NATIVE_APP ? null : <Script src="https://status.zypo.cc/rum.js" data-site="12f6f1cf2d1a" strategy="afterInteractive" />}
-        <noscript>
-          <div>
-            <img src="https://mc.yandex.ru/watch/95401676" style={{ position: "absolute", left: "-9999px" }} alt="" />
-          </div>
-        </noscript>
         <IconSprite />
         <TooltipLayer />
         <SWRegister />
@@ -124,6 +102,7 @@ export default function RootLayout({
                 <MainContent>
                   {children}
                 </MainContent>
+                <CookieConsentSlot />
               </PulsePlayerBoundary>
             </GlobalWSProvider>
           </AuthProvider>

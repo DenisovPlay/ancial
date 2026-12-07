@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Modal from '../../components/modal';
 import { AncialAPI, getApiMessage, type WalletAccount } from '../../lib/api-v2';
 import { useAuth } from '../../context/AuthContext';
-import { useNotification } from '../../context/NotificationContext';
 import AccountName from '../../components/account-name';
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
+import { LoadingButton } from '../../components/loading-button';
 
 export interface DonateModalProps {
   isOpen: boolean;
@@ -25,10 +25,11 @@ export function DonateModal({
   recipientImg,
 }: DonateModalProps) {
   const { lang } = useAuth();
-  const { showNote } = useNotification();
   const [step, setStep] = useState<'donate' | 'select' | 'success' | 'failed'>('donate');
   const [amount, setAmount] = useState<string>('');
   const [comment, setComment] = useState<string>('');
+  const [amountError, setAmountError] = useState(false);
+  const [accountError, setAccountError] = useState(false);
 
   const [recipientUser, setRecipientUser] = useState<{
     id: number;
@@ -48,6 +49,41 @@ export function DonateModal({
   const [successInfo, setSuccessInfo] = useState<{ transactionId: number; amount: number } | null>(null);
 
   const prevIsOpenRef = useRef(false);
+  const amountInputRef = useRef<HTMLInputElement | null>(null);
+  const amountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const accountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearErrorTimers = useCallback(() => {
+    if (amountTimerRef.current) {
+      clearTimeout(amountTimerRef.current);
+      amountTimerRef.current = null;
+    }
+    if (accountTimerRef.current) {
+      clearTimeout(accountTimerRef.current);
+      accountTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearErrorTimers, [clearErrorTimers]);
+
+  const flashAmountError = useCallback(() => {
+    setAmountError(true);
+    if (amountTimerRef.current) clearTimeout(amountTimerRef.current);
+    amountTimerRef.current = setTimeout(() => {
+      setAmountError(false);
+      amountTimerRef.current = null;
+    }, 5000);
+    amountInputRef.current?.focus();
+  }, []);
+
+  const flashAccountError = useCallback(() => {
+    setAccountError(true);
+    if (accountTimerRef.current) clearTimeout(accountTimerRef.current);
+    accountTimerRef.current = setTimeout(() => {
+      setAccountError(false);
+      accountTimerRef.current = null;
+    }, 5000);
+  }, []);
 
   useEffect(() => {
     const wasOpen = prevIsOpenRef.current;
@@ -58,6 +94,9 @@ export function DonateModal({
       setStep('donate');
       setAmount('');
       setComment('');
+      setAmountError(false);
+      setAccountError(false);
+      clearErrorTimers();
       setSubmitError(null);
       setRecipientError(null);
       setSuccessInfo(null);
@@ -108,36 +147,31 @@ export function DonateModal({
         }
       };
 
-      loadData();
+    loadData();
     }
-  }, [isOpen, recipientUsername, recipientName, recipientImg]);
+  }, [isOpen, recipientUsername, recipientName, recipientImg, clearErrorTimers]);
 
   const selectAmount = (val: number) => {
     setAmount(String(val));
+    setAmountError(false);
   };
 
   const handleNextToSelect = () => {
     const num = parseFloat(amount);
     if (isNaN(num) || num <= 0 || num > 150000) {
-      showNote({
-        content: lang?.donate_amount_error || 'Укажите корректную сумму пожертвования (от 1 до 150 000 ₽)',
-        type: 'warning',
-        time: 5
-      });
+      flashAmountError();
       return;
     }
+    setAmountError(false);
     setStep('select');
   };
 
   const handleExecuteTransfer = async () => {
     if (!selectedSenderId) {
-      showNote({
-        content: lang?.select_account_error || 'Пожалуйста, выберите счет для отправки',
-        type: 'warning',
-        time: 5
-      });
+      flashAccountError();
       return;
     }
+    setAccountError(false);
 
     setSubmitLoading(true);
     setSubmitError(null);
@@ -209,8 +243,8 @@ export function DonateModal({
                         name={recipientName}
                         showBadges={false}
                         fallback={`@${recipientUser?.username || recipientUsername}`}
-                        className="text-base font-bold text-purple-400 truncate"
-                        nameClassName="text-base font-bold text-purple-400 truncate"
+                        className="text-base font-bold text-white truncate"
+                        nameClassName="text-base font-bold text-white truncate"
                       />
                       <span className="text-zinc-400 text-xs">
                         @{recipientUser?.username || recipientUsername}
@@ -259,34 +293,37 @@ export function DonateModal({
                 </div>
 
                 {/* Custom amount input matching form.php exactly */}
-                <div className="text-zinc-100 rounded-3xl shadow w-full">
+                <div className="text-zinc-100 rounded-full shadow w-full">
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
                       handleNextToSelect();
                     }}
-                    className="flex items-center bg-zinc-800 border border-zinc-600/30 rounded-3xl w-full p-1 h-12"
+                    className={`flex items-center bg-zinc-800 border rounded-full w-full px-3 h-12 transition-colors duration-300 ${amountError ? 'border-red-500' : 'border-zinc-600/30'}`}
                   >
                     <input
+                      ref={amountInputRef}
                       value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
+                      onChange={(e) => {
+                        setAmount(e.target.value);
+                        if (amountError) setAmountError(false);
+                      }}
                       placeholder={lang?.amount_placeholder || "Сумма"}
                       type="number"
                       min="1"
                       max="150000"
                       autoComplete="off"
-                      className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-3 placeholder-zinc-500 text-white text-base"
+                      className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 placeholder-zinc-500 text-white text-base"
                     />
-                    <Icon name="IC-anci" className="w-6 h-6 fill-purple-500 mr-3 shrink-0" />
+                    <Icon name="IC-anci" className="w-6 h-6 fill-purple-500 shrink-0" />
                   </form>
                 </div>
 
                 {/* Send button matching form.php */}
                 <button
                   type="button"
-                  disabled={!amount || parseFloat(amount) <= 0 || parseFloat(amount) > 150000}
                   onClick={handleNextToSelect}
-                  className="cursor-pointer sticky bottom-0 flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 disabled:bg-zinc-700 disabled:cursor-not-allowed active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl border border-zinc-600/30 shadow w-full font-normal mt-1"
+                  className="cursor-pointer sticky bottom-0 flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full border border-zinc-600/30 shadow w-full font-normal"
                 >
                   {lang?.send || 'Отправить'}
                 </button>
@@ -321,31 +358,36 @@ export function DonateModal({
                   <div className="h-16 bg-zinc-800/80 border border-zinc-600/30 rounded-3xl animate-pulse" />
                 </div>
               ) : accounts.length > 0 ? (
-                accounts.map((acc) => {
-                  const isSelected = selectedSenderId === acc.id;
-                  return (
-                    <div
-                      key={acc.id}
-                      onClick={() => setSelectedSenderId(acc.id)}
-                      className={`wallet border border-zinc-600/30 shadow relative flex rounded-3xl p-2.5 flex-grow duration-300 cursor-pointer justify-center active:scale-95 ${isSelected
-                        ? 'bg-purple-700/30 text-white'
-                        : 'bg-zinc-800/80 hover:bg-zinc-900 text-zinc-300'
-                        }`}
-                    >
-                      <div className="flex flex-col flex-grow">
-                        <span className="text-lg">
-                          {acc.name} <span className="text-sm text-zinc-400 font-normal">(#{acc.id})</span>
-                        </span>
-                        <span className="text-2xl font-extrabold flex items-center gap-1 mt-0.5">
-                          {acc.balance}
-                          <Icon name="IC-anci" className="w-6 h-6 inline fill-purple-500 shrink-0" />
-                        </span>
+                <div className={`flex flex-col gap-3 rounded-3xl border transition-colors duration-300 ${accountError ? 'border-red-500' : 'border-transparent'}`}>
+                  {accounts.map((acc) => {
+                    const isSelected = selectedSenderId === acc.id;
+                    return (
+                      <div
+                        key={acc.id}
+                        onClick={() => {
+                          setSelectedSenderId(acc.id);
+                          if (accountError) setAccountError(false);
+                        }}
+                        className={`wallet border border-zinc-600/30 shadow relative flex rounded-3xl p-3 flex-grow duration-300 cursor-pointer justify-center active:scale-95 ${isSelected
+                          ? 'bg-purple-700/30 text-white'
+                          : 'bg-zinc-800/80 hover:bg-zinc-900 text-zinc-300'
+                          }`}
+                      >
+                        <div className="flex flex-col flex-grow">
+                          <span className="text-lg">
+                            {acc.name} <span className="text-sm text-zinc-400 font-normal">(#{acc.id})</span>
+                          </span>
+                          <span className="text-2xl font-extrabold flex items-center gap-1 mt-0.5">
+                            {acc.balance}
+                            <Icon name="IC-anci" className="w-6 h-6 inline fill-purple-500 shrink-0" />
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })
+                    );
+                  })}
+                </div>
               ) : (
-                <div className="text-zinc-400 text-sm p-3 bg-zinc-800 rounded-2xl border border-zinc-700 text-center">
+                <div className="text-zinc-400 text-sm p-3 bg-zinc-800 rounded-3xl border border-zinc-600/30 text-center">
                   {lang?.noactiveaccounts || 'У вас нет активных счетов'}
                 </div>
               )}
@@ -363,14 +405,15 @@ export function DonateModal({
                 </div>
               </div>
 
-              <button
+              <LoadingButton
                 type="button"
-                disabled={submitLoading || !selectedSenderId}
+                loading={submitLoading}
+                loadingText={lang?.sending || 'Отправка...'}
                 onClick={handleExecuteTransfer}
-                className="w-full cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 disabled:bg-zinc-700 disabled:cursor-not-allowed active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl shadow border border-zinc-600/30 mt-3"
+                className="w-full cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 disabled:bg-zinc-700 disabled:cursor-not-allowed active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow border border-zinc-600/30 mt-3"
               >
-                {submitLoading ? (lang?.sending || 'Отправка...') : (lang?.send || 'Отправить')}
-              </button>
+                {lang?.send || 'Отправить'}
+              </LoadingButton>
             </div>
           </div>
         )}
@@ -389,7 +432,7 @@ export function DonateModal({
             <button
               type="button"
               onClick={onClose}
-              className="mt-2 px-6 py-2 bg-purple-700 hover:bg-purple-600 text-white rounded-3xl duration-300 active:scale-95 border border-zinc-600/30 text-base"
+              className="mt-3 px-6 py-2 bg-purple-700 hover:bg-purple-600 text-white rounded-full duration-300 active:scale-95 border border-zinc-600/30 text-base cursor-pointer"
             >
               {lang?.close || 'Закрыть'}
             </button>
@@ -404,7 +447,7 @@ export function DonateModal({
             <button
               type="button"
               onClick={() => setStep('donate')}
-              className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-3xl duration-300 active:scale-95 border border-zinc-600/30 text-base"
+              className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-full duration-300 active:scale-95 border border-zinc-600/30 text-base cursor-pointer"
             >
               {lang?.tryagain || 'Попробуйте ещё раз'}
             </button>

@@ -22,7 +22,7 @@ export default function Home() {
     const { containerRef, contentRef } = useScrollPingPong({ duration: 15 });
 
     return (
-        <div className="flex flex-col jusitify-center items-center gap-3 py-3">
+        <div className="flex flex-col justify-center items-center gap-3 pt-3 pb-24 lg:pb-3">
             <div className="w-full max-w-3xl flex items-center">
                 <Link href="/settings" className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"><Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />{`${lang?.about || 'О'} Zypo`}</Link>
             </div>
@@ -145,8 +145,6 @@ export default function Home() {
                 <span className="w-full max-w-3xl text-lg text-zinc-300">Ну вроде как мы живы, если вы это читаете ;)<br />Главное помните, что <span className="line-through text-zinc-300">Ancial</span> <b className="text-white">Zypo</b> - <b className="text-white">больше, чем социальная сеть</b>! <br /> По крайней мере очень скоро таким будет!</span>
 
             </div>
-
-            <div className="lg:hidden"><br /><br /><br /><br /></div>
         </div >
     );
 }

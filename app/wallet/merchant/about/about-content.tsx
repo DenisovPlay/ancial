@@ -231,11 +231,11 @@ function AboutContentInner() {
     return (
       <div className="p-3 lg:px-0 flex flex-col items-center gap-6 bg-black min-h-screen text-zinc-100">
         <div className="flex items-center gap-3 max-w-screen-2xl w-full pt-3">
-          <div className="h-8 w-32 bg-zinc-800/70 rounded-xl animate-pulse" />
+          <div className="h-8 w-32 bg-zinc-800/70 rounded-full animate-pulse" />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 w-full max-w-screen-2xl">
-          <div className="lg:col-span-2 bg-zinc-900/20 border border-zinc-600/30 rounded-3xl p-4 h-48 animate-pulse" />
-          <div className="bg-zinc-900/20 border border-zinc-600/30 rounded-3xl p-4 h-48 animate-pulse" />
+          <div className="lg:col-span-2 bg-zinc-900/20 border border-zinc-600/30 rounded-3xl p-3 h-48 animate-pulse" />
+          <div className="bg-zinc-900/20 border border-zinc-600/30 rounded-3xl p-3 h-48 animate-pulse" />
         </div>
       </div>
     );

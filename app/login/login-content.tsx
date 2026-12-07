@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { setAuthToken } from '../lib/cache-helpers';
@@ -11,10 +12,36 @@ import { OtpInput } from '../components/otp-input';
 import OAuthButtons from '../components/oauth-buttons';
 import { takePendingChallenge } from '../lib/oauth-login';
 import { sanitizeUserHtml } from '../lib/sanitize-html';
+import { useAppearanceMotion } from '../lib/use-appearance';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
+import { LoadingButton } from '../components/loading-button';
 import { SITE_DOMAIN } from '../config';
 import { IS_NATIVE_APP } from '../lib/platform';
+
+function AuthErrorBanner({ error, expand }: { error: string | null; expand: boolean }) {
+  return (
+    <AnimatePresence initial={false}>
+      {error ? (
+        <motion.div
+          key="auth-error"
+          initial={expand ? { opacity: 0, height: 0 } : false}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={expand ? { opacity: 0, height: 0 } : { opacity: 0 }}
+          transition={{ duration: expand ? 0.22 : 0, ease: [0.22, 1, 0.36, 1] }}
+          className="overflow-hidden w-full"
+        >
+          <div className="px-3 py-2 bg-red-500/25 text-red-500 shadow rounded-3xl w-full border border-zinc-600/30">
+            <div className="flex items-center w-full gap-3">
+              <Icon name="IC-info-circle" fill="none" className="w-6 h-6 shrink-0 stroke-current" />
+              <label className="text-sm lg:text-base w-full break-words">{error}</label>
+            </div>
+          </div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  );
+}
 
 const greetings = [
   { text: 'Ну, удачной дороги тебе, сталкер!', author: 'Сидорович', source: 'S.T.A.L.K.E.R.' },
@@ -42,6 +69,7 @@ export default function LoginPage() {
   const [hostname, setHostname] = useState('ancial.vercel.app');
   const router = useRouter();
   const { checkAuth, isAuthenticated, lang } = useAuth();
+  const motionCfg = useAppearanceMotion();
   const [greeting, setGreeting] = useState(greetings[0]);
   // Второй фактор: если сервер вернул requires_second_factor, показываем ввод кода.
   const [twofaChallenge, setTwofaChallenge] = useState<string | null>(null);
@@ -189,7 +217,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="md:min-h-screen flex items-center justify-center">
+    <main className="md:min-h-screen flex items-center justify-center pb-24 lg:pb-3">
       <div className="flex flex-col w-full md:w-fit">
         <div className="bg-purple-600/25 duration-300 text-purple-600 rounded-3xl rounded-b-none flex p-1 justify-center items-center pb-10 -mb-9 shadow">
           <span>
@@ -322,26 +350,16 @@ export default function LoginPage() {
                 />
               )}
 
-              {error && (
-                <div className="px-3 py-2 bg-red-500/25 text-red-500 shadow rounded-3xl w-full border border-zinc-600/30">
-                  <div className="flex items-center w-full gap-3">
-                    <Icon name="IC-info-circle" fill="none" className="w-6 h-6 shrink-0 stroke-current" />
-                    <label className="text-sm lg:text-base w-full break-words">{error}</label>
-                  </div>
-                </div>
-              )}
+              <AuthErrorBanner error={error} expand={motionCfg.expand} />
 
-              <button
+              <LoadingButton
                 type="submit"
-                disabled={isLoading}
-                className="w-full rounded-3xl border border-zinc-600/30 shadow flex items-center justify-center bg-purple-500 hover:bg-purple-600 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-bold uppercase cursor-pointer text-white"
+                loading={isLoading}
+                spinnerClassName="w-5 h-5 fill-current"
+                className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center bg-purple-500 hover:bg-purple-600 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-bold uppercase cursor-pointer text-white"
               >
-                {isLoading ? (
-                  <Icon name="IC-loader" className="w-6 h-6 inline animate-spin fill-white" />
-                ) : (
-                  lang?.twofa_confirm || 'Подтвердить'
-                )}
-              </button>
+                {lang?.twofa_confirm || 'Подтвердить'}
+              </LoadingButton>
 
               <button
                 type="button"
@@ -387,33 +405,23 @@ export default function LoginPage() {
                 </span>
               </div>
 
-              {error && (
-                <div className="px-3 py-2 bg-red-500/25 text-red-500 shadow rounded-3xl w-full border border-zinc-600/30">
-                  <div className="flex items-center w-full gap-3">
-                    <Icon name="IC-info-circle" fill="none" className="w-6 h-6 shrink-0 stroke-current" />
-                    <label className="text-sm lg:text-base w-full break-words">{error}</label>
-                  </div>
-                </div>
-              )}
+              <AuthErrorBanner error={error} expand={motionCfg.expand} />
 
-              <button
+              <LoadingButton
                 type="submit"
-                disabled={isLoading}
-                className="w-full rounded-3xl border border-zinc-600/30 shadow flex items-center justify-center bg-purple-500 hover:bg-purple-600 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-bold uppercase cursor-pointer text-white"
+                loading={isLoading}
+                spinnerClassName="w-5 h-5 fill-current"
+                className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center bg-purple-500 hover:bg-purple-600 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-bold uppercase cursor-pointer text-white"
               >
-                {isLoading ? (
-                  <Icon name="IC-loader" className="w-6 h-6 inline animate-spin fill-white" />
-                ) : (
-                  lang?.login || 'Войти'
-                )}
-              </button>
+                {lang?.login || 'Войти'}
+              </LoadingButton>
 
               {passkeySupported ? (
                 <button
                   type="button"
                   onClick={() => void handlePasskeyLogin()}
                   disabled={isLoading}
-                  className="w-full rounded-3xl border border-zinc-600/30 shadow flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-medium cursor-pointer text-zinc-200"
+                  className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center gap-3 bg-zinc-900 hover:bg-zinc-800 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-medium cursor-pointer text-zinc-200"
                 >
                   <Icon name="IC-lock" className="w-5 h-5 fill-current" />
                   {lang?.passkey_login || 'Вход с ключом'}
@@ -431,7 +439,6 @@ export default function LoginPage() {
             )}
           </div>
         </div>
-        <div className="lg:hidden"><br /><br /><br /></div>
       </div>
     </main>
   );

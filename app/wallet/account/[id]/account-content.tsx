@@ -232,10 +232,10 @@ export default function AccountContent({ accountId }: AccountContentProps) {
           <div className="flex flex-col gap-3 w-full lg:w-fit duration-300 shrink-0">
             <div className="px-6 lg:-mx-3 -my-3 py-3 flex flex-nowrap gap-3 justify-center items-center w-full overflow-x-auto viewport duration-300">
               <div className="shrink-0 p-3 flex flex-col border border-zinc-600/30 bg-zinc-800/70 rounded-3xl shadow-lg duration-300 w-48 lg:w-64 h-24 lg:h-32 animate-pulse">
-                <div className="w-24 lg:w-32 h-6 lg:h-8 bg-zinc-700/60 rounded-xl mb-2" />
-                <div className="w-16 lg:w-24 h-4 bg-zinc-700/60 rounded-lg" />
+                <div className="w-24 lg:w-32 h-6 lg:h-8 bg-zinc-700/60 rounded-full mb-3" />
+                <div className="w-16 lg:w-24 h-4 bg-zinc-700/60 rounded-full" />
                 <div className="flex-grow" />
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   <div className="w-8 h-4 bg-zinc-700/60 rounded-full" />
                   <div className="flex-grow" />
                   <div className="w-12 h-4 bg-zinc-700/60 rounded-full" />

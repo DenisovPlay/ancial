@@ -17,6 +17,12 @@ export const LEGAL_CATALOG: LegalDocMeta[] = [
   { slug: 'terms', lang: 'en', title: 'Terms of Service', summary: 'How to use Zypo services' },
   { slug: 'privacy-en', lang: 'en', title: 'Privacy Policy', summary: 'What data we process, why and with whom we share it' },
   { slug: 'cookies-en', lang: 'en', title: 'Cookie Policy', summary: 'Cookies, local storage and analytics' },
+  { slug: 'pulse-rules-en', lang: 'en', title: 'Pulse Publishing Rules', summary: 'Music uploads, copyright, moderation and sanctions' },
+  { slug: 'wallet-en', lang: 'en', title: 'Wallet Terms', summary: 'anci tokens, top-ups, transfers, withdrawals, merchants' },
+  { slug: 'recommendations-en', lang: 'en', title: 'Recommendation Systems Rules', summary: 'How Pulse mixes and Feed Explore work (EU DSA Art. 27)' },
+  { slug: 'account-deletion-en', lang: 'en', title: 'Account Deletion', summary: 'How to delete your account and what happens to your data' },
+  { slug: 'dmca', lang: 'en', title: 'DMCA & Copyright Policy', summary: 'US DMCA takedowns, counter-notices and repeat infringers' },
+  { slug: 'dsa', lang: 'en', title: 'EU Digital Services Act Notice', summary: 'Single point of contact, Notice & Action, appeals and safety' },
 ];
 
 /**

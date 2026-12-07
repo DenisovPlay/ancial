@@ -450,7 +450,7 @@ export default function MobileAppContent() {
   const marquee = [banner, 'Pulse', lang?.mobile_app_point_chats || 'Чаты и звонки', lang?.mobile_app_point_feed || 'Лента'];
 
   return (
-    <div className={cn(display.className, 'relative flex w-full flex-col overflow-x-clip bg-black pb-24 text-white')}>
+    <div className={cn(display.className, 'relative flex w-full flex-col overflow-x-clip bg-black pb-24 lg:pb-3 text-white')}>
       {/* Лендинг на всю ширину: фон заходит под навигацию, отступ под неё держат сами секции */}
       <style>{`#main-content { padding: 0 !important; }`}</style>
 
@@ -519,7 +519,6 @@ export default function MobileAppContent() {
       </div>
 
       <InstallModal lang={lang} platform={platform} onClose={() => setPlatform(null)} />
-      <div className="lg:hidden"><br /><br /><br /><br /></div>
     </div>
   );
 }

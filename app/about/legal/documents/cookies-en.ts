@@ -5,44 +5,60 @@ export const COOKIES_EN: LegalDoc = {
   lang: 'en',
   title: 'Cookie Policy',
   summary: 'Cookies, local storage and analytics',
-  version: '2.0',
-  effective: 'Version of 27 September 2026, effective upon publication.',
+  version: '2.1',
+  effective: 'Version of 7 December 2026, effective upon publication.',
   intro: [
-    'The [[/about/legal/cookies|Russian version]] prevails in case of discrepancies.',
+    'This Cookie Policy explains how Zypo uses cookies and similar browser storage technologies at https://zypo.cc in compliance with EU ePrivacy rules, GDPR and U.S. state privacy laws. The [[/about/legal/cookies|Russian version]] also reflects these controls.',
   ],
   sections: [
     {
-      id: 'list',
-      title: '1. What we use',
+      id: 'essential',
+      title: '1. Strictly necessary cookies and storage',
       blocks: [
+        'These technologies are strictly necessary to deliver the website you requested (authentication, security, language preferences, offline functionality) and cannot be disabled without breaking core features:',
         {
           table: {
-            head: ['What', 'Why', 'Can be turned off'],
+            head: ['Technology / Name', 'Purpose', 'Retention'],
             rows: [
-              ['Sign-in session cookie', 'signing in on the website', 'no — required for sign-in'],
-              ['Language cookie', 'showing the site in your language', 'no — required'],
-              ['localStorage', 'sign-in token, interface settings, feed/chat/music cache for speed and offline mode', 'clear in Settings → Cache or in the browser'],
-              ['IndexedDB', 'tracks saved for offline listening', 'clear in Settings → Cache'],
-              ['Service Worker cache', 'pages and images for speed and offline mode', 'clear in Settings → Cache'],
-              ['Yandex Metrica (_ym* cookies)', 'anonymous visit statistics and click map', 'yes — in browser settings or with a blocker'],
+              ['Sign-in session cookie', 'Authenticating your session and preventing CSRF/abuse', 'Session / up to 60 days of inactivity'],
+              ['lang cookie', 'Remembering your chosen interface language (ru, en, be)', '1 year'],
+              ['localStorage (tokens, UI cache, zypo_cookie_consent)', 'Auth token, glass/motion preferences, offline feed/chat cache, saving your cookie consent choice', 'Until cleared in Settings → Cache or browser'],
+              ['IndexedDB (ancial-offline-audio)', 'Tracks explicitly saved by you for offline Pulse playback', 'Until cleared in Settings → Cache'],
+              ['Service Worker cache (ancial-pages/static/images)', 'Fast navigation and offline availability on the web', 'Until updated or cleared in Settings → Cache'],
+              ['Cookieless status RUM (status.zypo.cc/rum.js)', 'Measuring site uptime/latency without storing cookies or cross-site tracking', 'Aggregated metrics only'],
             ],
           },
         },
-        'We do not use cookies for advertising and do not sell visit data.',
+      ],
+    },
+    {
+      id: 'analytics',
+      title: '2. Optional analytics cookies',
+      blocks: [
+        {
+          table: {
+            head: ['Provider / Cookie', 'Purpose', 'Retention & Opt-in'],
+            rows: [
+              ['Yandex Metrica (_ym_uid, _ym_d, _ym_isad)', 'Aggregated visit statistics and click maps to improve interface usability', 'Up to 1 year; loaded ONLY after you click Accept on the web cookie banner (disabled if you choose Essential only or enable Global Privacy Control)'],
+            ],
+          },
+        },
+        'We do not use advertising cookies, do not run retargeting pixels, and never sell or share visit data for behavioral advertising.',
       ],
     },
     {
       id: 'third',
-      title: '2. Third-party services',
+      title: '3. Third-party embeds',
       blocks: [
-        'Third-party services embedded in Zypo (Cinema players, built-in apps and games, the Telegram sign-in widget) may set their own cookies under their own policies, which we do not control.',
+        'Optional third-party embeds (Cinema video players, third-party games/apps, or the Telegram sign-in widget when you choose to interact with them) may set their own cookies under their own policies.',
       ],
     },
     {
       id: 'manage',
-      title: '3. Managing cookies',
+      title: '4. Managing your choices',
       blocks: [
-        'Delete or block cookies in your browser settings and clear app data in Settings → Cache. Disabling required cookies breaks sign-in and some features. Settings apply per device and browser. By continuing to use the site you agree to the required technologies above; you can opt out of Yandex Metrica as described.',
+        'On your first visit to zypo.cc, optional analytics remain paused until you choose "Accept" or "Essential only". We also respect browser Global Privacy Control (GPC) signals by keeping optional analytics off automatically.',
+        'You can delete cookies or change browser permissions at any time, or clear cached app/storage data (including resetting your saved cookie choice) under Settings → Cache. In the native Zypo mobile apps, web analytics banners and Metrica cookies are not used.',
       ],
     },
   ],

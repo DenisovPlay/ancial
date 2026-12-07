@@ -2451,4 +2451,9 @@ export const be: Record<string, string> = {
     "reject": "Адхіліць",
     "community_roles_empty": "Роляў пакуль няма",
     "community_members_empty": "Удзельнікаў пакуль няма",
+    "cookie_banner_text": "Мы выкарыстоўваем абавязковыя cookie для працы сайта і, з вашай згоды, абязлічаную аналітыку.",
+    "cookie_banner_more": "Падрабязней",
+    "cookie_banner_href": "/about/legal/cookies",
+    "cookie_banner_essential": "Толькі неабходныя",
+    "cookie_banner_accept": "Прыняць",
 };

@@ -18,9 +18,9 @@ function PasskeysSkeleton() {
   return (
     <div className="rounded-3xl flex flex-col border border-zinc-600/30 bg-zinc-900 overflow-hidden">
       {[0, 1].map((i) => (
-        <div key={i} className="flex items-center gap-3 p-3 border-b border-zinc-600/20 last:border-b-0">
-          <div className="h-11 w-11 shrink-0 rounded-full bg-zinc-700/60 animate-pulse" />
-          <div className="flex min-w-0 flex-grow flex-col gap-2">
+        <div key={i} className="flex items-center gap-3 p-3 border-b border-zinc-600/30 last:border-b-0">
+          <div className="h-12 w-12 shrink-0 rounded-full bg-zinc-700/60 animate-pulse" />
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
             <div className="h-4 w-32 rounded-full bg-zinc-700/60 animate-pulse" />
             <div className="h-3 w-44 rounded-full bg-zinc-800 animate-pulse" />
           </div>
@@ -151,12 +151,12 @@ export default function PasskeysContent() {
   if (!isAuthenticated || !user) return null;
 
   return (
-    <div className="flex flex-col justify-center items-center gap-3 pb-3 w-full bg-gradient-to-b from-teal-400/25 md:from-transparent via-transparent to-transparent">
+    <div className="flex flex-col justify-center items-center gap-3 pb-24 lg:pb-3 w-full bg-gradient-to-b from-teal-400/25 md:from-transparent via-transparent to-transparent">
       <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-40">
         <div className="w-full max-w-3xl flex items-center gap-3">
           <Link
             href="/settings/security"
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
           >
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             {lang?.passkeys_title || 'Passkeys'}
@@ -165,10 +165,6 @@ export default function PasskeysContent() {
       </div>
 
       <div className="flex flex-col gap-3 w-full max-w-3xl px-3 lg:px-0">
-        <p className="text-sm text-zinc-400 px-1">
-          {lang?.passkeys_intro || 'Вход по отпечатку, лицу или PIN устройства — без пароля. Passkey привязан к устройству и не может быть украден как пароль.'}
-        </p>
-
         {!supported ? (
           <div className="rounded-3xl border border-zinc-600/30 bg-zinc-900 p-6 text-center text-sm text-zinc-400">
             {lang?.passkeys_unsupported || 'Этот браузер не поддерживает passkey.'}
@@ -184,13 +180,13 @@ export default function PasskeysContent() {
         ) : (
           <div className="rounded-3xl flex flex-col border border-zinc-600/30 bg-zinc-900 overflow-hidden">
             {passkeys.map((passkey) => (
-              <div key={passkey.id} className="flex items-center gap-3 p-3 border-b border-zinc-600/20 last:border-b-0">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-500/10">
+              <div key={passkey.id} className="flex items-center gap-3 p-3 border-b border-zinc-600/30 last:border-b-0">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-rose-500/10">
                   <Icon name="IC-lock" className="h-6 w-6 fill-rose-400" />
                 </div>
-                <div className="flex min-w-0 flex-grow flex-col">
-                  <span className="truncate text-sm font-medium text-white">{passkey.nickname || 'Passkey'}</span>
-                  <span className="truncate text-xs text-zinc-500">
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-base font-semibold text-white">{passkey.nickname || 'Passkey'}</span>
+                  <span className="truncate text-xs text-zinc-400">
                     {lang?.passkey_added_at || 'Добавлен'}: {passkey.created_at}
                   </span>
                 </div>
@@ -198,7 +194,7 @@ export default function PasskeysContent() {
                   type="button"
                   onClick={() => openRenameModal(passkey.id, passkey.nickname)}
                   aria-label={lang?.passkey_rename || 'Переименовать'}
-                  title={lang?.passkey_rename || 'Переименовать'}
+                  data-tip={lang?.passkey_rename || 'Переименовать'}
                   className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-zinc-300 duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/80 hover:text-white active:scale-95"
                 >
                   <Icon name="IC-edit" className="w-5 h-5 fill-current" />
@@ -207,7 +203,7 @@ export default function PasskeysContent() {
                   type="button"
                   onClick={() => void revoke(passkey.id)}
                   aria-label={lang?.passkey_delete || 'Удалить'}
-                  title={lang?.passkey_delete || 'Удалить'}
+                  data-tip={lang?.passkey_delete || 'Удалить'}
                   className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-red-400 duration-300 hover:border-red-500/30 hover:bg-red-500/15 active:scale-95"
                 >
                   <Icon name="IC-trash" className="w-5 h-5 fill-current" />
@@ -228,8 +224,6 @@ export default function PasskeysContent() {
           </LoadingButton>
         ) : null}
       </div>
-
-      <div className="lg:hidden"><br /><br /><br /><br /></div>
 
       <Modal
         isOpen={nameModal !== null}

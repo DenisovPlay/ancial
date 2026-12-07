@@ -144,29 +144,29 @@ const CacheSkeleton = () => (
     {/* Donut Chart Skeleton */}
     <div className="relative w-56 h-56 flex items-center justify-center">
       <div className="w-56 h-56 rounded-full border-[6px] border-zinc-800/80 flex items-center justify-center">
-        <div className="w-36 h-36 rounded-full bg-zinc-900/80 flex flex-col items-center justify-center gap-2 border border-zinc-800/50">
-          <div className="h-6 w-24 bg-zinc-800/90 rounded-xl"></div>
-          <div className="h-3 w-28 bg-zinc-800/60 rounded-lg"></div>
+        <div className="w-36 h-36 rounded-full bg-zinc-900/80 flex flex-col items-center justify-center gap-3 border border-zinc-800/50">
+          <div className="h-6 w-24 bg-zinc-800/90 rounded-full"></div>
+          <div className="h-3 w-28 bg-zinc-800/60 rounded-full"></div>
         </div>
       </div>
     </div>
 
     {/* Controls Skeleton */}
     <div className="w-full max-w-sm px-3 flex flex-row items-center gap-3">
-      <div className="h-[48px] grow rounded-3xl bg-zinc-900/80 border border-zinc-800/80"></div>
-      <div className="h-[48px] w-28 rounded-full bg-zinc-900/60 border border-zinc-800/80"></div>
+      <div className="h-12 grow rounded-full bg-zinc-900/80 border border-zinc-800/80"></div>
+      <div className="h-12 w-24 rounded-full bg-zinc-900/60 border border-zinc-800/80"></div>
     </div>
 
     {/* Categories Skeleton List */}
     <div className="flex flex-col gap-3 w-full">
       {[1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="flex items-center justify-between p-4 bg-zinc-900/60 rounded-3xl border border-zinc-800/80">
+        <div key={i} className="flex items-center justify-between p-3 bg-zinc-900/60 rounded-3xl border border-zinc-800/80">
           <div className="flex items-center gap-3">
             <div className="w-5 h-5 rounded-full bg-zinc-800/90"></div>
-            <div className="h-5 w-28 sm:w-36 bg-zinc-800/90 rounded-xl"></div>
+            <div className="h-5 w-28 sm:w-36 bg-zinc-800/90 rounded-full"></div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="h-4 w-16 bg-zinc-800/70 rounded-xl"></div>
+            <div className="h-4 w-16 bg-zinc-800/70 rounded-full"></div>
             <div className="w-5 h-5 rounded-full bg-zinc-800/50"></div>
           </div>
         </div>
@@ -695,7 +695,7 @@ export default function CacheSettingsPage() {
   }, [cacheData, categoryMeta]);
 
   return (
-    <div className="flex flex-col justify-center items-center gap-3 pb-3 w-full bg-gradient-to-b from-purple-400/25 md:from-transparent via-transparent to-transparent">
+    <div className="flex flex-col justify-center items-center gap-3 pb-24 lg:pb-3 w-full bg-gradient-to-b from-purple-400/25 md:from-transparent via-transparent to-transparent">
       {/* Sticky Header */}
       <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent" style={{ zIndex: 99 }}>
         <div className="w-full max-w-3xl flex items-center justify-between gap-3">
@@ -935,8 +935,9 @@ export default function CacheSettingsPage() {
                                                 console.error('Failed to delete single track', err);
                                               }
                                             }}
-                                            className="p-1 hover:bg-zinc-800 rounded-full text-zinc-400 hover:text-red-400 duration-300 active:scale-90 cursor-pointer"
-                                            title={lang?.delete_from_device || 'Удалить из устройства'}
+                                            className="p-1.5 hover:bg-zinc-800 rounded-full text-zinc-400 hover:text-red-400 duration-300 active:scale-90 cursor-pointer"
+                                            aria-label={lang?.delete_from_device || 'Удалить из устройства'}
+                                            data-tip={lang?.delete_from_device || 'Удалить из устройства'}
                                           >
                                             <Icon name="IC-delete-material" className="w-5 h-5 fill-current" />
                                           </button>
@@ -957,8 +958,6 @@ export default function CacheSettingsPage() {
             })
         )}
       </div>
-
-      <div className="lg:hidden"><br /><br /><br /><br /></div>
         </>
       )}
 

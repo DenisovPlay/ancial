@@ -695,8 +695,8 @@ export default function WalletContent() {
           <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3 duration-300">
             {[1, 2, 3].map((i) => (
               <div key={i} className="shrink-0 p-3 flex flex-col border border-zinc-600/30 bg-zinc-800/70 rounded-3xl w-48 lg:w-64 h-24 lg:h-32 animate-pulse">
-                <div className="w-24 lg:w-32 h-6 lg:h-8 bg-zinc-700/60 rounded-xl mb-2" />
-                <div className="w-16 lg:w-24 h-4 bg-zinc-700/60 rounded-lg" />
+                <div className="w-24 lg:w-32 h-6 lg:h-8 bg-zinc-700/60 rounded-full mb-3" />
+                <div className="w-16 lg:w-24 h-4 bg-zinc-700/60 rounded-full" />
                 <div className="flex-grow" />
                 <div className="flex items-center justify-between">
                   <div className="w-8 h-4 bg-zinc-700/60 rounded-full" />
@@ -709,14 +709,14 @@ export default function WalletContent() {
 
         {/* Gateways skeleton */}
         <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
-          <div className="h-8 w-32 bg-zinc-800/70 rounded-xl animate-pulse mx-3 lg:mx-0" />
+          <div className="h-8 w-32 bg-zinc-800/70 rounded-full animate-pulse mx-3 lg:mx-0" />
           <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="border border-zinc-600/30 shrink-0 p-1.5 flex items-center gap-1.5 bg-zinc-800/70 rounded-3xl w-48 animate-pulse">
+              <div key={i} className="border border-zinc-600/30 shrink-0 p-3 flex items-center gap-3 bg-zinc-800/70 rounded-3xl w-48 animate-pulse">
                 <div className="h-14 w-14 lg:h-16 lg:w-16 rounded-3xl bg-zinc-700/60 shrink-0" />
-                <div className="flex flex-col gap-2 flex-grow">
-                  <div className="h-4 w-20 bg-zinc-700/60 rounded" />
-                  <div className="h-3 w-16 bg-zinc-700/60 rounded" />
+                <div className="flex flex-col gap-3 flex-grow">
+                  <div className="h-4 w-20 bg-zinc-700/60 rounded-full" />
+                  <div className="h-3 w-16 bg-zinc-700/60 rounded-full" />
                 </div>
               </div>
             ))}
@@ -725,18 +725,18 @@ export default function WalletContent() {
 
         {/* History skeleton */}
         <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
-          <div className="h-8 w-32 bg-zinc-800/70 rounded-xl animate-pulse mx-3 lg:mx-0" />
+          <div className="h-8 w-32 bg-zinc-800/70 rounded-full animate-pulse mx-3 lg:mx-0" />
           <div className="flex flex-col w-full border border-zinc-600/30 bg-zinc-800/50 rounded-3xl overflow-hidden p-3 gap-3">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="flex items-center justify-between w-full animate-pulse py-1">
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10 lg:h-12 lg:w-12 bg-zinc-700/60 rounded-full shrink-0" />
-                  <div className="flex flex-col gap-1.5">
-                    <div className="h-4 w-32 lg:w-48 bg-zinc-700/60 rounded" />
-                    <div className="h-3 w-20 bg-zinc-700/60 rounded" />
+                  <div className="flex flex-col gap-3">
+                    <div className="h-4 w-32 lg:w-48 bg-zinc-700/60 rounded-full" />
+                    <div className="h-3 w-20 bg-zinc-700/60 rounded-full" />
                   </div>
                 </div>
-                <div className="h-5 w-16 bg-zinc-700/60 rounded" />
+                <div className="h-5 w-16 bg-zinc-700/60 rounded-full" />
               </div>
             ))}
           </div>
