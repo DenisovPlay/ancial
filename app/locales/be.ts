@@ -1905,7 +1905,7 @@ export const be: Record<string, string> = {
     "redirect_subtitle": "Праверка бяспекі спасылкі перад адкрыццём",
     "redirect_link_label": "Спасылка",
     "redirect_safe_title": "Нізкая рызыка",
-    "redirect_safe_lead": "Алгарытмы не знайшлі пагроз, але захоўвайце пільнасць.",
+    "redirect_safe_lead": "Пагроз не знойдзена.",
     "redirect_warning_title": "Падозроная рызыка",
     "redirect_warning_lead": "Ёсць маркеры рызыкі. Пераход магчымы, але вельмі не рэкамендуецца.",
     "redirect_danger_title": "Высокая рызыка",

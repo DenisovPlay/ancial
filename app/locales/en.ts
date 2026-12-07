@@ -1905,7 +1905,7 @@ export const en: Record<string, string> = {
   "redirect_subtitle": "Checking link security before opening",
   "redirect_link_label": "Target Link",
   "redirect_safe_title": "Low Risk",
-  "redirect_safe_lead": "No threats detected, but stay vigilant.",
+  "redirect_safe_lead": "No threats found.",
   "redirect_warning_title": "Suspicious Link",
   "redirect_warning_lead": "Risk factors detected. Proceeding is not recommended.",
   "redirect_danger_title": "High Risk",

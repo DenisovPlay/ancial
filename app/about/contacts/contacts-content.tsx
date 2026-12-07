@@ -27,7 +27,7 @@ export default function ContactsPage() {
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/zypo/logo.webp" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-blue-400 shadow">
-                            <AppImage width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/tg.png" alt="Telegram" />
+                            <AppImage skeleton={false} width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/tg.png" alt="Telegram" />
                         </div>
                     </div>
                     <div className="flex flex-col">
@@ -40,7 +40,7 @@ export default function ContactsPage() {
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/zypo/logo.webp" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-blue-500 shadow">
-                            <AppImage width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/vk.png" alt="VK" />
+                            <AppImage skeleton={false} width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/vk.png" alt="VK" />
                         </div>
                     </div>
                     <div className="flex flex-col">
@@ -53,7 +53,7 @@ export default function ContactsPage() {
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative shrink-0">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/logos/ancial.png" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-purple-700 shadow">
-                            <AppImage width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/max.png" alt="Max" />
+                            <AppImage skeleton={false} width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/max.png" alt="Max" />
                         </div>
                     </div>
                     <div className="flex flex-col">
@@ -69,7 +69,7 @@ export default function ContactsPage() {
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/logos/ancial.png" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-blue-400 shadow">
-                            <AppImage width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/tg.png" alt="Telegram" />
+                            <AppImage skeleton={false} width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/tg.png" alt="Telegram" />
                         </div>
                     </div>
                     <div className="flex flex-col">
@@ -82,7 +82,7 @@ export default function ContactsPage() {
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/zypo/logo.webp" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-slate-900 shadow">
-                            <AppImage width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/x.png" alt="X" />
+                            <AppImage skeleton={false} width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/x.png" alt="X" />
                         </div>
                     </div>
                     <div className="flex flex-col">
@@ -95,7 +95,7 @@ export default function ContactsPage() {
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/logos/ANCItoken.png" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-blue-400 shadow">
-                            <AppImage width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/tg.png" alt="Telegram" />
+                            <AppImage skeleton={false} width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/tg.png" alt="Telegram" />
                         </div>
                     </div>
                     <div className="flex flex-col">
@@ -108,7 +108,7 @@ export default function ContactsPage() {
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/logos/zeni.png" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-blue-400 shadow">
-                            <AppImage width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/tg.png" alt="Telegram" />
+                            <AppImage skeleton={false} width={14} height={14} className="w-3.5 h-3.5" src="/img/socials/tg.png" alt="Telegram" />
                         </div>
                     </div>
                     <div className="flex flex-col">

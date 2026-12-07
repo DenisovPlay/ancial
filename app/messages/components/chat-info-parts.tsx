@@ -56,7 +56,7 @@ export function InfoSectionList<T extends string>({ onOpen, sections }: { onOpen
           key={key}
           type="button"
           onClick={() => onOpen(key)}
-          className="flex w-full cursor-pointer items-center gap-3 p-3 text-left duration-300 hover:bg-zinc-800 active:scale-95"
+          className="flex w-full cursor-pointer items-center gap-3 p-3 text-left transition-all duration-300 hover:bg-zinc-800 active:scale-95 active:rounded-3xl"
         >
           <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', bg)}>
             <Icon name={icon} className={cn('h-6 w-6', fill)} />

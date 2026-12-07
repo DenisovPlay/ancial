@@ -5,10 +5,18 @@ import { useState, useSyncExternalStore } from 'react';
 
 import { useAuth } from '../context/AuthContext';
 import { closeLinkGuard, getLinkGuardSnapshot, subscribeLinkGuard } from '../lib/link-guard-store';
+import BrandLoader from './brand-loader';
 import Modal from './modal';
 
 // Проверка ссылки грузится только при первом открытии окна.
-const LinkGuardBody = dynamic(() => import('./link-guard-body'), { ssr: false });
+const LinkGuardBody = dynamic(() => import('./link-guard-body'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex items-center justify-center py-6">
+      <BrandLoader size="sm" />
+    </div>
+  ),
+});
 
 /** Окно «Переход на сторонний ресурс»: проверка внешней ссылки на месте, без ухода со страницы. */
 export default function LinkGuardHost() {

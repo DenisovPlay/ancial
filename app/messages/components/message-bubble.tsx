@@ -2,6 +2,7 @@
 
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSanitizedHtml } from '../../lib/use-sanitized-html';
+import { useAppearanceMotion } from '../../lib/use-appearance';
 import { SITE_DOMAIN } from '../../config';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCopyToClipboard } from '../../hooks/use-copy-to-clipboard';
@@ -242,6 +243,7 @@ function MessageBubble({
   const pressInsideRef = useRef(false);
   const cvResetRef = useRef(0);
   const { showNote } = useNotification();
+  const smooth = useAppearanceMotion().expand;
   const copyToClipboard = useCopyToClipboard();
 
   const handleCopyText = useCallback(() => {
@@ -929,54 +931,76 @@ function MessageBubble({
 
                       {isLast ? (
                         <div className={cn("mt-1 flex items-end justify-end gap-1", !isMainTextBubble && "px-1 pb-1")}>
-                          <div className="flex flex-1 flex-wrap items-center gap-1">
-                            {reactions.map((reaction, index) => {
-                              const reactionUserId = String(reaction.userId);
-                              const ownReaction = reactionUserId === String(currentUserId);
-
-                              let reactionUserImg = '';
-                              if (ownReaction) {
-                                reactionUserImg = authUserImage || '';
-                              } else {
-                                const memberImg = memberImageById.get(reactionUserId);
-                                if (memberImg) {
-                                  reactionUserImg = memberImg;
-                                } else {
-                                  const cachedUser = getCachedUserInfo(reactionUserId);
-                                  if (cachedUser?.img) {
-                                    reactionUserImg = cachedUser.img;
-                                  } else if (foreignUser && String(foreignUser.id) === reactionUserId) {
-                                    reactionUserImg = foreignUser.img || '';
-                                  }
-                                }
-                              }
-
-                              const avatar = normalizeAssetUrl(reactionUserImg, FALLBACK_AVATAR);
-
-                              return (
-                                <button
-                                  key={`${reaction.userId}:${reaction.emoji}:${index}`}
-                                  type="button"
-                                  onClick={() => {
-                                    if (!ownReaction || !canAddReactions) return;
-                                    onDeleteReaction(messageId, reaction.emoji);
-                                  }}
-                                  className={cn(
-                                    'flex items-center justify-center rounded-full bg-zinc-700/80 shadow',
-                                    ownReaction && canAddReactions && 'cursor-pointer duration-300 hover:scale-110 hover:bg-zinc-600',
-                                  )}
+                          <div className="flex flex-1 min-w-0">
+                            <AnimatePresence initial={false}>
+                              {reactions.length > 0 ? (
+                                <motion.div
+                                  key="reactions-list"
+                                  initial={smooth ? { opacity: 0, height: 0 } : false}
+                                  animate={{ opacity: 1, height: 'auto' }}
+                                  exit={smooth ? { opacity: 0, height: 0 } : { opacity: 0 }}
+                                  transition={{ duration: smooth ? 0.24 : 0, ease: [0.22, 1, 0.36, 1] }}
+                                  className="overflow-hidden"
                                 >
-                                  <AppImage
-                                    width={20}
-                                    height={20}
-                                    src={avatar}
-                                    alt=""
-                                    className="h-5 w-5 rounded-full object-cover shadow"
-                                  />
-                                  <span className="px-1 text-sm text-zinc-200">{reaction.emoji}</span>
-                                </button>
-                              );
-                            })}
+                                  <div className="flex flex-wrap items-center gap-1 py-0.5 px-0.5">
+                                    <AnimatePresence initial={false} mode="popLayout">
+                                      {reactions.map((reaction) => {
+                                        const reactionUserId = String(reaction.userId);
+                                        const ownReaction = reactionUserId === String(currentUserId);
+
+                                        let reactionUserImg = '';
+                                        if (ownReaction) {
+                                          reactionUserImg = authUserImage || '';
+                                        } else {
+                                          const memberImg = memberImageById.get(reactionUserId);
+                                          if (memberImg) {
+                                            reactionUserImg = memberImg;
+                                          } else {
+                                            const cachedUser = getCachedUserInfo(reactionUserId);
+                                            if (cachedUser?.img) {
+                                              reactionUserImg = cachedUser.img;
+                                            } else if (foreignUser && String(foreignUser.id) === reactionUserId) {
+                                              reactionUserImg = foreignUser.img || '';
+                                            }
+                                          }
+                                        }
+
+                                        const avatar = normalizeAssetUrl(reactionUserImg, FALLBACK_AVATAR);
+
+                                        return (
+                                          <motion.button
+                                            key={`${reaction.userId}:${reaction.emoji}`}
+                                            layout={smooth ? 'position' : false}
+                                            initial={smooth ? { opacity: 0, scale: 0.65 } : false}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            exit={smooth ? { opacity: 0, scale: 0.65 } : { opacity: 0 }}
+                                            transition={{ duration: smooth ? 0.2 : 0, ease: [0.22, 1, 0.36, 1] }}
+                                            type="button"
+                                            onClick={() => {
+                                              if (!ownReaction || !canAddReactions) return;
+                                              onDeleteReaction(messageId, reaction.emoji);
+                                            }}
+                                            className={cn(
+                                              'flex items-center justify-center rounded-full bg-zinc-700/80 shadow',
+                                              ownReaction && canAddReactions && 'cursor-pointer transition-[transform,background-color] duration-300 hover:scale-110 hover:bg-zinc-600',
+                                            )}
+                                          >
+                                            <AppImage
+                                              width={20}
+                                              height={20}
+                                              src={avatar}
+                                              alt=""
+                                              className="h-5 w-5 rounded-full object-cover shadow"
+                                            />
+                                            <span className="px-1 text-sm text-zinc-200">{reaction.emoji}</span>
+                                          </motion.button>
+                                        );
+                                      })}
+                                    </AnimatePresence>
+                                  </div>
+                                </motion.div>
+                              ) : null}
+                            </AnimatePresence>
                           </div>
 
                           {message.isSending ? (

@@ -36,7 +36,7 @@ function RedirectContentInner() {
       `}</style>
       <div className="flex w-full max-w-xl flex-col gap-3">
         {/* Header box */}
-        <div className="glass-panel [--glass-alpha:0.9] [--glass-blur:24px] pb-20 flex items-center gap-3 rounded-3xl border border-zinc-800 p-3 shadow-2xl">
+        <div className="glass-panel [--glass-alpha:0.9] [--glass-blur:24px] flex items-center gap-3 rounded-3xl border border-zinc-600/30 p-3 shadow-2xl">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-3xl">
             <AppImage width={56} height={56} alt="Zypo Logo" className="h-14 w-14 rounded-3xl" src="/img/zypo/logo-rounded.webp" />
           </div>

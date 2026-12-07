@@ -260,23 +260,23 @@ export default function NotificationsSettingsContent() {
     
     if (os.includes('ios')) {
       return (
-        <Icon name="IC-mobile" className="w-7 h-7 fill-lime-500" />
+        <Icon name="IC-mobile" className="w-12 h-12 fill-lime-500" />
       );
     } else if (os.includes('mac')) {
       return (
-        <Icon name="IC-laptop" className="w-7 h-7 fill-lime-500" />
+        <Icon name="IC-laptop" className="w-12 h-12 fill-lime-500" />
       );
     } else if (os.includes('android')) {
       return (
-        <Icon name="IC-android" className="w-7 h-7 fill-lime-500" />
+        <Icon name="IC-android" className="w-12 h-12 fill-lime-500" />
       );
     } else if (os.includes('win')) {
       return (
-        <Icon name="IC-windows" className="w-7 h-7 fill-lime-500" />
+        <Icon name="IC-windows" className="w-12 h-12 fill-lime-500" />
       );
     } else {
       return (
-        <Icon name="IC-notification" className="w-7 h-7 fill-lime-500" />
+        <Icon name="IC-notification" className="w-12 h-12 fill-lime-500" />
       );
     }
   };
@@ -305,15 +305,15 @@ export default function NotificationsSettingsContent() {
       {hasPush && pushDevice ? (
         <>
           <div className="flex items-center px-3 lg:px-0 w-full justify-center">
-            <div className="rounded-3xl bg-zinc-900 flex items-center gap-3 p-3 max-w-3xl w-full border border-zinc-600/30">
-              <div className="w-12 h-12 shrink-0 bg-lime-500/15 rounded-full flex items-center justify-center">
+            <div className="rounded-full bg-zinc-800/90 flex items-center gap-1.5 p-1 max-w-3xl w-full border border-zinc-600/30">
+              <div className="w-16 h-16 shrink-0 bg-lime-500/25 rounded-full flex items-center justify-center">
                 {getDeviceIcon()}
               </div>
               <div className="flex flex-col min-w-0 flex-1">
-                <span className="truncate text-base lg:text-lg font-semibold text-white">
+                <span className="truncate text-xl lg:text-2xl font-bold">
                   {pushDevice.brand || 'Unknown'} {pushDevice.model || ''}
                 </span>
-                <span className="truncate text-xs lg:text-sm text-zinc-400">
+                <span className="truncate lg:text-lg text-zinc-300">
                   {pushDevice.os || ''} {pushDevice.osver || ''}, {pushDevice.client || ''}
                 </span>
               </div>
