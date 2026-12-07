@@ -329,8 +329,8 @@ export default function PayContent() {
                       key={gateway.id}
                       className="border border-zinc-600/30 relative group shrink-0 p-1.5 flex items-center gap-1.5 justify-center bg-zinc-800/70 rounded-3xl shadow-lg cursor-not-allowed opacity-80"
                     >
-                      <div className={`shadow-2xl h-14 w-14 lg:h-16 lg:w-16 p-1.5 rounded-3xl shrink-0 flex items-center justify-center ${themeBg}`}>
-                        <AppImage width={64} height={64} alt={gateway.name} src={gateway.image} className="h-full w-full rounded-full object-contain" />
+                      <div className={`shadow-2xl h-14 w-14 lg:h-16 lg:w-16 rounded-3xl shrink-0 flex items-center justify-center overflow-hidden ${themeBg}`}>
+                        <AppImage width={64} height={64} alt={gateway.name} src={gateway.image} className="h-full w-full rounded-3xl p-1.5 object-contain" />
                       </div>
                       <div className="flex flex-col justify-center flex-grow min-w-0">
                         <span className="text-sm lg:text-base text-zinc-100 truncate">{gateway.description}</span>
@@ -359,11 +359,11 @@ export default function PayContent() {
                       </span>
                     )}
 
-                    <div className={`shadow-2xl h-14 w-14 lg:h-16 lg:w-16 p-1.5 rounded-3xl shrink-0 duration-300 flex items-center justify-center ${themeBg}`}>
+                    <div className={`shadow-2xl h-14 w-14 lg:h-16 lg:w-16 rounded-3xl shrink-0 duration-300 flex items-center justify-center overflow-hidden ${themeBg}`}>
                       {isRedirecting ? (
                         <BrandLoader size="md" />
                       ) : (
-                        <AppImage width={64} height={64} alt={gateway.name} src={gateway.image} className="h-full w-full rounded-full object-contain" />
+                        <AppImage width={64} height={64} alt={gateway.name} src={gateway.image} className="h-full w-full rounded-3xl p-1.5 object-contain" />
                       )}
                     </div>
 

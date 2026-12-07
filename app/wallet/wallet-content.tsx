@@ -721,7 +721,7 @@ export default function WalletContent() {
           <div className="h-8 w-32 bg-zinc-800/70 rounded-full animate-pulse mx-3 lg:mx-0" />
           <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="border border-zinc-600/30 shrink-0 p-3 flex items-center gap-3 bg-zinc-800/70 rounded-3xl w-48 animate-pulse">
+              <div key={i} className="border border-zinc-600/30 shrink-0 p-1.5 flex items-center gap-1.5 bg-zinc-800/70 rounded-3xl w-48 animate-pulse">
                 <div className="h-14 w-14 lg:h-16 lg:w-16 rounded-3xl bg-zinc-700/60 shrink-0" />
                 <div className="flex flex-col gap-3 flex-grow">
                   <div className="h-4 w-20 bg-zinc-700/60 rounded-full" />
@@ -892,9 +892,9 @@ export default function WalletContent() {
                           : 'bg-zinc-500/25 group-hover:shadow-zinc-500/25';
 
                 return (
-                  <div key={gateway.id} onClick={() => handleGatewayClick(gateway)} className="border border-zinc-600/30 relative group shrink-0 p-3 flex items-center gap-3 justify-center bg-zinc-800/70 rounded-3xl shadow-lg hover:scale-105 active:scale-95 duration-300 cursor-pointer w-48">
-                    <div className={`shadow-2xl group-hover:shadow-2xl h-14 w-14 lg:h-16 lg:w-16 p-1.5 rounded-3xl shrink-0 duration-300 flex items-center justify-center ${badgeTone}`}>
-                      <AppImage width={64} height={64} alt={gateway.name} src={gateway.image} className="h-full w-full rounded-full object-contain" />
+                  <div key={gateway.id} onClick={() => handleGatewayClick(gateway)} className="border border-zinc-600/30 relative group shrink-0 p-1.5 flex items-center gap-1.5 justify-center bg-zinc-800/70 rounded-3xl shadow-lg hover:scale-105 active:scale-95 duration-300 cursor-pointer w-48">
+                    <div className={`shadow-2xl group-hover:shadow-2xl h-14 w-14 lg:h-16 lg:w-16 rounded-3xl shrink-0 duration-300 flex items-center justify-center overflow-hidden ${badgeTone}`}>
+                      <AppImage width={64} height={64} alt={gateway.name} src={gateway.image} className="h-full w-full rounded-3xl p-1.5 object-contain" />
                     </div>
                     <div className="flex flex-col justify-center flex-grow min-w-0">
                       <span className="text-sm lg:text-base text-zinc-100 truncate">{gateway.name}</span>
