@@ -166,42 +166,42 @@ export default function PayContent() {
 
         <div className="relative bg-zinc-900 border border-zinc-600/30 flex flex-col lg:flex-row items-stretch justify-center rounded-3xl shadow w-full max-w-4xl overflow-hidden p-3 gap-3">
           {/* Left Skeleton Side */}
-          <div className="flex flex-col flex-1 w-full justify-between animate-pulse p-1">
+          <div className="flex flex-col flex-1 w-full justify-between animate-pulse p-3">
             <div>
-              <div className="flex items-center justify-between gap-3 -mt-1">
-                <div className="h-8 w-20 bg-zinc-800 rounded-2xl"></div>
-                <div className="h-9 w-28 bg-zinc-800 rounded-2xl"></div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="h-8 w-20 bg-zinc-800 rounded-full"></div>
+                <div className="h-9 w-28 bg-zinc-800 rounded-full"></div>
               </div>
-              <div className="h-6 w-3/4 bg-zinc-800 rounded-xl mt-3"></div>
+              <div className="h-6 w-3/4 bg-zinc-800 rounded-full mt-3"></div>
             </div>
 
             <div className="flex-grow min-h-[40px]"></div>
 
-            <div className="mt-4">
+            <div className="mt-3">
               <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-zinc-800 border border-zinc-700/30 shrink-0"></div>
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2">
-                    <div className="h-4 w-28 bg-zinc-800 rounded-lg"></div>
+                <div className="w-14 h-14 rounded-2xl bg-zinc-800 border border-zinc-600/30 shrink-0"></div>
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-4 w-28 bg-zinc-800 rounded-full"></div>
                     <div className="h-4 w-20 bg-zinc-800/80 rounded-full"></div>
                   </div>
-                  <div className="h-3 w-40 bg-zinc-800/70 rounded-lg"></div>
+                  <div className="h-3 w-40 bg-zinc-800/70 rounded-full"></div>
                 </div>
               </div>
-              <div className="h-3 w-full bg-zinc-800/50 rounded-lg mt-3"></div>
+              <div className="h-3 w-full bg-zinc-800/50 rounded-full mt-3"></div>
             </div>
           </div>
 
           {/* Right Skeleton Side: Payment Gateways */}
-          <div className="border-t lg:border-t-0 lg:border-l border-zinc-600/30 flex flex-col flex-1 gap-2 w-full rounded-3xl bg-zinc-800/70 p-3 animate-pulse">
-            <div className="h-6 w-44 bg-zinc-800 rounded-xl mb-1"></div>
-            <div className="grid grid-cols-2 gap-3 w-full mt-1.5">
+          <div className="border-t lg:border-t-0 lg:border-l border-zinc-600/30 flex flex-col flex-1 gap-3 w-full rounded-3xl bg-zinc-800/70 p-3 animate-pulse">
+            <div className="h-6 w-44 bg-zinc-800 rounded-full"></div>
+            <div className="grid grid-cols-2 gap-3 w-full">
               {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="border border-zinc-600/30 p-1.5 flex items-center gap-2 bg-zinc-800/80 rounded-3xl h-20">
+                <div key={i} className="border border-zinc-600/30 p-3 flex items-center gap-3 bg-zinc-800/80 rounded-3xl h-20">
                   <div className="h-14 w-14 bg-zinc-700/60 rounded-3xl shrink-0"></div>
-                  <div className="flex flex-col gap-2 flex-grow min-w-0">
-                    <div className="h-4 w-24 bg-zinc-700/60 rounded-lg"></div>
-                    <div className="h-3 w-16 bg-zinc-700/40 rounded-lg"></div>
+                  <div className="flex flex-col gap-3 flex-grow min-w-0">
+                    <div className="h-4 w-24 bg-zinc-700/60 rounded-full"></div>
+                    <div className="h-3 w-16 bg-zinc-700/40 rounded-full"></div>
                   </div>
                 </div>
               ))}
@@ -211,8 +211,8 @@ export default function PayContent() {
 
         {/* Footer Skeleton */}
         <div className="flex items-center justify-center mt-3 gap-6 animate-pulse">
-          <div className="h-8 w-24 bg-zinc-800/60 rounded-xl"></div>
-          <div className="h-8 w-24 bg-zinc-800/60 rounded-xl"></div>
+          <div className="h-8 w-24 bg-zinc-800/60 rounded-full"></div>
+          <div className="h-8 w-24 bg-zinc-800/60 rounded-full"></div>
         </div>
       </div>
     );

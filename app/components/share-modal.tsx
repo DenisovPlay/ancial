@@ -259,7 +259,7 @@ export default function ShareModal({
               onClick={() => void handleSendToFriend()}
               disabled={loading || sent}
               className={cn(
-                "cursor-pointer border border-zinc-600/30 w-full rounded-3xl flex items-center justify-center gap-2 px-4 py-3 font-medium duration-300 active:scale-95 text-sm",
+                "cursor-pointer border border-zinc-600/30 w-full rounded-full flex items-center justify-center gap-3 px-4 py-3 font-medium duration-300 active:scale-95 text-sm",
                 sent
                   ? "bg-green-500 text-white cursor-default"
                   : "bg-purple-600 text-white hover:bg-purple-500 shadow-lg shadow-purple-900/20"
@@ -271,7 +271,7 @@ export default function ShareModal({
                   {lang?.sent || 'Отправлено!'}
                 </>
               ) : loading ? (
-                <div className="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-current" />
               ) : (
                 <>
                   <Icon name="IC-send-material" className="w-5 h-5 fill-current" />
@@ -322,7 +322,7 @@ export default function ShareModal({
               onClick={() => void handleReply()}
               disabled={replyLoading || replySent}
               className={cn(
-                "cursor-pointer border border-zinc-600/30 w-full rounded-3xl flex items-center justify-center gap-2 px-4 py-3 font-medium duration-300 active:scale-95 text-sm",
+                "cursor-pointer border border-zinc-600/30 w-full rounded-full flex items-center justify-center gap-3 px-4 py-3 font-medium duration-300 active:scale-95 text-sm",
                 replySent
                   ? "bg-green-500 text-white cursor-default"
                   : "bg-purple-600 text-white hover:bg-purple-500 shadow-lg shadow-purple-900/20"
@@ -334,7 +334,7 @@ export default function ShareModal({
                   {lang?.published || 'Опубликовано!'}
                 </>
               ) : replyLoading ? (
-                <div className="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-current" />
               ) : (
                 <>
                   <Icon name="IC-share" className="w-5 h-5 fill-current" />

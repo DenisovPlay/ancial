@@ -22,7 +22,8 @@ export const COOKIES_EN: LegalDoc = {
             rows: [
               ['Sign-in session cookie', 'Authenticating your session and preventing CSRF/abuse', 'Session / up to 60 days of inactivity'],
               ['lang cookie', 'Remembering your chosen interface language (ru, en, be)', '1 year'],
-              ['localStorage (tokens, UI cache, zypo_cookie_consent)', 'Auth token, glass/motion preferences, offline feed/chat cache, saving your cookie consent choice', 'Until cleared in Settings → Cache or browser'],
+              ['zypo_cookie_consent (cookie & localStorage)', 'Saving your cookie banner choice so it is only asked once', '1 year (cookie) and until cleared'],
+              ['localStorage (tokens, UI cache)', 'Auth token, glass/motion preferences, offline feed/chat cache', 'Until cleared in Settings → Cache or browser'],
               ['IndexedDB (ancial-offline-audio)', 'Tracks explicitly saved by you for offline Pulse playback', 'Until cleared in Settings → Cache'],
               ['Service Worker cache (ancial-pages/static/images)', 'Fast navigation and offline availability on the web', 'Until updated or cleared in Settings → Cache'],
               ['Cookieless status RUM (status.zypo.cc/rum.js)', 'Measuring site uptime/latency without storing cookies or cross-site tracking', 'Aggregated metrics only'],

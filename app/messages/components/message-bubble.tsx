@@ -130,7 +130,8 @@ const MentionSafeHtml = memo(function MentionSafeHtml({ html }: { html: string }
   return (
     <span
       ref={ref}
-      className="whitespace-pre-wrap break-words"
+      data-message-text=""
+      className="block whitespace-pre-wrap break-words"
       dangerouslySetInnerHTML={htmlProps}
     />
   );
@@ -236,6 +237,7 @@ function MessageBubble({
   const replyIconRef = useRef<HTMLDivElement>(null);
   const swipeRef = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null; dx: number } | null>(null);
   const swipedRef = useRef(false);
+  const mouseDownPosRef = useRef<{ x: number; y: number } | null>(null);
   // Нажатие пришло на само сообщение: клик-вне у Dropdown (слушатель на document) не должен закрывать меню.
   const pressInsideRef = useRef(false);
   const cvResetRef = useRef(0);
@@ -506,7 +508,11 @@ function MessageBubble({
   const handleSwipeStart = (event: React.PointerEvent<HTMLDivElement>) => {
     // Мышью — только левая кнопка без Ctrl (Ctrl+клик на Mac — это ПКМ и открывает меню).
     if (menuOpen) return;
-    if (event.pointerType === 'mouse' && (event.button !== 0 || event.ctrlKey)) return;
+    if (event.pointerType === 'mouse') {
+      if (event.button !== 0 || event.ctrlKey) return;
+      // На ПК выделение текста сообщения не должно запускать свайп-ответ.
+      if (event.target instanceof Element && event.target.closest('[data-message-text]')) return;
+    }
     swipeRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null, dx: 0 };
   };
 
@@ -596,10 +602,25 @@ function MessageBubble({
           if (menuOpen) return;
           if (event.button !== 0) return;
           if (isMessageMenuIgnoredTarget(event.target)) return;
+          mouseDownPosRef.current = { x: event.clientX, y: event.clientY };
           startLongPress();
         }}
-        onMouseLeave={stopLongPress}
-        onMouseUp={stopLongPress}
+        onMouseMove={(event) => {
+          const origin = mouseDownPosRef.current;
+          if (!origin) return;
+          if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 5) {
+            mouseDownPosRef.current = null;
+            stopLongPress();
+          }
+        }}
+        onMouseLeave={() => {
+          mouseDownPosRef.current = null;
+          stopLongPress();
+        }}
+        onMouseUp={() => {
+          mouseDownPosRef.current = null;
+          stopLongPress();
+        }}
         onTouchEnd={stopLongPress}
         onTouchMove={stopLongPress}
         onTouchStart={(event) => {

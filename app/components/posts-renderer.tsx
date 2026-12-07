@@ -856,7 +856,7 @@ function PostCardInner({
               >
                 {isTranslating ? (
                   <span className="h-7 w-7 flex items-center justify-center shrink-0">
-                    <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                    <Icon name="IC-loader" className="h-5 w-5 animate-spin fill-white" />
                   </span>
                 ) : (
                   <Icon name="IC-globe" className="h-7 w-7 fill-white shrink-0" />

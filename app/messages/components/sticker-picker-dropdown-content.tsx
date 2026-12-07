@@ -25,7 +25,7 @@ function StickerBtn({ sticker, onClick, disabled }: { sticker: StickerItem; onCl
       onClick={onClick}
       disabled={disabled}
       title={sticker.shortcode}
-      className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-2xl duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
+      className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-3xl duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
     >
       {err ? (
         <span className="text-zinc-600 text-[9px]">{sticker.code.slice(0, 4)}</span>
@@ -193,7 +193,7 @@ export default function StickerPickerDropdownContent({
         >
           {packsLoading ? (
             <div className="flex h-32 items-center justify-center">
-              <div className="w-5 h-5 rounded-full border-2 border-zinc-700 border-t-zinc-300 animate-spin" />
+              <Icon name="IC-loader" className="w-6 h-6 animate-spin fill-zinc-400" />
             </div>
           ) : (
             <div className="px-1.5 flex flex-col gap-3 pb-1">
@@ -249,7 +249,7 @@ export default function StickerPickerDropdownContent({
                   onClick={() => onSendSevenTvSticker(sticker)}
                   disabled={isSending}
                   title={sticker.name}
-                  className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-2xl duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
+                  className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-3xl duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
                 >
                   <AppImage src={sticker.url} alt={sticker.name} unoptimized width={64} height={64} className="h-14 w-14 object-contain" />
                 </button>

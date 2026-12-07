@@ -207,7 +207,7 @@ export default function HistoryContent() {
                   key={filter.id}
                   data-filter-active={isActive ? 'true' : 'false'}
                   onClick={() => setActiveFilter(filter.id)}
-                  className={`border border-zinc-600/30 shrink-0 flex items-center gap-3 shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95 glass-panel [--glass-sat:2] ${isActive
+                  className={`border border-zinc-600/30 shrink-0 flex items-center gap-3 shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95 glass-panel [--glass-sat:2] ${isActive
                       ? '[--glass-tint:var(--color-zinc-800)] [--glass-alpha:1] text-white'
                       : 'text-zinc-300 [--glass-alpha:0.2] hover:bg-zinc-700 hover:text-white'
                     }`}
@@ -215,7 +215,7 @@ export default function HistoryContent() {
                   {renderFilterIcon(filter.id)}
                   <span>{filter.label}</span>
                   {isActive && isRefreshing ? (
-                    <div className="w-4 h-4 rounded-full animate-spin border-2 border-solid border-zinc-300 border-t-transparent" />
+                    <Icon name="IC-loader" className="w-4 h-4 animate-spin fill-zinc-300" />
                   ) : null}
                 </button>
               );

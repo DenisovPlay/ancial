@@ -73,12 +73,12 @@ export default function PostPreview({ postId, onLoadSuccess }: PostPreviewProps)
 
   if (loading) {
     return (
-      <div className="block w-[300px] max-w-full rounded-2xl bg-zinc-900/40 border border-zinc-700/30 p-1.5 hover:bg-zinc-800/40 duration-300 shadow">
-        <div className="flex items-center gap-2">
+      <div className="block w-[300px] max-w-full rounded-3xl bg-zinc-900/40 border border-zinc-600/30 p-3 hover:bg-zinc-800/40 duration-300 shadow animate-pulse">
+        <div className="flex items-center gap-3 mb-3">
           <div className="w-8 h-8 rounded-full bg-zinc-800" />
-          <div className="w-24 h-4 rounded bg-zinc-800" />
+          <div className="w-24 h-4 rounded-full bg-zinc-800" />
         </div>
-        <div className="w-full h-16 rounded-xl bg-zinc-800" />
+        <div className="w-full h-16 rounded-3xl bg-zinc-800" />
       </div>
     );
   }
@@ -86,9 +86,9 @@ export default function PostPreview({ postId, onLoadSuccess }: PostPreviewProps)
   if (!post) return null;
 
   return (
-    <Link href={`/feed/post/${post.id}`} className="block w-[300px] max-w-full rounded-3xl bg-zinc-900/40 border border-zinc-700/30 p-1.5 hover:bg-zinc-800/40 duration-300 shadow">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
+    <Link href={`/feed/post/${post.id}`} className="block w-[300px] max-w-full rounded-3xl bg-zinc-900/40 border border-zinc-600/30 p-3 hover:bg-zinc-800/40 duration-300 shadow">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
           <AppImage
             src={post.author?.img || '/img/noimg.png'}
             alt={post.author?.name || 'Author'}
@@ -107,7 +107,7 @@ export default function PostPreview({ postId, onLoadSuccess }: PostPreviewProps)
         {post.title && <span className="text-sm font-bold text-purple-300 line-clamp-2">{post.title}</span>}
 
         {post.images && post.images.length > 0 && (
-          <div className="w-full h-32 rounded-xl overflow-hidden relative">
+          <div className="w-full h-32 rounded-3xl overflow-hidden relative">
             <AppImage
               src={post.images[0].url}
               alt="Post preview"

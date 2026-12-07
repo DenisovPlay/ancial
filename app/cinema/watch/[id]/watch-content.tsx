@@ -279,17 +279,16 @@ export default function WatchContent({ id }: WatchContentProps) {
       <div className="relative w-screen h-[100dvh] bg-black overflow-hidden select-none font-sans">
         <style>{`#NAVP, [data-app-nav="mobile"], [data-app-nav="desktop"] { display: none !important; }`}</style>
         {/* TOP HEADER CONTROLS (ALWAYS VISIBLE & CLICKABLE DURING INITIAL LOAD) */}
-        <div className="absolute top-0 inset-x-0 p-4 lg:p-6 bg-gradient-to-b from-black/90 via-black/40 to-transparent flex items-center justify-between z-40">
-          <div className="flex items-center gap-4">
+        <div className="absolute top-0 inset-x-0 p-3 lg:p-6 bg-gradient-to-b from-black/90 via-black/40 to-transparent flex items-center justify-between z-40">
+          <div className="flex items-center gap-3">
             <button
               onClick={handleGoBack}
               aria-label="Назад"
               tabIndex={0}
-              className="glass-panel [--glass-alpha:0.8] focusable-tv p-2.5 rounded-full hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] border border-white/20 text-white transition-all active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 shadow-xl"
+              className="glass-panel [--glass-alpha:0.8] focusable-tv p-2.5 rounded-full hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] border border-zinc-600/30 text-white transition-all active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 shadow-xl"
             >
               <Icon name="IC-chevron-left-stroke" className="w-5 h-5 stroke-white fill-none stroke-[2.5]" />
             </button>
-            <h1 className="text-lg lg:text-xl font-black text-white line-clamp-1">Загрузка...</h1>
           </div>
         </div>
 
@@ -603,17 +602,17 @@ export default function WatchContent({ id }: WatchContentProps) {
 
           {/* SEASONS (ONLY IF >1 SEASON) */}
           {hasMultipleSeasons && (
-            <div className="space-y-2">
+            <div className="space-y-3">
               <span className="text-xs font-semibold text-zinc-400 block">Сезон:</span>
-              <div className="flex items-center gap-2.5 overflow-x-auto scrollbar-none py-2 px-1 -mx-1">
+              <div className="flex items-center gap-3 overflow-x-auto scrollbar-none py-2 px-1 -mx-1">
                 {Array.from({ length: availableSeasonsCount }, (_, i) => i + 1).map((sNum) => (
                   <button
                     key={sNum}
                     onClick={() => setCurrentSeason(sNum)}
                     tabIndex={0}
-                    className={`focusable-tv px-5 py-2.5 rounded-2xl font-bold text-sm whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 ${currentSeason === sNum
+                    className={`focusable-tv px-5 py-2.5 rounded-full font-bold text-sm whitespace-nowrap shrink-0 transition-all duration-300 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 ${currentSeason === sNum
                         ? 'bg-white text-black shadow-lg'
-                        : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800'
+                        : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-600/30'
                       }`}
                   >
                     Сезон {sNum}
@@ -625,9 +624,9 @@ export default function WatchContent({ id }: WatchContentProps) {
 
           {/* EPISODES GRID (ONLY IF MULTIPLE EPISODES / SEASONS) */}
           {hasEpisodeSelection && (
-            <div className="space-y-2">
+            <div className="space-y-3">
               <span className="text-xs font-semibold text-zinc-400 block">Серии сезона {currentSeason}:</span>
-              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-12 gap-2">
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-12 gap-3">
                 {currentSeasonEpisodes.map((epNum) => {
                   const isCurrent = currentSeason === activeSeason && epNum === activeEpisode;
                   return (
@@ -635,9 +634,9 @@ export default function WatchContent({ id }: WatchContentProps) {
                       key={epNum}
                       onClick={() => handleSelectEpisode(currentSeason, epNum, activeTranslation)}
                       tabIndex={0}
-                      className={`focusable-tv py-3 rounded-2xl font-black text-xs transition-all duration-200 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 focus:bg-indigo-600 focus:text-white ${isCurrent
+                      className={`focusable-tv py-3 rounded-full font-black text-xs transition-all duration-300 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 focus:bg-indigo-600 focus:text-white ${isCurrent
                           ? 'bg-indigo-600 text-white ring-2 ring-indigo-400 shadow-lg'
-                          : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white border border-zinc-800'
+                          : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white border border-zinc-600/30'
                         }`}
                     >
                       {epNum}
@@ -650,17 +649,17 @@ export default function WatchContent({ id }: WatchContentProps) {
 
           {/* PLAYERS / SOURCES SELECTOR */}
           {availablePlayers && availablePlayers.length > 1 && (
-            <div className="space-y-2 pt-2 border-t border-white/10">
+            <div className="space-y-3 pt-3 border-t border-white/10">
               <span className="text-xs font-semibold text-zinc-400 block">Плеер / Источник:</span>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-3">
                 {availablePlayers.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => handleSelectPlayer(p.id)}
                     tabIndex={0}
-                    className={`focusable-tv px-4 py-2.5 rounded-2xl font-bold text-xs flex items-center gap-2 transition-all duration-200 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 ${selectedPlayerId === p.id
+                    className={`focusable-tv px-4 py-2.5 rounded-full font-bold text-xs flex items-center gap-3 transition-all duration-300 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 ${selectedPlayerId === p.id
                         ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 ring-2 ring-indigo-400'
-                        : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800'
+                        : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-600/30'
                       }`}
                   >
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -674,9 +673,9 @@ export default function WatchContent({ id }: WatchContentProps) {
 
           {/* TRANSLATIONS FOR ACTIVE PLAYER */}
           {activePlayerTranslations && activePlayerTranslations.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-white/10">
+            <div className="space-y-3 pt-3 border-t border-white/10">
               <span className="text-xs font-semibold text-zinc-400 block">Озвучка ({activePlayerObj?.name || 'Плеер'}):</span>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-3">
                 {activePlayerTranslations.map((trans) => (
                   <button
                     key={trans.id}
@@ -685,9 +684,9 @@ export default function WatchContent({ id }: WatchContentProps) {
                       setShowPicker(false);
                     }}
                     tabIndex={0}
-                    className={`focusable-tv px-4 py-2 rounded-2xl font-bold text-xs transition-all duration-200 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 ${activeTranslation === trans.id
+                    className={`focusable-tv px-4 py-2 rounded-full font-bold text-xs transition-all duration-300 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 ${activeTranslation === trans.id
                         ? 'bg-indigo-600 text-white shadow-lg'
-                        : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800'
+                        : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-600/30'
                       }`}
                   >
                     {trans.title}

@@ -98,7 +98,7 @@ function PulseHistoryRow({
     <button
       type="button"
       onClick={isTrack ? onPlayTrack : onOpenPlaylist}
-      className="group flex w-full cursor-pointer items-center gap-3 rounded-2xl text-left duration-300 hover:bg-zinc-800 hover:pr-3 active:scale-[0.99]"
+      className="group flex w-full cursor-pointer items-center gap-3 rounded-3xl text-left duration-300 hover:bg-zinc-800 hover:pr-3 active:scale-[0.99]"
     >
       <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl">
         <PulseCoverImage
@@ -337,9 +337,9 @@ export default function PulseMyContent() {
             {historyLoading && !history?.length ? (
               <div className="flex flex-col gap-3 animate-pulse">
                 {Array.from({ length: 6 }).map((_, index) => (
-                  <div key={index} className="flex items-center gap-3 rounded-2xl">
+                  <div key={index} className="flex items-center gap-3 rounded-3xl">
                     <div className="h-16 w-16 shrink-0 rounded-2xl bg-zinc-800" />
-                    <div className="flex flex-grow flex-col gap-2">
+                    <div className="flex flex-grow flex-col gap-3">
                       <div className="h-4 w-2/3 rounded-full bg-zinc-800" />
                       <div className="h-3 w-1/3 rounded-full bg-zinc-800" />
                     </div>

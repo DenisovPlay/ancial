@@ -789,7 +789,7 @@ export function PulseTrackRow({
     // data-list-row — строка для окна рендера длинных списков (use-list-window.ts).
     <div data-list-row="" className="cv-auto relative [--cv-size:64px] pointer-events-none -m-1.5 p-1.5">
     {/* Свайп на телефоне: подложки под строкой (вправо — «следующим», влево — в избранное), открываются за пальцем. */}
-    <div aria-hidden className="pointer-events-none absolute inset-1.5 overflow-hidden rounded-2xl lg:hidden">
+    <div aria-hidden className="pointer-events-none absolute inset-1.5 overflow-hidden rounded-3xl lg:hidden">
       <div data-swipe-side="queue" className={cn('track-swipe-side duration-200', SWIPE_TONE_CLASSES[swipeRight?.tone ?? 'purple'])}>
         <span className="track-swipe-icon absolute inset-y-0 left-0 flex w-20 items-center justify-center"><Icon name={swipeRight?.icon ?? 'IC-chart-hor'} className="h-7 w-7 fill-white" /></span>
       </div>
@@ -811,7 +811,7 @@ export function PulseTrackRow({
         event.preventDefault();
         event.stopPropagation();
       }}
-      className={cn('pointer-events-auto relative touch-pan-y rounded-2xl flex items-center gap-3 duration-300 group cursor-pointer hover:bg-zinc-800 hover:pr-3', isCurrentSong && 'bg-lime-500/10 pr-3', highlighted && !isCurrentSong && 'bg-purple-500/15 pr-3')}
+      className={cn('pointer-events-auto relative touch-pan-y rounded-3xl flex items-center gap-3 duration-300 group cursor-pointer hover:bg-zinc-800 hover:pr-3', isCurrentSong && 'bg-lime-500/10 pr-3', highlighted && !isCurrentSong && 'bg-purple-500/15 pr-3')}
     >
       <button
         type="button"
@@ -826,7 +826,7 @@ export function PulseTrackRow({
         {isCached ? (
           <div
             className="glass-panel [--glass-tint:var(--color-emerald-500)] [--glass-alpha:1] [--glass-blur:8px] absolute -right-1.5 -top-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-zinc-600/30 text-white shadow-md"
-            title={lang?.pulse_already_saved_offline || 'Сохранено офлайн'}
+            data-tip={lang?.pulse_already_saved_offline || 'Сохранено офлайн'}
           >
             <Icon name="IC-check-material" className="h-3.5 w-3.5 fill-white" />
           </div>
@@ -1067,7 +1067,7 @@ export function TrackCollectionPanel({
   const canClickTitle = titleClickable && Boolean(onOpenCollection);
 
   return (
-    <div className="flex flex-col justify-center gap-3 rounded-2xl shadow">
+    <div className="flex flex-col justify-center gap-3 rounded-3xl shadow">
       <div className="flex items-center gap-3 px-3 lg:px-0">
         {canClickTitle ? (
           <button type="button" onClick={onOpenCollection} className="flex-grow cursor-pointer text-left text-2xl font-black cutetext duration-300 hover:text-zinc-300 active:scale-95 lg:text-3xl xl:text-4xl">

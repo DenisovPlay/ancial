@@ -174,9 +174,9 @@ export default function PostBlockTableModal({
         </div>
 
         {/* Табличная Notion-сетка */}
-        <div className="overflow-x-auto max-h-[50vh] border border-zinc-700/50 rounded-2xl bg-zinc-950/40">
+        <div className="overflow-x-auto max-h-[50vh] border border-zinc-600/30 rounded-3xl bg-zinc-950/40">
           <table className="w-full border-collapse">
-            <thead className="px-2">
+            <thead className="px-3">
               <tr>
                 <th className="w-10 p-1 text-xs text-zinc-500 font-normal border-b border-zinc-800">#</th>
                 {matrix[0]?.map((_, colIdx) => (
@@ -187,8 +187,9 @@ export default function PostBlockTableModal({
                         <button
                           type="button"
                           onClick={() => removeColumn(colIdx)}
-                          className="p-1 text-zinc-500 hover:text-red-400 rounded-lg hover:bg-zinc-800 duration-200 cursor-pointer"
-                          title="Удалить столбец"
+                          className="p-1.5 text-zinc-500 hover:text-red-400 rounded-full hover:bg-zinc-800 duration-300 cursor-pointer"
+                          data-tip="Удалить столбец"
+                          aria-label="Удалить столбец"
                         >
                           <Icon name="IC-trash" className="w-3.5 h-3.5 fill-current" />
                         </button>
@@ -198,7 +199,7 @@ export default function PostBlockTableModal({
                 ))}
               </tr>
             </thead>
-            <tbody className="px-2">
+            <tbody className="px-3">
               {matrix.map((row, rowIdx) => (
                 <tr key={`row-${rowIdx}`} className="group hover:bg-zinc-900/50">
                   <td className="w-10 p-1 text-center border-b border-zinc-800/60">
@@ -206,11 +207,12 @@ export default function PostBlockTableModal({
                       <button
                         type="button"
                         onClick={() => toggleRowHeader(rowIdx)}
-                        className={`text-[10px] px-1.5 py-0.5 rounded font-bold cursor-pointer transition-colors ${row[0]?.isHeader
+                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold cursor-pointer transition-colors duration-300 ${row[0]?.isHeader
                           ? 'bg-purple-500/30 text-purple-300 border border-purple-500/40'
                           : 'bg-zinc-800 text-zinc-500 hover:text-zinc-300'
                           }`}
-                        title="Переключить заголовок (TH/TD)"
+                        data-tip="Переключить заголовок (TH/TD)"
+                        aria-label="Переключить заголовок (TH/TD)"
                       >
                         {row[0]?.isHeader ? 'TH' : 'TD'}
                       </button>
@@ -218,8 +220,9 @@ export default function PostBlockTableModal({
                         <button
                           type="button"
                           onClick={() => removeRow(rowIdx)}
-                          className="p-1 text-zinc-500 hover:text-red-400 rounded-lg duration-200 cursor-pointer opacity-0 group-hover:opacity-100"
-                          title="Удалить строку"
+                          className="p-1.5 text-zinc-500 hover:text-red-400 rounded-full duration-300 cursor-pointer opacity-0 group-hover:opacity-100"
+                          data-tip="Удалить строку"
+                          aria-label="Удалить строку"
                         >
                           <Icon name="IC-trash" className="w-3.5 h-3.5 fill-current" />
                         </button>
@@ -233,7 +236,7 @@ export default function PostBlockTableModal({
                         value={cell.text}
                         onChange={(e) => updateCell(rowIdx, colIdx, e.target.value)}
                         placeholder={`Ячейка ${rowIdx + 1}:${colIdx + 1}`}
-                        className={`w-full bg-zinc-900/90 border border-zinc-700/50 rounded-xl px-2.5 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-purple-500 duration-200 ${cell.isHeader ? 'font-semibold bg-zinc-800/70 text-purple-200' : ''
+                        className={`w-full bg-zinc-900/90 border border-zinc-600/30 rounded-full px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:border-purple-500 duration-300 ${cell.isHeader ? 'font-semibold bg-zinc-800/70 text-purple-200' : ''
                           }`}
                       />
                     </td>

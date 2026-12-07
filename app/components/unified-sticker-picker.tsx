@@ -115,7 +115,7 @@ export default function UnifiedStickerPicker({
       >
         {loading && (
           <div className="flex h-full items-center justify-center">
-            <div className="w-4 h-4 rounded-full border-2 border-zinc-700 border-t-zinc-300 animate-spin" />
+            <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-zinc-400" />
           </div>
         )}
 

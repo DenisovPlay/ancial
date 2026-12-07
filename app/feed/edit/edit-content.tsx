@@ -592,7 +592,7 @@ export default function EditPostContent({ postId, returnToPost = false }: EditPo
     loadingOrErrorComponent = (
       <div className="w-full max-w-3xl px-3 lg:px-0">
         <div className="border border-zinc-600/30 text-center w-full flex flex-col gap-3 justify-center items-center bg-zinc-900 text-zinc-100 rounded-3xl p-6">
-          <div className="rounded-2xl bg-red-500/25 shadow h-16 w-16 flex items-center justify-center duration-300">
+          <div className="rounded-full bg-red-500/25 shadow h-16 w-16 flex items-center justify-center duration-300">
             <Icon name="IC-times" className="w-8 h-8 inline fill-white" />
           </div>
           <span className="text-base text-zinc-200 w-full text-center font-black">

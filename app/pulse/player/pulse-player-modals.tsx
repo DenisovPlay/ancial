@@ -87,13 +87,13 @@ export function PulsePlayerModals({
                 key={playlistOption.id}
                 type="button"
                 onClick={() => { void toggleSongInPlaylist(playlistOption.id, playlistOption.hasSong); }}
-                className="flex w-full items-center gap-3 rounded-2xl px-1 py-1 text-left duration-300 hover:bg-zinc-800/60 hover:pr-3 active:scale-95"
+                className="flex w-full items-center gap-3 rounded-3xl px-1 py-1 text-left duration-300 hover:bg-zinc-800/60 hover:pr-3 active:scale-95"
               >
-                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-zinc-800">
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-zinc-800">
                   {playlistOption.image ? (
                     <PulseCoverImage
                       alt={playlistOption.name}
-                      className="rounded-xl"
+                      className="rounded-2xl"
                       sizes={PULSE_COVER_IMAGE_SIZES.modal}
                       src={playlistOption.image}
                     />

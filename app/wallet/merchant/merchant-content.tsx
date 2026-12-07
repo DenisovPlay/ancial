@@ -84,18 +84,18 @@ export default function MerchantContent() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 w-full max-w-screen-2xl">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-zinc-900/20 border border-zinc-600/30 shadow rounded-3xl p-4 h-24 animate-pulse" />
+            <div key={i} className="bg-zinc-900/20 border border-zinc-600/30 shadow rounded-3xl p-3 h-24 animate-pulse" />
           ))}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-3 w-full max-w-screen-2xl">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-            <div key={i} className="flex flex-col gap-3 p-4 border border-zinc-600/30 bg-zinc-800/70 rounded-3xl h-28 animate-pulse">
+            <div key={i} className="flex flex-col gap-3 p-3 border border-zinc-600/30 bg-zinc-800/70 rounded-3xl h-28 animate-pulse">
               <div className="flex items-center gap-3">
                 <div className="rounded-2xl h-14 w-14 bg-zinc-700/60 shrink-0" />
-                <div className="flex flex-col gap-2 flex-grow">
-                  <div className="h-4 w-24 bg-zinc-700/60 rounded" />
-                  <div className="h-3 w-16 bg-zinc-700/60 rounded" />
+                <div className="flex flex-col gap-3 flex-grow">
+                  <div className="h-4 w-24 bg-zinc-700/60 rounded-full" />
+                  <div className="h-3 w-16 bg-zinc-700/60 rounded-full" />
                 </div>
               </div>
             </div>
@@ -123,13 +123,13 @@ export default function MerchantContent() {
         <div className="flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 duration-300 hidden lg:flex">
           <button
             onClick={() => handleTopage('/wallet')}
-            className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95"
+            className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95"
           >
             {lang?.home || 'Главная'}
           </button>
           <button
             onClick={() => handleTopage('/wallet/merchant')}
-            className="border border-zinc-500 shrink-0 flex items-center gap-3 text-white bg-zinc-800 shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95"
+            className="border border-zinc-600/30 shrink-0 flex items-center gap-3 text-white bg-zinc-800 shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95"
           >
             {lang?.my_merchants || 'Мои мерчанты'}
           </button>
@@ -137,7 +137,7 @@ export default function MerchantContent() {
       </div>
 
       {error && (
-        <div className="text-red-500 bg-red-500/10 p-3 rounded-2xl border border-red-500/20 max-w-screen-2xl w-full text-center">
+        <div className="text-red-500 bg-red-500/10 p-3 rounded-3xl border border-red-500/30 max-w-screen-2xl w-full text-center">
           {error}
         </div>
       )}
@@ -148,15 +148,15 @@ export default function MerchantContent() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 w-full max-w-screen-2xl">
-        <div className="bg-zinc-900/20 border border-zinc-600/30 shadow rounded-3xl p-4 duration-300 w-full text-left">
+        <div className="bg-zinc-900/20 border border-zinc-600/30 shadow rounded-3xl p-3 duration-300 w-full text-left">
           <div className="text-3xl font-bold text-white">{stats.total_merchants}</div>
           <span className="text-zinc-400 text-sm">{lang?.total_merchants || 'Всего мерчантов'}</span>
         </div>
-        <div className="bg-zinc-900/20 border border-zinc-600/30 shadow rounded-3xl p-4 duration-300 w-full text-left">
+        <div className="bg-zinc-900/20 border border-zinc-600/30 shadow rounded-3xl p-3 duration-300 w-full text-left">
           <div className="text-3xl font-bold text-white">{stats.total_payments}</div>
           <span className="text-zinc-400 text-sm">{lang?.total_payments || 'Всего платежей'}</span>
         </div>
-        <div className="bg-zinc-900/20 border border-zinc-600/30 shadow rounded-3xl p-4 duration-300 w-full text-left">
+        <div className="bg-zinc-900/20 border border-zinc-600/30 shadow rounded-3xl p-3 duration-300 w-full text-left">
           <div className="text-3xl font-bold text-white">{stats.total_earned} ₽</div>
           <span className="text-zinc-400 text-sm">{lang?.available_for_withdrawal || 'Доступно для вывода'}</span>
         </div>
@@ -168,7 +168,7 @@ export default function MerchantContent() {
         <div className="flex flex-nowrap items-center gap-3 overflow-x-auto viewport duration-300">
           <button
             onClick={() => handleTopage('/wallet/merchant')}
-            className="shrink-0 flex items-center gap-2 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3.5 duration-300 active:scale-95"
+            className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95"
           >
             {strings.all}
           </button>
@@ -196,7 +196,7 @@ export default function MerchantContent() {
               <div
                 key={merchant.id}
                 onClick={() => handleTopage(`/wallet/merchant/about?id=${merchant.id}`)}
-                className="relative flex flex-col gap-3 justify-center w-full p-4 border border-zinc-600/30 bg-zinc-800/70 hover:bg-zinc-700/50 duration-300 cursor-pointer active:scale-95 rounded-3xl text-left"
+                className="relative flex flex-col gap-3 justify-center w-full p-3 border border-zinc-600/30 bg-zinc-800/70 hover:bg-zinc-700/50 duration-300 cursor-pointer active:scale-95 rounded-3xl text-left"
               >
                 <div className="flex items-center gap-3">
                   <AppImage width={56} height={56} fallbackSrc="/img/placeholders/user.png" src={merchant.img || '/img/placeholders/user.png'} className="rounded-2xl h-14 w-14 object-cover" alt="Merchant Avatar" />

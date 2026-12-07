@@ -230,7 +230,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                 </span>
 
                 <button
-                  className="mt-3 border border-zinc-600/30 cursor-pointer bg-purple-500 hover:bg-purple-600 text-lg font-bold px-3 py-1.5 active:scale-95 duration-300 w-full lg:w-fit shadow rounded-3xl"
+                  className="mt-3 border border-zinc-600/30 cursor-pointer bg-purple-500 hover:bg-purple-600 text-lg font-bold px-4 py-2 active:scale-95 duration-300 w-full lg:w-fit shadow rounded-full"
                   onClick={handlePlay}
                   type="button"
                 >
@@ -242,16 +242,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                   width={611}
                   height={785}
                   alt={app.name}
-                  className="border border-zinc-600/30 shadow rounded-3xl w-24 lg:w-64 z-20 lg:rounded-3xl"
-                  src={app.cover}
-                />
-                <AppImage
-                  width={611}
-                  height={785}
-                  skeleton={false}
-                  alt=""
-                  aria-hidden="true"
-                  className="shadow rounded-3xl w-16 lg:w-56 absolute blur-xl animate-pulse z-10"
+                  className="border border-zinc-600/30 shadow rounded-3xl w-24 lg:w-64 z-20"
                   src={app.cover}
                 />
               </div>
@@ -336,7 +327,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                   {screenshots.map((image, index) => (
                     <button
                       aria-label={`${app.name} screenshot ${index + 1}`}
-                      className="shrink-0 cursor-pointer active:scale-95 duration-300 rounded-2xl overflow-hidden focus:outline-none"
+                      className="shrink-0 cursor-pointer active:scale-95 duration-300 rounded-3xl overflow-hidden focus:outline-none"
                       key={`${image}-${index}`}
                       onClick={() => openScreenshot(index)}
                       type="button"
@@ -345,7 +336,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                         width={1000}
                         height={640}
                         alt={`${app.name} screenshot ${index + 1}`}
-                        className="h-36 sm:h-48 lg:h-64 object-cover bg-zinc-800 shadow-lg rounded-2xl border border-zinc-700/40 select-none pointer-events-none w-auto"
+                        className="h-36 sm:h-48 lg:h-64 object-cover bg-zinc-800 shadow-lg rounded-3xl border border-zinc-600/30 select-none pointer-events-none w-auto"
                         draggable={false}
                         src={image}
                       />
@@ -396,9 +387,9 @@ function AppInfoSkeleton({ lang }: { lang: ReturnType<typeof useAuth>['lang'] })
   return (
     <div className="flex flex-col w-full overflow-y-auto overflow-x-hidden">
       <div className="flex items-center w-full gap-3 px-3">
-        <div className="flex flex-col flex-grow">
-          <span className="w-32 h-5 bg-zinc-600 animate-pulse rounded-2xl" />
-          <span className="w-48 h-5 bg-zinc-600 animate-pulse rounded-2xl mt-1.5" />
+        <div className="flex flex-col flex-grow gap-3">
+          <span className="w-32 h-5 bg-zinc-600 animate-pulse rounded-full" />
+          <span className="w-48 h-5 bg-zinc-600 animate-pulse rounded-full" />
 
           <div className="divide-x divide-zinc-700 w-full my-3 hidden lg:flex">
             <SkeletonStat />
@@ -406,14 +397,14 @@ function AppInfoSkeleton({ lang }: { lang: ReturnType<typeof useAuth>['lang'] })
             <SkeletonStat />
           </div>
 
-          <span className="w-64 h-14 bg-zinc-600 animate-pulse hidden lg:flex rounded-2xl" />
+          <span className="w-64 h-14 bg-zinc-600 animate-pulse hidden lg:flex rounded-3xl" />
 
-          <button className="mt-3 bg-zinc-500 text-zinc-500 animate-pulse text-lg font-bold px-3 py-1.5 duration-300 w-full lg:w-fit shadow rounded-3xl" type="button">
+          <button className="bg-zinc-500 text-zinc-500 animate-pulse text-lg font-bold px-4 py-2 duration-300 w-full lg:w-fit shadow rounded-full" type="button">
             {lang?.play_in_browser ?? 'Играть в браузере'}
           </button>
         </div>
         <div className="relative flex items-center justify-center shrink-0">
-          <span className="w-24 lg:w-64 h-32 lg:h-72 bg-zinc-600 animate-pulse rounded-2xl" />
+          <span className="w-24 lg:w-64 h-32 lg:h-72 bg-zinc-600 animate-pulse rounded-3xl" />
         </div>
       </div>
 
@@ -424,20 +415,20 @@ function AppInfoSkeleton({ lang }: { lang: ReturnType<typeof useAuth>['lang'] })
       </div>
 
       <div className="flex w-full overflow-auto gap-3 viewport dragscroll mt-3 px-3">
-        <span className="w-48 h-32 lg:h-64 lg:w-72 bg-zinc-600 animate-pulse rounded-2xl shrink-0" />
-        <span className="w-48 h-32 lg:h-64 lg:w-72 bg-zinc-600 animate-pulse rounded-2xl shrink-0" />
+        <span className="w-48 h-32 lg:h-64 lg:w-72 bg-zinc-600 animate-pulse rounded-3xl shrink-0" />
+        <span className="w-48 h-32 lg:h-64 lg:w-72 bg-zinc-600 animate-pulse rounded-3xl shrink-0" />
       </div>
 
-      <span className="w-64 h-14 bg-zinc-600 animate-pulse lg:hidden mx-3 mt-3 rounded-2xl" />
+      <span className="w-64 h-14 bg-zinc-600 animate-pulse lg:hidden mx-3 mt-3 rounded-3xl" />
     </div>
   );
 }
 
 function SkeletonStat() {
   return (
-    <div className="flex flex-col items-center px-3 gap-1.5">
-      <span className="w-9 h-9 lg:w-12 lg:h-12 bg-zinc-600 animate-pulse rounded-2xl" />
-      <span className="w-16 h-3 bg-zinc-600 animate-pulse rounded-2xl" />
+    <div className="flex flex-col items-center px-3 gap-3">
+      <span className="w-9 h-9 lg:w-12 lg:h-12 bg-zinc-600 animate-pulse rounded-full" />
+      <span className="w-16 h-3 bg-zinc-600 animate-pulse rounded-full" />
     </div>
   );
 }

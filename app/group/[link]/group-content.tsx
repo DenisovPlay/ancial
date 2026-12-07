@@ -138,16 +138,16 @@ function GroupSkeleton() {
   return (
     <div className="flex flex-col gap-3 items-center flex-grow w-screen md:max-w-screen-2xl">
       <div className="w-full px-3">
-        <div className="animate-pulse bg-zinc-700 h-8 w-48 rounded-md mt-3"></div>
+        <div className="animate-pulse bg-zinc-700 h-8 w-48 rounded-full mt-3"></div>
       </div>
       <div className="bg-zinc-900 border border-zinc-600/30 rounded-3xl flex flex-col w-full md:shadow duration-300">
         <div className="animate-pulse bg-zinc-700 h-32 lg:h-48 w-full rounded-t-3xl"></div>
         <div className="p-3 flex flex-col md:flex-row gap-3">
-          <div className="flex gap-1.5 items-center flex-grow">
+          <div className="flex gap-3 items-center flex-grow">
             <div className="animate-pulse bg-zinc-700 w-16 h-16 md:w-24 md:h-24 rounded-full"></div>
-            <div className="flex flex-col gap-2">
-              <div className="animate-pulse bg-zinc-700 h-6 w-32 rounded-md"></div>
-              <div className="animate-pulse bg-zinc-700 h-4 w-48 rounded-md"></div>
+            <div className="flex flex-col gap-3">
+              <div className="animate-pulse bg-zinc-700 h-6 w-32 rounded-full"></div>
+              <div className="animate-pulse bg-zinc-700 h-4 w-48 rounded-full"></div>
             </div>
           </div>
         </div>
@@ -1139,7 +1139,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
                       {strings.officialgroups}
                     </span>
                   </div>
-                  <div ref={officialGroupsScrollRef} className="drag-scroll overflow-x-auto viewport w-full px-3 mb-3 flex flex-nowrap md:rounded-2xl">
+                  <div ref={officialGroupsScrollRef} className="drag-scroll overflow-x-auto viewport w-full px-3 mb-3 flex flex-nowrap md:rounded-3xl">
                     <div className="flex flex-row flex-nowrap gap-3 justify-center items-center flex-shrink-0">
                       {(groupData.official_groups || []).map((officialGroup) => (
                         <GroupMiniCard

@@ -202,6 +202,40 @@ body.pulse-player-full [data-app-nav="mobile"] {
   }
 }
 
+/* Позиционирование веб-баннера cookie синхронизируется с нижней навигацией и мини-плеером. */
+.cookie-consent-host {
+  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+body.pulse-player-full .cookie-consent-host,
+html.messages-dialog-open .cookie-consent-host,
+body.messages-dialog-open-body .cookie-consent-host,
+html.cinema-watch-open .cookie-consent-host,
+body.cinema-watch-open .cookie-consent-host,
+body:has(.apps-overlay-route) .cookie-consent-host {
+  display: none !important;
+}
+
+body.pulse-player-visible:not(.pulse-player-full) .cookie-consent-host {
+  transform: translateY(-4.25rem);
+}
+
+@media (min-width: 1024px) {
+  body.pulse-player-visible:not(.pulse-player-full) .cookie-consent-host {
+    transform: translateY(-4.5rem);
+  }
+}
+
+@media (max-width: 1023px) {
+  html[data-motion-scrollhide='on'][data-bars-hidden] .cookie-consent-host {
+    transform: translateY(4rem);
+  }
+
+  html[data-motion-scrollhide='on'][data-bars-hidden] body.pulse-player-visible:not(.pulse-player-full) .cookie-consent-host {
+    transform: translateY(0);
+  }
+}
+
 html.pulse-player-full,
 body.pulse-player-full {
   overflow: hidden !important;

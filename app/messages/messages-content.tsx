@@ -3097,7 +3097,7 @@ export default function MessagesContent() {
                       {attachedImages.length > 0 && (
                         <div className="flex gap-3 overflow-x-auto w-full pb-23 -mx-3 -mb-20 px-3 bg-gradient-to-b from-transparent via-black/90 to-black lg:via-transparent lg:to-transparent">
                           {attachedImages.map((att) => (
-                            <div key={att.id} className="relative group shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-zinc-600/30">
+                            <div key={att.id} className="relative group shrink-0 w-16 h-16 rounded-3xl overflow-hidden border border-zinc-600/30">
                               <AppImage width={64} height={64} src={att.previewUrl} alt="Attached" className="w-full h-full object-cover" />
                               {att.uploading && (
                                 <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
@@ -3329,14 +3329,14 @@ export default function MessagesContent() {
             value={editingValue}
             onChange={(event) => setEditingValue(event.target.value)}
             placeholder={lang?.enter_new_message || 'Введите новый текст'}
-            className="focus:outline-0 focus:ring-0 min-h-[80px] max-h-40 w-full resize-none rounded-2xl border border-zinc-600/30 bg-zinc-800 p-3 text-zinc-100 placeholder-zinc-500"
+            className="focus:outline-0 focus:ring-0 min-h-[80px] max-h-40 w-full resize-none rounded-3xl border border-zinc-600/30 bg-zinc-800 p-3 text-zinc-100 placeholder-zinc-500"
           />
           <button
             type="button"
             onClick={() => {
               void handleMessageEditSave();
             }}
-            className="cursor-pointer w-full rounded-3xl border border-zinc-600/30 bg-purple-500 px-3 py-2 text-white duration-300 hover:bg-purple-600 active:scale-95"
+            className="cursor-pointer w-full rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2 text-white duration-300 hover:bg-purple-600 active:scale-95"
           >
             {lang?.edit || 'Сохранить'}
           </button>

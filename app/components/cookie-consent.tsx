@@ -15,10 +15,47 @@ import {
 import { IS_NATIVE_APP } from '../lib/platform';
 import { useAppearanceMotion } from '../lib/use-appearance';
 
+function CookieIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="w-16 h-16 -rotate-12 text-amber-300/85"
+      fill="rgba(251, 191, 36, 0.16)"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" />
+      <circle cx="9" cy="9.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="7.5" cy="14" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="11.5" cy="16" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="15.5" cy="13.5" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+const HIDDEN_PATH_PREFIXES = [
+  '/messages',
+  '/cinema',
+  '/call',
+  '/wallet/qr',
+  '/pulse/create/lyrics',
+  '/redirect',
+];
+
+function isBannerSuppressedPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return HIDDEN_PATH_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
 /**
  * Ненавязчивый cookie-баннер только для веба:
  * - в нативном приложении (IS_NATIVE_APP) не показывается и аналитику не грузит;
  * - уважает браузерный сигнал Global Privacy Control (GPC);
+ * - не перекрывает экраны с нижними контролами (/messages, /cinema, /call, /wallet/qr и т.п.);
+ * - двигается синхронно с навбаром при scrollHide и поднимается над мини-плеером;
  * - загружает Яндекс Метрику только после явного согласия пользователя.
  */
 export default function CookieConsent() {
@@ -44,7 +81,7 @@ export default function CookieConsent() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  if (IS_NATIVE_APP || pathname?.startsWith('/cinema')) return null;
+  if (IS_NATIVE_APP || isBannerSuppressedPath(pathname)) return null;
 
   const choose = (analytics: boolean) => {
     saveCookieConsent(analytics);
@@ -57,42 +94,41 @@ export default function CookieConsent() {
   return (
     <AnimatePresence initial={false}>
       {visible ? (
-        <motion.aside
-          key="cookie-consent-banner"
-          aria-label={lang?.cookie_banner_more || 'Cookie notice'}
-          initial={smooth ? { opacity: 0, y: 12, scale: 0.98 } : false}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={smooth ? { opacity: 0, y: 8, scale: 0.98 } : { opacity: 0 }}
-          transition={{ duration: smooth ? 0.24 : 0, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed bottom-20 left-3 right-3 lg:bottom-3 lg:left-auto lg:right-3 lg:max-w-sm z-[1400] glass-panel [--glass-tint:var(--color-zinc-900)] [--glass-alpha:0.86] rounded-3xl border border-zinc-600/30 p-3 shadow-2xl flex flex-col gap-3"
-        >
-          <p className="text-xs text-zinc-300 leading-relaxed">
-            {lang?.cookie_banner_text || 'Мы используем обязательные cookie для работы сайта и, с вашего согласия, обезличенную аналитику.'}{' '}
-            <Link
-              href={lang?.cookie_banner_href || '/about/legal/cookies'}
-              className="text-blue-400 hover:text-blue-300 duration-300 whitespace-nowrap"
-            >
-              {lang?.cookie_banner_more || 'Подробнее'}
-            </Link>
-          </p>
+        <div className="cookie-consent-host pointer-events-none fixed bottom-[4.75rem] left-3 right-3 z-[55] lg:bottom-3 lg:left-auto lg:right-3 lg:w-96 lg:max-w-[calc(100vw-7.5rem)]">
+          <motion.aside
+            key="cookie-consent-banner"
+            aria-label={lang?.cookie_banner_more || 'Cookie notice'}
+            initial={smooth ? { opacity: 0, y: 12, scale: 0.98 } : false}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={smooth ? { opacity: 0, y: 8, scale: 0.98 } : { opacity: 0 }}
+            transition={{ duration: smooth ? 0.24 : 0, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-auto glass-panel [--glass-tint:var(--color-zinc-900)] [--glass-alpha:0.86] rounded-3xl border border-zinc-600/30 p-3 shadow-2xl overflow-hidden relative flex flex-col gap-3"
+          >
+            <span className="pointer-events-none select-none absolute -bottom-3.5 -left-2 z-0" aria-hidden="true">
+              <CookieIcon />
+            </span>
 
-          <div className="flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => choose(false)}
-              className="px-3 py-1.5 rounded-full border border-zinc-600/30 bg-zinc-800/80 hover:bg-zinc-700/80 text-xs font-medium text-zinc-200 duration-300 active:scale-95 cursor-pointer"
-            >
-              {lang?.cookie_banner_essential || 'Только нужные'}
-            </button>
-            <button
-              type="button"
-              onClick={() => choose(true)}
-              className="px-4 py-1.5 rounded-full border border-zinc-600/30 bg-purple-700 hover:bg-purple-600 text-xs font-medium text-white duration-300 active:scale-95 cursor-pointer"
-            >
-              {lang?.cookie_banner_accept || 'Принять'}
-            </button>
-          </div>
-        </motion.aside>
+            <p className="relative z-10 text-xs text-zinc-300 leading-relaxed">
+              {lang?.cookie_banner_text || 'Мы используем обязательные cookie для работы сайта и, с вашего согласия, обезличенную аналитику.'}{' '}
+              <Link
+                href={lang?.cookie_banner_href || '/about/legal/cookies'}
+                className="text-blue-400 hover:text-blue-300 transition-colors duration-300 whitespace-nowrap"
+              >
+                {lang?.cookie_banner_more || 'Подробнее'}
+              </Link>
+            </p>
+
+            <div className="relative z-10 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => choose(true)}
+                className="px-4 py-1.5 rounded-full border border-zinc-600/30 bg-purple-700 hover:bg-purple-600 text-xs font-medium text-white transition-colors duration-300 active:scale-95 cursor-pointer"
+              >
+                {lang?.cookie_banner_accept || 'Принять'}
+              </button>
+            </div>
+          </motion.aside>
+        </div>
       ) : null}
     </AnimatePresence>
   );

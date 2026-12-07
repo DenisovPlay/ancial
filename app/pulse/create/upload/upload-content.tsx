@@ -10,6 +10,7 @@ import { PULSE_GENRES, PULSE_MOODS, PULSE_TRACK_LANGUAGES } from '../../pulse-co
 import { PulseArtistLinkPicker } from '../pulse-artist-link-picker';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
+import { LoadingButton } from '../../../components/loading-button';
 
 const MEDIA_TAGS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js';
 
@@ -713,21 +714,17 @@ export default function UploadContent() {
           />
 
           {/* Submit Single Button */}
-          <button
+          <LoadingButton
             type="button"
             onClick={handlePublishSingle}
-            disabled={loading || singleUploadingAudio}
-            className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 active:scale-95 duration-300 shadow cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            loading={loading}
+            disabled={singleUploadingAudio}
+            loadingText={statusText || 'Публикация...'}
+            spinnerClassName="h-5 w-5 fill-black"
+            className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 shadow disabled:opacity-50"
           >
-            {loading ? (
-              <>
-                <Icon name="IC-loader" className="inline h-5 w-5 animate-spin fill-black" />
-                <span>{statusText || 'Публикация...'}</span>
-              </>
-            ) : (
-              <span>{lang?.creators_publish_single || 'Опубликовать сингл'}</span>
-            )}
-          </button>
+            {lang?.creators_publish_single || 'Опубликовать сингл'}
+          </LoadingButton>
         </div>
       )}
 
@@ -1035,21 +1032,16 @@ export default function UploadContent() {
           />
 
           {/* Submit Album Button */}
-          <button
+          <LoadingButton
             type="button"
             onClick={handlePublishAlbum}
-            disabled={loading}
-            className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 active:scale-95 duration-300 shadow cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            loading={loading}
+            loadingText={statusText || 'Публикация...'}
+            spinnerClassName="h-5 w-5 fill-black"
+            className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 shadow disabled:opacity-50"
           >
-            {loading ? (
-              <>
-                <Icon name="IC-loader" className="inline h-5 w-5 animate-spin fill-black" />
-                <span>{statusText || 'Публикация...'}</span>
-              </>
-            ) : (
-              <span>{lang?.creators_publish_album || 'Опубликовать альбом'}</span>
-            )}
-          </button>
+            {lang?.creators_publish_album || 'Опубликовать альбом'}
+          </LoadingButton>
         </div>
       )}
     </div>

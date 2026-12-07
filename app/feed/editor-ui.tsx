@@ -295,15 +295,15 @@ export function FeedEditorUI({
                                                 key={image.id}
                                                 type="button"
                                                 onClick={() => handleDeleteImage(image.id)}
-                                                className="h-32 w-32 rounded-2xl shadow shrink-0 cursor-pointer relative overflow-hidden isolate"
+                                                className="h-32 w-32 rounded-3xl shadow shrink-0 cursor-pointer relative overflow-hidden isolate"
                                             >
                                                 <AppImage fill sizes="128px" src={image.previewUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
                                                 {image.status === 'uploading' ? (
-                                                    <div className="bg-zinc-800 text-white rounded-2xl flex items-center justify-center w-full h-full text-5xl font-bold duration-300">
+                                                    <div className="bg-zinc-800 text-white rounded-3xl flex items-center justify-center w-full h-full text-5xl font-bold duration-300">
                                                         <Icon name="IC-loader" className="w-8 h-8 animate-spin fill-white" />
                                                     </div>
                                                 ) : (
-                                                    <div className="bg-zinc-800 text-white rounded-2xl flex items-center justify-center w-full h-full opacity-0 hover:opacity-90 text-5xl font-bold duration-300">
+                                                    <div className="bg-zinc-800 text-white rounded-3xl flex items-center justify-center w-full h-full opacity-0 hover:opacity-90 text-5xl font-bold duration-300">
                                                         <Icon name="IC-times" className="w-8 h-8 inline fill-white" />
                                                     </div>
                                                 )}
@@ -312,9 +312,9 @@ export function FeedEditorUI({
                                     </div>
                                 )}
                                 {widgets.length > 0 && (
-                                    <div className="px-3 pb-1 flex gap-1.5 overflow-x-auto overflow-y-hidden">
+                                    <div className="px-3 pb-1 flex gap-3 overflow-x-auto overflow-y-hidden">
                                         {widgets.map((w, i) => (
-                                            <div key={i} className="flex items-center gap-2 bg-zinc-800/50 rounded-3xl border border-zinc-700/40">
+                                            <div key={i} className="flex items-center gap-3 bg-zinc-800/50 rounded-full border border-zinc-600/30 px-2 py-1">
                                                 {w.type === 'music' ? (
                                                     <AppImage
                                                         width={24}
@@ -335,7 +335,7 @@ export function FeedEditorUI({
                                                 <span className="text-xs text-zinc-200 truncate flex-1">
                                                     {w.type === 'music' ? `${w.artist_name ?? ''} — ${w.track_name ?? ''}` : w.type === 'poll' ? String(w.question ?? '') : (strings.reply_to_post || 'Ответ')}
                                                 </span>
-                                                <button type="button" onClick={() => handleRemoveWidget(i)} className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-zinc-700 hover:bg-zinc-600 duration-200 active:scale-95 cursor-pointer">
+                                                <button type="button" onClick={() => handleRemoveWidget(i)} className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-zinc-700 hover:bg-zinc-600 duration-300 active:scale-95 cursor-pointer">
                                                     <Icon name="IC-times" className="w-3.5 h-3.5 fill-zinc-300" />
                                                 </button>
                                             </div>
@@ -350,25 +350,25 @@ export function FeedEditorUI({
                                         triggerAriaLabel="Add content"
                                         position="top"
                                         align="start"
-                                        triggerClassName="h-7 w-7 border border-zinc-600/30 bg-zinc-900 hover:bg-zinc-700 rounded-3xl shadow text-white"
+                                        triggerClassName="h-7 w-7 border border-zinc-600/30 bg-zinc-900 hover:bg-zinc-700 rounded-full shadow text-white"
                                         menuClassName="min-w-32 !gap-1.5 !p-2"
                                     >
                                         <button
                                             type="button"
                                             onClick={handleOpenFilePicker}
-                                            className="flex items-center hover:shadow cursor-pointer rounded-2xl duration-150 px-1.5 py-0.5 bg-zinc-700/0 hover:bg-zinc-700/95 font-medium text-white w-full"
+                                            className="flex items-center hover:shadow cursor-pointer rounded-full duration-300 px-2 py-1 bg-zinc-700/0 hover:bg-zinc-700/95 font-medium text-white w-full"
                                         >
                                             <Icon name="IC-photos" className="w-6 h-6 inline fill-white mr-1" />
                                             <span>{strings.photo}</span>
                                         </button>
-                                        <div className="flex items-center hover:shadow rounded-2xl duration-150 px-1.5 py-0.5 font-medium bg-zinc-600/30 text-zinc-400 cursor-not-allowed w-full">
+                                        <div className="flex items-center hover:shadow rounded-full duration-300 px-2 py-1 font-medium bg-zinc-600/30 text-zinc-400 cursor-not-allowed w-full">
                                             <Icon name="IC-play" className="inline w-6 h-6 fill-zinc-400 mr-1" />
                                             <span>{strings.video}</span>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => setIsPollModalOpen(true)}
-                                            className="flex items-center hover:shadow cursor-pointer rounded-2xl duration-150 px-1.5 py-0.5 font-medium text-white hover:bg-zinc-700/95 w-full"
+                                            className="flex items-center hover:shadow cursor-pointer rounded-full duration-300 px-2 py-1 font-medium text-white hover:bg-zinc-700/95 w-full"
                                         >
                                             <Icon name="IC-poll" className="inline h-6 w-6 mr-1 fill-white" />
                                             <span>{strings.poll}</span>
@@ -376,7 +376,7 @@ export function FeedEditorUI({
                                         <button
                                             type="button"
                                             onClick={() => setIsMusicModalOpen(true)}
-                                            className="flex items-center hover:shadow cursor-pointer rounded-2xl duration-150 px-1.5 py-0.5 font-medium text-white hover:bg-zinc-700/95 w-full"
+                                            className="flex items-center hover:shadow cursor-pointer rounded-full duration-300 px-2 py-1 font-medium text-white hover:bg-zinc-700/95 w-full"
                                         >
                                             <Icon name="IC-music" className="inline w-6 h-6 fill-white mr-1" />
                                             <span>{strings.music}</span>

@@ -322,7 +322,14 @@ export function PulsePlayerMini({
         <div className="hidden w-28 items-center gap-3 lg:flex">
           <button
             type="button"
-            title={
+            data-tip={
+              devices.isRemote
+                ? lang?.pulse_volume_remote || 'Громкость меняется на устройстве, где идёт звук'
+                : isMuted
+                  ? lang?.pulse_unmute || 'Включить звук'
+                  : lang?.pulse_mute || 'Выключить звук'
+            }
+            aria-label={
               devices.isRemote
                 ? lang?.pulse_volume_remote || 'Громкость меняется на устройстве, где идёт звук'
                 : isMuted

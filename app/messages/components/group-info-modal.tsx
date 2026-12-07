@@ -577,7 +577,7 @@ export default function GroupInfoModal({
               <div
                 className={`relative group shrink-0 ${canManageChannel ? 'cursor-pointer active:scale-95 duration-300' : ''}`}
                 onClick={() => canManageChannel && avatarInputRef.current?.click()}
-                title={canManageChannel ? (lang?.change_group_avatar || 'Сменить аватарку группы') : undefined}
+                data-tip={canManageChannel ? (lang?.change_group_avatar || 'Сменить аватарку группы') : undefined}
               >
                 <AppImage
                   width={112}
@@ -590,7 +590,7 @@ export default function GroupInfoModal({
                 {canManageChannel && (
                   <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 duration-300 group-hover:opacity-100">
                     {uploadingAvatar ? (
-                      <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-white" />
                     ) : (
                       <Icon name="IC-add-photo" className="h-6 w-6 fill-white" />
                     )}
@@ -764,7 +764,7 @@ export default function GroupInfoModal({
                 {canManageChannel && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 duration-300">
                     {uploadingAvatar ? (
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <Icon name="IC-loader" className="w-6 h-6 animate-spin fill-white" />
                     ) : (
                       <Icon name="IC-add-photo" className="w-6 h-6 fill-white" />
                     )}

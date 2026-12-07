@@ -11,6 +11,7 @@ import { PulseArtistLinkPicker } from '../pulse-artist-link-picker';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
+import { LoadingButton } from '../../../components/loading-button';
 
 interface PulseArtist {
   id?: number | string;
@@ -377,20 +378,15 @@ function EditAlbumContent() {
             )}
           </div>
 
-          <button
+          <LoadingButton
             type="submit"
-            disabled={saving}
-            className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 active:scale-95 duration-300 shadow cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            loading={saving}
+            loadingText={lang?.creators_saving || 'Сохранение...'}
+            spinnerClassName="h-5 w-5 fill-black"
+            className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 shadow disabled:opacity-50"
           >
-            {saving ? (
-              <>
-                <Icon name="IC-loader" className="inline h-5 w-5 animate-spin fill-black" />
-                <span>{lang?.creators_saving || 'Сохранение...'}</span>
-              </>
-            ) : (
-              <span>{lang?.creators_save_changes || 'Сохранить изменения'}</span>
-            )}
-          </button>
+            {lang?.creators_save_changes || 'Сохранить изменения'}
+          </LoadingButton>
         </form>
       )}
     </div>

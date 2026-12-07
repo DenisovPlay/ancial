@@ -322,12 +322,13 @@ function InlineBtn({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        'flex justify-center items-center cursor-pointer rounded-2xl h-7 w-7 border shadow duration-300 active:scale-95 shrink-0',
         active
           ? 'bg-zinc-200 text-zinc-900 border-zinc-300'
-          : 'bg-zinc-900 hover:bg-zinc-700 text-white border-zinc-600/30 text-zinc-400',
+          : 'bg-zinc-900 hover:bg-zinc-700 hover:text-white border-zinc-600/30 text-zinc-400',
+        'flex justify-center items-center cursor-pointer rounded-full h-7 w-7 border shadow duration-300 active:scale-95 shrink-0',
       )}
-      title={title}
+      data-tip={title}
+      aria-label={title}
     >
       {children}
     </button>
@@ -343,12 +344,13 @@ function BlockBtn({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        'flex justify-center items-center cursor-pointer rounded-2xl h-7 px-1.5 border shadow duration-300 active:scale-95 text-xs font-bold shrink-0',
+        'flex justify-center items-center cursor-pointer rounded-full h-7 px-2 border shadow duration-300 active:scale-95 text-xs font-bold shrink-0',
         active
           ? 'bg-zinc-200 text-zinc-900 border-zinc-300'
-          : 'bg-zinc-900 hover:bg-zinc-700 text-white border-zinc-600/30 text-zinc-400',
+          : 'bg-zinc-900 hover:bg-zinc-700 hover:text-white border-zinc-600/30 text-zinc-400',
       )}
-      title={title}
+      data-tip={title}
+      aria-label={title}
     >
       {children}
     </button>
@@ -1278,9 +1280,10 @@ export default function RichTextEditor({ value, onChange, placeholder, className
         {/* ── Тянулка (Resizer Handle) ── */}
         <div
           onMouseDown={handleResizeMouseDown}
-          className="hidden lg:absolute right-3 z-20 cursor-ns-resize flex items-center justify-center w-6 h-6 text-zinc-500 hover:text-zinc-300 active:scale-95 duration-150 select-none bg-zinc-950/40 hover:bg-zinc-950/80 rounded-3xl border border-zinc-600/30"
+          className="hidden lg:absolute right-3 z-20 cursor-ns-resize flex items-center justify-center w-6 h-6 text-zinc-500 hover:text-zinc-300 active:scale-95 duration-300 select-none bg-zinc-950/40 hover:bg-zinc-950/80 rounded-full border border-zinc-600/30"
           style={{ bottom: `calc(${getBottomOffset()} + 6px)` }}
-          title={strings?.editor_resize || 'Растянуть поле ввода'}
+          data-tip={strings?.editor_resize || 'Растянуть поле ввода'}
+          aria-label={strings?.editor_resize || 'Растянуть поле ввода'}
         >
           <Icon name="IC-drag-handle" className="w-3.5 h-3.5 fill-current" />
         </div>

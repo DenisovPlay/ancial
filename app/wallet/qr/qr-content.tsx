@@ -697,10 +697,10 @@ export default function QRContent() {
                 <Icon name="IC-qr-data" className="w-5 h-5 text-zinc-500" fill="none" stroke="currentColor" />
                 <span className="text-xs font-bold uppercase tracking-wider">{lang?.qr_data || 'Данные QR-кода:'}</span>
               </div>
-              <div className="w-full p-3.5 bg-black/45 rounded-2xl border border-zinc-800/40">
+              <div className="w-full p-3 bg-black/45 rounded-3xl border border-zinc-600/30">
                 {resolvedLoading ? (
-                  <div className="flex items-center justify-center p-2">
-                    <div className="w-5 h-5 rounded-full animate-spin border-2 border-solid border-purple-500 border-t-transparent" />
+                  <div className="flex items-center justify-center p-3">
+                    <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-purple-500" />
                   </div>
                 ) : resolvedWallet ? (
                   <div className="flex flex-col gap-1">

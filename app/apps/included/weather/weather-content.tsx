@@ -31,26 +31,26 @@ function WeatherSkeleton() {
   return (
     <div className="flex flex-col items-center w-full animate-pulse">
       {/* Big Temperature Skeleton - aligned to left matching real font size */}
-      <div className="-mb-14 flex w-full items-start gap-1">
+      <div className="-mb-14 flex w-full items-start gap-3">
         <div className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.15] h-44 w-52 rounded-3xl" />
-        <div className="h-12 w-8 rounded-2xl bg-white/15 mt-6" />
+        <div className="h-12 w-8 rounded-full bg-white/15 mt-6" />
       </div>
 
       {/* Mornight & Weather status text skeleton - left aligned */}
-      <div className="mt-6 flex w-full flex-col items-start gap-2">
+      <div className="mt-6 flex w-full flex-col items-start gap-3">
         <div className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.15] h-7 w-44 rounded-full" />
         <div className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.15] h-8 w-36 rounded-full" />
       </div>
 
       {/* Hourly forecast skeleton */}
-      <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.1] mt-4 flex w-full flex-col rounded-3xl border border-zinc-600/30 p-3 shadow">
+      <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.1] mt-3 flex w-full flex-col rounded-3xl border border-zinc-600/30 p-3 shadow">
         <div className="h-5 w-36 rounded-full bg-white/15 mb-3" />
         <div className="flex w-full justify-between gap-6 overflow-hidden">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex w-14 shrink-0 flex-col items-center gap-2">
-              <div className="h-4 w-10 rounded bg-white/15" />
+            <div key={i} className="flex w-14 shrink-0 flex-col items-center gap-3">
+              <div className="h-4 w-10 rounded-full bg-white/15" />
               <div className="h-8 w-8 rounded-full bg-white/15" />
-              <div className="h-5 w-8 rounded bg-white/15" />
+              <div className="h-5 w-8 rounded-full bg-white/15" />
             </div>
           ))}
         </div>
@@ -61,10 +61,10 @@ function WeatherSkeleton() {
         <div className="h-5 w-32 rounded-full bg-white/15 mb-3" />
         <div className="flex w-full justify-between gap-6 overflow-hidden">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex w-14 shrink-0 flex-col items-center gap-2">
-              <div className="h-4 w-10 rounded bg-white/15" />
+            <div key={i} className="flex w-14 shrink-0 flex-col items-center gap-3">
+              <div className="h-4 w-10 rounded-full bg-white/15" />
               <div className="h-8 w-8 rounded-full bg-white/15" />
-              <div className="h-5 w-8 rounded bg-white/15" />
+              <div className="h-5 w-8 rounded-full bg-white/15" />
             </div>
           ))}
         </div>
@@ -73,31 +73,31 @@ function WeatherSkeleton() {
       {/* Atmospheric details skeleton */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full mt-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.1] flex flex-col justify-between h-20 rounded-3xl border border-zinc-600/30 p-3.5 shadow">
-            <div className="h-3 w-16 rounded bg-white/15" />
-            <div className="h-6 w-20 rounded bg-white/15 mt-2" />
+          <div key={i} className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.1] flex flex-col justify-between h-20 rounded-3xl border border-zinc-600/30 p-3 shadow">
+            <div className="h-3 w-16 rounded-full bg-white/15" />
+            <div className="h-6 w-20 rounded-full bg-white/15 mt-3" />
           </div>
         ))}
       </div>
 
       {/* Sun & Moon cards skeleton */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full mt-3 mb-8">
-        <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.1] h-32 rounded-3xl border border-zinc-600/30 p-4 shadow flex flex-col justify-between">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full mt-3 mb-6">
+        <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.1] h-32 rounded-3xl border border-zinc-600/30 p-3 shadow flex flex-col justify-between">
           <div className="flex justify-between items-center">
-            <div className="h-5 w-20 rounded bg-white/15" />
+            <div className="h-5 w-20 rounded-full bg-white/15" />
             <div className="h-5 w-28 rounded-full bg-white/15" />
           </div>
-          <div className="grid grid-cols-2 gap-4 mt-4">
-            <div className="h-10 rounded-xl bg-white/15" />
-            <div className="h-10 rounded-xl bg-white/15" />
+          <div className="grid grid-cols-2 gap-3 mt-3">
+            <div className="h-10 rounded-3xl bg-white/15" />
+            <div className="h-10 rounded-3xl bg-white/15" />
           </div>
         </div>
-        <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.1] h-32 rounded-3xl border border-zinc-600/30 p-4 shadow flex flex-col justify-between">
+        <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.1] h-32 rounded-3xl border border-zinc-600/30 p-3 shadow flex flex-col justify-between">
           <div className="flex justify-between items-center">
-            <div className="h-5 w-24 rounded bg-white/15" />
+            <div className="h-5 w-24 rounded-full bg-white/15" />
             <div className="h-5 w-14 rounded-full bg-white/15" />
           </div>
-          <div className="h-10 rounded-xl bg-white/15 mt-4" />
+          <div className="h-10 rounded-3xl bg-white/15 mt-3" />
         </div>
       </div>
     </div>
@@ -756,7 +756,7 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                           <AppImage
                             skeleton={false}
                             alt="Precipitation overlay"
-                            className="object-cover animate-pulse rounded-2xl brightness-125 contrast-200 saturate-200"
+                            className="object-cover animate-pulse rounded-3xl brightness-125 contrast-200 saturate-200"
                             fill
                             sizes="(min-width: 768px) 768px, 100vw"
                             src={mapLinks.precipUrl}

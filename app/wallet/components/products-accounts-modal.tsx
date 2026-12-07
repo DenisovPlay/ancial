@@ -4,6 +4,7 @@ import Modal from '../../components/modal';
 import type { FormEvent, MouseEvent } from 'react';
 import type { WalletAccount } from '../../lib/api-v2';
 import Icon from '../../components/svg-icon';
+import { LoadingButton } from '../../components/loading-button';
 
 interface ProductsAccountsModalProps {
   isOpen: boolean;
@@ -62,11 +63,11 @@ export function ProductsAccountsModal({
         onBack={productsView !== 'list' ? () => setProductsView('list') : undefined}
         backLabel={lang?.back || 'Назад'}
       >
-        <div className="glass-panel [--glass-alpha:0] [--glass-blur:16px] backdrop-filter">
+        <div className="glass-panel [--glass-alpha:0] [--glass-blur:16px]">
           {productsView === 'list' && (
             <div className="flex flex-col gap-3">
               {accounts.map((acc) => (
-                <div key={acc.id} className="border border-zinc-600/30 shadow relative flex rounded-3xl p-2 flex-grow text-zinc-100 bg-zinc-900 hover:bg-zinc-700 duration-300 cursor-pointer justify-center">
+                <div key={acc.id} className="border border-zinc-600/30 shadow relative flex rounded-3xl p-3 flex-grow text-zinc-100 bg-zinc-900 hover:bg-zinc-700 duration-300 cursor-pointer justify-center">
                   <div className="flex flex-col flex-grow">
                     <span className="text-lg">{acc.name} <span className="text-sm">({acc.id})</span></span>
                     <span className="text-2xl font-extrabold">
@@ -125,18 +126,14 @@ export function ProductsAccountsModal({
               {deleteAccountError && (
                 <p className="text-red-500 text-sm font-semibold">{deleteAccountError}</p>
               )}
-              <button
+              <LoadingButton
                 type="button"
                 onClick={handleConfirmDeleteAccount}
-                disabled={deleteAccountLoading}
-                className="w-full flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 active:scale-95 bg-red-600 hover:bg-red-500 disabled:bg-red-800/50 disabled:text-zinc-400 text-zinc-100 rounded-3xl cursor-pointer font-bold"
+                loading={deleteAccountLoading}
+                className="w-full flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 bg-red-600 hover:bg-red-500 disabled:bg-red-800/50 disabled:text-zinc-400 text-zinc-100 rounded-full font-bold"
               >
-                {deleteAccountLoading ? (
-                  <div className="w-5 h-5 rounded-full animate-spin border-2 border-solid border-white border-t-transparent" />
-                ) : (
-                  lang?.closeaccount || 'Закрыть счёт'
-                )}
-              </button>
+                {lang?.closeaccount || 'Закрыть счёт'}
+              </LoadingButton>
             </div>
           )}
 
@@ -161,17 +158,13 @@ export function ProductsAccountsModal({
               {createAccountError && (
                 <p className="text-red-500 text-sm font-semibold">{createAccountError}</p>
               )}
-              <button
+              <LoadingButton
                 type="submit"
-                disabled={createAccountLoading}
-                className="w-full flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:bg-purple-800/50 disabled:text-zinc-400 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold"
+                loading={createAccountLoading}
+                className="w-full flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-purple-800/50 disabled:text-zinc-400 text-zinc-100 rounded-full shadow font-bold"
               >
-                {createAccountLoading ? (
-                  <div className="w-5 h-5 rounded-full animate-spin border-2 border-solid border-white border-t-transparent" />
-                ) : (
-                  lang?.createaccount || 'Создать счёт'
-                )}
-              </button>
+                {lang?.createaccount || 'Создать счёт'}
+              </LoadingButton>
             </form>
           )}
         </div>

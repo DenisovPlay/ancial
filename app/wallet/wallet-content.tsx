@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -28,6 +29,8 @@ import { WithdrawModal } from './components/withdraw-modal';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import ErrorState from '../components/error-state';
+import { LoadingButton } from '../components/loading-button';
+import { useAppearanceMotion } from '../lib/use-appearance';
 
 
 const animationStyles = `
@@ -82,6 +85,7 @@ export default function WalletContent() {
   const searchParams = useSearchParams();
   const { lang, isAuthenticated, isLoading: authLoading, user } = useAuth();
   const { showNote } = useNotification();
+  const expandMotion = useAppearanceMotion().expand;
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -152,7 +156,7 @@ export default function WalletContent() {
   const [topupAccountId, setTopupAccountId] = useState<number>(0);
   const [topupAmount, setTopupAmount] = useState('');
   const [topupLoading, setTopupLoading] = useState(false);
-  const [topupError, setTopupError] = useState<string | null>(null);
+  const [topupError, setTopupError] = useState<ReactNode>(null);
 
   // Form states - Request / Receive Money (User Profile)
   const [receiveAccountId, setReceiveAccountId] = useState<number>(0);
@@ -513,7 +517,12 @@ export default function WalletContent() {
       return;
     }
     if (amountVal > 15000) {
-      setTopupError(`${lang?.max_topup_amount || 'Максимальная сумма пополнения за один раз — 15 000 '}<Icon name="IC-anci" className="w-4 h-4 inline fill-purple-500 -mt-1.5" />`);
+      setTopupError(
+        <span className="inline-flex items-center gap-1 flex-wrap">
+          <span>{lang?.max_topup_amount || 'Максимальная сумма пополнения за один раз — 15 000 '}</span>
+          <Icon name="IC-anci" className="w-4 h-4 inline fill-purple-500" />
+        </span>
+      );
       return;
     }
 
@@ -783,7 +792,7 @@ export default function WalletContent() {
             </div>
           </div>
           <div className="flex flex-col items-center justify-center gap-3 w-full max-w-md fixed bottom-20 lg:bottom-3 px-3">
-            <button onClick={() => setIsProductsModalOpen(true)} className="flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl w-full shadow cursor-pointer border border-zinc-600/30">
+            <button onClick={() => setIsProductsModalOpen(true)} className="flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow cursor-pointer border border-zinc-600/30">
               {lang?.opennewaccount || 'Открыть новый счёт'}
             </button>
           </div>
@@ -796,13 +805,13 @@ export default function WalletContent() {
             <div className="flex flex-grow"></div>
             <div className="flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 duration-300 hidden lg:flex">
               {/* QUICK_ACTIONS Desktop */}
-              <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+              <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
                 <Icon name="IC-send" className="fill-white w-5 h-5 inline" /> {strings.send}
               </button>
-              <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+              <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
                 <Icon name="IC-send" className="fill-white w-5 h-5 inline rotate-180" /> {strings.receive}
               </button>
-              <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+              <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
                 <Icon name="IC-topup" className="fill-white w-5 h-5 inline" /> {strings.deposit}
               </button>
             </div>
@@ -847,13 +856,13 @@ export default function WalletContent() {
 
           {/* QUICK_ACTIONS Mobile */}
           <div className="sticky pt-3 flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 w-full max-w-screen-2xl duration-300 lg:hidden shrink-0 z-[99]" style={{ top: '48px' }}>
-            <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+            <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
               <Icon name="IC-send" className="fill-white w-5 h-5 inline" /> {strings.send}
             </button>
-            <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+            <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
               <Icon name="IC-send" className="fill-white w-5 h-5 inline rotate-180" /> {strings.receive}
             </button>
-            <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+            <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
               <Icon name="IC-topup" className="fill-white w-5 h-5 inline" /> {strings.deposit}
             </button>
           </div>
@@ -863,7 +872,7 @@ export default function WalletContent() {
             <div className="flex gap-3 items-center w-full duration-300">
               <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0 duration-300">{strings.payments}</span>
               <div className="hidden lg:flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 duration-300">
-                <button className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+                <button className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
                   <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> {strings.all}
                 </button>
               </div>
@@ -871,20 +880,25 @@ export default function WalletContent() {
             <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3 duration-300">
               {/* SERVICES_ITEMS */}
               {gateways.map((gateway) => {
-                let gtcolor = 'zinc';
-                if (gateway.name === 'YooMoney' || gateway.name === 'aaio') gtcolor = 'purple';
-                if (gateway.name === 'NicePay' || gateway.name === 'Platima') gtcolor = 'emerald';
-                if (gateway.name === 'CryptoCloud') gtcolor = 'blue';
-                if (gateway.name === 'CodeePay') gtcolor = 'cyan';
+                const badgeTone =
+                  gateway.name === 'YooMoney' || gateway.name === 'aaio'
+                    ? 'bg-purple-500/25 group-hover:shadow-purple-500/25'
+                    : gateway.name === 'NicePay' || gateway.name === 'Platima'
+                      ? 'bg-emerald-500/25 group-hover:shadow-emerald-500/25'
+                      : gateway.name === 'CryptoCloud'
+                        ? 'bg-blue-500/25 group-hover:shadow-blue-500/25'
+                        : gateway.name === 'CodeePay'
+                          ? 'bg-cyan-500/25 group-hover:shadow-cyan-500/25'
+                          : 'bg-zinc-500/25 group-hover:shadow-zinc-500/25';
 
                 return (
-                  <div key={gateway.id} onClick={() => handleGatewayClick(gateway)} className="border border-zinc-600/30 relative group shrink-0 p-1.5 flex items-center gap-1.5 justify-center bg-zinc-800/70 rounded-3xl shadow-lg hover:scale-105 active:scale-95 duration-300 cursor-pointer w-48">
-                    <div className={`shadow-2xl group-hover:shadow-2xl h-14 w-14 lg:h-16 lg:w-16 p-1.5 rounded-3xl shrink-0 duration-300 flex items-center justify-center bg-${gtcolor}-500/25 group-hover:shadow-${gtcolor}-500/25`}>
+                  <div key={gateway.id} onClick={() => handleGatewayClick(gateway)} className="border border-zinc-600/30 relative group shrink-0 p-3 flex items-center gap-3 justify-center bg-zinc-800/70 rounded-3xl shadow-lg hover:scale-105 active:scale-95 duration-300 cursor-pointer w-48">
+                    <div className={`shadow-2xl group-hover:shadow-2xl h-14 w-14 lg:h-16 lg:w-16 p-1.5 rounded-3xl shrink-0 duration-300 flex items-center justify-center ${badgeTone}`}>
                       <AppImage width={64} height={64} alt={gateway.name} src={gateway.image} className="h-full w-full rounded-full object-contain" />
                     </div>
-                    <div className="flex flex-col justify-center flex-grow">
-                      <span className="text-sm lg:text-base text-zinc-100">{gateway.name}</span>
-                      <span className="text-xs text-zinc-400">{gateway.withdrawal_description}</span>
+                    <div className="flex flex-col justify-center flex-grow min-w-0">
+                      <span className="text-sm lg:text-base text-zinc-100 truncate">{gateway.name}</span>
+                      <span className="text-xs text-zinc-400 truncate">{gateway.withdrawal_description}</span>
                     </div>
                   </div>
                 );
@@ -939,7 +953,7 @@ export default function WalletContent() {
             <div className="flex gap-3 items-center w-full duration-300">
               <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0 duration-300">{strings.history}</span>
               <div className="flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 duration-300">
-                <button onClick={() => handleTopage('/wallet/history')} className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+                <button onClick={() => handleTopage('/wallet/history')} className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
                   <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> <span>{lang?.all || 'Все'}</span>
                 </button>
               </div>
@@ -1027,8 +1041,8 @@ export default function WalletContent() {
       />
       {/* 3. MODAL: Top Up (Пополнить) */}
       <Modal isOpen={isCreateTopupModalOpen} onClose={() => setIsCreateTopupModalOpen(false)} title={lang?.deposit || 'Пополнить'} width="sm">
-        <form onSubmit={handleCreateTopup} className="flex flex-col gap-0.5 text-zinc-100">
-          <div className="p-3 mb-2.5 border border-zinc-600/30 bg-amber-500/25 text-amber-500 rounded-3xl shadow flex flex-col w-full text-left">
+        <form onSubmit={handleCreateTopup} className="flex flex-col gap-3 text-zinc-100">
+          <div className="p-3 border border-zinc-600/30 bg-amber-500/25 text-amber-500 rounded-3xl shadow flex flex-col w-full text-left">
             <span className="font-bold text-base">{lang?.attention || 'Внимание!'}</span>
             <span className="text-sm">{lang?.testing_mode || 'Функция находится на этапе тестирования. Если вы произвели платёж, но баланс не изменился, пожалуйста, свяжитесь с поддержкой.'}</span>
             <span className="text-xs">{lang?.contacts_hint || 'Контакты находятся в Настройки -> О Zypo -> Контакты'}</span>
@@ -1037,11 +1051,11 @@ export default function WalletContent() {
           <div className="flex flex-col gap-3">
             <div className="flex flex-col w-full text-left">
               <span className="text-zinc-400 pl-4 z-20">{lang?.whichaccount || 'На какой счёт'}</span>
-              <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
+              <div className="flex bg-zinc-800/90 rounded-full w-full px-3 h-12 -mt-3 z-10 border border-zinc-600/30">
                 <select
                   value={topupAccountId}
                   onChange={(e) => setTopupAccountId(Number(e.target.value))}
-                  className="rounded-full bg-zinc-800/60 w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 text-white"
+                  className="rounded-full bg-zinc-800/60 w-full focus:ring-0 focus:outline-0 focus:border-0 text-white"
                 >
                   {accounts.map(acc => (
                     <option key={acc.id} value={acc.id}>
@@ -1052,52 +1066,60 @@ export default function WalletContent() {
               </div>
             </div>
 
-            <div className="flex flex-col w-full text-left -mt-3">
+            <div className="flex flex-col w-full text-left">
               <span className="text-zinc-400 pl-4 z-20">{lang?.t_ama || 'Сумма'}</span>
-              <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
+              <div className="flex bg-zinc-800/90 rounded-full w-full px-3 h-12 -mt-3 z-10 border border-zinc-600/30">
                 <input
                   type="number"
                   value={topupAmount}
-                  onChange={(e) => setTopupAmount(e.target.value)}
+                  onChange={(e) => {
+                    setTopupAmount(e.target.value);
+                    if (topupError) setTopupError(null);
+                  }}
                   placeholder="0"
                   min="0"
                   step="1"
-                  className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
+                  className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 placeholder-zinc-600 text-white"
                 />
               </div>
             </div>
           </div>
 
-          {topupError && (
-            <p className="text-red-500 text-sm font-semibold mt-2 pl-2">{topupError}</p>
-          )}
+          <AnimatePresence initial={false}>
+            {topupError ? (
+              <motion.div
+                key="topup-error"
+                initial={expandMotion ? { opacity: 0, height: 0 } : false}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={expandMotion ? { opacity: 0, height: 0 } : { opacity: 0 }}
+                transition={{ duration: expandMotion ? 0.2 : 0 }}
+                className="overflow-hidden"
+              >
+                <p className="text-red-500 text-sm font-semibold px-3">{topupError}</p>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
 
-          <button
+          <LoadingButton
             type="submit"
             id="TUP_send_btn"
-            disabled={topupLoading || !topupAmount || parseFloat(topupAmount) <= 0}
-            className={`mt-2.5 flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 rounded-3xl w-full shadow border border-zinc-600/30 ${(topupLoading || !topupAmount || parseFloat(topupAmount) <= 0)
-              ? 'bg-zinc-700 text-zinc-400 cursor-not-allowed opacity-50'
-              : 'bg-purple-700 hover:bg-purple-600 text-zinc-100 active:scale-95 cursor-pointer'
-              }`}
+            loading={topupLoading}
+            disabled={!topupAmount || parseFloat(topupAmount) <= 0}
+            className="flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 rounded-full w-full shadow border border-zinc-600/30 bg-purple-700 hover:bg-purple-600 text-zinc-100 disabled:bg-zinc-700 disabled:text-zinc-400 disabled:opacity-50"
           >
-            {topupLoading ? (
-              <div className="w-6 h-6 rounded-full animate-spin border-2 border-solid border-white border-t-transparent" />
-            ) : (
-              lang?.topup_btn || 'Пополнить'
-            )}
-          </button>
-          <span className="text-xs text-zinc-300 pt-3 text-left">{lang?.payment_notice || 'Платёж будет выполнен через Zypo Merchant. Совершая платёж, Вы принимаете условия Zypo Payments и Wallet.'}</span>
+            {lang?.topup_btn || 'Пополнить'}
+          </LoadingButton>
+          <span className="text-xs text-zinc-300 text-left">{lang?.payment_notice || 'Платёж будет выполнен через Zypo Merchant. Совершая платёж, Вы принимаете условия Zypo Payments и Wallet.'}</span>
         </form>
       </Modal>
 
       {/* 4. MODAL: Request (Запросить QR) */}
       <Modal isOpen={isUserProfModalOpen} onClose={() => setIsUserProfModalOpen(false)} title={lang?.receive_trans || 'Запросить перевод'} width="sm">
         <div className="flex flex-col gap-3 text-zinc-100">
-          <div className="flex items-center gap-3 w-full mt-1">
+          <div className="flex items-center gap-3 w-full">
             <div className="flex items-center justify-center p-3 bg-white rounded-3xl flex-col shadow border border-zinc-600/30 min-h-30 min-w-30">
               {receiveLoading ? (
-                <div className="w-8 h-8 rounded-full animate-spin border-4 border-solid border-zinc-400 border-t-transparent" />
+                <Icon name="IC-loader" className="w-7 h-7 animate-spin fill-zinc-500" />
               ) : receiveQrUrl ? (
                 <AppImage width={96} height={96} src={receiveQrUrl} alt="Wallet QR" className="w-24 h-24" />
               ) : (

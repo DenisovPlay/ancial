@@ -11,6 +11,7 @@ import Modal from '../../../components/modal';
 import { TransactionItem, TransactionDetailsModal } from '../../components/transaction-item';
 import Icon from '../../../components/svg-icon';
 import ErrorState from '../../../components/error-state';
+import { LoadingButton } from '../../../components/loading-button';
 
 /** Плоское сравнение WalletAccount по полям: cache.get()/API отдают новый объект каждый раз. */
 function isSameAccount(a: WalletAccount | null, b: WalletAccount): boolean {
@@ -384,24 +385,24 @@ export default function AccountContent({ accountId }: AccountContentProps) {
 
           {topupError && <span className="text-red-500 text-sm text-center font-medium">{topupError}</span>}
 
-          <button
+          <LoadingButton
             type="submit"
-            disabled={topupLoading}
-            className={`border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-3 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow ${topupLoading ? 'opacity-50 cursor-not-allowed' : ''
-              }`}
+            loading={topupLoading}
+            loadingText={lang?.wait_loading || 'Подождите...'}
+            className="border border-zinc-600/30 flex items-center justify-center gap-3 px-4 py-3 text-lg duration-300 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow disabled:opacity-50"
           >
-            {topupLoading ? (lang?.wait_loading || 'Подождите...') : (lang?.deposit || 'Пополнить')}
-          </button>
+            {lang?.deposit || 'Пополнить'}
+          </LoadingButton>
         </form>
       </Modal>
 
       {/* MODAL 2: Получить (Request / Receive) */}
       <Modal isOpen={isReceiveModalOpen} onClose={() => setIsReceiveModalOpen(false)} title={lang?.request_transfer || "Запросить перевод"} width="sm">
         <div className="flex flex-col gap-3 text-zinc-100">
-          <div className="flex items-center gap-3 w-full mt-1">
+          <div className="flex items-center gap-3 w-full">
             <div className="flex items-center justify-center p-3 bg-white rounded-3xl flex-col shadow border border-zinc-600/30 min-h-30 min-w-30">
               {receiveLoading ? (
-                <div className="w-8 h-8 rounded-full animate-spin border-4 border-solid border-zinc-400 border-t-transparent" />
+                <Icon name="IC-loader" className="w-7 h-7 animate-spin fill-zinc-500" />
               ) : receiveQrUrl ? (
                 <AppImage
                   src={receiveQrUrl}

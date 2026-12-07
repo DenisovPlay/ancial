@@ -33,7 +33,7 @@ export default function ReportModal({
             onClick={() => {
               void onReport(reason.value);
             }}
-            className="text-left p-2.5 bg-zinc-800 text-base cursor-pointer duration-300 hover:bg-zinc-700 active:scale-95 active:rounded-xl text-zinc-200 hover:text-white"
+            className="text-left p-3 bg-zinc-800 text-base cursor-pointer transition-all duration-300 hover:bg-zinc-700 first:rounded-t-3xl last:rounded-b-3xl active:scale-95 active:rounded-3xl [&:has(+button:active)]:rounded-b-3xl [button:active+&]:rounded-t-3xl text-zinc-200 hover:text-white"
           >
             {reason.label}
           </button>

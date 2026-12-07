@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import Modal from '../../components/modal';
 import type { WalletAccount } from '../../lib/api-v2';
 import Icon from '../../components/svg-icon';
+import { LoadingButton } from '../../components/loading-button';
 
 /** Друг для перевода STF (socialAction('friends'), status=1 — подтверждённый). */
 interface StfFriend {
@@ -262,17 +263,14 @@ export function SendMoneyModal({
                 <p className="text-red-500 text-sm font-semibold">{sendError}</p>
               )}
 
-              <button
+              <LoadingButton
                 type="submit"
-                disabled={sendLoading || !sendSenderId || !sdaToAccountId || sendSenderId === sdaToAccountId || !sdaAmount || parseFloat(sdaAmount) <= 0}
-                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow cursor-pointer font-bold"
+                loading={sendLoading}
+                disabled={!sendSenderId || !sdaToAccountId || sendSenderId === sdaToAccountId || !sdaAmount || parseFloat(sdaAmount) <= 0}
+                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow font-bold"
               >
-                {sendLoading ? (
-                  <div className="w-6 h-6 rounded-full animate-spin border-2 border-solid border-white border-t-transparent" />
-                ) : (
-                  lang?.wallet_transfer || 'Перевести'
-                )}
-              </button>
+                {lang?.wallet_transfer || 'Перевести'}
+              </LoadingButton>
             </form>
           )}
 
@@ -369,17 +367,14 @@ export function SendMoneyModal({
                 <p className="text-red-500 text-sm font-semibold">{sendError}</p>
               )}
 
-              <button
+              <LoadingButton
                 type="submit"
-                disabled={sendLoading || !sendSenderId || !stfFriendUsername || !stfAmount || parseFloat(stfAmount) <= 0}
-                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow cursor-pointer font-bold"
+                loading={sendLoading}
+                disabled={!sendSenderId || !stfFriendUsername || !stfAmount || parseFloat(stfAmount) <= 0}
+                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow font-bold"
               >
-                {sendLoading ? (
-                  <div className="w-6 h-6 rounded-full animate-spin border-2 border-solid border-white border-t-transparent" />
-                ) : (
-                  lang?.wallet_transfer || 'Перевести'
-                )}
-              </button>
+                {lang?.wallet_transfer || 'Перевести'}
+              </LoadingButton>
             </form>
           )}
           {/* STEP: sdb */}
@@ -532,17 +527,14 @@ export function SendMoneyModal({
                 <p className="text-red-500 text-sm font-semibold">{sendError}</p>
               )}
 
-              <button
+              <LoadingButton
                 type="submit"
-                disabled={sendLoading || !sendSenderId || !sdbAmount || parseFloat(sdbAmount) <= 0 || (sdbDetailType === 'email' && !sdbEmail) || (sdbDetailType === 'phone' && !sdbPhone) || (sdbDetailType === 'login' && !sdbLogin)}
-                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow cursor-pointer font-bold"
+                loading={sendLoading}
+                disabled={!sendSenderId || !sdbAmount || parseFloat(sdbAmount) <= 0 || (sdbDetailType === 'email' && !sdbEmail) || (sdbDetailType === 'phone' && !sdbPhone) || (sdbDetailType === 'login' && !sdbLogin)}
+                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow font-bold"
               >
-                {sendLoading ? (
-                  <div className="w-6 h-6 rounded-full animate-spin border-2 border-solid border-white border-t-transparent" />
-                ) : (
-                  lang?.wallet_transfer || 'Перевести'
-                )}
-              </button>
+                {lang?.wallet_transfer || 'Перевести'}
+              </LoadingButton>
             </form>
           )}
 

@@ -870,25 +870,15 @@ export default function FeedContent() {
         <span className="text-3xl font-extralight">{strings.feed}</span>
 
         {topic && topic !== 'all' && topic !== 'bookmarked' && (
-          <div className="relative flex items-center justify-center">
-            <span className="text-sm font-thin bg-purple-500 rounded-2xl px-2 py-1 text-white z-[99]">
-              {topic}
-            </span>
-            <span className="absolute inset-0 blur-lg text-sm font-thin bg-purple-500 rounded-2xl px-2 py-1 text-white animate-pulse -z-[1]">
-              {topic}
-            </span>
-          </div>
+          <span className="text-sm font-medium bg-purple-600 border border-zinc-600/30 rounded-full px-3 py-1 text-white shadow">
+            {topic}
+          </span>
         )}
 
         {topic === 'bookmarked' && (
-          <div className="relative flex items-center justify-center">
-            <span className="text-sm font-thin bg-purple-500 rounded-2xl px-2 py-1 text-white z-[99]">
-              {strings.bookmarks}
-            </span>
-            <span className="absolute inset-0 blur-lg text-sm font-thin bg-purple-500 rounded-2xl px-2 py-1 text-white animate-pulse -z-[1]">
-              {strings.bookmarks}
-            </span>
-          </div>
+          <span className="text-sm font-medium bg-purple-600 border border-zinc-600/30 rounded-full px-3 py-1 text-white shadow">
+            {strings.bookmarks}
+          </span>
         )}
 
         {isAuthenticated && (
@@ -1064,7 +1054,7 @@ export default function FeedContent() {
 
             <div
               onClick={() => setIsTopicsModalOpen(true)}
-              className="sm:hidden w-max flex-grow rounded-2xl shadow"
+              className="sm:hidden w-max flex-grow rounded-full shadow"
             >
               <div className="w-full h-full relative flex rounded-full p-2 duration-300 cursor-pointer jusitfy-center items-center gap-1.5 active:scale-95 bg-zinc-900 hover:bg-zinc-200 text-zinc-200 fill-zinc-200 hover:text-zinc-800 hover:fill-zinc-800 border border-zinc-600/30">
                 <Icon name="IC-morebars" className="w-8 h-8" />

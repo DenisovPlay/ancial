@@ -265,7 +265,7 @@ export default function PulseTrackContent({ trackId: rawTrackId }: { trackId: st
             <div className="absolute inset-x-0 h-full w-full animate-pulse rounded-2xl bg-zinc-800" />
           </div>
           <div className="flex flex-col gap-3">
-            <div className="h-14 w-64 animate-pulse rounded-2xl bg-zinc-800" />
+            <div className="h-14 w-64 animate-pulse rounded-full bg-zinc-800" />
             <div className="grid w-fit grid-cols-3 gap-6">
               {Array.from({ length: 3 }).map((_, index) => (
                 <span key={index} className="h-16 w-16 animate-pulse rounded-full bg-zinc-800" />
@@ -304,7 +304,7 @@ export default function PulseTrackContent({ trackId: rawTrackId }: { trackId: st
                 src={image}
               />
               {!available && (
-                <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:2px] absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl gap-2 p-4 text-center">
+                <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:2px] absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl gap-3 p-3 text-center">
                   <Icon name="IC-lock" className="inline h-14 w-14 fill-zinc-300" />
                   <span className="text-base font-semibold text-rose-400">
                     {lang?.track_unavailable || 'Трек недоступен'}

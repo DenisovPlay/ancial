@@ -5,6 +5,7 @@ import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import type { WalletAccount, WalletGateway, WalletGatewayForm } from '../../lib/api-v2';
 import AppImage from '../../components/app-image';
 import BrandLoader from '../../components/brand-loader';
+import { LoadingButton } from '../../components/loading-button';
 
 interface WithdrawModalProps {
   isOpen: boolean;
@@ -228,25 +229,23 @@ export function WithdrawModal({
                 </div>
               )}
 
-              <div className="flex items-center gap-2 mt-2">
+              <div className="flex items-center gap-3 mt-3">
                 <button
                   type="button"
                   onClick={() => onClose()}
-                  className="flex-1 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-3xl duration-300 text-sm font-medium border border-zinc-600/30 cursor-pointer"
+                  className="flex-1 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-full duration-300 text-sm font-medium border border-zinc-600/30 cursor-pointer active:scale-95"
                 >
                   {lang?.cancel || 'Отмена'}
                 </button>
-                <button
+                <LoadingButton
                   type="submit"
-                  disabled={withdrawLoading || !withdrawAmount}
-                  className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-3xl duration-300 text-sm font-semibold flex items-center justify-center gap-2 border border-zinc-600/30 cursor-pointer"
+                  loading={withdrawLoading}
+                  disabled={!withdrawAmount}
+                  spinnerClassName="w-4 h-4 fill-current"
+                  className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-full duration-300 text-sm font-semibold flex items-center justify-center gap-3 border border-zinc-600/30"
                 >
-                  {withdrawLoading ? (
-                    <div className="w-4 h-4 rounded-full animate-spin border-2 border-solid border-white border-t-transparent" />
-                  ) : (
-                    lang?.withdraw || 'Вывести'
-                  )}
-                </button>
+                  {lang?.withdraw || 'Вывести'}
+                </LoadingButton>
               </div>
             </form>
           )}

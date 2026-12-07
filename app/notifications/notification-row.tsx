@@ -33,7 +33,7 @@ function ActorAvatars({ notification }: { notification: RichNotification }) {
   const meta = getKindMeta(notification);
   const actors = notification.actors.slice(0, 3);
   const badge = (
-    <span className={cn('absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-zinc-600/30', TONE_CLASSES[meta.tone])}>
+    <span className={cn('absolute -bottom-1 -right-1 z-40 flex h-6 w-6 items-center justify-center rounded-full border border-zinc-600/30', TONE_CLASSES[meta.tone])}>
       <Icon name={meta.icon} className="h-3.5 w-3.5 fill-white" />
     </span>
   );
@@ -59,7 +59,7 @@ function ActorAvatars({ notification }: { notification: RichNotification }) {
   );
 
   return (
-    <span className="relative h-12 w-12 shrink-0">
+    <span className="relative isolate h-12 w-12 shrink-0">
       {actors.length === 1 ? (
         avatar(actors[0], 'h-12 w-12')
       ) : (
