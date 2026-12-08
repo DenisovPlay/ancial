@@ -11,7 +11,7 @@ import type { ChatWallpaperPresetId } from '../lib/chat-wallpapers';
 import { FALLBACK_AVATAR, normalizeAssetUrl } from '../lib/messages-shared';
 import { useDialogMedia, type DialogMediaKind } from '../lib/use-dialog-media';
 import { ActionTile, ChatInfoSubpage, DialogMediaPane, InfoSectionList, useMediaSections } from './chat-info-parts';
-import ChatWallpaperPicker from './chat-wallpaper-picker';
+import ChatWallpaperPicker, { type ChatWallpaperPreview } from './chat-wallpaper-picker';
 import { MutedBell, PinIcon } from './dialog-swipe-row';
 
 interface DirectChatInfoModalProps {
@@ -20,6 +20,7 @@ interface DirectChatInfoModalProps {
   background: {
     onApplyPreset: (presetId: ChatWallpaperPresetId | null) => Promise<void> | void;
     onClearAll: () => Promise<void> | void;
+    onPreviewChange?: (preview: ChatWallpaperPreview | null) => void;
     onUploadFile: (file: File) => Promise<void>;
     presetId: ChatWallpaperPresetId | null;
     uploading: boolean;
@@ -91,6 +92,7 @@ export default function DirectChatInfoModal({
       title={view === 'main' ? (lang?.chat_info || 'Информация') : sectionTitle}
       backLabel={lang?.back || 'Назад'}
       fullBleed={view === 'background'}
+      wide={view === 'media'}
       viewKey={view}
     >
       {view === 'main' ? (
@@ -144,7 +146,7 @@ export default function DirectChatInfoModal({
           <button
             type="button"
             onClick={() => { close(); onDelete(); }}
-            className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-red-500/15 px-4 py-2.5 text-red-300 duration-300 hover:bg-red-500/25 active:scale-95"
+            className="glass-panel [--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2.5 text-red-300 duration-300 active:scale-95"
           >
             <Icon name="IC-trash" className="h-5 w-5 fill-current" />
             {lang?.dialogdelete || 'Удалить диалог'}
@@ -159,6 +161,7 @@ export default function DirectChatInfoModal({
           onApplyPreset={background.onApplyPreset}
           onUploadCustomFile={background.onUploadFile}
           onClearAll={background.onClearAll}
+          onPreviewChange={background.onPreviewChange}
         />
       ) : (
         <DialogMediaPane isOpen={isOpen} kind={view} media={media} />

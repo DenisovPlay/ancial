@@ -79,6 +79,21 @@ export default function ImageViewerModal({
     }
   }, [activeImageIndex]);
 
+  useEffect(() => {
+    if (!isOpen || images.length <= 1) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        onNext();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        onPrev();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, images.length, onNext, onPrev]);
+
   const stageRef = useRef<HTMLDivElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const scaleRef = useRef(MIN_IMAGE_SCALE);
@@ -526,7 +541,7 @@ export default function ImageViewerModal({
                 event.stopPropagation();
                 onPrev();
               }}
-              className="cursor-pointer hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-10 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 duration-300 active:scale-95"
+              className="cursor-pointer hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 duration-300 active:scale-95"
               aria-label="Previous image"
             >
               <Icon name="IC-chevron-left" className="w-7 h-7 fill-white" />
@@ -617,7 +632,7 @@ export default function ImageViewerModal({
                 event.stopPropagation();
                 onNext();
               }}
-              className="cursor-pointer hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-10 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 duration-300 active:scale-95"
+              className="cursor-pointer hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 duration-300 active:scale-95"
               aria-label="Next image"
             >
               <Icon name="IC-chevron-right" className="w-7 h-7 fill-white" />

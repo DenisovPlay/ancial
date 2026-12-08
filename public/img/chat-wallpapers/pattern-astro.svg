@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(585.1 93.4) rotate(24.8) scale(1.91)" stroke-width="0.92"><circle cx="0" cy="0" r="10"/><ellipse cx="0" cy="0" rx="22" ry="6.5"/></g>
+  <g transform="translate(-14.9 93.4) rotate(24.8) scale(1.91)" stroke-width="0.92"><circle cx="0" cy="0" r="10"/><ellipse cx="0" cy="0" rx="22" ry="6.5"/></g>
+  <g transform="translate(398.7 291.8) rotate(12.8) scale(1.27)" stroke-width="1.38"><path d="M4 -13a13 13 0 1 0 11 19 10 10 0 0 1-11-19z"/></g>
+  <g transform="translate(551.0 176.6) rotate(-7.4) scale(1.19)" stroke-width="1.47"><path d="M-15 -2l25-9 4 10-25 9z"/><path d="M0 4l-6 14M0 4l6 14M0 4v14"/></g>
+  <g transform="translate(34.9 154.5) rotate(12.2) scale(2.03)" stroke-width="0.86"><rect x="-6" y="-8" width="12" height="16" rx="2"/><rect x="-17" y="-6" width="9" height="12" rx="1"/><rect x="8" y="-6" width="9" height="12" rx="1"/><path d="M0 8v5M-4 13h8"/></g>
+  <g transform="translate(634.9 154.5) rotate(12.2) scale(2.03)" stroke-width="0.86"><rect x="-6" y="-8" width="12" height="16" rx="2"/><rect x="-17" y="-6" width="9" height="12" rx="1"/><rect x="8" y="-6" width="9" height="12" rx="1"/><path d="M0 8v5M-4 13h8"/></g>
+  <g transform="translate(118.2 292.8) rotate(-25.7) scale(1.44)" stroke-width="1.22"><path d="M-9 -2a9 9 0 0 1 18 0"/><ellipse cx="0" cy="0" rx="18" ry="5.5"/><circle cx="-7" cy="0" r="1.2"/><circle cx="0" cy="0" r="1.2"/><circle cx="7" cy="0" r="1.2"/></g>
+  <g transform="translate(352.5 310.0) rotate(33.9) scale(1.37)" stroke-width="1.27"><circle cx="-8" cy="8" r="5.5"/><path d="M-3 3L14 -12M-1 9L17 -4M-9 2L6 -14"/></g>
+  <g transform="translate(341.6 46.1) rotate(-12.6) scale(1.61)" stroke-width="1.08"><circle cx="-13" cy="7" r="2.2"/><circle cx="-2" cy="-7" r="2.2"/><circle cx="10" cy="0" r="2.2"/><circle cx="17" cy="-11" r="2.2"/><path d="M-11 5l7-10M0 -6l8 4M11 -2l5-7"/></g>
+  <g transform="translate(372.2 365.6) rotate(0.2) scale(1.43)" stroke-width="1.22"><circle cx="0" cy="0" r="4.5"/><ellipse cx="0" cy="0" rx="16" ry="6.5" transform="rotate(30)"/><ellipse cx="0" cy="0" rx="16" ry="6.5" transform="rotate(-30)"/></g>
+  <g transform="translate(464.7 379.7) rotate(-26.8) scale(1.23)" stroke-width="1.43"><path d="M0 -17c6 6 8 14 5 23H-5c-3-9-1-17 5-23z"/><path d="M-5 2l-5 5v4l5-3M5 2l5 5v4l-5-3"/><circle cx="0" cy="-6" r="2.8"/></g>
+  <g transform="translate(85.1 242.9) rotate(12.1) scale(1.76)" stroke-width="0.99"><path d="M0 -15l3.5 11.5L15 0 3.5 3.5 0 15-3.5 3.5-15 0l11.5-3.5z"/></g>
+  <g transform="translate(419.7 31.9) rotate(-30.4) scale(1.43)" stroke-width="1.23"><circle cx="0" cy="0" r="13"/><rect x="-8" y="-6" width="16" height="10" rx="4"/><path d="M-5 9h10"/></g>
+  <g transform="translate(365.8 240.4) rotate(7.1) scale(1.15)" stroke-width="1.52"><path d="M0 0c0-3 4-3 4 0 0 5-8 5-8 0 0-8 12-8 12 0 0 11-16 11-16 0"/></g>
+  <g transform="translate(183.8 559.2) rotate(-27.5) scale(2.04)" stroke-width="0.86"><circle cx="0" cy="0" r="12"/><path d="M0 -12c5 3 5 21 0 24M-7 -9c3 4 3 14 0 18"/></g>
+  <g transform="translate(548.0 294.3) rotate(3.2) scale(1.54)" stroke-width="1.14"><path d="M0 -13l3.5 7 7.5 1-5.5 5 1.5 7.5L0 4l-7 3.5L-5.5 0-11-5l7.5-1z"/></g>
+  <g transform="translate(370.0 487.6) rotate(-15.4) scale(1.30)" stroke-width="1.34"><circle cx="0" cy="0" r="13"/><path d="M-8 -5c4 2 10 2 14 0M-10 3c5-2 12-2 18 0"/><circle cx="-4" cy="6" r="2"/><circle cx="5" cy="-6" r="1.5"/></g>
+  <g transform="translate(511.6 110.5) rotate(19.2) scale(2.03)" stroke-width="0.86"><path d="M-12 10c0-10 8-18 18-18"/><path d="M-10 10a4 4 0 0 1 8 0"/><circle cx="6" cy="-8" r="2"/><path d="M-14 14h24"/></g>
+  <g transform="translate(493.0 439.3) rotate(23.3) scale(1.42)" stroke-width="1.23"><path d="M-6 6l8-8 11 2-2 11z"/><path d="M2 -2L15 -13M8 2L18 -6"/></g>
+  <g transform="translate(557.4 28.8) rotate(5.2) scale(1.30)" stroke-width="1.35"><circle cx="0" cy="0" r="8"/><path d="M0 -14v3M0 11v3M-14 0h3M11 0h3M-10 -10l2.5 2.5M7.5 7.5L10 10M10 -10l-2.5 2.5M-7.5 7.5L-10 10"/></g>
+  <g transform="translate(481.3 174.9) rotate(16.7) scale(1.88)" stroke-width="0.93"><path d="M-14 8l6-16 6 16M-11 2h6"/><circle cx="8" cy="-4" r="5"/><path d="M8 1v10"/></g>
+  <g transform="translate(24.1 32.5) rotate(32.7) scale(1.39)" stroke-width="1.26"><rect x="-9" y="-12" width="18" height="24" rx="4"/><path d="M-9 -4h18M-9 4h18M0 -12v24"/></g>
+  <g transform="translate(624.1 32.5) rotate(32.7) scale(1.39)" stroke-width="1.26"><rect x="-9" y="-12" width="18" height="24" rx="4"/><path d="M-9 -4h18M-9 4h18M0 -12v24"/></g>
+  <g transform="translate(510.8 228.3) rotate(-5.7) scale(1.20)" stroke-width="1.46"><circle cx="0" cy="0" r="10"/><ellipse cx="0" cy="0" rx="22" ry="6.5"/></g>
+  <g transform="translate(120.9 442.3) rotate(-10.7) scale(2.00)" stroke-width="0.88"><path d="M4 -13a13 13 0 1 0 11 19 10 10 0 0 1-11-19z"/></g>
+  <g transform="translate(90.7 374.6) rotate(-12.2) scale(1.32)" stroke-width="1.32"><path d="M-15 -2l25-9 4 10-25 9z"/><path d="M0 4l-6 14M0 4l6 14M0 4v14"/></g>
+  <g transform="translate(110.4 33.4) rotate(-32.6) scale(1.42)" stroke-width="1.23"><rect x="-6" y="-8" width="12" height="16" rx="2"/><rect x="-17" y="-6" width="9" height="12" rx="1"/><rect x="8" y="-6" width="9" height="12" rx="1"/><path d="M0 8v5M-4 13h8"/></g>
+  <g transform="translate(346.1 563.5) rotate(21.3) scale(1.92)" stroke-width="0.91"><path d="M-9 -2a9 9 0 0 1 18 0"/><ellipse cx="0" cy="0" rx="18" ry="5.5"/><circle cx="-7" cy="0" r="1.2"/><circle cx="0" cy="0" r="1.2"/><circle cx="7" cy="0" r="1.2"/></g>
+  <g transform="translate(346.1 -36.5) rotate(21.3) scale(1.92)" stroke-width="0.91"><path d="M-9 -2a9 9 0 0 1 18 0"/><ellipse cx="0" cy="0" rx="18" ry="5.5"/><circle cx="-7" cy="0" r="1.2"/><circle cx="0" cy="0" r="1.2"/><circle cx="7" cy="0" r="1.2"/></g>
+  <g transform="translate(263.3 291.2) rotate(23.9) scale(1.30)" stroke-width="1.35"><circle cx="-8" cy="8" r="5.5"/><path d="M-3 3L14 -12M-1 9L17 -4M-9 2L6 -14"/></g>
+  <g transform="translate(381.3 93.9) rotate(11.6) scale(1.44)" stroke-width="1.22"><circle cx="-13" cy="7" r="2.2"/><circle cx="-2" cy="-7" r="2.2"/><circle cx="10" cy="0" r="2.2"/><circle cx="17" cy="-11" r="2.2"/><path d="M-11 5l7-10M0 -6l8 4M11 -2l5-7"/></g>
+  <g transform="translate(484.1 37.0) rotate(14.1) scale(1.94)" stroke-width="0.90"><circle cx="0" cy="0" r="4.5"/><ellipse cx="0" cy="0" rx="16" ry="6.5" transform="rotate(30)"/><ellipse cx="0" cy="0" rx="16" ry="6.5" transform="rotate(-30)"/></g>
+  <g transform="translate(484.1 637.0) rotate(14.1) scale(1.94)" stroke-width="0.90"><circle cx="0" cy="0" r="4.5"/><ellipse cx="0" cy="0" rx="16" ry="6.5" transform="rotate(30)"/><ellipse cx="0" cy="0" rx="16" ry="6.5" transform="rotate(-30)"/></g>
+  <g transform="translate(332.3 176.5) rotate(6.4) scale(1.25)" stroke-width="1.40"><path d="M0 -17c6 6 8 14 5 23H-5c-3-9-1-17 5-23z"/><path d="M-5 2l-5 5v4l5-3M5 2l5 5v4l-5-3"/><circle cx="0" cy="-6" r="2.8"/></g>
+  <g transform="translate(552.0 574.5) rotate(34.0) scale(1.15)" stroke-width="1.52"><path d="M0 -15l3.5 11.5L15 0 3.5 3.5 0 15-3.5 3.5-15 0l11.5-3.5z"/></g>
+  <g transform="translate(154.1 367.9) rotate(33.2) scale(1.88)" stroke-width="0.93"><circle cx="0" cy="0" r="13"/><rect x="-8" y="-6" width="16" height="10" rx="4"/><path d="M-5 9h10"/></g>
+  <g transform="translate(549.4 424.9) rotate(13.9) scale(1.49)" stroke-width="1.17"><path d="M0 0c0-3 4-3 4 0 0 5-8 5-8 0 0-8 12-8 12 0 0 11-16 11-16 0"/></g>
+  <g transform="translate(142.1 108.3) rotate(4.8) scale(1.22)" stroke-width="1.44"><circle cx="0" cy="0" r="12"/><path d="M0 -12c5 3 5 21 0 24M-7 -9c3 4 3 14 0 18"/></g>
+  <g transform="translate(251.9 553.9) rotate(-0.2) scale(1.94)" stroke-width="0.90"><path d="M0 -13l3.5 7 7.5 1-5.5 5 1.5 7.5L0 4l-7 3.5L-5.5 0-11-5l7.5-1z"/></g>
+  <g transform="translate(238.2 229.0) rotate(-9.3) scale(1.36)" stroke-width="1.28"><circle cx="0" cy="0" r="13"/><path d="M-8 -5c4 2 10 2 14 0M-10 3c5-2 12-2 18 0"/><circle cx="-4" cy="6" r="2"/><circle cx="5" cy="-6" r="1.5"/></g>
+  <g transform="translate(293.0 487.6) rotate(34.5) scale(1.20)" stroke-width="1.45"><path d="M-12 10c0-10 8-18 18-18"/><path d="M-10 10a4 4 0 0 1 8 0"/><circle cx="6" cy="-8" r="2"/><path d="M-14 14h24"/></g>
+  <g transform="translate(332.4 443.8) rotate(13.7) scale(1.67)" stroke-width="1.05"><path d="M-6 6l8-8 11 2-2 11z"/><path d="M2 -2L15 -13M8 2L18 -6"/></g>
+  <g transform="translate(3.5 241.3) rotate(-0.7) scale(1.20)" stroke-width="1.46"><circle cx="0" cy="0" r="8"/><path d="M0 -14v3M0 11v3M-14 0h3M11 0h3M-10 -10l2.5 2.5M7.5 7.5L10 10M10 -10l-2.5 2.5M-7.5 7.5L-10 10"/></g>
+  <g transform="translate(603.5 241.3) rotate(-0.7) scale(1.20)" stroke-width="1.46"><circle cx="0" cy="0" r="8"/><path d="M0 -14v3M0 11v3M-14 0h3M11 0h3M-10 -10l2.5 2.5M7.5 7.5L10 10M10 -10l-2.5 2.5M-7.5 7.5L-10 10"/></g>
+  <g transform="translate(226.5 501.3) rotate(-27.4) scale(1.37)" stroke-width="1.28"><path d="M-14 8l6-16 6 16M-11 2h6"/><circle cx="8" cy="-4" r="5"/><path d="M8 1v10"/></g>
+  <g transform="translate(264.8 27.0) rotate(-6.1) scale(1.99)" stroke-width="0.88"><rect x="-9" y="-12" width="18" height="24" rx="4"/><path d="M-9 -4h18M-9 4h18M0 -12v24"/></g>
+  <g transform="translate(264.8 627.0) rotate(-6.1) scale(1.99)" stroke-width="0.88"><rect x="-9" y="-12" width="18" height="24" rx="4"/><path d="M-9 -4h18M-9 4h18M0 -12v24"/></g>
+  <g transform="translate(202.0 23.0) rotate(12.8) scale(1.40)" stroke-width="1.25"><circle cx="0" cy="0" r="10"/><ellipse cx="0" cy="0" rx="22" ry="6.5"/></g>
+  <g transform="translate(202.0 623.0) rotate(12.8) scale(1.40)" stroke-width="1.25"><circle cx="0" cy="0" r="10"/><ellipse cx="0" cy="0" rx="22" ry="6.5"/></g>
+  <g transform="translate(284.8 88.7) rotate(24.8) scale(1.23)" stroke-width="1.43"><path d="M4 -13a13 13 0 1 0 11 19 10 10 0 0 1-11-19z"/></g>
+  <g transform="translate(187.3 432.7) rotate(-3.8) scale(1.65)" stroke-width="1.06"><path d="M-15 -2l25-9 4 10-25 9z"/><path d="M0 4l-6 14M0 4l6 14M0 4v14"/></g>
+  <g transform="translate(15.7 356.4) rotate(-5.8) scale(1.40)" stroke-width="1.25"><rect x="-6" y="-8" width="12" height="16" rx="2"/><rect x="-17" y="-6" width="9" height="12" rx="1"/><rect x="8" y="-6" width="9" height="12" rx="1"/><path d="M0 8v5M-4 13h8"/></g>
+  <g transform="translate(615.7 356.4) rotate(-5.8) scale(1.40)" stroke-width="1.25"><rect x="-6" y="-8" width="12" height="16" rx="2"/><rect x="-17" y="-6" width="9" height="12" rx="1"/><rect x="8" y="-6" width="9" height="12" rx="1"/><path d="M0 8v5M-4 13h8"/></g>
+  <g transform="translate(445.6 105.7) rotate(24.5) scale(1.16)" stroke-width="1.51"><path d="M-9 -2a9 9 0 0 1 18 0"/><ellipse cx="0" cy="0" rx="18" ry="5.5"/><circle cx="-7" cy="0" r="1.2"/><circle cx="0" cy="0" r="1.2"/><circle cx="7" cy="0" r="1.2"/></g>
+  <g transform="translate(398.2 166.7) rotate(-12.5) scale(1.65)" stroke-width="1.06"><circle cx="-8" cy="8" r="5.5"/><path d="M-3 3L14 -12M-1 9L17 -4M-9 2L6 -14"/></g>
+  <g transform="translate(139.9 513.8) rotate(3.4) scale(1.24)" stroke-width="1.42"><circle cx="-13" cy="7" r="2.2"/><circle cx="-2" cy="-7" r="2.2"/><circle cx="10" cy="0" r="2.2"/><circle cx="17" cy="-11" r="2.2"/><path d="M-11 5l7-10M0 -6l8 4M11 -2l5-7"/></g>
+  <g transform="translate(307.5 224.2) rotate(-26.8) scale(1.36)" stroke-width="1.28"><circle cx="0" cy="0" r="4.5"/><ellipse cx="0" cy="0" rx="16" ry="6.5" transform="rotate(30)"/><ellipse cx="0" cy="0" rx="16" ry="6.5" transform="rotate(-30)"/></g>
+  <g transform="translate(26.9 425.2) rotate(-17.6) scale(1.61)" stroke-width="1.09"><path d="M0 -17c6 6 8 14 5 23H-5c-3-9-1-17 5-23z"/><path d="M-5 2l-5 5v4l5-3M5 2l5 5v4l-5-3"/><circle cx="0" cy="-6" r="2.8"/></g>
+  <g transform="translate(626.9 425.2) rotate(-17.6) scale(1.61)" stroke-width="1.09"><path d="M0 -17c6 6 8 14 5 23H-5c-3-9-1-17 5-23z"/><path d="M-5 2l-5 5v4l5-3M5 2l5 5v4l-5-3"/><circle cx="0" cy="-6" r="2.8"/></g>
+  <g transform="translate(531.2 366.0) rotate(-26.8) scale(1.53)" stroke-width="1.14"><path d="M0 -15l3.5 11.5L15 0 3.5 3.5 0 15-3.5 3.5-15 0l11.5-3.5z"/></g>
+  <g transform="translate(104.0 578.8) rotate(24.4) scale(1.20)" stroke-width="1.46"><circle cx="0" cy="0" r="13"/><rect x="-8" y="-6" width="16" height="10" rx="4"/><path d="M-5 9h10"/></g>
+  <g transform="translate(104.0 -21.2) rotate(24.4) scale(1.20)" stroke-width="1.46"><circle cx="0" cy="0" r="13"/><rect x="-8" y="-6" width="16" height="10" rx="4"/><path d="M-5 9h10"/></g>
+  <g transform="translate(415.6 574.3) rotate(-6.4) scale(1.80)" stroke-width="0.97"><path d="M0 0c0-3 4-3 4 0 0 5-8 5-8 0 0-8 12-8 12 0 0 11-16 11-16 0"/></g>
+  <g transform="translate(415.6 -25.7) rotate(-6.4) scale(1.80)" stroke-width="0.97"><path d="M0 0c0-3 4-3 4 0 0 5-8 5-8 0 0-8 12-8 12 0 0 11-16 11-16 0"/></g>
+  <g transform="translate(415.2 435.0) rotate(16.1) scale(1.35)" stroke-width="1.30"><circle cx="0" cy="0" r="12"/><path d="M0 -12c5 3 5 21 0 24M-7 -9c3 4 3 14 0 18"/></g>
+  <g transform="translate(221.9 95.4) rotate(15.1) scale(1.16)" stroke-width="1.51"><path d="M0 -13l3.5 7 7.5 1-5.5 5 1.5 7.5L0 4l-7 3.5L-5.5 0-11-5l7.5-1z"/></g>
+  <g transform="translate(220.6 371.1) rotate(31.4) scale(1.63)" stroke-width="1.07"><circle cx="0" cy="0" r="13"/><path d="M-8 -5c4 2 10 2 14 0M-10 3c5-2 12-2 18 0"/><circle cx="-4" cy="6" r="2"/><circle cx="5" cy="-6" r="1.5"/></g>
+  <g transform="translate(32.4 299.1) rotate(20.2) scale(1.30)" stroke-width="1.35"><path d="M-12 10c0-10 8-18 18-18"/><path d="M-10 10a4 4 0 0 1 8 0"/><circle cx="6" cy="-8" r="2"/><path d="M-14 14h24"/></g>
+  <g transform="translate(483.2 576.9) rotate(22.2) scale(1.23)" stroke-width="1.43"><path d="M-6 6l8-8 11 2-2 11z"/><path d="M2 -2L15 -13M8 2L18 -6"/></g>
+  <g transform="translate(483.2 -23.1) rotate(22.2) scale(1.23)" stroke-width="1.43"><path d="M-6 6l8-8 11 2-2 11z"/><path d="M2 -2L15 -13M8 2L18 -6"/></g>
+  <g transform="translate(107.8 167.0) rotate(-1.9) scale(1.83)" stroke-width="0.96"><circle cx="0" cy="0" r="8"/><path d="M0 -14v3M0 11v3M-14 0h3M11 0h3M-10 -10l2.5 2.5M7.5 7.5L10 10M10 -10l-2.5 2.5M-7.5 7.5L-10 10"/></g>
+  <g transform="translate(458.8 239.3) rotate(0.1) scale(1.44)" stroke-width="1.21"><path d="M-14 8l6-16 6 16M-11 2h6"/><circle cx="8" cy="-4" r="5"/><path d="M8 1v10"/></g>
+  <g transform="translate(61.0 486.6) rotate(26.3) scale(1.44)" stroke-width="1.21"><rect x="-9" y="-12" width="18" height="24" rx="4"/><path d="M-9 -4h18M-9 4h18M0 -12v24"/></g>
+  <g transform="translate(586.1 505.2) rotate(9.5) scale(1.99)" stroke-width="0.88"><circle cx="0" cy="0" r="10"/><ellipse cx="0" cy="0" rx="22" ry="6.5"/></g>
+  <g transform="translate(-13.9 505.2) rotate(9.5) scale(1.99)" stroke-width="0.88"><circle cx="0" cy="0" r="10"/><ellipse cx="0" cy="0" rx="22" ry="6.5"/></g>
+  <g transform="translate(509.2 508.6) rotate(-18.2) scale(1.29)" stroke-width="1.36"><path d="M4 -13a13 13 0 1 0 11 19 10 10 0 0 1-11-19z"/></g>
+  <g transform="translate(27.5 564.4) rotate(-0.6) scale(1.16)" stroke-width="1.51"><path d="M-15 -2l25-9 4 10-25 9z"/><path d="M0 4l-6 14M0 4l6 14M0 4v14"/></g>
+  <g transform="translate(293.2 359.9) rotate(-21.6) scale(1.92)" stroke-width="0.91"><rect x="-6" y="-8" width="12" height="16" rx="2"/><rect x="-17" y="-6" width="9" height="12" rx="1"/><rect x="8" y="-6" width="9" height="12" rx="1"/><path d="M0 8v5M-4 13h8"/></g>
+  <g transform="translate(481.0 303.1) rotate(-28.8) scale(1.21)" stroke-width="1.45"><path d="M-9 -2a9 9 0 0 1 18 0"/><ellipse cx="0" cy="0" rx="18" ry="5.5"/><circle cx="-7" cy="0" r="1.2"/><circle cx="0" cy="0" r="1.2"/><circle cx="7" cy="0" r="1.2"/></g>
+  <g transform="translate(272.4 155.7) rotate(1.0) scale(1.43)" stroke-width="1.23"><circle cx="-8" cy="8" r="5.5"/><path d="M-3 3L14 -12M-1 9L17 -4M-9 2L6 -14"/></g>
+  <g transform="translate(164.9 242.2) rotate(11.7) scale(2.00)" stroke-width="0.88"><circle cx="-13" cy="7" r="2.2"/><circle cx="-2" cy="-7" r="2.2"/><circle cx="10" cy="0" r="2.2"/><circle cx="17" cy="-11" r="2.2"/><path d="M-11 5l7-10M0 -6l8 4M11 -2l5-7"/></g>
+  <g transform="translate(186.2 160.3) rotate(-32.6) scale(1.33)" stroke-width="1.32"><circle cx="0" cy="0" r="4.5"/><ellipse cx="0" cy="0" rx="16" ry="6.5" transform="rotate(30)"/><ellipse cx="0" cy="0" rx="16" ry="6.5" transform="rotate(-30)"/></g>
+  <g transform="translate(87.7 97.2) rotate(-9.1) scale(1.31)" stroke-width="1.34"><path d="M0 -17c6 6 8 14 5 23H-5c-3-9-1-17 5-23z"/><path d="M-5 2l-5 5v4l5-3M5 2l5 5v4l-5-3"/><circle cx="0" cy="-6" r="2.8"/></g>
+  <g transform="translate(443.9 511.9) rotate(-29.1) scale(1.99)" stroke-width="0.88"><path d="M0 -15l3.5 11.5L15 0 3.5 3.5 0 15-3.5 3.5-15 0l11.5-3.5z"/></g>
+  <g transform="translate(247.6 442.3) rotate(-15.3) scale(1.49)" stroke-width="1.17"><circle cx="0" cy="0" r="13"/><rect x="-8" y="-6" width="16" height="10" rx="4"/><path d="M-5 9h10"/></g>
+  <g transform="translate(197.6 306.0) rotate(13.3) scale(1.15)" stroke-width="1.52"><path d="M0 0c0-3 4-3 4 0 0 5-8 5-8 0 0-8 12-8 12 0 0 11-16 11-16 0"/></g>
+  <g transform="translate(328.1 133.3) rotate(13.7) scale(1.20)" stroke-width="1.46"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(425.4 347.5) rotate(20.8) scale(1.30)" stroke-width="1.35"><path d="M0 0c0-3 4-3 4 0 0 5-8 5-8 0 0-8 12-8 12 0 0 11-16 11-16 0"/></g>
+  <g transform="translate(425.6 216.8) rotate(42.7) scale(1.07)" stroke-width="1.63"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(296.5 427.9) rotate(3.3) scale(0.95)" stroke-width="1.85"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(438.7 164.8) rotate(12.2) scale(0.99)" stroke-width="1.76"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(250.3 120.5) rotate(16.7) scale(1.13)" stroke-width="1.55"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(184.2 196.5) rotate(-0.8) scale(1.22)" stroke-width="1.44"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(69.8 36.1) rotate(-20.4) scale(0.92)" stroke-width="1.90"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(549.9 231.7) rotate(28.6) scale(0.93)" stroke-width="1.87"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(293.9 570.5) rotate(28.8) scale(1.22)" stroke-width="1.43"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(581.6 580.4) rotate(33.9) scale(0.95)" stroke-width="1.85"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(71.4 426.9) rotate(-4.9) scale(1.05)" stroke-width="1.67"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(310.3 149.9) rotate(-22.6) scale(1.03)" stroke-width="1.70"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(410.0 122.0) rotate(-36.9) scale(0.99)" stroke-width="1.77"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(486.0 473.0) rotate(-32.2) scale(0.94)" stroke-width="1.86"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(71.2 330.2) rotate(-17.5) scale(1.22)" stroke-width="1.44"><path d="M-12 10c0-10 8-18 18-18"/><path d="M-10 10a4 4 0 0 1 8 0"/><circle cx="6" cy="-8" r="2"/><path d="M-14 14h24"/></g>
+  <g transform="translate(585.2 168.1) rotate(-4.3) scale(1.14)" stroke-width="1.53"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(219.7 265.7) rotate(13.0) scale(0.94)" stroke-width="1.85"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(169.6 487.9) rotate(-12.7) scale(1.20)" stroke-width="1.46"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(310.0 292.9) rotate(-41.2) scale(1.11)" stroke-width="1.58"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(581.2 453.7) rotate(23.5) scale(1.13)" stroke-width="1.55"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(120.4 214.3) rotate(14.7) scale(1.09)" stroke-width="1.60"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(154.2 43.5) rotate(42.6) scale(1.22)" stroke-width="1.44"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(311.6 261.6) rotate(9.2) scale(1.16)" stroke-width="1.50"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(492.0 265.9) rotate(1.2) scale(0.98)" stroke-width="1.79"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(583.4 328.3) rotate(-3.4) scale(1.03)" stroke-width="1.70"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(40.2 233.9) rotate(-44.3) scale(1.20)" stroke-width="1.46"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(39.8 71.5) rotate(17.3) scale(0.95)" stroke-width="1.84"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(329.7 86.7) rotate(-10.7) scale(1.12)" stroke-width="1.56"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(151.8 165.8) rotate(38.5) scale(0.92)" stroke-width="1.89"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(263.0 202.7) rotate(29.4) scale(1.24)" stroke-width="1.41"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(458.6 138.4) rotate(-7.3) scale(0.93)" stroke-width="1.88"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(360.6 199.6) rotate(-14.4) scale(1.22)" stroke-width="1.44"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(233.9 148.3) rotate(39.8) scale(1.11)" stroke-width="1.58"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(52.5 52.9) rotate(0.7) scale(1.21)" stroke-width="1.45"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(523.7 5.5) rotate(-43.9) scale(0.95)" stroke-width="1.85"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(523.7 605.5) rotate(-43.9) scale(0.95)" stroke-width="1.85"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(426.1 308.7) rotate(-37.0) scale(0.99)" stroke-width="1.78"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(344.1 390.0) rotate(-43.5) scale(0.93)" stroke-width="1.87"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(313.2 116.4) rotate(19.2) scale(0.96)" stroke-width="1.83"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(180.6 118.2) rotate(5.6) scale(1.17)" stroke-width="1.50"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(358.7 139.9) rotate(-25.0) scale(1.01)" stroke-width="1.74"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(138.1 7.2) rotate(-10.5) scale(1.06)" stroke-width="1.65"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(138.1 607.2) rotate(-10.5) scale(1.06)" stroke-width="1.65"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(485.1 344.3) rotate(-10.9) scale(0.93)" stroke-width="1.88"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(251.9 75.0) rotate(-17.3) scale(1.15)" stroke-width="1.52"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(326.6 406.4) rotate(-40.7) scale(1.24)" stroke-width="1.41"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(309.4 516.6) rotate(22.1) scale(0.94)" stroke-width="1.86"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(308.2 8.4) rotate(32.8) scale(1.07)" stroke-width="1.64"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(308.2 608.4) rotate(32.8) scale(1.07)" stroke-width="1.64"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(390.1 217.1) rotate(-11.2) scale(1.19)" stroke-width="1.47"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(58.3 532.9) rotate(-30.3) scale(1.19)" stroke-width="1.47"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(518.4 469.5) rotate(-16.1) scale(0.91)" stroke-width="1.92"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(537.3 54.9) rotate(-2.4) scale(1.08)" stroke-width="1.62"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(166.3 59.5) rotate(14.1) scale(1.00)" stroke-width="1.75"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(133.1 548.4) rotate(23.5) scale(1.05)" stroke-width="1.66"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(571.5 231.1) rotate(4.8) scale(1.15)" stroke-width="1.52"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(407.6 214.1) rotate(14.1) scale(1.00)" stroke-width="1.76"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(407.5 469.0) rotate(20.6) scale(1.20)" stroke-width="1.45"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(69.6 196.6) rotate(-4.5) scale(1.10)" stroke-width="1.59"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(104.7 517.9) rotate(4.6) scale(0.97)" stroke-width="1.81"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(262.9 404.4) rotate(15.1) scale(1.05)" stroke-width="1.67"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(378.4 423.1) rotate(29.2) scale(1.15)" stroke-width="1.52"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(295.0 452.4) rotate(-36.1) scale(1.00)" stroke-width="1.75"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(232.7 180.7) rotate(-35.1) scale(0.96)" stroke-width="1.82"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(27.8 474.2) rotate(44.7) scale(1.11)" stroke-width="1.58"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(539.8 538.0) rotate(-26.2) scale(0.96)" stroke-width="1.82"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(340.5 348.0) rotate(-27.7) scale(1.19)" stroke-width="1.47"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(457.7 472.0) rotate(-32.8) scale(1.18)" stroke-width="1.48"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(440.5 281.6) rotate(21.9) scale(1.10)" stroke-width="1.60"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(72.4 549.1) rotate(-38.6) scale(1.09)" stroke-width="1.61"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(132.7 71.0) rotate(-40.1) scale(0.94)" stroke-width="1.86"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(85.3 519.3) rotate(15.4) scale(1.20)" stroke-width="1.46"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(150.3 22.9) rotate(0.0) scale(0.91)" stroke-width="1.92"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(263.1 507.5) rotate(-35.9) scale(1.17)" stroke-width="1.49"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(68.8 587.9) rotate(-27.1) scale(0.93)" stroke-width="1.88"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(585.3 427.8) rotate(-37.2) scale(0.97)" stroke-width="1.80"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(215.5 132.9) rotate(-27.2) scale(1.06)" stroke-width="1.65"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(40.6 203.5) rotate(6.5) scale(1.22)" stroke-width="1.44"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(229.7 409.8) rotate(9.0) scale(1.24)" stroke-width="1.41"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(327.7 8.8) rotate(3.5) scale(0.94)" stroke-width="1.87"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(327.7 608.8) rotate(3.5) scale(0.94)" stroke-width="1.87"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(442.3 411.4) rotate(41.7) scale(1.18)" stroke-width="1.48"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(181.3 85.3) rotate(-6.4) scale(1.13)" stroke-width="1.54"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(518.1 548.7) rotate(-38.9) scale(1.06)" stroke-width="1.65"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(105.0 486.0) rotate(-3.5) scale(1.23)" stroke-width="1.42"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(344.5 117.9) rotate(42.4) scale(0.91)" stroke-width="1.92"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(565.9 391.8) rotate(-35.3) scale(1.23)" stroke-width="1.42"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(459.7 341.0) rotate(19.9) scale(0.98)" stroke-width="1.79"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(583.7 405.1) rotate(42.8) scale(1.20)" stroke-width="1.45"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(421.0 267.7) rotate(-4.0) scale(0.93)" stroke-width="1.88"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(152.6 325.5) rotate(-12.7) scale(1.07)" stroke-width="1.64"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(535.7 484.8) rotate(36.3) scale(1.21)" stroke-width="1.45"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(21.6 215.7) rotate(-36.2) scale(0.90)" stroke-width="1.93"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(326.4 505.6) rotate(36.5) scale(0.92)" stroke-width="1.91"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(390.3 329.0) rotate(-1.4) scale(0.96)" stroke-width="1.82"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(390.5 539.3) rotate(43.8) scale(1.10)" stroke-width="1.59"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(295.8 536.7) rotate(-34.1) scale(1.19)" stroke-width="1.47"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(185.3 476.0) rotate(8.3) scale(1.08)" stroke-width="1.61"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(423.5 248.7) rotate(29.5) scale(1.25)" stroke-width="1.40"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(491.6 536.1) rotate(-25.9) scale(1.05)" stroke-width="1.67"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(104.9 537.4) rotate(-27.4) scale(1.16)" stroke-width="1.51"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(52.3 102.4) rotate(-22.9) scale(1.25)" stroke-width="1.40"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(570.9 360.4) rotate(12.7) scale(1.17)" stroke-width="1.50"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(406.0 395.4) rotate(-24.8) scale(0.91)" stroke-width="1.93"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(345.5 265.2) rotate(12.5) scale(0.96)" stroke-width="1.83"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(391.7 57.5) rotate(-25.5) scale(1.03)" stroke-width="1.70"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(293.4 313.1) rotate(-2.6) scale(1.15)" stroke-width="1.53"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(584.4 311.1) rotate(-25.8) scale(1.04)" stroke-width="1.68"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(555.8 249.0) rotate(29.8) scale(0.99)" stroke-width="1.77"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(327.9 484.5) rotate(-37.1) scale(1.03)" stroke-width="1.70"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(583.7 201.9) rotate(-6.0) scale(1.05)" stroke-width="1.66"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(523.8 587.2) rotate(31.2) scale(0.96)" stroke-width="1.82"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(458.6 442.0) rotate(3.7) scale(0.93)" stroke-width="1.88"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(54.6 8.0) rotate(-25.3) scale(1.05)" stroke-width="1.66"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(54.6 608.0) rotate(-25.3) scale(1.05)" stroke-width="1.66"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(421.8 75.2) rotate(2.0) scale(0.92)" stroke-width="1.91"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(521.4 267.8) rotate(-28.4) scale(1.12)" stroke-width="1.57"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(8.2 201.5) rotate(-41.7) scale(1.10)" stroke-width="1.59"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(608.2 201.5) rotate(-41.7) scale(1.10)" stroke-width="1.59"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(441.1 196.2) rotate(3.5) scale(0.94)" stroke-width="1.85"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(135.2 583.3) rotate(24.4) scale(0.97)" stroke-width="1.80"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(42.5 266.1) rotate(0.6) scale(1.14)" stroke-width="1.53"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(106.8 329.4) rotate(15.0) scale(0.97)" stroke-width="1.80"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(53.3 393.9) rotate(41.7) scale(1.08)" stroke-width="1.62"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(136.6 199.8) rotate(22.4) scale(1.00)" stroke-width="1.75"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(391.9 518.2) rotate(-0.5) scale(1.17)" stroke-width="1.50"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(166.2 299.2) rotate(-16.9) scale(1.25)" stroke-width="1.40"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(345.7 213.4) rotate(-24.7) scale(1.08)" stroke-width="1.62"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(314.0 312.8) rotate(43.1) scale(1.01)" stroke-width="1.73"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(519.2 328.2) rotate(36.5) scale(0.92)" stroke-width="1.90"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(152.5 68.7) rotate(29.9) scale(1.02)" stroke-width="1.72"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(72.9 59.5) rotate(40.3) scale(0.93)" stroke-width="1.89"><rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)"/></g>
+  <g transform="translate(230.5 328.8) rotate(20.9) scale(0.99)" stroke-width="1.76"><path d="M0 -4.5l4 7h-8z"/></g>
+  <g transform="translate(376.8 25.4) rotate(-0.2) scale(0.94)" stroke-width="1.87"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(229.2 52.9) rotate(-9.8) scale(1.08)" stroke-width="1.62"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(73.8 5.5) rotate(-1.9) scale(1.24)" stroke-width="1.41"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(73.8 605.5) rotate(-1.9) scale(1.24)" stroke-width="1.41"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(360.7 410.3) rotate(13.3) scale(0.92)" stroke-width="1.89"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(153.5 469.1) rotate(-11.7) scale(0.97)" stroke-width="1.80"><circle cx="0" cy="0" r="3.5"/></g>
+  <g transform="translate(293.3 186.6) rotate(-25.5) scale(1.17)" stroke-width="1.49"><circle cx="0" cy="0" r="2"/></g>
+  <g transform="translate(248.7 331.3) rotate(-44.4) scale(0.92)" stroke-width="1.90"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(374.4 441.5) rotate(-10.6) scale(1.05)" stroke-width="1.67"><path d="M0 -6l1.8 4.2L6 0 1.8 1.8 0 6-1.8 1.8-6 0l4.2-1.8z"/></g>
+  <g transform="translate(502.7 393.1) rotate(18.7) scale(0.91)" stroke-width="1.93"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(376.4 7.2) rotate(27.9) scale(0.96)" stroke-width="1.82"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(376.4 607.2) rotate(27.9) scale(0.96)" stroke-width="1.82"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(411.2 378.6) rotate(-20.2) scale(1.09)" stroke-width="1.60"><path d="M-3.5 -3.5l7 7M3.5 -3.5l-7 7"/></g>
+  <g transform="translate(36.8 518.3) rotate(-25.8) scale(1.14)" stroke-width="1.53"><path d="M0 -4.5l4 7h-8z"/></g>
+</svg>

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Mountain Peaks -->
+  <g transform="translate(22 24) rotate(-8)">
+    <path d="M2 24L12 6l7 11 5-7 8 14z"/>
+    <path d="M9 12l3 2 3-2"/>
+  </g>
+  <!-- Pine Tree -->
+  <g transform="translate(116 20) rotate(10)">
+    <path d="M14 2L6 13h5L5 22h18l-6-9h5z"/>
+    <path d="M14 22v6"/>
+  </g>
+  <!-- Tent -->
+  <g transform="translate(206 24) rotate(-10)">
+    <path d="M3 24L15 4l12 20z"/>
+    <path d="M15 4v20M11 24l4-7 4 7"/>
+  </g>
+  <!-- Sun & Cloud -->
+  <g transform="translate(292 24) rotate(8)">
+    <circle cx="11" cy="11" r="5"/>
+    <path d="M11 2v2M2 11h2M4.5 4.5l1.5 1.5"/>
+    <path d="M10 24h16a4 4 0 0 0 0-8 6 6 0 0 0-11.5-1.5A4.5 4.5 0 0 0 10 24z"/>
+  </g>
+
+  <!-- Campfire -->
+  <g transform="translate(26 108) rotate(12)">
+    <path d="M15 4c4 5 6 9 3 14-2 2-6 2-8 0-3-4 0-9 5-14z"/>
+    <path d="M6 26l18-5M6 21l18 5"/>
+  </g>
+  <!-- Compass -->
+  <g transform="translate(116 108) rotate(-14)">
+    <circle cx="14" cy="14" r="12"/>
+    <path d="M18 10l-3 7-7 3 3-7z"/>
+  </g>
+  <!-- Waves -->
+  <g transform="translate(206 110) rotate(6)">
+    <path d="M2 10c4-4 8-4 12 0s8 4 12 0"/>
+    <path d="M2 18c4-4 8-4 12 0s8 4 12 0"/>
+  </g>
+  <!-- Crescent & Stars -->
+  <g transform="translate(296 108) rotate(-16)">
+    <path d="M18 4a11 11 0 1 0 9 16 9 9 0 0 1-9-16z"/>
+    <circle cx="24" cy="6" r="1.5"/>
+  </g>
+
+  <!-- Backpack / Binoculars -->
+  <g transform="translate(26 196) rotate(-10)">
+    <rect x="4" y="10" width="9" height="14" rx="4"/>
+    <rect x="17" y="10" width="9" height="14" rx="4"/>
+    <path d="M13 15h4M8 10V6h4M22 10V6h-4"/>
+  </g>
+  <!-- Double Pine -->
+  <g transform="translate(114 196) rotate(14)">
+    <path d="M10 6L4 16h12zM10 16v8"/>
+    <path d="M21 2L14 15h14zM21 15v9"/>
+  </g>
+  <!-- Snowflake / Wind -->
+  <g transform="translate(206 198) rotate(-8)">
+    <path d="M2 10h18a3 3 0 1 0-3-3M2 16h22a3 3 0 1 1-3 3M2 22h12"/>
+  </g>
+  <!-- Map Pin / Trail -->
+  <g transform="translate(296 196) rotate(12)">
+    <path d="M14 26s8-7 8-14a8 8 0 1 0-16 0c0 7 8 14 8 14z"/>
+    <circle cx="14" cy="12" r="3"/>
+  </g>
+
+  <!-- Bird Silhouette -->
+  <g transform="translate(28 286) rotate(8)">
+    <path d="M2 16c4-6 10-6 13 0 3-6 9-6 13 0"/>
+  </g>
+  <!-- Lantern -->
+  <g transform="translate(118 284) rotate(-12)">
+    <path d="M10 7h8v15h-8z"/>
+    <path d="M8 7h12M7 22h14M11 7V4a3 3 0 0 1 6 0v3"/>
+  </g>
+  <!-- Leaf / Pine Needle -->
+  <g transform="translate(208 286) rotate(16)">
+    <path d="M14 4c8 5 10 14 0 22-10-8-8-17 0-22z"/>
+    <path d="M14 4v24"/>
+  </g>
+  <!-- Mountain Sun -->
+  <g transform="translate(294 286) rotate(-10)">
+    <circle cx="14" cy="10" r="5"/>
+    <path d="M2 24l8-10 6 7 4-5 6 8z"/>
+  </g>
+
+  <!-- Small scatter accents -->
+  <circle cx="84" cy="70" r="2"/>
+  <path d="M178 68l5 5M183 68l-5 5"/>
+  <circle cx="268" cy="74" r="2.5"/>
+  <circle cx="82" cy="160" r="2.5"/>
+  <circle cx="178" cy="160" r="2"/>
+  <path d="M266 156l4-7 4 7z"/>
+  <circle cx="84" cy="248" r="2"/>
+  <circle cx="178" cy="250" r="2.5"/>
+  <path d="M266 246l5 5M271 246l-5 5"/>
+  <circle cx="84" cy="336" r="2.5"/>
+  <circle cx="178" cy="336" r="2"/>
+  <circle cx="268" cy="336" r="2.5"/>
+</svg>

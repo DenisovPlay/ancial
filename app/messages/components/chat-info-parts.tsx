@@ -33,6 +33,7 @@ export function ChatInfoSubpage({
   title,
   backLabel,
   fullBleed = false,
+  wide = false,
   viewKey = 'main',
   children,
 }: {
@@ -42,6 +43,7 @@ export function ChatInfoSubpage({
   title: string;
   backLabel?: string;
   fullBleed?: boolean;
+  wide?: boolean;
   viewKey?: string;
   children: ReactNode;
 }) {
@@ -52,6 +54,8 @@ export function ChatInfoSubpage({
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // Если поверх подстраницы открыта модалка (например, просмоторщик фото), Escape закрывает только её.
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
         event.stopPropagation();
         if (onBack) onBack();
         else onClose();
@@ -69,7 +73,7 @@ export function ChatInfoSubpage({
           animate={{ opacity: 1, x: 0 }}
           exit={animated ? { opacity: 0, x: 24 } : { opacity: 0 }}
           transition={animated ? { duration: 0.22, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
-          className="absolute inset-0 z-[35] flex h-full w-full flex-col overflow-hidden bg-zinc-950 text-white"
+          className="absolute inset-0 z-[35] flex h-full w-full flex-col overflow-hidden bg-zinc-950 lg:bg-transparent text-white"
         >
           <AnimatePresence mode="popLayout" custom={direction} initial={false}>
             <motion.div
@@ -85,22 +89,20 @@ export function ChatInfoSubpage({
               {fullBleed ? (
                 children
               ) : (
-                <>
-                  <div className="flex shrink-0 items-center gap-3 bg-zinc-950/90 p-3">
+                <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
+                  <div className="sticky top-0 z-20 -mx-3 flex items-center gap-3 bg-gradient-to-b from-zinc-950 via-zinc-950/90 to-transparent lg:from-transparent lg:via-transparent px-3 pt-3 pb-4 pointer-events-none">
                     <button
                       type="button"
                       onClick={onBack ?? onClose}
                       aria-label={backLabel || 'Назад'}
-                      className="w-fit min-w-0 max-w-full text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
+                      className="pointer-events-auto w-fit min-w-0 max-w-full text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
                     >
                       <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline shrink-0" />
                       <span className="truncate">{title}</span>
                     </button>
                   </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto p-3 pb-6">
-                    <div className="mx-auto w-full max-w-2xl">{children}</div>
-                  </div>
-                </>
+                  <div className={cn('mx-auto w-full', wide ? 'max-w-none' : 'max-w-2xl')}>{children}</div>
+                </div>
               )}
             </motion.div>
           </AnimatePresence>
@@ -118,10 +120,12 @@ export function ActionTile({ active, children, danger, disabled, label, onClick 
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-3xl border border-zinc-600/30 px-1.5 py-3 text-xs duration-300 active:scale-95 disabled:opacity-50',
+        'glass-panel flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-3xl border border-zinc-600/30 px-1.5 py-3 text-xs duration-300 active:scale-95 disabled:opacity-50',
         danger
-          ? 'bg-red-500/15 text-red-300 hover:bg-red-500/25'
-          : active ? 'bg-purple-500/20 text-purple-200 hover:bg-purple-500/30' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700',
+          ? '[--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] text-red-300'
+          : active
+            ? '[--glass-tint:var(--color-purple-600)] [--glass-alpha:0.3] hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.45] text-purple-200'
+            : '[--glass-tint:var(--color-zinc-900)] [--glass-alpha:0.45] hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:0.6] text-zinc-200',
       )}
     >
       <span className="flex h-7 w-7 items-center justify-center">{children}</span>
@@ -142,13 +146,13 @@ export interface InfoSection<T extends string> {
 /** Список разделов одним блоком: иконка, название, шеврон; каждый раздел открывается своим экраном. */
 export function InfoSectionList<T extends string>({ onOpen, sections }: { onOpen: (key: T) => void; sections: InfoSection<T>[] }) {
   return (
-    <div className="flex flex-col overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-800/40">
+    <div className="glass-panel [--glass-tint:var(--color-zinc-900)] [--glass-alpha:0.45] flex flex-col overflow-hidden rounded-3xl border border-zinc-600/30">
       {sections.map(({ bg, count, fill, icon, key, label }) => (
         <button
           key={key}
           type="button"
           onClick={() => onOpen(key)}
-          className="flex w-full cursor-pointer items-center gap-3 p-3 text-left transition-all duration-300 hover:bg-zinc-800 active:scale-95 active:rounded-3xl"
+          className="flex w-full cursor-pointer items-center gap-3 p-3 text-left transition-all duration-300 hover:bg-white/10 active:scale-95 active:rounded-3xl"
         >
           <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', bg)}>
             <Icon name={icon} className={cn('h-6 w-6', fill)} />
@@ -203,15 +207,15 @@ export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind
     <div className="flex flex-col gap-3">
       {current.items.length > 0 ? (
         kind === 'media' ? (
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-3">
             {state.media.items.map((item, index) => (
               <button
                 key={`${item.message_id}-${index}`}
                 type="button"
                 onClick={() => setViewerIndex(index)}
-                className="relative aspect-square cursor-pointer overflow-hidden rounded-2xl bg-zinc-800 duration-300 hover:opacity-80 active:scale-95"
+                className="relative aspect-square cursor-pointer overflow-hidden rounded-3xl bg-zinc-800 duration-300 hover:opacity-80 active:scale-95"
               >
-                <AppImage fill sizes="(max-width: 640px) 30vw, 180px" src={apiUrl(normalizeAssetUrl(item.url, ''))} alt="" className="object-cover" />
+                <AppImage fill sizes="(max-width: 640px) 30vw, (max-width: 1280px) 22vw, 260px" src={apiUrl(normalizeAssetUrl(item.url, ''))} alt="" className="object-cover" />
               </button>
             ))}
           </div>

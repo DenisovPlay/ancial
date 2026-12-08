@@ -25,7 +25,7 @@ import BrandLoader from '../../components/brand-loader';
 import type { ChatWallpaperPresetId } from '../lib/chat-wallpapers';
 import { useDialogMedia, type DialogMediaKind } from '../lib/use-dialog-media';
 import { ActionTile, ChatInfoSubpage, DialogMediaPane, InfoSectionList, useMediaSections } from './chat-info-parts';
-import ChatWallpaperPicker from './chat-wallpaper-picker';
+import ChatWallpaperPicker, { type ChatWallpaperPreview } from './chat-wallpaper-picker';
 import { MutedBell } from './dialog-swipe-row';
 
 interface GroupMember {
@@ -49,6 +49,7 @@ interface GroupInfoModalProps {
   background?: string;
   backgroundPresetId?: ChatWallpaperPresetId | null;
   onBackgroundPresetChange?: (presetId: ChatWallpaperPresetId | null) => void;
+  onBackgroundPreviewChange?: (preview: ChatWallpaperPreview | null) => void;
   inviteCode: string;
   canManageInvites?: boolean;
   myRole: 'owner' | 'admin' | 'member';
@@ -92,6 +93,7 @@ export default function GroupInfoModal({
   background = '',
   backgroundPresetId = null,
   onBackgroundPresetChange,
+  onBackgroundPreviewChange,
   inviteCode: initialInviteCode,
   canManageInvites: hasInvitePermission = false,
   myRole,
@@ -563,6 +565,7 @@ export default function GroupInfoModal({
       onBack={view !== 'main' ? () => setView('main') : undefined}
       backLabel={lang?.back || 'Назад'}
       fullBleed={view === 'background'}
+      wide={view === 'media'}
       viewKey={view}
     >
       {view === 'background' ? (
@@ -576,6 +579,7 @@ export default function GroupInfoModal({
           }}
           onUploadCustomFile={handleBackgroundFileUpload}
           onClearAll={handleBackgroundClear}
+          onPreviewChange={onBackgroundPreviewChange}
         />
       ) : (
       <div className="flex flex-col gap-3 text-white">
@@ -677,7 +681,7 @@ export default function GroupInfoModal({
               type="button"
               onClick={handleLeaveGroup}
               disabled={loadingAction}
-              className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-red-500/15 px-4 py-2.5 text-red-300 duration-300 hover:bg-red-500/25 active:scale-95 disabled:opacity-50"
+              className="glass-panel [--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2.5 text-red-300 duration-300 active:scale-95 disabled:opacity-50"
             >
               <Icon name="IC-exit" className="h-5 w-5 fill-current" />
               {lang?.leave || 'Покинуть'}

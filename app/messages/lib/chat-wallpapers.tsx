@@ -5,14 +5,25 @@ import { cn } from '../../lib/cn';
 
 export type ChatWallpaperPresetId =
   | 'none'
+  | 'pattern-gaming'
+  | 'pattern-astro'
+  | 'pattern-music'
+  | 'pattern-cats'
   | 'cosmos'
   | 'sky'
   | 'forest'
   | 'mountains'
   | 'ocean-night'
+  | 'northern-lights'
+  | 'milky-way-lake'
+  | 'misty-forest'
+  | 'waterfall'
+  | 'desert-night'
   | 'aurora'
   | 'twilight'
   | 'sunset'
+  | 'moss'
+  | 'abyss'
   | 'graphite';
 
 export interface ChatWallpaperPreset {
@@ -23,6 +34,11 @@ export interface ChatWallpaperPreset {
   baseStyle: string;
   /** Реальная фото-картинка из public/img/chat-wallpapers/. */
   image?: string;
+  /** Бесшовный векторный паттерн-семпл поверх тёмного фона (маска + градиент линий). */
+  pattern?: {
+    mask: string;
+    tint: string;
+  };
   /** Живые плавающие градиентные слои (только для градиентных пресетов). */
   orbs?: [string, string];
 }
@@ -33,6 +49,47 @@ export const CHAT_WALLPAPERS: readonly ChatWallpaperPreset[] = [
     labelKey: 'chat_bg_none',
     fallbackLabel: 'Простой',
     baseStyle: 'linear-gradient(180deg, #09090b 0%, #09090b 100%)',
+  },
+  // Тёмные дудл-паттерны (семплы)
+  {
+    id: 'pattern-gaming',
+    labelKey: 'chat_bg_pattern_gaming',
+    fallbackLabel: 'Игры',
+    baseStyle: '#060709',
+    pattern: {
+      mask: '/img/chat-wallpapers/pattern-gaming.svg',
+      tint: 'linear-gradient(135deg, rgba(125, 165, 220, 0.34) 0%, rgba(74, 222, 128, 0.28) 100%)',
+    },
+  },
+  {
+    id: 'pattern-astro',
+    labelKey: 'chat_bg_pattern_astro',
+    fallbackLabel: 'Астро',
+    baseStyle: '#06060b',
+    pattern: {
+      mask: '/img/chat-wallpapers/pattern-astro.svg',
+      tint: 'linear-gradient(135deg, rgba(129, 140, 248, 0.32) 0%, rgba(192, 132, 252, 0.32) 100%)',
+    },
+  },
+  {
+    id: 'pattern-music',
+    labelKey: 'chat_bg_pattern_music',
+    fallbackLabel: 'Музыка',
+    baseStyle: '#08060a',
+    pattern: {
+      mask: '/img/chat-wallpapers/pattern-music.svg',
+      tint: 'linear-gradient(135deg, rgba(168, 85, 247, 0.32) 0%, rgba(244, 114, 182, 0.28) 100%)',
+    },
+  },
+  {
+    id: 'pattern-cats',
+    labelKey: 'chat_bg_pattern_cats',
+    fallbackLabel: 'Котики',
+    baseStyle: '#080706',
+    pattern: {
+      mask: '/img/chat-wallpapers/pattern-cats.svg',
+      tint: 'linear-gradient(135deg, rgba(251, 191, 36, 0.28) 0%, rgba(45, 212, 191, 0.28) 100%)',
+    },
   },
   // Фото-обои
   {
@@ -70,6 +127,41 @@ export const CHAT_WALLPAPERS: readonly ChatWallpaperPreset[] = [
     baseStyle: '#07131e',
     image: '/img/chat-wallpapers/ocean-night.webp',
   },
+  {
+    id: 'northern-lights',
+    labelKey: 'chat_bg_northern_lights',
+    fallbackLabel: 'Сияние',
+    baseStyle: '#08121c',
+    image: '/img/chat-wallpapers/northern-lights.webp',
+  },
+  {
+    id: 'milky-way-lake',
+    labelKey: 'chat_bg_milky_way',
+    fallbackLabel: 'Звёздное озеро',
+    baseStyle: '#090910',
+    image: '/img/chat-wallpapers/milky-way-lake.webp',
+  },
+  {
+    id: 'misty-forest',
+    labelKey: 'chat_bg_misty_forest',
+    fallbackLabel: 'Туман',
+    baseStyle: '#121814',
+    image: '/img/chat-wallpapers/misty-forest.webp',
+  },
+  {
+    id: 'waterfall',
+    labelKey: 'chat_bg_waterfall',
+    fallbackLabel: 'Водопад',
+    baseStyle: '#0c1518',
+    image: '/img/chat-wallpapers/waterfall.webp',
+  },
+  {
+    id: 'desert-night',
+    labelKey: 'chat_bg_desert_night',
+    fallbackLabel: 'Дюны',
+    baseStyle: '#0c182a',
+    image: '/img/chat-wallpapers/desert-night.webp',
+  },
   // Подборка живых градиентов
   {
     id: 'aurora',
@@ -99,6 +191,26 @@ export const CHAT_WALLPAPERS: readonly ChatWallpaperPreset[] = [
     orbs: [
       'radial-gradient(circle at 30% 26%, rgba(251, 146, 60, 0.38), transparent 58%)',
       'radial-gradient(circle at 72% 72%, rgba(244, 63, 94, 0.36), transparent 60%)',
+    ],
+  },
+  {
+    id: 'moss',
+    labelKey: 'chat_bg_moss',
+    fallbackLabel: 'Мох',
+    baseStyle: 'linear-gradient(155deg, #06130d 0%, #0b2418 50%, #040a07 100%)',
+    orbs: [
+      'radial-gradient(circle at 26% 30%, rgba(34, 197, 94, 0.26), transparent 58%)',
+      'radial-gradient(circle at 74% 72%, rgba(20, 184, 166, 0.22), transparent 60%)',
+    ],
+  },
+  {
+    id: 'abyss',
+    labelKey: 'chat_bg_abyss',
+    fallbackLabel: 'Бездна',
+    baseStyle: 'linear-gradient(155deg, #040c14 0%, #091e2e 50%, #03080e 100%)',
+    orbs: [
+      'radial-gradient(circle at 28% 26%, rgba(56, 189, 248, 0.26), transparent 58%)',
+      'radial-gradient(circle at 72% 74%, rgba(45, 212, 191, 0.22), transparent 60%)',
     ],
   },
   {
@@ -168,6 +280,31 @@ export function ChatWallpaperLayer({
   const preset = getChatWallpaperPreset(presetId);
 
   if (preset) {
+    if (preset.pattern) {
+      const tileSize = preview ? '145px 145px' : '600px 600px';
+      return (
+        <div
+          aria-hidden="true"
+          className={cn('pointer-events-none overflow-hidden transition-opacity duration-300', className)}
+          style={{ backgroundColor: preset.baseStyle }}
+        >
+          <div
+            className={cn('absolute inset-0 transition-opacity duration-300', preview ? 'opacity-100' : 'opacity-85')}
+            style={{
+              background: preset.pattern.tint,
+              filter: preview ? 'brightness(2)' : undefined,
+              maskImage: `url(${preset.pattern.mask})`,
+              WebkitMaskImage: `url(${preset.pattern.mask})`,
+              maskRepeat: 'repeat',
+              WebkitMaskRepeat: 'repeat',
+              maskSize: tileSize,
+              WebkitMaskSize: tileSize,
+            }}
+          />
+        </div>
+      );
+    }
+
     if (preset.image) {
       return (
         <div

@@ -38,6 +38,7 @@ import CreateGroupModal from './components/create-group-modal';
 import DialogSwipeRow, { MutedBell } from './components/dialog-swipe-row';
 import DirectChatInfoModal from './components/direct-chat-info-modal';
 import GroupInfoModal from './components/group-info-modal';
+import type { ChatWallpaperPreview } from './components/chat-wallpaper-picker';
 import {
   ChatWallpaperLayer,
   readChatWallpaperPreset,
@@ -214,6 +215,7 @@ export default function MessagesContent() {
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [createGroupModalOpen, setCreateGroupModalOpen] = useState(false);
   const [groupInfoModalOpen, setGroupInfoModalOpen] = useState(false);
+  const isChatInfoOpen = settingsModalOpen || groupInfoModalOpen;
   const [voiceRoomParticipantCount, setVoiceRoomParticipantCount] = useState(0);
   const [deleteDialogModalOpen, setDeleteDialogModalOpen] = useState(false);
   const [editMessageModalOpen, setEditMessageModalOpen] = useState(false);
@@ -223,6 +225,7 @@ export default function MessagesContent() {
   const [attachedImages, setAttachedImages] = useState<AttachedChatImage[]>([]);
   const [isDraggingOverChat, setIsDraggingOverChat] = useState(false);
   const [uploadingDialogBackground, setUploadingDialogBackground] = useState(false);
+  const [wallpaperPreview, setWallpaperPreview] = useState<ChatWallpaperPreview | null>(null);
   const [dialogWallpaperPreset, setDialogWallpaperPreset] = useState<ChatWallpaperPresetId | null>(null);
   const [activeDialogImageKey, setActiveDialogImageKey] = useState<string | null>(null);
   // Тик для перерисовки меток дней в полночь; Date.now() здесь — только начальное значение,
@@ -2457,15 +2460,48 @@ export default function MessagesContent() {
   return (
     <>
 
-      <ChatWallpaperLayer
-        presetId={routeHash ? dialogWallpaperPreset : null}
-        customImageUrl={routeHash ? dialogBackgroundUrl : null}
-        className="fixed inset-0 z-0 hidden h-full w-full lg:block"
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={
+            routeHash
+              ? wallpaperPreview
+                ? wallpaperPreview.customUrl
+                  ? `custom:${wallpaperPreview.customUrl}`
+                  : `preset:${wallpaperPreview.presetId ?? 'none'}`
+                : dialogBackgroundUrl
+                  ? `custom:${dialogBackgroundUrl}`
+                  : `preset:${dialogWallpaperPreset ?? 'none'}`
+              : 'preset:none'
+          }
+          initial={chatTransitionAnimated ? { opacity: 0 } : false}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={chatTransitionAnimated ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
+          className="pointer-events-none fixed inset-0 z-0 hidden h-full w-full lg:block"
+        >
+          <ChatWallpaperLayer
+            presetId={routeHash ? (wallpaperPreview ? wallpaperPreview.presetId : dialogWallpaperPreset) : null}
+            customImageUrl={routeHash ? (wallpaperPreview ? wallpaperPreview.customUrl : dialogBackgroundUrl) : null}
+            className="h-full w-full"
+          />
+        </motion.div>
+      </AnimatePresence>
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-0 hidden bg-black/50 transition-opacity duration-300 lg:block ${
+          routeHash && isChatInfoOpen && !wallpaperPreview ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-0 hidden bg-black/50 transition-opacity duration-300 lg:block ${
+          routeHash && isChatInfoOpen && !wallpaperPreview ? 'opacity-100' : 'opacity-0'
+        }`}
       />
 
       <div
         className={cn(
-          'flex lg:h-[100dvh] w-full items-center justify-center',
+          'relative z-[1] flex lg:h-[100dvh] w-full items-center justify-center',
           routeHash && 'h-[100dvh]',
         )}
       >
@@ -2800,6 +2836,7 @@ export default function MessagesContent() {
                       <span className="text-lg font-bold text-zinc-200">Перетащите изображения для прикрепления</span>
                     </div>
                   )}
+                  <div className={`flex h-full min-h-0 w-full flex-col transition-opacity duration-200 ${isChatInfoOpen ? 'pointer-events-none invisible opacity-0' : 'opacity-100'}`}>
                   <div ref={observeChatHeader} className="absolute inset-x-0 top-0 z-[20] flex flex-col bg-gradient-to-b from-black via-black/90 to-transparent lg:from-transparent lg:via-transparent p-2">
                     {/* z-10: плеер в шапке выезжает из-под этой строки, а меню аватарки ложится поверх плеера. */}
                     <div className="relative z-10 flex items-center justify-center">
@@ -3236,6 +3273,7 @@ export default function MessagesContent() {
                       </div>
                     </div>
                   )}
+                  </div>
 
                   {!isGroupDialog && selectedDialog ? (
                     <DirectChatInfoModal
@@ -3244,6 +3282,7 @@ export default function MessagesContent() {
                       background={{
                         onApplyPreset: handleDialogWallpaperPresetChange,
                         onClearAll: () => { void handleDialogBackgroundClear(); },
+                        onPreviewChange: setWallpaperPreview,
                         onUploadFile: handleDialogBackgroundUploadFile,
                         presetId: dialogWallpaperPreset,
                         uploading: uploadingDialogBackground,
@@ -3280,6 +3319,7 @@ export default function MessagesContent() {
                       background={dialogBackgroundUrl}
                       backgroundPresetId={dialogWallpaperPreset}
                       onBackgroundPresetChange={handleDialogWallpaperPresetChange}
+                      onBackgroundPreviewChange={setWallpaperPreview}
                       inviteCode={selectedDialog.invite_code || ''}
                       canManageInvites={
                         selectedDialog.can_manage_invites === true

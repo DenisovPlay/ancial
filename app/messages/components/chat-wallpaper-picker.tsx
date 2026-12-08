@@ -16,6 +16,11 @@ import MessageBubble from './message-bubble';
 
 const noop = () => {};
 
+export interface ChatWallpaperPreview {
+  presetId: ChatWallpaperPresetId | null;
+  customUrl: string | null;
+}
+
 export interface ChatWallpaperPickerProps {
   currentPresetId: ChatWallpaperPresetId | null;
   currentCustomUrl: string;
@@ -24,6 +29,7 @@ export interface ChatWallpaperPickerProps {
   onApplyPreset: (presetId: ChatWallpaperPresetId | null) => Promise<void> | void;
   onUploadCustomFile: (file: File) => Promise<void>;
   onClearAll: () => Promise<void> | void;
+  onPreviewChange?: (preview: ChatWallpaperPreview | null) => void;
 }
 
 type DraftSelection =
@@ -42,6 +48,7 @@ export default function ChatWallpaperPicker({
   onApplyPreset,
   onUploadCustomFile,
   onClearAll,
+  onPreviewChange,
 }: ChatWallpaperPickerProps) {
   const { lang, user } = useAuth();
   const animated = useAppearanceMotion().nav;
@@ -154,8 +161,21 @@ export default function ChatWallpaperPicker({
   const customTileUrl = localPreviewUrl || currentCustomUrl;
   const busy = saving || uploading;
 
+  useEffect(() => {
+    onPreviewChange?.({
+      presetId: previewPresetId,
+      customUrl: previewCustomUrl,
+    });
+  }, [onPreviewChange, previewPresetId, previewCustomUrl]);
+
+  useEffect(() => {
+    return () => {
+      onPreviewChange?.(null);
+    };
+  }, [onPreviewChange]);
+
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-zinc-950 text-white">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-zinc-950 lg:bg-transparent text-white">
       <input
         ref={fileInputRef}
         type="file"
@@ -164,7 +184,7 @@ export default function ChatWallpaperPicker({
         onChange={handleFileChange}
       />
 
-      {/* Живой фон превью с плавным кросс-фейдом при переключении */}
+      {/* Живой фон превью с плавным кросс-фейдом при переключении (на ПК рисуется общим слоем на весь экран) */}
       <AnimatePresence initial={false}>
         <motion.div
           key={previewKey}
@@ -172,7 +192,7 @@ export default function ChatWallpaperPicker({
           animate={{ opacity: 1, scale: 1 }}
           exit={animated ? { opacity: 0 } : { opacity: 0 }}
           transition={animated ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
-          className="pointer-events-none absolute inset-0 z-0"
+          className="pointer-events-none absolute inset-0 z-0 lg:hidden"
         >
           <ChatWallpaperLayer
             presetId={previewPresetId}
@@ -183,7 +203,7 @@ export default function ChatWallpaperPicker({
       </AnimatePresence>
 
       {/* Верхняя панель: назад + заголовок + «Готово» */}
-      <div className="relative z-10 flex items-center justify-between gap-3 p-3 bg-gradient-to-b from-black/60 via-black/30 to-transparent">
+      <div className="relative z-10 flex items-center justify-between gap-3 p-3 bg-gradient-to-b from-black/60 via-black/30 to-transparent lg:from-transparent lg:via-transparent">
         <button
           type="button"
           onClick={onBack}
