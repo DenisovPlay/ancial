@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import Modal from '../../components/modal';
 import AccountName from '../../components/account-name';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
@@ -21,10 +20,12 @@ import {
 } from '../lib/community-role';
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
-import { publicUrl, apiUrl } from '../../lib/api-url';
+import { publicUrl } from '../../lib/api-url';
 import BrandLoader from '../../components/brand-loader';
+import type { ChatWallpaperPresetId } from '../lib/chat-wallpapers';
 import { useDialogMedia, type DialogMediaKind } from '../lib/use-dialog-media';
-import { ActionTile, DialogMediaPane, InfoSectionList, useMediaSections } from './chat-info-parts';
+import { ActionTile, ChatInfoSubpage, DialogMediaPane, InfoSectionList, useMediaSections } from './chat-info-parts';
+import ChatWallpaperPicker from './chat-wallpaper-picker';
 import { MutedBell } from './dialog-swipe-row';
 
 interface GroupMember {
@@ -46,6 +47,8 @@ interface GroupInfoModalProps {
   title: string;
   avatar: string;
   background?: string;
+  backgroundPresetId?: ChatWallpaperPresetId | null;
+  onBackgroundPresetChange?: (presetId: ChatWallpaperPresetId | null) => void;
   inviteCode: string;
   canManageInvites?: boolean;
   myRole: 'owner' | 'admin' | 'member';
@@ -63,7 +66,7 @@ interface GroupInfoModalProps {
   onToggleMute: () => void;
 }
 
-type ModalView = 'main' | 'add_members' | 'edit_title' | 'community_settings' | 'members' | DialogMediaKind;
+type ModalView = 'main' | 'add_members' | 'edit_title' | 'community_settings' | 'members' | 'background' | DialogMediaKind;
 
 interface ManagedCommunity {
   id: number;
@@ -87,6 +90,8 @@ export default function GroupInfoModal({
   title,
   avatar,
   background = '',
+  backgroundPresetId = null,
+  onBackgroundPresetChange,
   inviteCode: initialInviteCode,
   canManageInvites: hasInvitePermission = false,
   myRole,
@@ -116,7 +121,6 @@ export default function GroupInfoModal({
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingBackground, setUploadingBackground] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
-  const backgroundInputRef = useRef<HTMLInputElement>(null);
 
   const [friendsList, setFriendsList] = useState<Array<{ id: number; username?: string; name?: string; fname?: string; lname?: string; img?: string; verify?: number }>>([]);
 
@@ -162,6 +166,7 @@ export default function GroupInfoModal({
   const infoSections = [
     ...(!showMembersTile ? [{ bg: 'bg-purple-500/15', count: members.length, fill: 'fill-purple-400', icon: 'IC-user', key: 'members', label: lang?.members || 'Участники' }] : []),
     ...mediaSections,
+    { bg: 'bg-purple-500/15', fill: 'fill-purple-400', icon: 'IC-image', key: 'background', label: lang?.chat_info_background || 'Фон чата' },
   ];
   const currentUserId = user?.id ? Number(user.id) : 0;
 
@@ -401,9 +406,11 @@ export default function GroupInfoModal({
     }
   };
 
-  const handleBackgroundUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !canManageChannel) return;
+  const handleBackgroundFileUpload = async (file: File) => {
+    if (!canManageChannel) {
+      showNote({ content: lang?.no_permission || 'Недостаточно прав для загрузки общего фона беседы', type: 'warning', time: 3 });
+      return;
+    }
 
     setUploadingBackground(true);
     showNote({ content: lang?.['loading...'] || 'Загрузка...', type: 'info', time: 3 });
@@ -413,6 +420,7 @@ export default function GroupInfoModal({
 
       const result = await AncialAPI.updateDialogBackground<{ image_url?: string }>(dialogId, uploadedUrl);
       const nextBackground = result?.image_url || uploadedUrl;
+      onBackgroundPresetChange?.(null);
       onGroupUpdated({ background: nextBackground });
       showNote({ content: lang?.backgroundupdated || 'Фон обновлён', type: 'success', time: 3 });
     } catch (err: unknown) {
@@ -423,12 +431,12 @@ export default function GroupInfoModal({
       });
     } finally {
       setUploadingBackground(false);
-      event.target.value = '';
     }
   };
 
   const handleBackgroundClear = async () => {
-    if (!canManageChannel || uploadingBackground) return;
+    onBackgroundPresetChange?.(null);
+    if (!canManageChannel || !background || uploadingBackground) return;
 
     setUploadingBackground(true);
     try {
@@ -534,26 +542,42 @@ export default function GroupInfoModal({
   };
 
   return (
-    <Modal
+    <ChatInfoSubpage
       isOpen={isOpen}
       onClose={onClose}
       title={
         view === 'main'
           ? (lang?.chat_info || 'Информация')
-          : view === 'add_members'
-            ? (lang?.add_members || 'Добавление участников')
-            : view === 'edit_title'
-              ? (lang?.edit_chat || 'Изменить чат')
-              : view === 'community_settings'
-                ? (lang?.chat_settings || 'Настройки доступа')
-                : view === 'members'
-                  ? `${lang?.members || 'Участники'} (${members.length})`
-                  : mediaSections.find((section) => section.key === view)?.label ?? ''
+          : view === 'background'
+            ? (lang?.chat_info_background || 'Фон чата')
+            : view === 'add_members'
+              ? (lang?.add_members || 'Добавление участников')
+              : view === 'edit_title'
+                ? (lang?.edit_chat || 'Изменить чат')
+                : view === 'community_settings'
+                  ? (lang?.chat_settings || 'Настройки доступа')
+                  : view === 'members'
+                    ? `${lang?.members || 'Участники'} (${members.length})`
+                    : mediaSections.find((section) => section.key === view)?.label ?? ''
       }
-      width="md"
       onBack={view !== 'main' ? () => setView('main') : undefined}
       backLabel={lang?.back || 'Назад'}
+      fullBleed={view === 'background'}
+      viewKey={view}
     >
+      {view === 'background' ? (
+        <ChatWallpaperPicker
+          currentPresetId={backgroundPresetId}
+          currentCustomUrl={background}
+          uploading={uploadingBackground}
+          onBack={() => setView('main')}
+          onApplyPreset={(presetId) => {
+            onBackgroundPresetChange?.(presetId);
+          }}
+          onUploadCustomFile={handleBackgroundFileUpload}
+          onClearAll={handleBackgroundClear}
+        />
+      ) : (
       <div className="flex flex-col gap-3 text-white">
         <input
           ref={avatarInputRef}
@@ -561,13 +585,6 @@ export default function GroupInfoModal({
           accept="image/*"
           className="hidden"
           onChange={handleAvatarUpload}
-        />
-        <input
-          ref={backgroundInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handleBackgroundUpload}
         />
 
         {/* --- VIEW 1: ГЛАВНЫЙ ЭКРАН (тот же вид и размер, что у личного диалога) --- */}
@@ -806,41 +823,6 @@ export default function GroupInfoModal({
                 {loadingAction ? (lang?.saving || 'Сохранение...') : (lang?.save || 'Сохранить')}
               </button>
             </div>
-
-            {canManageChannel && (
-              <div className="flex flex-col gap-1.5">
-                <span className="text-sm text-zinc-300">{lang?.change_bg || 'Изменить фон'}</span>
-                <div className="drag-scroll viewport -my-3 flex gap-3 overflow-x-auto px-1 py-3">
-                  <button
-                    type="button"
-                    disabled={uploadingBackground}
-                    onClick={() => void handleBackgroundClear()}
-                    className={`flex h-32 w-20 shrink-0 cursor-pointer flex-col items-center rounded-2xl bg-zinc-800 p-3 shadow duration-300 disabled:opacity-50 active:scale-95 ${!background ? 'ring-2 ring-purple-500' : ''}`}
-                  >
-                    <span className="mb-1.5 w-full rounded-2xl rounded-bl-none bg-zinc-700 px-1.5 text-left text-sm text-zinc-200">Hello</span>
-                    <span className="w-full rounded-2xl rounded-br-none bg-purple-700 px-1.5 text-left text-sm text-white">Hi!</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={uploadingBackground}
-                    onClick={() => backgroundInputRef.current?.click()}
-                    className={`flex h-32 w-20 shrink-0 cursor-pointer flex-col items-center rounded-2xl bg-gradient-to-br from-purple-700 to-blue-700 bg-cover bg-center p-3 shadow duration-300 disabled:opacity-50 active:scale-95 ${background ? 'ring-2 ring-purple-500' : ''}`}
-                    style={background ? { backgroundImage: `url(${apiUrl(background)})` } : undefined}
-                  >
-                    <span className="mb-1.5 w-full rounded-2xl rounded-bl-none bg-zinc-800/80 px-1.5 text-left text-sm text-zinc-200">Hello</span>
-                    <span className="w-full rounded-2xl rounded-br-none bg-purple-700/80 px-1.5 text-left text-sm text-white">Hi!</span>
-                    <span className="flex h-full flex-grow items-end">
-                      {uploadingBackground ? (
-                        <Icon name="IC-loader" className="h-10 w-10 animate-spin fill-purple-100" />
-                      ) : (
-                        <Icon name="IC-image" className="h-10 w-10 fill-purple-100" />
-                      )}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
         )}
 
@@ -1067,6 +1049,7 @@ export default function GroupInfoModal({
           </div>
         )}
       </div>
-    </Modal>
+      )}
+    </ChatInfoSubpage>
   );
 }

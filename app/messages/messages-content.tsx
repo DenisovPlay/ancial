@@ -36,6 +36,12 @@ import CreateGroupModal from './components/create-group-modal';
 import DialogSwipeRow, { MutedBell } from './components/dialog-swipe-row';
 import DirectChatInfoModal from './components/direct-chat-info-modal';
 import GroupInfoModal from './components/group-info-modal';
+import {
+  ChatWallpaperLayer,
+  readChatWallpaperPreset,
+  writeChatWallpaperPreset,
+  type ChatWallpaperPresetId,
+} from './lib/chat-wallpapers';
 import { CALL_MESSAGE_TYPE, parseCallToken } from '../lib/call-message';
 import CallRecordBubble from './components/call-record-bubble';
 import MessageBubble from './components/message-bubble';
@@ -202,6 +208,7 @@ export default function MessagesContent() {
   const [attachedImages, setAttachedImages] = useState<AttachedChatImage[]>([]);
   const [isDraggingOverChat, setIsDraggingOverChat] = useState(false);
   const [uploadingDialogBackground, setUploadingDialogBackground] = useState(false);
+  const [dialogWallpaperPreset, setDialogWallpaperPreset] = useState<ChatWallpaperPresetId | null>(null);
   const [activeDialogImageKey, setActiveDialogImageKey] = useState<string | null>(null);
   // Тик для перерисовки меток дней в полночь; Date.now() здесь — только начальное значение,
   // реальное обновление приходит из таймера ниже.
@@ -333,7 +340,6 @@ export default function MessagesContent() {
   const messageInputRef = useRef<HTMLTextAreaElement | null>(null);
   const composerPaneRef = useRef<HTMLDivElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
-  const backgroundInputRef = useRef<HTMLInputElement | null>(null);
   const wsRefreshTimerRef = useRef<number | null>(null);
   const currentDialogMetaRef = useRef<DialogMeta | null>(null);
   const currentDialogIdRef = useRef(0);
@@ -675,6 +681,8 @@ export default function MessagesContent() {
     setHasMoreMessages(true);
     setComposerText('');
     setSettingsModalOpen(false);
+    setGroupInfoModalOpen(false);
+    setDialogWallpaperPreset(null);
     setDeleteDialogModalOpen(false);
     setEditMessageModalOpen(false);
     setEditingMessage(null);
@@ -1553,8 +1561,10 @@ export default function MessagesContent() {
     }
 
     setSettingsModalOpen(false);
+    setGroupInfoModalOpen(false);
     setDeleteDialogModalOpen(false);
     setEditMessageModalOpen(false);
+    setDialogWallpaperPreset(readChatWallpaperPreset(normalizeHash(routeHash)));
     void loadDialogByHash(routeHash, session);
 
     return () => {
@@ -2026,10 +2036,15 @@ export default function MessagesContent() {
     event.target.value = '';
   };
 
-  const handleDialogBackgroundSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleDialogWallpaperPresetChange = (presetId: ChatWallpaperPresetId | null) => {
+    const dialogKey = normalizeHash(currentDialogHashRef.current || routeHash);
+    setDialogWallpaperPreset(presetId);
+    writeChatWallpaperPreset(dialogKey, presetId);
+  };
+
+  const handleDialogBackgroundUploadFile = async (file: File) => {
     const dialogId = currentDialogIdRef.current;
-    const dialogHash = currentDialogHashRef.current || routeHash;
+    const dialogHash = normalizeHash(currentDialogHashRef.current || routeHash);
     if (!file || !dialogId) return;
 
     setUploadingDialogBackground(true);
@@ -2044,6 +2059,8 @@ export default function MessagesContent() {
 
       const result = await AncialAPI.updateDialogBackground<{ image_url?: string }>(dialogId, imageUrl);
       const nextBackground = result?.image_url || imageUrl;
+
+      handleDialogWallpaperPresetChange(null);
 
       setSelectedDialog((currentDialog) =>
         currentDialog
@@ -2064,8 +2081,6 @@ export default function MessagesContent() {
         )
       );
 
-      setSettingsModalOpen(false);
-
       notify({
         content: lang?.backgroundupdated || 'Фон обновлён',
         type: 'success',
@@ -2082,14 +2097,14 @@ export default function MessagesContent() {
       });
     } finally {
       setUploadingDialogBackground(false);
-      event.target.value = '';
     }
   };
 
   const handleDialogBackgroundClear = async () => {
     const dialogId = currentDialogIdRef.current;
-    const dialogHash = currentDialogHashRef.current;
-    if (!dialogId || !dialogHash) return;
+    const dialogHash = normalizeHash(currentDialogHashRef.current || routeHash);
+    handleDialogWallpaperPresetChange(null);
+    if (!dialogId || !dialogHash || !dialogBackgroundUrl) return;
 
     try {
       await AncialAPI.updateDialogBackground(dialogId, '');
@@ -2110,7 +2125,6 @@ export default function MessagesContent() {
           normalizeHash(d.hash) === dialogHash ? { ...d, img: '', bg: '', background: '' } : d
         )
       );
-      setSettingsModalOpen(false);
     } catch (error) {
       console.error('Failed to clear dialog background', error);
       notify({
@@ -2428,17 +2442,11 @@ export default function MessagesContent() {
   return (
     <>
 
-      <div
-        id="dialog-bg"
-        className="fixed inset-0 z-0 w-full h-full object-cover opacity-30 duration-300 bg-cover bg-center pointer-events-none"
-        style={
-          dialogBackgroundUrl
-            ? {
-              backgroundImage: `url(${apiUrl(dialogBackgroundUrl)})`,
-            }
-            : undefined
-        }
-      ></div>
+      <ChatWallpaperLayer
+        presetId={routeHash ? dialogWallpaperPreset : null}
+        customImageUrl={routeHash ? dialogBackgroundUrl : null}
+        className="fixed inset-0 z-0 h-full w-full"
+      />
 
       <div
         className={cn(
@@ -2822,67 +2830,30 @@ export default function MessagesContent() {
                           </button>
                         )}
 
-                        <Dropdown
-                          position="bottom"
-                          align="end"
-                          triggerSize="sm"
-                          width="auto"
-                          menuClassName="min-w-[13rem]"
-                          triggerAriaLabel={lang?.chat_settings || 'Настройки чата'}
-                          triggerClassName="h-10 w-10 overflow-hidden rounded-full p-0 shadow hover:bg-zinc-700/80"
-                          triggerNode={
-                            <AppImage
-                              width={40}
-                              height={40}
-                              id="dialog-avatar"
-                              src={dialogAvatarUrl}
-                              alt={dialogTitle || 'Dialog avatar'}
-                              className="lg:shadow h-10 w-10 rounded-full object-cover"
-                            />
-                          }
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isGroupDialog) {
+                              setGroupInfoModalOpen(true);
+                            } else if (!blockedDialog) {
+                              setSettingsModalOpen(true);
+                            }
+                          }}
+                          aria-label={lang?.chat_info || 'Информация'}
+                          className={cn(
+                            'flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full p-0 shadow duration-300',
+                            (isGroupDialog || !blockedDialog) && 'cursor-pointer active:scale-95 hover:opacity-85',
+                          )}
                         >
-                          {!isGroupDialog && (
-                            <DropdownItem
-                              icon="IC-user"
-                              onClick={() => {
-                                const username = normalizeText(currentForeignUserRef.current?.username);
-                                if (!hasMeaningfulValue(username)) {
-                                  return;
-                                }
-
-                                router.push(`/@${username}`);
-                              }}
-                            >
-                              {lang?.userpage || 'Страница'}
-                            </DropdownItem>
-                          )}
-                          {isGroupDialog && selectedDialog?.community_link ? (
-                            <DropdownItem
-                              icon="IC-groups"
-                              onClick={() => {
-                                const communityLink = normalizeText(selectedDialog?.community_link);
-                                if (!communityLink) return;
-                                router.push(`/group/${encodeURIComponent(communityLink)}`);
-                              }}
-                            >
-                              {lang?.open_community || 'Открыть сообщество'}
-                            </DropdownItem>
-                          ) : null}
-                          {!blockedDialog && (
-                            <DropdownItem
-                              icon="IC-settings"
-                              onClick={() => {
-                                if (isGroupDialog) {
-                                  setGroupInfoModalOpen(true);
-                                } else {
-                                  setSettingsModalOpen(true);
-                                }
-                              }}
-                            >
-                              {isGroupDialog ? (lang?.group_settings || 'Настройки беседы') : (lang?.chat_settings || 'Настройки чата')}
-                            </DropdownItem>
-                          )}
-                        </Dropdown>
+                          <AppImage
+                            width={40}
+                            height={40}
+                            id="dialog-avatar"
+                            src={dialogAvatarUrl}
+                            alt={dialogTitle || 'Dialog avatar'}
+                            className="lg:shadow h-10 w-10 rounded-full object-cover"
+                          />
+                        </button>
                       </div>
                     </div>
 
@@ -3217,6 +3188,92 @@ export default function MessagesContent() {
                       </div>
                     </div>
                   )}
+
+                  {!isGroupDialog && selectedDialog ? (
+                    <DirectChatInfoModal
+                      about={foreignUser?.desk}
+                      avatar={dialogAvatarUrl}
+                      background={{
+                        onApplyPreset: handleDialogWallpaperPresetChange,
+                        onClearAll: () => { void handleDialogBackgroundClear(); },
+                        onUploadFile: handleDialogBackgroundUploadFile,
+                        presetId: dialogWallpaperPreset,
+                        uploading: uploadingDialogBackground,
+                        url: dialogBackgroundUrl,
+                      }}
+                      badges={effectiveForeignUser?.badges}
+                      callActive={hasActiveCall}
+                      dialogId={toNumber(selectedDialog.id)}
+                      isOpen={settingsModalOpen}
+                      muted={Boolean(dialogListItem?.muted)}
+                      name={dialogTitle}
+                      onClose={() => setSettingsModalOpen(false)}
+                      onDelete={() => setDeleteDialogModalOpen(true)}
+                      onOpenProfile={normalizeText(effectiveForeignUser?.username) ? () => router.push(`/@${normalizeText(effectiveForeignUser?.username)}`) : undefined}
+                      onStartCall={handleStartCall}
+                      onToggleMute={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.muted ? 'unmute' : 'mute'); }}
+                      onTogglePin={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.pinned_at ? 'unpin' : 'pin'); }}
+                      pinned={Boolean(dialogListItem?.pinned_at)}
+                      statusLabel={dialogStatusLabel}
+                      username={effectiveForeignUser?.username}
+                      verify={effectiveForeignUser?.verify}
+                    />
+                  ) : null}
+
+                  {selectedDialog && selectedDialog.type === 'group' && (
+                    <GroupInfoModal
+                      isOpen={groupInfoModalOpen}
+                      onClose={() => setGroupInfoModalOpen(false)}
+                      dialogId={Number(selectedDialog.id)}
+                      muted={Boolean(dialogListItem?.muted)}
+                      onToggleMute={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.muted ? 'unmute' : 'mute'); }}
+                      title={selectedDialog.title || 'Групповой чат'}
+                      avatar={selectedDialog.avatar || ''}
+                      background={dialogBackgroundUrl}
+                      backgroundPresetId={dialogWallpaperPreset}
+                      onBackgroundPresetChange={handleDialogWallpaperPresetChange}
+                      inviteCode={selectedDialog.invite_code || ''}
+                      canManageInvites={
+                        selectedDialog.can_manage_invites === true
+                        || selectedDialog.can_manage_invites === 1
+                        || selectedDialog.can_manage_invites === '1'
+                        || selectedDialog.can_manage_invites === 'true'
+                      }
+                      myRole={(selectedDialog.my_role as 'owner' | 'admin' | 'member' | undefined) || 'member'}
+                      members={selectedDialog.members || []}
+                      visibility={selectedDialog.visibility}
+                      joinPolicy={selectedDialog.join_policy}
+                      communityId={selectedDialog.community_id}
+                      description={selectedDialog.description}
+                      voiceEnabled={selectedDialog.voice_enabled}
+                      communityPermissions={selectedDialog.community_permissions}
+                      onGroupUpdated={(partial) => {
+                        if (partial?.background !== undefined) {
+                          const nextBackground = partial.background;
+                          setSelectedDialog((current) => current ? {
+                            ...current,
+                            img: nextBackground,
+                            bg: nextBackground,
+                            background: nextBackground,
+                          } : current);
+                          setDialogs((current) => current.map((dialog) =>
+                            normalizeHash(dialog.hash) === currentDialogHashRef.current
+                              ? { ...dialog, img: nextBackground, bg: nextBackground, background: nextBackground }
+                              : dialog
+                          ));
+                        }
+                        void reloadCurrentDialogMeta();
+                        void loadDialogs({ force: true });
+                        void loadMessagesNewer(dialogSessionRef.current);
+                      }}
+                      onLeave={() => {
+                        setGroupInfoModalOpen(false);
+                        resetDialogState();
+                        router.replace('/messages');
+                        void loadDialogs({ force: true });
+                      }}
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -3251,42 +3308,6 @@ export default function MessagesContent() {
           }}
         />
       )}
-
-      {!isGroupDialog && selectedDialog ? (
-        <DirectChatInfoModal
-          about={foreignUser?.desk}
-          avatar={dialogAvatarUrl}
-          background={{
-            onClear: () => { void handleDialogBackgroundClear(); },
-            onPick: () => backgroundInputRef.current?.click(),
-            uploading: uploadingDialogBackground,
-            url: dialogBackgroundUrl,
-          }}
-          badges={effectiveForeignUser?.badges}
-          callActive={hasActiveCall}
-          dialogId={toNumber(selectedDialog.id)}
-          isOpen={settingsModalOpen}
-          muted={Boolean(dialogListItem?.muted)}
-          name={dialogTitle}
-          onClose={() => setSettingsModalOpen(false)}
-          onDelete={() => setDeleteDialogModalOpen(true)}
-          onOpenProfile={normalizeText(effectiveForeignUser?.username) ? () => router.push(`/@${normalizeText(effectiveForeignUser?.username)}`) : undefined}
-          onStartCall={handleStartCall}
-          onToggleMute={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.muted ? 'unmute' : 'mute'); }}
-          onTogglePin={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.pinned_at ? 'unpin' : 'pin'); }}
-          pinned={Boolean(dialogListItem?.pinned_at)}
-          statusLabel={dialogStatusLabel}
-          username={effectiveForeignUser?.username}
-          verify={effectiveForeignUser?.verify}
-        />
-      ) : null}
-      <input
-        ref={backgroundInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleDialogBackgroundSelect}
-        className="hidden"
-      />
 
       <Modal
         isOpen={deleteDialogModalOpen}
@@ -3352,59 +3373,6 @@ export default function MessagesContent() {
           void loadDialogs({ force: true });
         }}
       />
-
-      {selectedDialog && selectedDialog.type === 'group' && (
-        <GroupInfoModal
-          isOpen={groupInfoModalOpen}
-          onClose={() => setGroupInfoModalOpen(false)}
-          dialogId={Number(selectedDialog.id)}
-          muted={Boolean(dialogListItem?.muted)}
-          onToggleMute={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.muted ? 'unmute' : 'mute'); }}
-          title={selectedDialog.title || 'Групповой чат'}
-          avatar={selectedDialog.avatar || ''}
-          background={dialogBackgroundUrl}
-          inviteCode={selectedDialog.invite_code || ''}
-          canManageInvites={
-            selectedDialog.can_manage_invites === true
-            || selectedDialog.can_manage_invites === 1
-            || selectedDialog.can_manage_invites === '1'
-            || selectedDialog.can_manage_invites === 'true'
-          }
-          myRole={(selectedDialog.my_role as 'owner' | 'admin' | 'member' | undefined) || 'member'}
-          members={selectedDialog.members || []}
-          visibility={selectedDialog.visibility}
-          joinPolicy={selectedDialog.join_policy}
-          communityId={selectedDialog.community_id}
-          description={selectedDialog.description}
-          voiceEnabled={selectedDialog.voice_enabled}
-          communityPermissions={selectedDialog.community_permissions}
-          onGroupUpdated={(partial) => {
-            if (partial?.background !== undefined) {
-              const nextBackground = partial.background;
-              setSelectedDialog((current) => current ? {
-                ...current,
-                img: nextBackground,
-                bg: nextBackground,
-                background: nextBackground,
-              } : current);
-              setDialogs((current) => current.map((dialog) =>
-                normalizeHash(dialog.hash) === currentDialogHashRef.current
-                  ? { ...dialog, img: nextBackground, bg: nextBackground, background: nextBackground }
-                  : dialog
-              ));
-            }
-            void reloadCurrentDialogMeta();
-            void loadDialogs({ force: true });
-            void loadMessagesNewer(dialogSessionRef.current);
-          }}
-          onLeave={() => {
-            setGroupInfoModalOpen(false);
-            resetDialogState();
-            router.replace('/messages');
-            void loadDialogs({ force: true });
-          }}
-        />
-      )}
     </>
   );
 }

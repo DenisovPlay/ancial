@@ -1,5 +1,6 @@
 'use client';
 
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import AppImage from '../../components/app-image';
@@ -12,11 +13,102 @@ import { apiUrl } from '../../lib/api-url';
 import { cn } from '../../lib/cn';
 import { toInternalPath } from '../../lib/internal-link';
 import { formatRelativeTime } from '../../lib/time';
+import { useAppearanceMotion } from '../../lib/use-appearance';
 import { normalizeAssetUrl } from '../lib/messages-shared';
 import type { DialogMediaKind, useDialogMedia } from '../lib/use-dialog-media';
 import ChatTrackList from './chat-track-list';
 
-/** Общие куски окон «Информация о чате» (личный диалог и беседа): плитки действий, список разделов, экран содержимого. */
+/** Общие куски «Подстраницы информации о чате» (личный диалог и беседа): оболочка, плитки действий, список разделов, экран содержимого. */
+
+const SUBPAGE_VIEW_VARIANTS = {
+  enter: (dir: number) => ({ opacity: 0, x: dir > 0 ? 28 : -20 }),
+  center: { opacity: 1, x: 0 },
+  exit: (dir: number) => ({ opacity: 0, x: dir > 0 ? -20 : 28 }),
+};
+
+export function ChatInfoSubpage({
+  isOpen,
+  onClose,
+  onBack,
+  title,
+  backLabel,
+  fullBleed = false,
+  viewKey = 'main',
+  children,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onBack?: () => void;
+  title: string;
+  backLabel?: string;
+  fullBleed?: boolean;
+  viewKey?: string;
+  children: ReactNode;
+}) {
+  const animated = useAppearanceMotion().nav;
+  const direction = viewKey === 'main' ? -1 : 1;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        if (onBack) onBack();
+        else onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onBack, onClose]);
+
+  return (
+    <AnimatePresence>
+      {isOpen ? (
+        <motion.div
+          initial={animated ? { opacity: 0, x: 24 } : false}
+          animate={{ opacity: 1, x: 0 }}
+          exit={animated ? { opacity: 0, x: 24 } : { opacity: 0 }}
+          transition={animated ? { duration: 0.22, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
+          className="absolute inset-0 z-[35] flex h-full w-full flex-col overflow-hidden bg-zinc-950 text-white"
+        >
+          <AnimatePresence mode="popLayout" custom={direction} initial={false}>
+            <motion.div
+              key={viewKey}
+              custom={direction}
+              variants={animated ? SUBPAGE_VIEW_VARIANTS : undefined}
+              initial={animated ? 'enter' : false}
+              animate="center"
+              exit={animated ? 'exit' : { opacity: 0 }}
+              transition={animated ? { duration: 0.24, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
+              className="flex h-full w-full flex-col overflow-hidden"
+            >
+              {fullBleed ? (
+                children
+              ) : (
+                <>
+                  <div className="flex shrink-0 items-center gap-3 bg-zinc-950/90 p-3">
+                    <button
+                      type="button"
+                      onClick={onBack ?? onClose}
+                      aria-label={backLabel || 'Назад'}
+                      className="w-fit min-w-0 max-w-full text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
+                    >
+                      <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline shrink-0" />
+                      <span className="truncate">{title}</span>
+                    </button>
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-y-auto p-3 pb-6">
+                    <div className="mx-auto w-full max-w-2xl">{children}</div>
+                  </div>
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  );
+}
 
 /** Плитка действия под именем (профиль, звонок, звук, закрепление, пригласить…). */
 export function ActionTile({ active, children, danger, disabled, label, onClick }: { active?: boolean; children: ReactNode; danger?: boolean; disabled?: boolean; label: string; onClick: () => void }) {

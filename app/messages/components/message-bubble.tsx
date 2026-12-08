@@ -204,6 +204,7 @@ function MessageBubble({
   members,
   isGroupChat,
   stickerMap,
+  bubbleMaxWidthClass,
 }: {
   authUserImage: string;
   currentUserId: number;
@@ -226,6 +227,7 @@ function MessageBubble({
   members?: GroupMember[] | Array<{ id: number; fname?: string; lname?: string; name?: string; img?: string }> | null;
   isGroupChat?: boolean;
   stickerMap?: Map<string, string>;
+  bubbleMaxWidthClass?: string;
   key?: React.Key;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -666,7 +668,7 @@ function MessageBubble({
                 className={cn("w-7 h-7 rounded-full object-cover shrink-0 mb-1 border border-zinc-600/30 shadow", hideAvatar && "invisible")}
               />
             ) : null}
-            <div className={cn("relative flex flex-col min-w-0 max-w-[90vw] lg:max-w-[40vw]", isOwn ? "items-end" : "items-start")}>
+            <div className={cn("relative flex flex-col min-w-0", bubbleMaxWidthClass || "max-w-[85%] lg:max-w-[min(40vw,36rem)]", isOwn ? "items-end" : "items-start")}>
               <Dropdown
                 open={menuOpen}
                 onOpenChange={(open) => {
@@ -784,7 +786,7 @@ function MessageBubble({
                 ) : null}
               </Dropdown>
 
-              <div id={`msg-${messageId}`} data-message-bubble className={cn("flex flex-col gap-1 max-w-[90vw] lg:max-w-[40vw]", isOwn ? "items-end" : "items-start")}>
+              <div id={`msg-${messageId}`} data-message-bubble className={cn("flex flex-col gap-1", bubbleMaxWidthClass || "max-w-[85%] lg:max-w-[min(40vw,36rem)]", isOwn ? "items-end" : "items-start")}>
                 {blocks.map((block, index) => {
                   const isLast = index === blocks.length - 1;
 

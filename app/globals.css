@@ -1780,4 +1780,30 @@ html[data-pulse-loading] .pulse-seek-bar {
   .pulse-seek-bar {
     transition: background-color 0.4s ease-out, height 0.3s;
   }
+
+  .chat-bg-orb-a,
+  .chat-bg-orb-b {
+    animation: none !important;
+  }
+}
+
+/* Живые обои чата: медленное плавное дыхание градиентных слоёв только через transform. */
+@keyframes chat-bg-drift-a {
+  0%, 100% { transform: translate3d(-4%, -3%, 0) scale(1); }
+  50% { transform: translate3d(5%, 4%, 0) scale(1.08); }
+}
+
+@keyframes chat-bg-drift-b {
+  0%, 100% { transform: translate3d(4%, 3%, 0) scale(1.05); }
+  50% { transform: translate3d(-5%, -4%, 0) scale(0.96); }
+}
+
+.chat-bg-orb-a {
+  animation: chat-bg-drift-a 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.chat-bg-orb-b {
+  animation: chat-bg-drift-b 22s ease-in-out infinite;
+  will-change: transform;
 }

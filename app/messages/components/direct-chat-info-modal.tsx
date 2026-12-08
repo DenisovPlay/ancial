@@ -4,20 +4,27 @@ import { useState } from 'react';
 
 import AccountName from '../../components/account-name';
 import AppImage from '../../components/app-image';
-import Modal from '../../components/modal';
 import Icon from '../../components/svg-icon';
 import { useAuth } from '../../context/AuthContext';
-import { apiUrl } from '../../lib/api-url';
 import { cn } from '../../lib/cn';
+import type { ChatWallpaperPresetId } from '../lib/chat-wallpapers';
 import { FALLBACK_AVATAR, normalizeAssetUrl } from '../lib/messages-shared';
 import { useDialogMedia, type DialogMediaKind } from '../lib/use-dialog-media';
-import { ActionTile, DialogMediaPane, InfoSectionList, useMediaSections } from './chat-info-parts';
+import { ActionTile, ChatInfoSubpage, DialogMediaPane, InfoSectionList, useMediaSections } from './chat-info-parts';
+import ChatWallpaperPicker from './chat-wallpaper-picker';
 import { MutedBell, PinIcon } from './dialog-swipe-row';
 
 interface DirectChatInfoModalProps {
   about?: string | null;
   avatar: string;
-  background: { onClear: () => void; onPick: () => void; uploading: boolean; url: string };
+  background: {
+    onApplyPreset: (presetId: ChatWallpaperPresetId | null) => Promise<void> | void;
+    onClearAll: () => Promise<void> | void;
+    onUploadFile: (file: File) => Promise<void>;
+    presetId: ChatWallpaperPresetId | null;
+    uploading: boolean;
+    url: string;
+  };
   badges?: string | null;
   callActive?: boolean;
   dialogId: number;
@@ -39,8 +46,8 @@ interface DirectChatInfoModalProps {
 type InfoView = 'background' | 'main' | DialogMediaKind;
 
 /**
- * «Информация о чате» личного диалога в духе Telegram: собеседник, быстрые действия (профиль, звонок, звук, закрепление),
- * разделы «Медиа / Ссылки / Треки / Фон чата» — каждый на своём экране — и удаление диалога.
+ * Подстраница «Информация о чате» личного диалога внутри правой панели чата:
+ * собеседник, быстрые действия, разделы «Медиа / Ссылки / Треки / Фон чата» и удаление диалога.
  */
 export default function DirectChatInfoModal({
   about,
@@ -69,22 +76,22 @@ export default function DirectChatInfoModal({
   const mediaSections = useMediaSections();
   const backgroundLabel = lang?.chat_info_background || 'Фон чата';
 
-  // Закрытие всегда возвращает окно на главный экран: в следующий раз оно откроется с начала.
   const close = () => {
     setView('main');
     onClose();
   };
 
   const sectionTitle = view === 'background' ? backgroundLabel : mediaSections.find((section) => section.key === view)?.label ?? '';
-  const bgUrl = background.url;
 
   return (
-    <Modal
+    <ChatInfoSubpage
       isOpen={isOpen}
       onClose={close}
       onBack={view === 'main' ? undefined : () => setView('main')}
       title={view === 'main' ? (lang?.chat_info || 'Информация') : sectionTitle}
-      width="md"
+      backLabel={lang?.back || 'Назад'}
+      fullBleed={view === 'background'}
+      viewKey={view}
     >
       {view === 'main' ? (
         <div className="flex flex-col gap-3">
@@ -133,7 +140,7 @@ export default function DirectChatInfoModal({
             sections={[...mediaSections, { bg: 'bg-purple-500/15', fill: 'fill-purple-400', icon: 'IC-image', key: 'background', label: backgroundLabel }]}
           />
 
-          {/* Удаление диалога (раньше было в меню аватарки) */}
+          {/* Удаление диалога */}
           <button
             type="button"
             onClick={() => { close(); onDelete(); }}
@@ -144,44 +151,18 @@ export default function DirectChatInfoModal({
           </button>
         </div>
       ) : view === 'background' ? (
-        <div className="flex flex-col gap-3">
-          <h2 className="text-sm text-zinc-300">{lang?.change_bg || 'Изменить фон'}</h2>
-          <div className="drag-scroll viewport -my-3 flex gap-3 overflow-auto px-1 py-3">
-            <button
-              type="button"
-              onClick={background.onClear}
-              className={cn(
-                'flex h-32 w-20 shrink-0 cursor-pointer flex-col items-center rounded-2xl bg-zinc-800 p-3 shadow duration-300 active:scale-95',
-                !bgUrl && 'ring-2 ring-purple-500',
-              )}
-            >
-              <div className="mb-1.5 w-full rounded-2xl rounded-bl-none bg-zinc-700 px-1.5 text-sm text-zinc-200">Hello</div>
-              <div className="w-full rounded-2xl rounded-br-none bg-purple-700 px-1.5 text-sm text-white">Hi!</div>
-            </button>
-            <button
-              type="button"
-              onClick={background.onPick}
-              className={cn(
-                'flex h-32 w-20 shrink-0 cursor-pointer flex-col items-center rounded-2xl bg-gradient-to-br from-purple-700 to-blue-700 bg-cover bg-center p-3 shadow duration-300 active:scale-95',
-                bgUrl && 'ring-2 ring-purple-500',
-              )}
-              style={bgUrl ? { backgroundImage: `url(${apiUrl(bgUrl)})` } : undefined}
-            >
-              <div className="mb-1.5 w-full rounded-2xl rounded-bl-none bg-zinc-800/80 px-1.5 text-sm text-zinc-200">Hello</div>
-              <div className="w-full rounded-2xl rounded-br-none bg-purple-700/80 px-1.5 text-sm text-white">Hi!</div>
-              <div className="flex h-full flex-grow items-end">
-                {background.uploading ? (
-                  <Icon name="IC-loader" className="h-12 w-12 animate-spin fill-purple-100" />
-                ) : (
-                  <Icon name="IC-image" className="h-12 w-12 fill-purple-100" />
-                )}
-              </div>
-            </button>
-          </div>
-        </div>
+        <ChatWallpaperPicker
+          currentPresetId={background.presetId}
+          currentCustomUrl={background.url}
+          uploading={background.uploading}
+          onBack={() => setView('main')}
+          onApplyPreset={background.onApplyPreset}
+          onUploadCustomFile={background.onUploadFile}
+          onClearAll={background.onClearAll}
+        />
       ) : (
         <DialogMediaPane isOpen={isOpen} kind={view} media={media} />
       )}
-    </Modal>
+    </ChatInfoSubpage>
   );
 }
