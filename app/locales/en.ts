@@ -2474,4 +2474,9 @@ export const en: Record<string, string> = {
   "chat_bg_preview_3": "I'm Mikhail Palych Terentyev, calling from the office at 4 Krasnoarmeyskaya St. Why are you yelling?",
   "chat_bg_preview_4": "Alright, shut up! Give me your number or come over yourself — I'll rearrange your face right now!",
   "chat_bg_preview_5": "No need for that. So anyway, how's the money situation looking? The one in the subsistence minimum capital?",
+  "country_select_title": "Select country",
+  "country_select_placeholder": "Select a country",
+  "country_search": "Search country...",
+  "country_not_selected": "Not specified",
+  "country_not_found": "Country not found",
 };

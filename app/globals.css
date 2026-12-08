@@ -89,8 +89,8 @@
 /* модалки, шторки, плавающие карточки и чипы поверх медиа */
 @utility glass-panel {
   background-color: color-mix(in oklab, var(--glass-tint, var(--color-zinc-900)) calc(clamp(0, calc(1 - (1 - var(--glass-alpha, 0.5)) * var(--glass-panel-clarity-k)), 1) * 100%), transparent);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 12px) * var(--glass-panel-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-panel-sat-k)));
-  backdrop-filter: blur(calc(var(--glass-blur, 12px) * var(--glass-panel-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-panel-sat-k)));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 12px) * var(--glass-panel-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-panel-sat-k))) hue-rotate(var(--glass-hue, 0deg));
+  backdrop-filter: blur(calc(var(--glass-blur, 12px) * var(--glass-panel-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-panel-sat-k))) hue-rotate(var(--glass-hue, 0deg));
 }
 
 /* затемнение под модалками и полноэкранными слоями */

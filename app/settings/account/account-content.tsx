@@ -8,6 +8,7 @@ import { useNotification } from '../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../lib/api-v2';
 import Icon from '../../components/svg-icon';
 import { LoadingButton } from '../../components/loading-button';
+import CountrySelect from '../../components/country-select';
 
 export default function AccountSettingsPage() {
   const { user, lang, checkAuth } = useAuth();
@@ -109,9 +110,11 @@ export default function AccountSettingsPage() {
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 w-full">
                 <div className="flex flex-col w-full">
                     <span className="text-zinc-400 pl-4 z-20">{lang?.country || 'Страна'}</span>
-                    <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                        <input id="country" name="country" type="text" autoComplete="off" value={formData.country} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
-                    </div>
+                    <CountrySelect
+                      id="country"
+                      value={formData.country}
+                      onChange={(code) => setFormData((prev) => ({ ...prev, country: code }))}
+                    />
                 </div>
                 <div className="flex flex-col w-full">
                     <span className="text-zinc-400 pl-4 z-20">{lang?.city || 'Город'}</span>

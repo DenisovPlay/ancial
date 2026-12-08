@@ -6,9 +6,10 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { TypingBubble } from './components/typing-bubble';
 import { useChatWindow } from './lib/use-chat-window';
 import { useDialogDraft } from './lib/use-dialog-draft';
@@ -18,6 +19,7 @@ import Modal from '../components/modal';
 import { Dropdown, DropdownItem } from '../components/navigation';
 import YandexRtb from '../components/yandex-rtb';
 import { useAuth } from '../context/AuthContext';
+import { useAppearanceMotion } from '../lib/use-appearance';
 import { useNotification } from '../context/NotificationContext';
 import { usePulsePlayer } from '../context/PulsePlayerContext';
 import { setMiniPlayerSlot } from '../pulse/player/mini-player-slot';
@@ -145,6 +147,17 @@ const setActiveDialogGlobals = (dialogId: number, dialogHash: string) => {
   window.__activeDialogHash = dialogHash;
 };
 
+const DESKTOP_MQ = '(min-width: 1024px)';
+const subscribeDesktopMq = (cb: () => void) => {
+  if (typeof window === 'undefined') return () => {};
+  const mql = window.matchMedia(DESKTOP_MQ);
+  mql.addEventListener('change', cb);
+  return () => mql.removeEventListener('change', cb);
+};
+const getDesktopMqSnapshot = () =>
+  typeof window !== 'undefined' && window.matchMedia(DESKTOP_MQ).matches;
+const getDesktopMqServer = () => true;
+
 /** Оценка высоты пузыря для content-visibility: замер из окна рендера, иначе прежние 64px. */
 function chatRowSizeStyle(height: number | undefined): React.CSSProperties | undefined {
   return height === undefined ? undefined : ({ '--chat-row-size': `${height}px` } as React.CSSProperties);
@@ -154,6 +167,8 @@ export default function MessagesContent() {
   const router = useRouter();
   const pathname = usePathname();
   const { isAuthenticated, isLoading: authLoading, lang, user } = useAuth();
+  const chatTransitionAnimated = useAppearanceMotion().nav;
+  const isDesktop = useSyncExternalStore(subscribeDesktopMq, getDesktopMqSnapshot, getDesktopMqServer);
   const { showNote } = useNotification();
   const { currentSongId, currentTrackObj, isPlaying, togglePlay } = usePulsePlayer();
   // Плеер скрывается только когда открыт конкретный диалог (/messages/HASH).
@@ -2445,7 +2460,7 @@ export default function MessagesContent() {
       <ChatWallpaperLayer
         presetId={routeHash ? dialogWallpaperPreset : null}
         customImageUrl={routeHash ? dialogBackgroundUrl : null}
-        className="fixed inset-0 z-0 h-full w-full"
+        className="fixed inset-0 z-0 hidden h-full w-full lg:block"
       />
 
       <div
@@ -2463,10 +2478,7 @@ export default function MessagesContent() {
           <div className="flex h-full w-full items-stretch justify-center">
             <div
               id="dialogs-pane"
-              className={cn(
-                'flex h-full w-full max-w-3xl flex-col duration-300 lg:max-w-sm lg:flex-none lg:py-3',
-                routeHash && 'hidden lg:flex',
-              )}
+              className="flex h-full w-full max-w-3xl flex-col duration-300 lg:max-w-sm lg:flex-none lg:py-3"
             >
               <div className="flex flex-col h-full w-full lg:glass-panel lg:[--glass-blur:16px] lg:shadow lg:rounded-3xl lg:overflow-hidden lg:border lg:border-zinc-600/30 relative">
 
@@ -2697,7 +2709,8 @@ export default function MessagesContent() {
                   type="button"
                   onClick={() => setCreateGroupModalOpen(true)}
                   className={cn(
-                    'fixed right-3 lg:absolute z-40 flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 text-white shadow-2xl hover:bg-purple-500 active:scale-95 duration-300 border border-zinc-600/30 cursor-pointer transition-all ease-in-out',
+                    'fixed right-3 lg:absolute z-20 flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 text-white shadow-2xl hover:bg-purple-500 active:scale-95 duration-300 border border-zinc-600/30 cursor-pointer transition-all ease-in-out',
+                    routeHash && 'hidden lg:flex',
                     isPulsePlayerActive ? 'bottom-32 lg:bottom-[77px]' : 'bottom-21 lg:bottom-3',
                     isPlusVisible
                       ? 'translate-y-0 opacity-100 scale-100'
@@ -2712,40 +2725,75 @@ export default function MessagesContent() {
 
             <div
               id="dialog-pane"
-              className={cn(
-                'w-full lg:min-w-0 lg:flex-1',
-                routeHash ? 'flex h-full flex-col' : 'hidden w-full lg:flex lg:h-full lg:flex-col',
-              )}
+              className="pointer-events-none fixed inset-0 z-[45] flex h-full w-full flex-col overflow-hidden lg:pointer-events-auto lg:static lg:z-auto lg:min-w-0 lg:flex-1"
             >
-              {!routeHash ? (
-                <div
-                  id="welcome-pane"
-                  className="hidden h-full w-full flex-col items-center justify-center gap-3 p-3 text-center select-none lg:flex lg:flex-row"
-                >
-                  <AppImage skeleton={false}
-                    width={256}
-                    height={256}
-                    src={FALLBACK_WELCOME_IMAGE}
-                    alt=""
-                    className="-rotate-45 w-64 animate-pulse object-contain"
-                  />
-                  <div className="flex flex-col">
-                    <span className="text-2xl font-bold text-white">
-                      {lang?.welcometochats || 'Добро пожаловать в чаты'}
-                    </span>
-                    <span className="text-xl text-zinc-300">
-                      {lang?.welcometochatsdesc || 'Выберите диалог слева, чтобы начать общение.'}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  id="dialog-bg-old"
-                  onDragOver={handleChatDragOver}
-                  onDragLeave={handleChatDragLeave}
-                  onDrop={handleChatDrop}
-                  className="relative flex h-full w-full flex-col overflow-hidden bg-cover bg-center"
-                >
+              <AnimatePresence mode="popLayout" initial={false}>
+                {!routeHash ? (
+                  <motion.div
+                    key="welcome-pane"
+                    id="welcome-pane"
+                    initial={chatTransitionAnimated && isDesktop ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
+                    exit={chatTransitionAnimated && isDesktop ? { opacity: 0 } : { opacity: 0 }}
+                    transition={chatTransitionAnimated ? { duration: 0.18, ease: 'easeOut' } : { duration: 0 }}
+                    className="hidden h-full w-full flex-col items-center justify-center gap-3 p-3 text-center select-none lg:pointer-events-auto lg:flex lg:flex-row"
+                  >
+                    <AppImage skeleton={false}
+                      width={256}
+                      height={256}
+                      src={FALLBACK_WELCOME_IMAGE}
+                      alt=""
+                      className="-rotate-45 w-64 animate-pulse object-contain"
+                    />
+                    <div className="flex flex-col">
+                      <span className="text-2xl font-bold text-white">
+                        {lang?.welcometochats || 'Добро пожаловать в чаты'}
+                      </span>
+                      <span className="text-xl text-zinc-300">
+                        {lang?.welcometochatsdesc || 'Выберите диалог слева, чтобы начать общение.'}
+                      </span>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={`chat:${normalizeHash(routeHash)}`}
+                    id="dialog-bg-old"
+                    initial={
+                      !chatTransitionAnimated
+                        ? false
+                        : isDesktop
+                          ? { opacity: 0, y: 10 }
+                          : { x: '100%', opacity: 0.9 }
+                    }
+                    animate={
+                      isDesktop
+                        ? { opacity: 1, y: 0 }
+                        : { x: 0, opacity: 1 }
+                    }
+                    exit={
+                      !chatTransitionAnimated
+                        ? { opacity: 0 }
+                        : isDesktop
+                          ? { opacity: 0, y: -6 }
+                          : { x: '100%', opacity: 0.9 }
+                    }
+                    transition={
+                      !chatTransitionAnimated
+                        ? { duration: 0 }
+                        : isDesktop
+                          ? { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
+                          : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }
+                    }
+                    onDragOver={handleChatDragOver}
+                    onDragLeave={handleChatDragLeave}
+                    onDrop={handleChatDrop}
+                    className="pointer-events-auto relative flex h-full w-full flex-col overflow-hidden bg-zinc-950 bg-cover bg-center lg:bg-transparent"
+                  >
+                    <ChatWallpaperLayer
+                      presetId={dialogWallpaperPreset}
+                      customImageUrl={dialogBackgroundUrl}
+                      className="absolute inset-0 z-0 h-full w-full lg:hidden"
+                    />
                   {isDraggingOverChat && (
                     <div className="glass-panel [--glass-tint:var(--color-zinc-950)] [--glass-alpha:0.8] absolute inset-0 z-50 flex flex-col items-center justify-center border-2 border-dashed border-purple-500 rounded-3xl pointer-events-none p-3">
                       <Icon name="IC-image" className="w-16 h-16 fill-purple-400 mb-3" />
@@ -3274,8 +3322,9 @@ export default function MessagesContent() {
                       }}
                     />
                   )}
-                </div>
-              )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 
 import Icon from "../../components/svg-icon";
+import { LiquidSegmented } from "../../components/liquid-segmented";
 import { useAuth } from "../../context/AuthContext";
 import { useAppearanceMotion } from "../../lib/use-appearance";
 import { LEGAL_CATALOG } from "./documents/catalog";
@@ -55,60 +56,35 @@ export default function LegalContent() {
           {lang?.documents || "Документы"}
         </Link>
         <div className="flex-grow"></div>
-        <LayoutGroup id="legal-lang-filter">
-          <div
-            role="group"
-            aria-label={lang?.legal_lang_filter || "Язык документов"}
-            className="shrink-0 w-fit rounded-full bg-zinc-900/95 border border-zinc-600/30 p-1 duration-300 flex items-center mx-3 mt-3 sm:mt-0 sm:mx-0 sm:mr-3 lg:mr-0"
-          >
-            <button
-              type="button"
-              aria-label={lang?.legal_filter_all || "Все"}
-              aria-pressed={filter === "all"}
-              onClick={() => setFilter("all")}
-              className="relative aspect-square h-10 w-10 p-2 lg:text-lg rounded-full duration-300 flex items-center justify-center active:scale-95 cursor-pointer"
-            >
-              {filter === "all" && (
-                <motion.span
-                  layoutId="legal-lang-pill"
-                  transition={smooth ? { type: "spring", stiffness: 450, damping: 35 } : { duration: 0 }}
-                  className="absolute inset-0 rounded-full bg-zinc-800 border border-zinc-600/30"
+        <LiquidSegmented
+          value={filter}
+          onChange={setFilter}
+          ariaLabel={lang?.legal_lang_filter || "Язык документов"}
+          className="mx-3 mt-3 sm:mt-0 sm:mx-0 sm:mr-3 lg:mr-0"
+          options={[
+            {
+              value: "all",
+              ariaLabel: lang?.legal_filter_all || "Все",
+              className: "aspect-square w-10 p-2 lg:text-lg",
+              label: (
+                <Icon
+                  name="IC-globe"
+                  className={`w-6 h-6 inline duration-300 ${filter === "all" ? "fill-white" : "fill-zinc-400"}`}
                 />
-              )}
-              <Icon name="IC-globe" className={`relative z-10 w-6 h-6 inline duration-300 ${filter === "all" ? "fill-white" : "fill-zinc-400 hover:fill-zinc-200"}`} />
-            </button>
-            <button
-              type="button"
-              aria-pressed={filter === "ru"}
-              onClick={() => setFilter("ru")}
-              className={`relative h-10 px-4 lg:text-lg rounded-full duration-300 flex items-center justify-center active:scale-95 cursor-pointer ${filter === "ru" ? "text-white" : "text-zinc-400 hover:text-zinc-200"}`}
-            >
-              {filter === "ru" && (
-                <motion.span
-                  layoutId="legal-lang-pill"
-                  transition={smooth ? { type: "spring", stiffness: 450, damping: 35 } : { duration: 0 }}
-                  className="absolute inset-0 rounded-full bg-zinc-800 border border-zinc-600/30"
-                />
-              )}
-              <span className="relative z-10">Русский</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={filter === "en"}
-              onClick={() => setFilter("en")}
-              className={`relative h-10 px-4 lg:text-lg rounded-full duration-300 flex items-center justify-center active:scale-95 cursor-pointer ${filter === "en" ? "text-white" : "text-zinc-400 hover:text-zinc-200"}`}
-            >
-              {filter === "en" && (
-                <motion.span
-                  layoutId="legal-lang-pill"
-                  transition={smooth ? { type: "spring", stiffness: 450, damping: 35 } : { duration: 0 }}
-                  className="absolute inset-0 rounded-full bg-zinc-800 border border-zinc-600/30"
-                />
-              )}
-              <span className="relative z-10">English</span>
-            </button>
-          </div>
-        </LayoutGroup>
+              ),
+            },
+            {
+              value: "ru",
+              className: "px-4 lg:text-lg",
+              label: "Русский",
+            },
+            {
+              value: "en",
+              className: "px-4 lg:text-lg",
+              label: "English",
+            },
+          ]}
+        />
       </div>
 
       <div className="relative w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-3 px-3 lg:px-0">
