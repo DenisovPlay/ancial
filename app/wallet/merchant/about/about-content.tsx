@@ -11,6 +11,35 @@ import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
 import ErrorState from '../../../components/error-state';
+import { Switch } from '../../../components/switch';
+
+function MerchantField({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <div className="flex flex-col w-full text-left">
+      <span className="text-zinc-400 pl-4 z-20">{label}</span>
+      <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
+        <input
+          type="text"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 text-white placeholder-zinc-600"
+        />
+      </div>
+    </div>
+  );
+}
 
 function AboutContentInner() {
   const router = useRouter();
@@ -26,13 +55,11 @@ function AboutContentInner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Merchant details
   const [merchant, setMerchant] = useState<WalletMerchantDetails | null>(null);
   const [totalPayments, setTotalPayments] = useState(0);
   const [totalEarned, setTotalEarned] = useState(0);
   const [orders, setOrders] = useState<WalletMerchantOrder[]>([]);
 
-  // Settings form states
   const [img, setImg] = useState('');
   const [description, setDescription] = useState('');
   const [sUrl, setSUrl] = useState('');
@@ -40,16 +67,8 @@ function AboutContentInner() {
   const [cUrl, setCUrl] = useState('');
   const [feePaid, setFeePaid] = useState<'buyer' | 'merchant'>('buyer');
 
-  // Saving states
   const [saveLoading, setSaveLoading] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-
-  const strings = useMemo(() => {
-    return {
-      save: lang?.save || 'Сохранить'
-    };
-  }, [lang]);
 
   const loadData = async (showLoading = false) => {
     if (!merchantId) {
@@ -66,7 +85,6 @@ function AboutContentInner() {
         setTotalEarned(res.stats.total_earned || 0);
         setOrders(res.orders || []);
 
-        // Populate form
         setImg(res.merchant.img || '');
         setDescription(res.merchant.description || '');
         setSUrl(res.merchant.s_url || '');
@@ -100,25 +118,23 @@ function AboutContentInner() {
       orders?: WalletMerchantOrder[];
     }>(cacheKey, { category: 'wallet', subcategory: 'merchant_details' });
     let hasCache = false;
-    if (parsed) {
-      if (parsed.merchant) {
-        // SWR-гидратация из кэша до ответа API — сеттлеры здесь источник правды.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setMerchant(parsed.merchant);
-        if (parsed.stats) {
-          setTotalPayments(Number(parsed.stats.total_payments) || 0);
-          setTotalEarned(Number(parsed.stats.total_earned) || 0);
-        }
-        if (parsed.orders) setOrders(parsed.orders);
-        setImg(parsed.merchant.img || '');
-        setDescription(parsed.merchant.description || '');
-        setSUrl(parsed.merchant.s_url || '');
-        setEUrl(parsed.merchant.e_url || '');
-        setCUrl(parsed.merchant.c_url || '');
-        setFeePaid(parsed.merchant.fee_paid || 'buyer');
-        hasCache = true;
-        setLoading(false);
+    if (parsed && parsed.merchant) {
+      // SWR-гидратация из кэша до ответа API — сеттлеры здесь источник правды.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMerchant(parsed.merchant);
+      if (parsed.stats) {
+        setTotalPayments(Number(parsed.stats.total_payments) || 0);
+        setTotalEarned(Number(parsed.stats.total_earned) || 0);
       }
+      if (parsed.orders) setOrders(parsed.orders);
+      setImg(parsed.merchant.img || '');
+      setDescription(parsed.merchant.description || '');
+      setSUrl(parsed.merchant.s_url || '');
+      setEUrl(parsed.merchant.e_url || '');
+      setCUrl(parsed.merchant.c_url || '');
+      setFeePaid(parsed.merchant.fee_paid || 'buyer');
+      hasCache = true;
+      setLoading(false);
     }
 
     loadData(!hasCache);
@@ -128,7 +144,6 @@ function AboutContentInner() {
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaveLoading(true);
-    setSaveSuccess(false);
     setSaveError(null);
 
     try {
@@ -142,9 +157,11 @@ function AboutContentInner() {
       });
 
       if (res && res.success) {
-        setSaveSuccess(true);
-        setTimeout(() => setSaveSuccess(false), 3000);
-        // Refresh local details
+        showNote({
+          content: lang?.settings_saved_successfully || 'Настройки успешно сохранены!',
+          type: 'success',
+          time: 3
+        });
         if (merchant) {
           setMerchant({
             ...merchant,
@@ -178,49 +195,49 @@ function AboutContentInner() {
     switch (status) {
       case 'paid':
         return (
-          <span className="border border-zinc-700/30 bg-green-500/25 text-green-500 px-2 py-0.5 text-xs rounded-full w-fit">
+          <span className="border border-zinc-600/30 bg-green-500/25 text-green-500 px-3 py-1.5 text-xs rounded-full shrink-0">
             {lang?.status_paid || 'Оплачен'}
           </span>
         );
       case 'created':
         return (
-          <span className="border border-zinc-700/30 bg-amber-500/25 text-amber-500 px-2 py-0.5 text-xs rounded-full w-fit">
+          <span className="border border-zinc-600/30 bg-amber-500/25 text-amber-500 px-3 py-1.5 text-xs rounded-full shrink-0">
             {lang?.status_created || 'Создан'}
           </span>
         );
       case 'pending':
         return (
-          <span className="border border-zinc-700/30 bg-amber-500/25 text-amber-500 px-2 py-0.5 text-xs rounded-full w-fit">
+          <span className="border border-zinc-600/30 bg-amber-500/25 text-amber-500 px-3 py-1.5 text-xs rounded-full shrink-0">
             {lang?.status_pending || 'Ожидание'}
           </span>
         );
       case 'finished':
         return (
-          <span className="border border-zinc-700/30 bg-zinc-500/25 text-zinc-500 px-2 py-0.5 text-xs rounded-full w-fit">
+          <span className="border border-zinc-600/30 bg-zinc-500/25 text-zinc-400 px-3 py-1.5 text-xs rounded-full shrink-0">
             {lang?.status_finished || 'Выплачен'}
           </span>
         );
       case 'cancelled':
         return (
-          <span className="border border-zinc-700/30 bg-red-500/25 text-red-500 px-2 py-0.5 text-xs rounded-full w-fit">
+          <span className="border border-zinc-600/30 bg-red-500/25 text-red-500 px-3 py-1.5 text-xs rounded-full shrink-0">
             {lang?.status_cancelled || 'Отменен'}
           </span>
         );
       case 'failed':
         return (
-          <span className="border border-zinc-700/30 bg-red-500/25 text-red-500 px-2 py-0.5 text-xs rounded-full w-fit">
+          <span className="border border-zinc-600/30 bg-red-500/25 text-red-500 px-3 py-1.5 text-xs rounded-full shrink-0">
             {lang?.status_failed || 'Ошибка'}
           </span>
         );
       case 'refunded':
         return (
-          <span className="border border-zinc-700/30 bg-blue-500/25 text-blue-500 px-2 py-0.5 text-xs rounded-full w-fit">
+          <span className="border border-zinc-600/30 bg-blue-500/25 text-blue-500 px-3 py-1.5 text-xs rounded-full shrink-0">
             {lang?.status_refunded || 'Возвращён'}
           </span>
         );
       default:
         return (
-          <span className="border border-zinc-700/30 bg-zinc-500/25 text-zinc-500 px-2 py-0.5 text-xs rounded-full w-fit">
+          <span className="border border-zinc-600/30 bg-zinc-500/25 text-zinc-400 px-3 py-1.5 text-xs rounded-full shrink-0">
             {lang?.status_unknown || 'Неизвестен'}
           </span>
         );
@@ -229,13 +246,20 @@ function AboutContentInner() {
 
   if (loading && !merchant) {
     return (
-      <div className="p-3 lg:px-0 flex flex-col items-center gap-6 bg-black min-h-screen text-zinc-100">
-        <div className="flex items-center gap-3 max-w-screen-2xl w-full pt-3">
-          <div className="h-8 w-32 bg-zinc-800/70 rounded-full animate-pulse" />
+      <div className="flex flex-col w-full items-center justify-start min-h-screen pb-24 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
+        <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
+          <div className="h-8 w-44 bg-zinc-800/70 rounded-full animate-pulse" />
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 w-full max-w-screen-2xl">
-          <div className="lg:col-span-2 bg-zinc-900/20 border border-zinc-600/30 rounded-3xl p-3 h-48 animate-pulse" />
-          <div className="bg-zinc-900/20 border border-zinc-600/30 rounded-3xl p-3 h-48 animate-pulse" />
+
+        <div className="w-full max-w-screen-2xl px-3 lg:px-0 grid grid-cols-1 lg:grid-cols-3 gap-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-zinc-800/70 border border-zinc-600/30 rounded-3xl p-3 h-20 animate-pulse" />
+          ))}
+        </div>
+
+        <div className="w-full max-w-screen-2xl px-3 lg:px-0 grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="bg-zinc-800/70 border border-zinc-600/30 rounded-3xl p-3 h-96 animate-pulse" />
+          <div className="bg-zinc-800/70 border border-zinc-600/30 rounded-3xl p-3 h-96 animate-pulse" />
         </div>
       </div>
     );
@@ -243,191 +267,144 @@ function AboutContentInner() {
 
   if (error || !merchant) {
     return (
-      <ErrorState variant="page" title={error || (lang?.error_loading_merchant || 'Ошибка загрузки мерчанта')} actionHref="/wallet/merchant" actionLabel={lang?.back_to_merchants || 'Назад к мерчантам'} />
+      <ErrorState
+        variant="page"
+        title={error || (lang?.error_loading_merchant || 'Ошибка загрузки мерчанта')}
+        actionHref="/wallet/merchant"
+        actionLabel={lang?.back_to_merchants || 'Назад к мерчантам'}
+      />
     );
   }
 
   const callbackStatus = merchant.c_url ? (lang?.callback_connected || 'Callback подключён') : '';
 
   return (
-    <div className="p-3 lg:px-0 flex flex-col items-center gap-6 bg-black min-h-screen text-zinc-100 pb-16">
-
-      {/* Header bar */}
-      <div className="flex items-center gap-3 max-w-screen-2xl w-full pt-3">
+    <div className="flex flex-col w-full items-center justify-start min-h-screen pb-24 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
+      {/* Header */}
+      <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
         <Link
           href="/wallet/merchant"
-          className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer text-zinc-100"
+          className="w-fit text-2xl lg:text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer min-w-0"
         >
-          <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-          <span style={{ marginTop: '0.1rem' }} className="shrink-0 text-3xl font-bold bg-gradient-to-br from-lime-500 to-emerald-500 text-transparent bg-clip-text cutetext">
-            {lang?.merchant || 'Мерчант'}
-          </span>
+          <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline shrink-0" />
+          <span className="truncate">{merchant.name}</span>
         </Link>
-        <div className="flex-grow" />
-      </div>
-
-      <div className="flex gap-3 items-center w-full duration-300 max-w-screen-2xl">
-        <span className="text-xl lg:text-3xl font-bold text-white flex-grow shrink-0 text-left">{merchant.name}</span>
       </div>
 
       {/* Stats Widgets */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 w-full max-w-screen-2xl">
-        <div className="relative flex flex-col gap-3 justify-center w-full p-4 border border-zinc-700/30 bg-zinc-900/20 rounded-3xl text-left">
-          <div className="flex items-center gap-3">
-            <AppImage width={56} height={56} fallbackSrc="/img/placeholders/user.png" src={merchant.img || '/img/placeholders/user.png'} className="rounded-2xl h-14 w-14 object-cover" alt="Merchant Avatar" />
-            <div className="flex flex-col grow truncate">
-              <span className="text-lg font-bold text-white truncate">{merchant.name}</span>
-              <div className="flex items-center gap-1.5 text-zinc-400 text-xs">
-                <span>ID: {merchant.id}</span>
-                {callbackStatus && (
-                  <>
-                    <div className="rounded-full h-1 w-1 bg-zinc-500" />
-                    <span className="truncate">{callbackStatus}</span>
-                  </>
-                )}
-              </div>
-            </div>
-            <div className="shrink-0 flex items-start h-full">
-              {merchant.status === 1 ? (
-                <span className="border border-zinc-700/30 bg-green-500/25 text-green-500 px-1.5 py-0.5 text-xs rounded-full w-fit">
-                  {lang?.active || 'Активен'}
-                </span>
-              ) : (
-                <span className="border border-zinc-700/30 bg-red-500/25 text-red-500 px-1.5 py-0.5 text-xs rounded-full w-fit">
-                  {lang?.inactive || 'Неактивен'}
-                </span>
+      <div className="w-full max-w-screen-2xl px-3 lg:px-0 grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="flex items-center gap-3 w-full p-3 border border-zinc-600/30 bg-zinc-800/70 rounded-3xl text-left shadow">
+          <AppImage
+            width={56}
+            height={56}
+            fallbackSrc="/img/placeholders/user.png"
+            src={merchant.img || '/img/placeholders/user.png'}
+            className="rounded-full h-14 w-14 object-cover shrink-0 border border-zinc-600/30"
+            alt={merchant.name}
+          />
+          <div className="flex flex-col min-w-0 flex-1">
+            <span className="text-base lg:text-lg font-bold text-white truncate">{merchant.name}</span>
+            <div className="flex items-center gap-3 text-zinc-400 text-xs">
+              <span className="shrink-0">ID: {merchant.id}</span>
+              {callbackStatus && (
+                <>
+                  <div className="rounded-full h-1 w-1 bg-zinc-500 shrink-0" />
+                  <span className="truncate">{callbackStatus}</span>
+                </>
               )}
             </div>
           </div>
+          {merchant.status === 1 ? (
+            <span className="border border-zinc-600/30 bg-green-500/25 text-green-500 px-3 py-1.5 text-xs rounded-full shrink-0">
+              {lang?.active || 'Активен'}
+            </span>
+          ) : (
+            <span className="border border-zinc-600/30 bg-red-500/25 text-red-500 px-3 py-1.5 text-xs rounded-full shrink-0">
+              {lang?.inactive || 'Неактивен'}
+            </span>
+          )}
         </div>
 
-        <div className="bg-zinc-900/20 border border-zinc-600/30 shadow rounded-3xl p-4 duration-300 w-full text-left">
-          <div className="text-3xl font-bold text-white">{totalPayments}</div>
+        <div className="bg-zinc-800/70 border border-zinc-600/30 shadow rounded-3xl p-3 flex flex-col justify-center gap-3 text-left">
+          <div className="text-2xl lg:text-3xl font-bold text-white">{totalPayments}</div>
           <span className="text-zinc-400 text-sm">{lang?.total_payments || 'Всего платежей'}</span>
         </div>
 
-        <div className="bg-zinc-900/20 border border-zinc-600/30 shadow rounded-3xl p-4 duration-300 w-full flex items-center gap-3 text-left">
-          <div className="flex flex-grow flex-col">
-            <div className="text-3xl font-bold text-white">{totalEarned} ₽</div>
+        <div className="bg-zinc-800/70 border border-zinc-600/30 shadow rounded-3xl p-3 flex items-center gap-3 text-left">
+          <div className="flex flex-col min-w-0 flex-1 gap-3">
+            <div className="text-2xl lg:text-3xl font-bold text-white truncate">{totalEarned} ₽</div>
             <span className="text-zinc-400 text-sm">{lang?.available_for_withdrawal || 'Доступно для вывода'}</span>
           </div>
           <button
+            type="button"
             onClick={handleWithdrawClick}
-            className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow font-semibold"
+            className="border border-zinc-600/30 cursor-pointer shrink-0 flex items-center justify-center px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow font-medium"
           >
             {lang?.withdraw || 'Вывести'}
           </button>
         </div>
       </div>
 
-      {/* Main Settings Form + Orders Table split layout */}
-      <div className="w-full max-w-screen-2xl grid grid-cols-1 lg:grid-cols-2 gap-6">
-
+      {/* Settings Form + Operations List */}
+      <div className="w-full max-w-screen-2xl px-3 lg:px-0 grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
         {/* Left Side: Settings Form */}
         <div className="flex flex-col gap-3 w-full">
-          <div className="flex gap-3 items-center w-full duration-300">
-            <span className="text-xl lg:text-3xl font-bold text-white flex-grow shrink-0 text-left">{lang?.settings || 'Настройки'}</span>
-          </div>
+          <span className="text-2xl lg:text-3xl font-bold text-white text-left">{lang?.settings || 'Настройки'}</span>
 
-          <form onSubmit={handleSaveSettings} className="flex flex-col gap-3 w-full text-left bg-zinc-900/20 border border-zinc-800 p-5 rounded-3xl">
-            {/* Input: Image */}
-            <div className="flex flex-col w-full text-left">
-              <span className="text-zinc-400 pl-4 z-20">{lang?.image_label || 'Изображение'}</span>
-              <div className="flex bg-zinc-850 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                <input
-                  type="text"
-                  value={img}
-                  onChange={(e) => setImg(e.target.value)}
-                  placeholder={lang?.avatar_url_placeholder || "URL аватара"}
-                  className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-4 text-white text-sm"
-                />
-              </div>
-            </div>
+          <form onSubmit={handleSaveSettings} className="flex flex-col gap-3 w-full text-left bg-zinc-800/70 border border-zinc-600/30 p-3 rounded-3xl">
+            <MerchantField
+              label={lang?.image_label || 'Изображение'}
+              value={img}
+              onChange={setImg}
+              placeholder={lang?.avatar_url_placeholder || 'URL аватара'}
+            />
 
-            {/* Input: Description */}
-            <div className="flex flex-col w-full text-left">
-              <span className="text-zinc-400 pl-4 z-20">{lang?.description_label || 'Описание'}</span>
-              <div className="flex bg-zinc-850 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                <input
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder={lang?.merchant_description_placeholder || "Описание мерчанта"}
-                  className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-4 text-white text-sm"
-                />
-              </div>
-            </div>
+            <MerchantField
+              label={lang?.description_label || 'Описание'}
+              value={description}
+              onChange={setDescription}
+              placeholder={lang?.merchant_description_placeholder || 'Описание мерчанта'}
+            />
 
-            {/* Input: Success URL */}
-            <div className="flex flex-col w-full text-left">
-              <span className="text-zinc-400 pl-4 z-20">{lang?.success_url || 'URL успешной оплаты'}</span>
-              <div className="flex bg-zinc-850 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                <input
-                  type="text"
-                  value={sUrl}
-                  onChange={(e) => setSUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-4 text-white text-sm"
-                />
-              </div>
-            </div>
+            <MerchantField
+              label={lang?.success_url || 'URL успешной оплаты'}
+              value={sUrl}
+              onChange={setSUrl}
+              placeholder="https://..."
+            />
 
-            {/* Input: Error URL */}
-            <div className="flex flex-col w-full text-left">
-              <span className="text-zinc-400 pl-4 z-20">{lang?.error_url || 'URL неуспешной оплаты'}</span>
-              <div className="flex bg-zinc-850 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                <input
-                  type="text"
-                  value={eUrl}
-                  onChange={(e) => setEUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-4 text-white text-sm"
-                />
-              </div>
-            </div>
+            <MerchantField
+              label={lang?.error_url || 'URL неуспешной оплаты'}
+              value={eUrl}
+              onChange={setEUrl}
+              placeholder="https://..."
+            />
 
-            {/* Input: Callback URL */}
-            <div className="flex flex-col w-full text-left">
-              <span className="text-zinc-400 pl-4 z-20">CallBack URL</span>
-              <div className="flex bg-zinc-850 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                <input
-                  type="text"
-                  value={cUrl}
-                  onChange={(e) => setCUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-4 text-white text-sm"
-                />
-              </div>
-            </div>
+            <MerchantField
+              label="CallBack URL"
+              value={cUrl}
+              onChange={setCUrl}
+              placeholder="https://..."
+            />
 
             {/* Fee Paid Switcher */}
-            <div className="cursor-pointer flex items-center justify-center gap-3 pt-2 text-sm">
+            <div className="flex items-center justify-between gap-3 px-3 py-1.5 text-sm">
               <span className="text-zinc-400">{lang?.fee_paid_by || 'Комиссию платит:'}</span>
-              <div className="flex-grow" />
-              <span className={feePaid === 'buyer' ? 'text-white font-bold' : 'text-zinc-500'}>{lang?.buyer || 'Покупатель'}</span>
-
-              <div className="flex items-center h-5">
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={feePaid === 'merchant'}
-                    onChange={(e) => setFeePaid(e.target.checked ? 'merchant' : 'buyer')}
-                    className="sr-only peer"
-                  />
-                  <div className="group peer bg-zinc-800 rounded-full duration-300 w-10 h-6 after:duration-300 after:bg-purple-500 peer-checked:after:bg-green-500 after:rounded-full after:absolute after:h-6 after:w-6 after:top-0 after:left-0 after:flex after:justify-center after:items-center peer-checked:after:translate-x-4 peer-hover:after:scale-105" />
-                </label>
+              <div className="flex items-center gap-3">
+                <span className={`font-medium transition-colors duration-300 ${feePaid === 'buyer' ? 'text-white' : 'text-zinc-500'}`}>{lang?.buyer || 'Покупатель'}</span>
+                <Switch
+                  checked={feePaid === 'merchant'}
+                  onChange={(checked) => setFeePaid(checked ? 'merchant' : 'buyer')}
+                  tone="green"
+                  offTone="purple"
+                  ariaLabel={lang?.fee_paid_by || 'Комиссию платит'}
+                />
+                <span className={`font-medium transition-colors duration-300 ${feePaid === 'merchant' ? 'text-white' : 'text-zinc-500'}`}>{lang?.merchant || 'Мерчант'}</span>
               </div>
-
-              <span className={feePaid === 'merchant' ? 'text-white font-bold' : 'text-zinc-500'}>{lang?.merchant || 'Мерчант'}</span>
             </div>
 
-            {saveSuccess && (
-              <span className="text-green-500 text-sm font-bold text-center animate-pulse">
-                {lang?.settings_saved_successfully || 'Настройки успешно сохранены!'}
-              </span>
-            )}
             {saveError && (
-              <span className="text-red-500 text-sm font-semibold text-center">
+              <span className="text-red-500 text-sm font-medium text-center">
                 {saveError}
               </span>
             )}
@@ -435,69 +412,62 @@ function AboutContentInner() {
             <button
               type="submit"
               disabled={saveLoading}
-              className="border border-zinc-600/30 cursor-pointer mt-2 flex items-center justify-center gap-3 px-4 py-3 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow disabled:opacity-50 font-bold"
+              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2.5 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow disabled:opacity-50 font-semibold"
             >
-              {saveLoading ? (lang?.saving || 'Сохранение...') : strings.save}
+              {saveLoading ? (lang?.saving || 'Сохранение...') : (lang?.save || 'Сохранить')}
             </button>
           </form>
         </div>
 
-        {/* Right Side: Orders list table */}
+        {/* Right Side: Orders List */}
         <div className="flex flex-col gap-3 w-full">
-          <div className="flex gap-3 items-center w-full duration-300">
-            <span className="text-xl lg:text-3xl font-bold text-white flex-grow shrink-0 text-left">{lang?.operations || 'Операции'}</span>
-          </div>
+          <span className="text-2xl lg:text-3xl font-bold text-white text-left">{lang?.operations || 'Операции'}</span>
 
-          <div className="flex flex-col justify-center w-full duration-300 shrink-0">
-            <div className="flex flex-col items-center justify-center w-full border border-zinc-700/30 bg-zinc-800/70 rounded-3xl overflow-hidden duration-300 max-h-[500px] overflow-y-auto">
+          <div className="flex flex-col w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl overflow-hidden max-h-[600px] overflow-y-auto">
+            {orders.length > 0 ? (
+              orders.map((order) => (
+                <div
+                  key={order.id}
+                  className="w-full flex items-center gap-3 p-3 hover:bg-zinc-700/50 duration-300 text-left border-b border-zinc-600/30 last:border-b-0"
+                >
+                  <div className="flex flex-col min-w-0 flex-1 gap-3">
+                    <span className="font-semibold text-white text-sm md:text-base truncate">
+                      [#{order.id}] {order.order_hash}
+                    </span>
 
-              {orders.length > 0 ? (
-                <div className="w-full divide-y divide-zinc-750">
-                  {orders.map((order) => (
-                    <div
-                      key={order.id}
-                      className="w-full flex items-center gap-3 p-4 hover:bg-zinc-850 duration-300 text-left"
-                    >
-                      <div className="flex flex-col grow truncate">
-                        <span className="font-bold text-white text-sm md:text-base truncate">
-                          [#{order.id}] {order.order_hash}
-                        </span>
-
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-zinc-400 text-xs mt-1">
-                          <span>
-                            {lang?.amount || 'Сумма:'} <span className="text-zinc-200 font-medium">{order.amount} ₽</span>
-                          </span>
-                          <div className="rounded-full h-1 w-1 bg-zinc-650" />
+                    <div className="flex flex-wrap items-center gap-3 text-zinc-400 text-xs">
+                      <span>
+                        {lang?.amount || 'Сумма:'} <span className="text-zinc-200 font-medium">{order.amount} ₽</span>
+                      </span>
+                      <div className="rounded-full h-1 w-1 bg-zinc-500" />
+                      <span className="truncate">
+                        {lang?.label || 'Лейбл:'} <span className="text-zinc-200 font-medium">{order.label || '—'}</span>
+                      </span>
+                      {order.description && (
+                        <>
+                          <div className="rounded-full h-1 w-1 bg-zinc-500" />
                           <span className="truncate">
-                            {lang?.label || 'Лейбл:'} <span className="text-zinc-200 font-medium">{order.label || '—'}</span>
+                            {lang?.description_table || 'Описание:'} <span className="text-zinc-200 font-medium">{order.description}</span>
                           </span>
-                          {order.description && (
-                            <>
-                              <div className="rounded-full h-1 w-1 bg-zinc-650" />
-                              <span className="truncate">
-                                {lang?.description_table || 'Описание:'} <span className="text-zinc-200 font-medium">{order.description}</span>
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="shrink-0 flex items-center">{getOrderStatusBadge(order.status)}</div>
+                        </>
+                      )}
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center w-full py-16 text-zinc-450">
-                  {lang?.no_operations_for_merchant || 'Нет зарегистрированных операций по этому мерчанту.'}
-                </div>
-              )}
+                  </div>
 
-            </div>
+                  {getOrderStatusBadge(order.status)}
+                </div>
+              ))
+            ) : (
+              <div className="text-center w-full p-6 flex flex-col gap-3 justify-center items-center">
+                <AppImage skeleton={false} src="/img/load-placeholders/nothingfound.webp" width={224} height={224} className="h-48 w-auto" alt="" />
+                <span className="text-sm text-zinc-300 font-medium">
+                  {lang?.no_operations_for_merchant || 'Нет зарегистрированных операций по этому мерчанту.'}
+                </span>
+              </div>
+            )}
           </div>
         </div>
-
       </div>
-
     </div>
   );
 }

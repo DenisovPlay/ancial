@@ -693,18 +693,22 @@ export default function WalletContent() {
           <WalletLogo className="shrink-0 h-6 sm:h-8" />
           <div className="flex flex-grow" />
           <div className="hidden lg:flex items-center gap-3">
-            <div className="w-28 h-9 rounded-3xl bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
-            <div className="w-28 h-9 rounded-3xl bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
-            <div className="w-28 h-9 rounded-3xl bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
+            <div className="w-28 h-9 rounded-full bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
+            <div className="w-28 h-9 rounded-full bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
+            <div className="w-28 h-9 rounded-full bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
           </div>
         </div>
 
         {/* Accounts skeleton */}
         <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl duration-300 -mb-3 lg:mb-0">
           <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3 duration-300">
+            <div className="flex flex-col gap-3 h-24 lg:hidden sticky left-0 z-[5]">
+              <div className="shrink-0 rounded-3xl bg-zinc-800/70 border border-zinc-600/30 animate-pulse" style={{ width: 42, height: 42 }} />
+              <div className="shrink-0 rounded-3xl bg-zinc-800/70 border border-zinc-600/30 animate-pulse" style={{ width: 42, height: 42 }} />
+            </div>
             {[1, 2, 3].map((i) => (
               <div key={i} className="shrink-0 p-3 flex flex-col border border-zinc-600/30 bg-zinc-800/70 rounded-3xl w-48 lg:w-64 h-24 lg:h-32 animate-pulse">
-                <div className="w-24 lg:w-32 h-6 lg:h-8 bg-zinc-700/60 rounded-full mb-3" />
+                <div className="w-24 lg:w-32 h-6 lg:h-8 bg-zinc-700/60 rounded-full mb-1.5" />
                 <div className="w-16 lg:w-24 h-4 bg-zinc-700/60 rounded-full" />
                 <div className="flex-grow" />
                 <div className="flex items-center justify-between">
@@ -713,17 +717,29 @@ export default function WalletContent() {
                 </div>
               </div>
             ))}
+            <div className="shrink-0 w-24 lg:w-32 h-24 lg:h-32 border-2 border-dashed border-zinc-500/80 lg:border-zinc-600/80 rounded-3xl animate-pulse" />
           </div>
+        </div>
+
+        {/* Quick actions mobile skeleton */}
+        <div className="sticky pt-3 flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 w-full max-w-screen-2xl lg:hidden shrink-0 z-[99]" style={{ top: '48px' }}>
+          <div className="w-28 h-9 shrink-0 rounded-full bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
+          <div className="w-28 h-9 shrink-0 rounded-full bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
+          <div className="w-28 h-9 shrink-0 rounded-full bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
         </div>
 
         {/* Gateways skeleton */}
         <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
-          <div className="h-8 w-32 bg-zinc-800/70 rounded-full animate-pulse mx-3 lg:mx-0" />
+          <div className="flex gap-3 items-center w-full">
+            <div className="h-8 w-32 bg-zinc-800/70 rounded-full animate-pulse mx-3 lg:mx-0" />
+            <div className="flex-grow" />
+            <div className="hidden lg:block h-9 w-20 bg-zinc-800/70 border border-zinc-600/30 rounded-full animate-pulse" />
+          </div>
           <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="border border-zinc-600/30 shrink-0 p-1.5 flex items-center gap-1.5 bg-zinc-800/70 rounded-3xl w-48 animate-pulse">
                 <div className="h-14 w-14 lg:h-16 lg:w-16 rounded-3xl bg-zinc-700/60 shrink-0" />
-                <div className="flex flex-col gap-3 flex-grow">
+                <div className="flex flex-col gap-1.5 flex-grow">
                   <div className="h-4 w-20 bg-zinc-700/60 rounded-full" />
                   <div className="h-3 w-16 bg-zinc-700/60 rounded-full" />
                 </div>
@@ -734,18 +750,25 @@ export default function WalletContent() {
 
         {/* History skeleton */}
         <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
-          <div className="h-8 w-32 bg-zinc-800/70 rounded-full animate-pulse mx-3 lg:mx-0" />
-          <div className="flex flex-col w-full border border-zinc-600/30 bg-zinc-800/50 rounded-3xl overflow-hidden p-3 gap-3">
+          <div className="flex gap-3 items-center w-full">
+            <div className="h-8 w-32 bg-zinc-800/70 rounded-full animate-pulse mx-3 lg:mx-0" />
+            <div className="flex-grow" />
+            <div className="h-9 w-20 bg-zinc-800/70 border border-zinc-600/30 rounded-full animate-pulse mx-3 lg:mx-0" />
+          </div>
+          <div className="flex flex-col w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl overflow-hidden">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex items-center justify-between w-full animate-pulse py-1">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 lg:h-12 lg:w-12 bg-zinc-700/60 rounded-full shrink-0" />
-                  <div className="flex flex-col gap-3">
+              <div key={i} className="flex items-center gap-3 justify-between w-full animate-pulse p-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="h-10 w-10 lg:h-12 lg:w-12 bg-zinc-700/60 rounded-full shrink-0 border border-zinc-600/30" />
+                  <div className="flex flex-col gap-1.5">
                     <div className="h-4 w-32 lg:w-48 bg-zinc-700/60 rounded-full" />
                     <div className="h-3 w-20 bg-zinc-700/60 rounded-full" />
                   </div>
                 </div>
-                <div className="h-5 w-16 bg-zinc-700/60 rounded-full" />
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <div className="h-4 w-16 bg-zinc-700/60 rounded-full" />
+                  <div className="h-3 w-12 bg-zinc-700/60 rounded-full" />
+                </div>
               </div>
             ))}
           </div>

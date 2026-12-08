@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
+import { Switch as LiquidSwitch } from '../../../components/switch';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
@@ -42,17 +43,7 @@ function LegacySwitch({
   checked: boolean;
   onChange: (value: boolean) => void;
 }) {
-  return (
-    <label className="relative inline-flex items-center cursor-pointer">
-      <input
-        checked={checked}
-        className="sr-only peer"
-        onChange={(event) => onChange(event.target.checked)}
-        type="checkbox"
-      />
-      <div className="group peer bg-zinc-800 rounded-full duration-300 w-10 h-6 after:duration-300 after:bg-red-500 peer-checked:after:bg-green-500 after:rounded-full after:absolute after:h-6 after:w-6 after:top-0 after:left-0 after:flex after:justify-center after:items-center peer-checked:after:translate-x-4 peer-hover:after:scale-105"></div>
-    </label>
-  );
+  return <LiquidSwitch checked={checked} onChange={onChange} tone="green" />;
 }
 
 export default function PrivacySecurityContent() {

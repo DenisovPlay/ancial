@@ -10,6 +10,7 @@ import { cn } from '../../../lib/cn';
 import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
 import { LoadingButton } from '../../../components/loading-button';
+import { PasswordInput } from '../../../components/password-input';
 
 type PasswordField = 'old' | 'new' | 'repeat';
 
@@ -37,19 +38,19 @@ function PasswordInputField({
       <span className={cn('pl-4 z-20 transition-colors duration-300', hasError ? 'text-red-400' : 'text-zinc-400')}>{label}</span>
       <div
         className={cn(
-          'flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border transition-colors duration-300',
+          'flex items-center overflow-hidden bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border transition-colors duration-300',
           hasError ? 'border-red-500' : 'border-zinc-600/30',
         )}
       >
-        <input
-          ref={inputRef}
+        <PasswordInput
+          id={id}
+          inputRef={inputRef}
           autoComplete={autoComplete}
           aria-invalid={hasError || undefined}
-          className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600 text-white"
-          id={id}
-          onChange={(event) => onChange(event.target.value)}
-          type="password"
           value={value}
+          onChange={onChange}
+          className="px-3 placeholder-zinc-600 text-white"
+          toggleClassName="w-10 h-10 bg-zinc-900 hover:bg-zinc-800"
         />
       </div>
     </div>

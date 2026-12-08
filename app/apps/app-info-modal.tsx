@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import ImageViewerModal, { type ImageViewerSlide } from '../components/image-viewer-modal';
 import Modal from '../components/modal';
 import { useAuth } from '../context/AuthContext';
-import { useDragScroll } from '../hooks/useDragScroll';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import {
   type LegacyAppInfo,
@@ -34,7 +33,6 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedScreenshotIndex, setSelectedScreenshotIndex] = useState<number | null>(null);
-  const screenshotsRef = useDragScroll({ speed: 1.4 });
 
   useEffect(() => {
     if (!isOpen || appId === null) {
@@ -274,7 +272,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
             </div>
 
             {screenshots.length > 0 && (
-              <div className="relative group/carousel mt-3">
+              <div className="relative group/carousel mt-3" data-start="">
                 {screenshots.length > 1 && (
                   <>
                     {/* Кнопка прокрутки влево */}
@@ -282,12 +280,12 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        const container = e.currentTarget.parentElement?.querySelector('.overflow-x-auto');
+                        const container = e.currentTarget.parentElement?.querySelector<HTMLElement>('.carousel-track');
                         if (container) {
                           container.scrollBy({ left: -container.clientWidth * 0.7, behavior: 'smooth' });
                         }
                       }}
-                      className="glass-panel [--glass-tint:var(--color-zinc-950)] [--glass-alpha:0.8] absolute left-3 top-1/2 -translate-y-1/2 z-20 hidden sm:flex items-center justify-center w-10 h-10 rounded-full border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-white shadow opacity-0 group-hover/carousel:opacity-100 transition-opacity duration-300 active:scale-95 cursor-pointer"
+                      className="carousel-arrow carousel-arrow-prev glass-panel"
                       aria-label="Previous screenshots"
                     >
                       <Icon name="IC-chevron-left-bold" className="w-6 h-6 fill-white" />
@@ -298,32 +296,21 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        const container = e.currentTarget.parentElement?.querySelector('.overflow-x-auto');
+                        const container = e.currentTarget.parentElement?.querySelector<HTMLElement>('.carousel-track');
                         if (container) {
                           container.scrollBy({ left: container.clientWidth * 0.7, behavior: 'smooth' });
                         }
                       }}
-                      className="glass-panel [--glass-tint:var(--color-zinc-950)] [--glass-alpha:0.8] absolute right-3 top-1/2 -translate-y-1/2 z-20 hidden sm:flex items-center justify-center w-10 h-10 rounded-full border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-white shadow opacity-0 group-hover/carousel:opacity-100 transition-opacity duration-300 active:scale-95 cursor-pointer"
+                      className="carousel-arrow carousel-arrow-next glass-panel"
                       aria-label="Next screenshots"
                     >
                       <Icon name="IC-chevron-right-bold" className="w-6 h-6 fill-white" />
                     </button>
-
-                    {/* Бедж количества скриншотов */}
-                    <div className="glass-panel [--glass-tint:var(--color-zinc-950)] [--glass-alpha:0.8] absolute top-2 right-5 z-20 rounded-full border border-zinc-600/30 px-3 py-1 text-xs font-semibold text-white shadow pointer-events-none">
-                      <span className="flex items-center gap-1.5">
-                        <Icon name="IC-photo" className="w-4 h-4 fill-white" />
-                        <span>{screenshots.length}</span>
-                      </span>
-                    </div>
                   </>
                 )}
 
-                {/* Лента скриншотов с поддержкой перетягивания мышью и свайпа (DragScroll) */}
-                <div
-                  ref={screenshotsRef}
-                  className="flex gap-3 overflow-x-auto overflow-y-hidden scroll-smooth px-3 py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden cursor-grab active:cursor-grabbing after:content-[''] after:w-px after:shrink-0"
-                >
+                {/* Лента скриншотов с поддержкой перетягивания мышью и свайпа (carousel-delegation) */}
+                <div className="carousel-track py-1">
                   {screenshots.map((image, index) => (
                     <button
                       aria-label={`${app.name} screenshot ${index + 1}`}

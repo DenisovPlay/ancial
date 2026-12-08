@@ -6,6 +6,7 @@ import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { SettingsItem } from '../../components/settings-item';
 import SettingSelect from '../../components/setting-select';
+import { Switch as LiquidSwitch } from '../../components/switch';
 import AppImage from '../../components/app-image';
 import { AncialAPI } from '../../lib/api-v2';
 import { cn } from '../../lib/cn';
@@ -82,21 +83,7 @@ function PercentSlider({ label, value, onChange, disabled }: {
 }
 
 function Switch({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative h-6 w-11 shrink-0 cursor-pointer rounded-full border border-zinc-600/30 duration-300',
-        checked ? 'bg-cyan-500' : 'bg-zinc-800',
-      )}
-    >
-      <span className={cn('absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white shadow duration-300', checked ? 'left-5.5' : 'left-0.5')} />
-    </button>
-  );
+  return <LiquidSwitch checked={checked} onChange={onChange} ariaLabel={label} tone="cyan" />;
 }
 
 /**

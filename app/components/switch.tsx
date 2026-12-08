@@ -1,0 +1,207 @@
+'use client';
+
+import { animate, motion, useMotionValue } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { cn } from '../lib/cn';
+import { useAppearanceMotion } from '../lib/use-appearance';
+
+export type SwitchTone = 'purple' | 'green' | 'cyan' | 'neutral';
+
+export interface SwitchProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label?: string;
+  ariaLabel?: string;
+  disabled?: boolean;
+  tone?: SwitchTone;
+  offTone?: SwitchTone;
+  className?: string;
+}
+
+const MAX_X = 20;
+const DRAG_THRESHOLD = 8;
+
+const TONE_BG_CLASSES: Record<SwitchTone, string> = {
+  purple: 'bg-purple-600/65',
+  green: 'bg-lime-600/65',
+  cyan: 'bg-cyan-500/65',
+  neutral: 'bg-zinc-800/45',
+};
+
+/**
+ * Унифицированный Liquid-переключатель в стиле меню и дропдаунов Zypo.
+ * Поддерживает клик, клавиатуру и перетаскивание бегунка (drag-to-toggle).
+ */
+export function Switch({
+  checked,
+  onChange,
+  label,
+  ariaLabel,
+  disabled = false,
+  tone = 'purple',
+  offTone = 'neutral',
+  className,
+}: SwitchProps) {
+  const responsive = useAppearanceMotion().nav;
+  const thumbX = useMotionValue(checked ? MAX_X : 0);
+  const [isPressed, setIsPressed] = useState(false);
+
+  const animRef = useRef<ReturnType<typeof animate> | null>(null);
+  const checkedRef = useRef(checked);
+  const onChangeRef = useRef(onChange);
+  const suppressClickRef = useRef(false);
+  const isDraggingRef = useRef(false);
+
+  useEffect(() => {
+    checkedRef.current = checked;
+  }, [checked]);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  const animateThumbTo = (targetChecked: boolean) => {
+    animRef.current?.stop();
+    const targetX = targetChecked ? MAX_X : 0;
+    animRef.current = animate(
+      thumbX,
+      targetX,
+      responsive
+        ? { type: 'spring', stiffness: 260, damping: 24, mass: 0.9 }
+        : { duration: 0.25, ease: [0.22, 1, 0.36, 1] },
+    );
+  };
+
+  useEffect(() => {
+    if (!isDraggingRef.current) {
+      animateThumbTo(checked);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- синхронизируем только при внешнем изменении checked/responsive
+  }, [checked, responsive]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (disabled || e.button !== 0) return;
+    animRef.current?.stop();
+    setIsPressed(true);
+    isDraggingRef.current = true;
+
+    const pointerId = e.pointerId;
+    const startClientX = e.clientX;
+    const startThumbX = thumbX.get();
+    let dragged = false;
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      isDraggingRef.current = false;
+      setIsPressed(false);
+    };
+
+    const onMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== pointerId) return;
+      const dx = moveEvent.clientX - startClientX;
+      if (Math.abs(dx) >= DRAG_THRESHOLD) {
+        dragged = true;
+      }
+      if (dragged) {
+        const nextX = Math.max(0, Math.min(MAX_X, startThumbX + dx));
+        thumbX.set(nextX);
+      }
+    };
+
+    const onUp = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId !== pointerId) return;
+      cleanup();
+      if (dragged) {
+        suppressClickRef.current = true;
+        window.setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 0);
+        const nextChecked = thumbX.get() >= MAX_X / 2;
+        if (nextChecked !== checkedRef.current) {
+          onChangeRef.current(nextChecked);
+        } else {
+          animateThumbTo(checkedRef.current);
+        }
+      }
+    };
+
+    const onCancel = (cancelEvent: PointerEvent) => {
+      if (cancelEvent.pointerId !== pointerId) return;
+      cleanup();
+      animateThumbTo(checkedRef.current);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  };
+
+  const handleClick = () => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    if (!disabled) {
+      onChange(!checked);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel || label}
+      disabled={disabled}
+      onClick={handleClick}
+      onPointerDown={handlePointerDown}
+      className={cn(
+        'relative inline-flex h-7 w-12 shrink-0 touch-none cursor-pointer items-center overflow-hidden rounded-full border border-zinc-600/30 p-0.5 disabled:cursor-not-allowed disabled:opacity-50',
+        className,
+      )}
+    >
+      {/* Статичный слой стекла без пересчёта переменных при переключении */}
+      <span className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] pointer-events-none absolute inset-0 rounded-full" />
+      <span
+        className={cn(
+          'pointer-events-none absolute inset-0 rounded-full transition-opacity duration-300 ease-out',
+          TONE_BG_CLASSES[offTone],
+          checked ? 'opacity-0' : 'opacity-100',
+        )}
+      />
+      <span
+        className={cn(
+          'pointer-events-none absolute inset-0 rounded-full transition-opacity duration-300 ease-out',
+          TONE_BG_CLASSES[tone],
+          checked ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+
+      <motion.span
+        style={{ x: thumbX }}
+        animate={
+          responsive && isPressed && !disabled
+            ? { scaleX: 1.14, scaleY: 0.94 }
+            : { scaleX: 1, scaleY: 1 }
+        }
+        transition={
+          responsive
+            ? { type: 'spring', stiffness: 320, damping: 24 }
+            : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
+        }
+        className="glass-panel [--glass-tint:var(--color-zinc-900)] [--glass-alpha:0.2] [--glass-sat:2] pointer-events-none relative z-10 block h-5.5 w-5.5 overflow-hidden rounded-full border border-zinc-600/30 shadow"
+      >
+        <span
+          className={cn(
+            'pointer-events-none absolute inset-0 rounded-full bg-white/95 transition-opacity duration-200 ease-out',
+            isPressed && !disabled ? 'opacity-0' : 'opacity-100',
+          )}
+        />
+      </motion.span>
+    </button>
+  );
+}
+
+export default Switch;

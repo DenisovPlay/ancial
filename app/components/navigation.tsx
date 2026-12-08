@@ -759,6 +759,8 @@ export default function Navigation() {
 
   const isPulseContext = pathname === '/pulse' || pathname?.startsWith('/pulse/');
   const isCinemaContext = pathname === '/cinema' || pathname?.startsWith('/cinema/');
+  const isWalletContext = pathname === '/wallet' || pathname?.startsWith('/wallet/');
+  const isMiniAppContext = isPulseContext || isCinemaContext || isWalletContext;
   const isCinemaWatchContext = pathname?.startsWith('/cinema/watch');
 
   // Отзывчивые эффекты (магнит, блик, «желе») — настройка «Интерфейс → Анимации», не режим стекла.
@@ -1034,20 +1036,31 @@ export default function Navigation() {
               </Dropdown>
             </MotionNavItem>
 
+            {/* WALLET CONTEXT */}
+            <MotionNavItem id="wallet-home" isVisible={isWalletContext}>
+              <NavItem href="/wallet" icon="IC-home" isActive={pathname === '/wallet' || pathname?.startsWith('/wallet/account/')} />
+            </MotionNavItem>
+            <MotionNavItem id="wallet-history" isVisible={isWalletContext}>
+              <NavItem href="/wallet/history" icon="IC-clock" />
+            </MotionNavItem>
+            <MotionNavItem id="wallet-qr" isVisible={isWalletContext}>
+              <NavItem href="/wallet/qr" icon="IC-qr-scanner" />
+            </MotionNavItem>
+
             {/* STANDARD CONTEXT */}
-            <MotionNavItem id="feed" isVisible={!isPulseContext && !isCinemaContext}>
+            <MotionNavItem id="feed" isVisible={!isMiniAppContext}>
               <NavItem href="/feed" icon="IC-feed" />
             </MotionNavItem>
-            <MotionNavItem id="general-pulse" isVisible={!isPulseContext && !isCinemaContext && !isAuthenticated}>
+            <MotionNavItem id="general-pulse" isVisible={!isMiniAppContext && !isAuthenticated}>
               <NavItem href="/pulse" icon="IC-music" />
             </MotionNavItem>
-            <MotionNavItem id="messages" isVisible={!isPulseContext && !isCinemaContext && isAuthenticated && user ? true : false}>
+            <MotionNavItem id="messages" isVisible={!isMiniAppContext && isAuthenticated && user ? true : false}>
               <NavItem href="/messages" icon="IC-chats" badgeCount={unreadMessages} />
             </MotionNavItem>
-            <MotionNavItem id="friends" isVisible={!isPulseContext && !isCinemaContext && isAuthenticated && user ? true : false}>
+            <MotionNavItem id="friends" isVisible={!isMiniAppContext && isAuthenticated && user ? true : false}>
               <NavItem href="/friends" icon="IC-friends" />
             </MotionNavItem>
-            <MotionNavItem id="groups" isVisible={!isPulseContext && !isCinemaContext && isAuthenticated && user ? true : false}>
+            <MotionNavItem id="groups" isVisible={!isMiniAppContext && isAuthenticated && user ? true : false}>
               <NavItem href="/groups" icon="IC-groups" />
             </MotionNavItem>
           </motion.div>
@@ -1107,16 +1120,16 @@ export default function Navigation() {
                 direction="row"
                 menuClassName={cn(
                   "justify-center",
-                  ((isPulseContext || isCinemaContext) && isAuthenticated && user) ? "flex-wrap !w-[15.5rem] !rounded-[2rem]" : "flex-nowrap !w-max !rounded-full"
+                  (isMiniAppContext && isAuthenticated && user) ? "flex-wrap !w-[15.5rem] !rounded-[2rem]" : "flex-nowrap !w-max !rounded-full"
                 )}
-                activePaths={(isPulseContext || isCinemaContext) ? ['/wallet', '/apps', '/games'] : ['/pulse', '/wallet', '/apps', '/games']}
+                activePaths={isWalletContext ? ['/pulse', '/apps', '/games'] : isMiniAppContext ? ['/wallet', '/apps', '/games'] : ['/pulse', '/wallet', '/apps', '/games']}
               >
-                {(isPulseContext || isCinemaContext) && <NavItem href="/feed" icon="IC-feed" />}
-                {(isPulseContext || isCinemaContext) && isAuthenticated && user && <NavItem href="/messages" icon="IC-chats" />}
-                {(isPulseContext || isCinemaContext) && isAuthenticated && user && <NavItem href="/friends" icon="IC-friends" />}
-                {(isPulseContext || isCinemaContext) && isAuthenticated && user && <NavItem href="/groups" icon="IC-groups" />}
+                {isMiniAppContext && <NavItem href="/feed" icon="IC-feed" />}
+                {isMiniAppContext && isAuthenticated && user && <NavItem href="/messages" icon="IC-chats" />}
+                {isMiniAppContext && isAuthenticated && user && <NavItem href="/friends" icon="IC-friends" />}
+                {isMiniAppContext && isAuthenticated && user && <NavItem href="/groups" icon="IC-groups" />}
                 {!isPulseContext && isAuthenticated && user && <NavItem href="/pulse" icon="IC-music" />}
-                {isAuthenticated && user && <NavItem href="/wallet" icon="IC-wallet" />}
+                {!isWalletContext && isAuthenticated && user && <NavItem href="/wallet" icon="IC-wallet" />}
                 <NavItem href="/apps" icon="IC-games" />
                 {!isAuthenticated && <NavItem href="/settings" icon="IC-settings" />}
                 <NavItem href="/" icon="IC-search" />

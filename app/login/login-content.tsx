@@ -16,6 +16,7 @@ import { useAppearanceMotion } from '../lib/use-appearance';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import { LoadingButton } from '../components/loading-button';
+import { PasswordInput } from '../components/password-input';
 import { SITE_DOMAIN } from '../config';
 import { IS_NATIVE_APP } from '../lib/platform';
 
@@ -63,7 +64,6 @@ const greetings = [
 export default function LoginPage() {
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [hostname, setHostname] = useState('ancial.vercel.app');
@@ -373,7 +373,7 @@ export default function LoginPage() {
             </form>
             ) : (
             <form onSubmit={handleLogin} className="flex flex-col gap-3 justify-center items-center w-full">
-              <div className="flex items-center bg-zinc-900 rounded-3xl rounded-b-none border-t border-x border-zinc-600/30 w-full shadow">
+              <div className="flex items-center overflow-hidden bg-zinc-900 rounded-3xl rounded-b-none border-t border-x border-zinc-600/30 w-full shadow">
                 <input
                   autoComplete="username"
                   placeholder={lang?.login_or_email_phone || "Логин, почта или телефон"}
@@ -386,23 +386,17 @@ export default function LoginPage() {
                 />
               </div>
 
-              <div className="-mt-3 flex items-center bg-zinc-900 rounded-3xl rounded-t-none border-t border-b border-x border-zinc-600/30 w-full shadow pr-1">
-                <input
+              <div className="-mt-3 flex items-center overflow-hidden bg-zinc-900 rounded-3xl rounded-t-none border-t border-b border-x border-zinc-600/30 w-full shadow pr-1">
+                <PasswordInput
                   autoComplete="current-password"
                   placeholder={lang?.password || "Пароль"}
-                  type={showPassword ? "text" : "password"}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={setPassword}
                   disabled={isLoading}
-                  className="px-3 py-2 bg-transparent w-full flex-grow focus:ring-0 focus:outline-0 focus:border-0 placeholder-zinc-600 rounded-3xl rounded-t-none"
+                  className="px-3 py-2 placeholder-zinc-600 rounded-3xl rounded-t-none"
+                  toggleClassName="w-9 h-9 bg-zinc-900 hover:bg-zinc-800 rounded-3xl"
                   required
                 />
-                <span
-                  className="cursor-pointer shrink-0 inset-y-0 w-9 h-9 flex items-center justify-center bg-zinc-900 hover:bg-zinc-800 duration-300 active:scale-95 rounded-3xl text-zinc-400"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  <Icon name={showPassword ? "IC-auth-eye-off" : "IC-auth-eye"} className="w-6 h-6 fill-white" />
-                </span>
               </div>
 
               <AuthErrorBanner error={error} expand={motionCfg.expand} />

@@ -618,12 +618,15 @@ export default function QRContent() {
     <div className="flex flex-col w-full items-center justify-center pb-3 gap-3 bg-black min-h-screen">
       {/* Header / Title */}
       <div className="w-full max-w-screen-md flex items-center gap-3 px-3 lg:px-0 pt-3">
+        <span className="w-fit text-3xl font-extralight text-zinc-100 lg:hidden">
+          {strings.qrscanner}
+        </span>
         <span
           onClick={() => {
             stopCamera();
             router.push('/wallet');
           }}
-          className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer text-zinc-100"
+          className="hidden lg:flex w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 items-center gap-1.5 cursor-pointer text-zinc-100"
         >
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
           {strings.qrscanner}

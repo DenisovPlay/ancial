@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import AppImage from '../../../components/app-image';
 import { cn } from '../../../lib/cn';
 import Link from 'next/link';
@@ -198,6 +198,16 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
   const [reloadKey, setReloadKey] = useState(0);
   const [geoCoords, setGeoCoords] = useState<{ lat: number; lon: number } | null>(null);
   const activeChipRef = useRef<HTMLButtonElement | null>(null);
+  const chipsScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const updateChipsFade = useCallback(() => {
+    const el = chipsScrollRef.current;
+    if (!el) return;
+    const canScrollLeft = el.scrollLeft > 2;
+    const canScrollRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    el.style.setProperty('--weather-chips-fade-left', canScrollLeft ? '24px' : '0px');
+    el.style.setProperty('--weather-chips-fade-right', canScrollRight ? '24px' : '0px');
+  }, []);
 
   const sortedNearbyCities = useMemo(() => {
     const userLat = weatherData?.coordinates?.lat ?? geoCoords?.lat;
@@ -245,7 +255,17 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
         inline: 'center',
       });
     }
-  }, [searchCity, weatherData?.city, geoCoords]);
+    updateChipsFade();
+  }, [searchCity, weatherData?.city, geoCoords, updateChipsFade]);
+
+  useEffect(() => {
+    const el = chipsScrollRef.current;
+    if (!el) return;
+    updateChipsFade();
+    const ro = new ResizeObserver(updateChipsFade);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [sortedNearbyCities, updateChipsFade]);
 
   const requestKey = `${locale}:${searchCity}:${geoCoords?.lat}:${geoCoords?.lon}:${reloadKey}`;
 
@@ -492,7 +512,11 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
               </form>
 
               {/* Quick Select City Chips - Dynamically Recommended Nearby Cities */}
-              <div className="-mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 pt-2 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div
+                ref={chipsScrollRef}
+                onScroll={updateChipsFade}
+                className="weather-chips-fade -mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 pt-2 pb-1 md:mx-0 md:w-full md:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              >
                 {sortedNearbyCities.map((cityItem) => {
                   const isSelected = !isLocationActive && (
                     searchCity.toLowerCase() === cityItem.name.toLowerCase() ||

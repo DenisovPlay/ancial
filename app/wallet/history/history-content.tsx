@@ -190,9 +190,12 @@ export default function HistoryContent() {
   return (
     <div className="flex flex-col w-full items-center justify-start pb-24 lg:pb-6 gap-3 bg-gradient-to-b from-black to-black via-black min-h-screen text-white">
       <div className="w-full max-w-screen-2xl min-h-14 flex flex-col lg:flex-row lg:items-center gap-3 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
+        <span className="shrink-0 px-3 lg:px-0 w-fit text-3xl font-extralight lg:hidden">
+          {strings.history}
+        </span>
         <Link
           href="/wallet"
-          className="shrink-0 px-3 lg:px-0 w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+          className="hidden lg:flex shrink-0 px-3 lg:px-0 w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 items-center gap-1.5 cursor-pointer"
         >
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
           {strings.history}

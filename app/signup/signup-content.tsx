@@ -12,6 +12,7 @@ import { useAppearanceMotion } from '../lib/use-appearance';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import { LoadingButton } from '../components/loading-button';
+import { PasswordInput } from '../components/password-input';
 import OAuthButtons from '../components/oauth-buttons';
 import { stashPendingChallenge } from '../lib/oauth-login';
 import { SITE_DOMAIN } from '../config';
@@ -179,7 +180,7 @@ export default function SignupContent() {
               <span className="text-zinc-400 text-sm -my-1.5 w-full">{lang?.regname || 'Как вас зовут?'}</span>
 
               <div className="grid grid-cols-2 gap-3 w-full">
-                <div className="flex items-center bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30">
+                <div className="flex items-center overflow-hidden bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30">
                   <input
                     autoComplete="given-name"
                     placeholder={lang?.name || "Имя"}
@@ -191,7 +192,7 @@ export default function SignupContent() {
                     className="px-3 py-2 bg-transparent w-full grow focus:ring-0 focus:outline-0 focus:border-0 placeholder-zinc-600 rounded-3xl"
                   />
                 </div>
-                <div className="flex items-center bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30">
+                <div className="flex items-center overflow-hidden bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30">
                   <input
                     autoComplete="family-name"
                     placeholder={lang?.lname || "Фамилия"}
@@ -208,7 +209,7 @@ export default function SignupContent() {
               <span className="text-zinc-400 text-sm -my-1.5 w-full">{lang?.regcont || 'Контактные данные'}</span>
 
               <div className="flex w-full">
-                <div className="flex items-center bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30">
+                <div className="flex items-center overflow-hidden bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30">
                   <input
                     autoComplete="email"
                     placeholder={lang?.email || "E-mail"}
@@ -226,35 +227,32 @@ export default function SignupContent() {
               <span className="text-zinc-400 text-sm -my-1.5 w-full">{lang?.regpass || 'Придумайте пароль'}</span>
 
               <div className="grid grid-cols-2 gap-3 w-full">
-                <div className="flex items-center bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30">
-                  <input
+                <div className="flex items-center overflow-hidden bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30">
+                  <PasswordInput
                     autoComplete="new-password"
                     placeholder={lang?.password || "Пароль"}
-                    type={showPassword ? "text" : "password"}
+                    shown={showPassword}
+                    showToggle={false}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={setPassword}
                     disabled={isLoading}
-                    className="px-3 py-2 bg-transparent w-full grow focus:ring-0 focus:outline-0 focus:border-0 placeholder-zinc-600 rounded-3xl"
+                    className="px-3 py-2 placeholder-zinc-600 rounded-3xl"
                     required
                   />
                 </div>
-                <div className="flex items-center bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30 relative">
-                  <input
+                <div className="flex items-center overflow-hidden bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30 pr-1">
+                  <PasswordInput
                     autoComplete="new-password"
                     placeholder={lang?.passwordrep || "Повторите пароль"}
-                    type={showPassword ? "text" : "password"}
+                    shown={showPassword}
+                    onShownChange={setShowPassword}
                     value={password_2}
-                    onChange={(e) => setPassword2(e.target.value)}
+                    onChange={setPassword2}
                     disabled={isLoading}
-                    className="px-3 py-2 pr-10 bg-transparent w-full grow focus:ring-0 focus:outline-0 focus:border-0 placeholder-zinc-600 rounded-3xl"
+                    className="px-3 py-2 placeholder-zinc-600 rounded-3xl"
+                    toggleClassName="w-9 h-9 bg-zinc-900 hover:bg-zinc-800 rounded-3xl"
                     required
                   />
-                  <span
-                    className="absolute right-0 cursor-pointer w-9 h-9 flex items-center justify-center bg-zinc-900 hover:bg-zinc-800 duration-300 active:scale-95 rounded-3xl text-zinc-400"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    <Icon name={showPassword ? "IC-auth-eye-off" : "IC-auth-eye"} className="w-6 h-6 fill-white" />
-                  </span>
                 </div>
               </div>
 

@@ -680,6 +680,39 @@ html[data-motion-lyrics='lines'] .pulse-lyric-line.is-active .pulse-lyric-word {
   mask-image: linear-gradient(to right, transparent 0, #000 var(--marquee-fade-left), #000 calc(100% - 0.75rem), transparent);
 }
 
+/* Растворение краёв ленты городов в погоде на ПК по мере горизонтальной прокрутки. */
+@property --weather-chips-fade-left {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --weather-chips-fade-right {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@media (min-width: 768px) {
+  .weather-chips-fade {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--weather-chips-fade-left),
+      #000 calc(100% - var(--weather-chips-fade-right)),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--weather-chips-fade-left),
+      #000 calc(100% - var(--weather-chips-fade-right)),
+      transparent 100%
+    );
+    transition: --weather-chips-fade-left 200ms ease-out, --weather-chips-fade-right 200ms ease-out;
+  }
+}
+
 .marquee-text[data-overflow="true"] .marquee-text-item {
   padding-right: 2rem;
 }
