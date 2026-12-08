@@ -168,7 +168,7 @@ export default function GroupInfoModal({
   const infoSections = [
     ...(!showMembersTile ? [{ bg: 'bg-purple-500/15', count: members.length, fill: 'fill-purple-400', icon: 'IC-user', key: 'members', label: lang?.members || 'Участники' }] : []),
     ...mediaSections,
-    { bg: 'bg-purple-500/15', fill: 'fill-purple-400', icon: 'IC-image', key: 'background', label: lang?.chat_info_background || 'Фон чата' },
+    ...(canManageChannel ? [{ bg: 'bg-purple-500/15', fill: 'fill-purple-400', icon: 'IC-image', key: 'background', label: lang?.chat_info_background || 'Фон чата' }] : []),
   ];
   const currentUserId = user?.id ? Number(user.id) : 0;
 
@@ -568,7 +568,7 @@ export default function GroupInfoModal({
       wide={view === 'media'}
       viewKey={view}
     >
-      {view === 'background' ? (
+      {view === 'background' && canManageChannel ? (
         <ChatWallpaperPicker
           currentPresetId={backgroundPresetId}
           currentCustomUrl={background}
@@ -613,7 +613,7 @@ export default function GroupInfoModal({
                     {uploadingAvatar ? (
                       <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-white" />
                     ) : (
-                      <Icon name="IC-add-photo" className="h-6 w-6 fill-white" />
+                      <Icon name="IC-edit" className="h-6 w-6 fill-white" />
                     )}
                   </div>
                 )}
@@ -787,7 +787,7 @@ export default function GroupInfoModal({
                     {uploadingAvatar ? (
                       <Icon name="IC-loader" className="w-6 h-6 animate-spin fill-white" />
                     ) : (
-                      <Icon name="IC-add-photo" className="w-6 h-6 fill-white" />
+                      <Icon name="IC-edit" className="w-6 h-6 fill-white" />
                     )}
                   </div>
                 )}

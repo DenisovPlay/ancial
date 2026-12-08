@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../../components/svg-icon';
 import { useAuth } from '../../context/AuthContext';
+import { useDragScroll } from '../../hooks/useDragScroll';
 import { cn } from '../../lib/cn';
 import { useAppearanceMotion } from '../../lib/use-appearance';
 import {
@@ -53,6 +54,7 @@ export default function ChatWallpaperPicker({
   const { lang, user } = useAuth();
   const animated = useAppearanceMotion().nav;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const carouselRef = useDragScroll({ speed: 2 });
   const currentUserId = user?.id ? Number(user.id) : 1;
   const otherUserId = currentUserId === 2 ? 3 : 2;
   const authUserImage = user?.img || FALLBACK_AVATAR;
@@ -174,6 +176,21 @@ export default function ChatWallpaperPicker({
     };
   }, [onPreviewChange]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const container = carouselRef.current;
+      const activeButton = container?.querySelector<HTMLElement>('[data-wallpaper-active="true"]');
+      if (!container || !activeButton) return;
+      const scrollLeft =
+        activeButton.offsetLeft - container.offsetWidth / 2 + activeButton.offsetWidth / 2;
+      container.scrollTo({
+        left: scrollLeft,
+        behavior: 'smooth',
+      });
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [carouselRef, selection]);
+
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-zinc-950 lg:bg-transparent text-white">
       <input
@@ -262,7 +279,15 @@ export default function ChatWallpaperPicker({
 
       {/* Нижняя карусель обоев */}
       <div className="relative z-10 shrink-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent py-3 pt-6">
-        <div className="flex w-full gap-3 overflow-x-auto px-3 py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          ref={carouselRef}
+          onWheel={(event) => {
+            if (event.deltaY !== 0 && event.deltaX === 0) {
+              event.currentTarget.scrollLeft += event.deltaY;
+            }
+          }}
+          className="drag-scroll flex w-full gap-3 overflow-x-auto px-3 py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        >
           {/* Кнопка загрузки своего изображения */}
           <button
             type="button"
@@ -282,6 +307,7 @@ export default function ChatWallpaperPicker({
           {customTileUrl ? (
             <button
               type="button"
+              data-wallpaper-active={selection.kind === 'custom' ? 'true' : 'false'}
               onClick={() =>
                 setSelection({
                   kind: 'custom',
@@ -325,6 +351,7 @@ export default function ChatWallpaperPicker({
               <button
                 key={preset.id}
                 type="button"
+                data-wallpaper-active={active ? 'true' : 'false'}
                 onClick={() => setSelection({ kind: 'preset', id: preset.id })}
                 className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 duration-300 active:scale-95"
               >

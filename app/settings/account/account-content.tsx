@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../lib/api-v2';
@@ -24,6 +23,14 @@ export default function AccountSettingsPage() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const savedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+    };
+  }, []);
 
   // Инициализация при загрузке пользователя (избегаем ошибок undefined)
   useEffect(() => {
@@ -43,22 +50,28 @@ export default function AccountSettingsPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
+    if (isSaved) setIsSaved(false);
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const updateInform = async () => {
+    if (savedTimerRef.current) {
+      window.clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = null;
+    }
+    setIsSaved(false);
     setIsLoading(true);
     try {
       await AncialAPI.updateProfile(formData);
-        showNote({
-          content: lang?.informupdated || 'Информация обновлена',
-          type: 'success',
-          time: 5
-        });
         // Обновляем данные пользователя в приложении после сохранения
         if (checkAuth) {
             await checkAuth();
         }
+        setIsSaved(true);
+        savedTimerRef.current = window.setTimeout(() => {
+          setIsSaved(false);
+          savedTimerRef.current = null;
+        }, 2500);
     } catch (error) {
       console.error(error);
       const rawMsg = error instanceof Error ? error.message : null;
@@ -113,7 +126,10 @@ export default function AccountSettingsPage() {
                     <CountrySelect
                       id="country"
                       value={formData.country}
-                      onChange={(code) => setFormData((prev) => ({ ...prev, country: code }))}
+                      onChange={(code) => {
+                        if (isSaved) setIsSaved(false);
+                        setFormData((prev) => ({ ...prev, country: code }));
+                      }}
                     />
                 </div>
                 <div className="flex flex-col w-full">
@@ -133,7 +149,9 @@ export default function AccountSettingsPage() {
             <LoadingButton
               onClick={updateInform}
               loading={isLoading}
+              success={isSaved}
               loadingText={lang?.saving || 'Сохранение...'}
+              successText={lang?.informupdated || 'Информация обновлена'}
               className="border border-zinc-600/30 cursor-pointer mt-3 flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow disabled:opacity-50"
             >
               {lang?.save || 'Сохранить'}

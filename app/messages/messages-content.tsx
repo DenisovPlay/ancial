@@ -41,7 +41,8 @@ import GroupInfoModal from './components/group-info-modal';
 import type { ChatWallpaperPreview } from './components/chat-wallpaper-picker';
 import {
   ChatWallpaperLayer,
-  readChatWallpaperPreset,
+  encodeWallpaperPresetUrl,
+  parseWallpaperPresetUrl,
   writeChatWallpaperPreset,
   type ChatWallpaperPresetId,
 } from './lib/chat-wallpapers';
@@ -469,7 +470,12 @@ export default function MessagesContent() {
     dialogListItem?.bg ||
     dialogListItem?.background;
 
-  const dialogBackgroundUrl = normalizeAssetUrl(rawBg, '');
+  const rawDialogBackgroundUrl = normalizeAssetUrl(rawBg, '');
+  const dbWallpaperPreset = parseWallpaperPresetUrl(rawDialogBackgroundUrl);
+  const dialogBackgroundUrl = dbWallpaperPreset ? '' : rawDialogBackgroundUrl;
+  const effectiveWallpaperPreset = dialogBackgroundUrl
+    ? null
+    : (dbWallpaperPreset ?? dialogWallpaperPreset);
   const selectedDialogId = toNumber(selectedDialog?.id);
   // Черновик сообщения: восстанавливается при возврате в диалог и синхронизируется между устройствами.
   useDialogDraft(selectedDialogId, composerText, setComposerText, isAuthenticated);
@@ -1582,7 +1588,7 @@ export default function MessagesContent() {
     setGroupInfoModalOpen(false);
     setDeleteDialogModalOpen(false);
     setEditMessageModalOpen(false);
-    setDialogWallpaperPreset(readChatWallpaperPreset(normalizeHash(routeHash)));
+    setDialogWallpaperPreset(null);
     void loadDialogByHash(routeHash, session);
 
     return () => {
@@ -2054,10 +2060,62 @@ export default function MessagesContent() {
     event.target.value = '';
   };
 
-  const handleDialogWallpaperPresetChange = (presetId: ChatWallpaperPresetId | null) => {
+  const handleDialogWallpaperPresetChange = async (presetId: ChatWallpaperPresetId | null) => {
+    const dialogId = currentDialogIdRef.current;
     const dialogKey = normalizeHash(currentDialogHashRef.current || routeHash);
+    const encoded = encodeWallpaperPresetUrl(presetId);
+
     setDialogWallpaperPreset(presetId);
     writeChatWallpaperPreset(dialogKey, presetId);
+
+    if (dialogKey) {
+      setSelectedDialog((currentDialog) =>
+        currentDialog
+          ? { ...currentDialog, img: encoded, bg: encoded, background: encoded }
+          : currentDialog,
+      );
+      setDialogs((prevDialogs) =>
+        prevDialogs.map((d) =>
+          normalizeHash(d.hash) === dialogKey
+            ? { ...d, img: encoded, bg: encoded, background: encoded }
+            : d
+        )
+      );
+    }
+
+    if (!dialogId || !dialogKey) return;
+
+    try {
+      const result = await AncialAPI.updateDialogBackground<{ image_url?: string }>(dialogId, encoded);
+      const nextBackground = encoded === '' ? '' : (result?.image_url ?? encoded);
+
+      setSelectedDialog((currentDialog) =>
+        currentDialog
+          ? { ...currentDialog, img: nextBackground, bg: nextBackground, background: nextBackground }
+          : currentDialog,
+      );
+      setDialogs((prevDialogs) =>
+        prevDialogs.map((d) =>
+          normalizeHash(d.hash) === dialogKey
+            ? { ...d, img: nextBackground, bg: nextBackground, background: nextBackground }
+            : d
+        )
+      );
+      notify({
+        content: lang?.backgroundupdated || 'Фон обновлён',
+        type: 'success',
+      });
+    } catch (error) {
+      console.error('Failed to save dialog wallpaper preset', error);
+      notify({
+        content: getApiMessage(
+          error instanceof Error && error.message ? error.message : null,
+          lang,
+          lang?.somethingwrong || 'Произошла ошибка =('
+        ),
+        type: 'error',
+      });
+    }
   };
 
   const handleDialogBackgroundUploadFile = async (file: File) => {
@@ -2078,7 +2136,8 @@ export default function MessagesContent() {
       const result = await AncialAPI.updateDialogBackground<{ image_url?: string }>(dialogId, imageUrl);
       const nextBackground = result?.image_url || imageUrl;
 
-      handleDialogWallpaperPresetChange(null);
+      setDialogWallpaperPreset(null);
+      writeChatWallpaperPreset(dialogHash, null);
 
       setSelectedDialog((currentDialog) =>
         currentDialog
@@ -2121,8 +2180,9 @@ export default function MessagesContent() {
   const handleDialogBackgroundClear = async () => {
     const dialogId = currentDialogIdRef.current;
     const dialogHash = normalizeHash(currentDialogHashRef.current || routeHash);
-    handleDialogWallpaperPresetChange(null);
-    if (!dialogId || !dialogHash || !dialogBackgroundUrl) return;
+    setDialogWallpaperPreset(null);
+    writeChatWallpaperPreset(dialogHash, null);
+    if (!dialogId || !dialogHash || !rawDialogBackgroundUrl) return;
 
     try {
       await AncialAPI.updateDialogBackground(dialogId, '');
@@ -2470,7 +2530,7 @@ export default function MessagesContent() {
                   : `preset:${wallpaperPreview.presetId ?? 'none'}`
                 : dialogBackgroundUrl
                   ? `custom:${dialogBackgroundUrl}`
-                  : `preset:${dialogWallpaperPreset ?? 'none'}`
+                  : `preset:${effectiveWallpaperPreset ?? 'none'}`
               : 'preset:none'
           }
           initial={chatTransitionAnimated ? { opacity: 0 } : false}
@@ -2480,7 +2540,7 @@ export default function MessagesContent() {
           className="pointer-events-none fixed inset-0 z-0 hidden h-full w-full lg:block"
         >
           <ChatWallpaperLayer
-            presetId={routeHash ? (wallpaperPreview ? wallpaperPreview.presetId : dialogWallpaperPreset) : null}
+            presetId={routeHash ? (wallpaperPreview ? wallpaperPreview.presetId : effectiveWallpaperPreset) : null}
             customImageUrl={routeHash ? (wallpaperPreview ? wallpaperPreview.customUrl : dialogBackgroundUrl) : null}
             className="h-full w-full"
           />
@@ -2826,7 +2886,7 @@ export default function MessagesContent() {
                     className="pointer-events-auto relative flex h-full w-full flex-col overflow-hidden bg-zinc-950 bg-cover bg-center lg:bg-transparent"
                   >
                     <ChatWallpaperLayer
-                      presetId={dialogWallpaperPreset}
+                      presetId={effectiveWallpaperPreset}
                       customImageUrl={dialogBackgroundUrl}
                       className="absolute inset-0 z-0 h-full w-full lg:hidden"
                     />
@@ -3275,7 +3335,7 @@ export default function MessagesContent() {
                   )}
                   </div>
 
-                  {!isGroupDialog && selectedDialog ? (
+                  {!isGroupDialog && (selectedDialog || dialogListItem || settingsModalOpen) ? (
                     <DirectChatInfoModal
                       about={foreignUser?.desk}
                       avatar={dialogAvatarUrl}
@@ -3284,13 +3344,13 @@ export default function MessagesContent() {
                         onClearAll: () => { void handleDialogBackgroundClear(); },
                         onPreviewChange: setWallpaperPreview,
                         onUploadFile: handleDialogBackgroundUploadFile,
-                        presetId: dialogWallpaperPreset,
+                        presetId: effectiveWallpaperPreset,
                         uploading: uploadingDialogBackground,
                         url: dialogBackgroundUrl,
                       }}
                       badges={effectiveForeignUser?.badges}
                       callActive={hasActiveCall}
-                      dialogId={toNumber(selectedDialog.id)}
+                      dialogId={toNumber(selectedDialog?.id ?? dialogListItem?.id)}
                       isOpen={settingsModalOpen}
                       muted={Boolean(dialogListItem?.muted)}
                       name={dialogTitle}
@@ -3307,34 +3367,34 @@ export default function MessagesContent() {
                     />
                   ) : null}
 
-                  {selectedDialog && selectedDialog.type === 'group' && (
+                  {(selectedDialog?.type === 'group' || (isGroupDialog && (dialogListItem || groupInfoModalOpen))) && (
                     <GroupInfoModal
                       isOpen={groupInfoModalOpen}
                       onClose={() => setGroupInfoModalOpen(false)}
-                      dialogId={Number(selectedDialog.id)}
+                      dialogId={toNumber(selectedDialog?.id ?? dialogListItem?.id)}
                       muted={Boolean(dialogListItem?.muted)}
                       onToggleMute={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.muted ? 'unmute' : 'mute'); }}
-                      title={selectedDialog.title || 'Групповой чат'}
-                      avatar={selectedDialog.avatar || ''}
+                      title={selectedDialog?.title || dialogTitle || 'Групповой чат'}
+                      avatar={selectedDialog?.avatar || dialogAvatarUrl || ''}
                       background={dialogBackgroundUrl}
-                      backgroundPresetId={dialogWallpaperPreset}
+                      backgroundPresetId={effectiveWallpaperPreset}
                       onBackgroundPresetChange={handleDialogWallpaperPresetChange}
                       onBackgroundPreviewChange={setWallpaperPreview}
-                      inviteCode={selectedDialog.invite_code || ''}
+                      inviteCode={selectedDialog?.invite_code || ''}
                       canManageInvites={
-                        selectedDialog.can_manage_invites === true
-                        || selectedDialog.can_manage_invites === 1
-                        || selectedDialog.can_manage_invites === '1'
-                        || selectedDialog.can_manage_invites === 'true'
+                        selectedDialog?.can_manage_invites === true
+                        || selectedDialog?.can_manage_invites === 1
+                        || selectedDialog?.can_manage_invites === '1'
+                        || selectedDialog?.can_manage_invites === 'true'
                       }
-                      myRole={(selectedDialog.my_role as 'owner' | 'admin' | 'member' | undefined) || 'member'}
-                      members={selectedDialog.members || []}
-                      visibility={selectedDialog.visibility}
-                      joinPolicy={selectedDialog.join_policy}
-                      communityId={selectedDialog.community_id}
-                      description={selectedDialog.description}
-                      voiceEnabled={selectedDialog.voice_enabled}
-                      communityPermissions={selectedDialog.community_permissions}
+                      myRole={(selectedDialog?.my_role as 'owner' | 'admin' | 'member' | undefined) || 'member'}
+                      members={selectedDialog?.members || []}
+                      visibility={selectedDialog?.visibility}
+                      joinPolicy={selectedDialog?.join_policy}
+                      communityId={selectedDialog?.community_id}
+                      description={selectedDialog?.description}
+                      voiceEnabled={selectedDialog?.voice_enabled}
+                      communityPermissions={selectedDialog?.community_permissions}
                       onGroupUpdated={(partial) => {
                         if (partial?.background !== undefined) {
                           const nextBackground = partial.background;

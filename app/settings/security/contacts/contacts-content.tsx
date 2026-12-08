@@ -3,7 +3,7 @@
 import AppImage from '../../../components/app-image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import Modal from '../../../components/modal';
 import { useAuth } from '../../../context/AuthContext';
@@ -120,19 +120,33 @@ export default function ContactsSecurityContent() {
   const yandexEmailText = user?.connected_yacc || (lang?.unknown || 'Неизвестен');
   const yandexPhoneText = user?.yandex_phone || (lang?.unknown || 'Неизвестен');
 
+  const [isVerificationSent, setIsVerificationSent] = useState(false);
+  const verificationTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (verificationTimerRef.current) window.clearTimeout(verificationTimerRef.current);
+    };
+  }, []);
+
   const sendVerificationEmail = async () => {
+    if (verificationTimerRef.current) {
+      window.clearTimeout(verificationTimerRef.current);
+      verificationTimerRef.current = null;
+    }
+    setIsVerificationSent(false);
     setIsSendingVerification(true);
 
     try {
-      const result = await AncialAPI.request<{ message?: string }>('/verification/Email.php?action=send', {
+      await AncialAPI.request<{ message?: string }>('/verification/Email.php?action=send', {
         method: 'POST',
       });
 
-      showNote({
-        content: getApiMessage(result?.message, lang, lang?.done || 'Готово'),
-        time: 5,
-        type: 'success',
-      });
+      setIsVerificationSent(true);
+      verificationTimerRef.current = window.setTimeout(() => {
+        setIsVerificationSent(false);
+        verificationTimerRef.current = null;
+      }, 2500);
     } catch (error) {
       console.error(error);
       const rawMsg = error instanceof Error ? error.message : null;
@@ -261,6 +275,8 @@ export default function ContactsSecurityContent() {
                 <LoadingButton
                   className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-full w-full shadow font-medium disabled:opacity-60"
                   loading={isSendingVerification}
+                  success={isVerificationSent}
+                  successText={lang?.done || 'Готово'}
                   onClick={sendVerificationEmail}
                 >
                   {lang?.verifimyemail || 'Подтвердить почту'}

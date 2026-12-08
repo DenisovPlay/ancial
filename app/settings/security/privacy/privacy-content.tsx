@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
@@ -80,6 +80,15 @@ export default function PrivacySecurityContent() {
     };
   }, [isAuthenticated]);
 
+  const [isSavedPrivacy, setIsSavedPrivacy] = useState(false);
+  const savedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       router.replace('/login?backurl=/settings/security/privacy');
@@ -87,6 +96,11 @@ export default function PrivacySecurityContent() {
   }, [isAuthenticated, isLoading, router]);
 
   const updateInform = async () => {
+    if (savedTimerRef.current) {
+      window.clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = null;
+    }
+    setIsSavedPrivacy(false);
     setIsSavingPrivacy(true);
 
     try {
@@ -99,13 +113,12 @@ export default function PrivacySecurityContent() {
         AncialAPI.updatePresencePrivacy(presencePrivacy),
       ]);
 
-      showNote({
-        content: lang?.informupdated || 'Информация обновлена',
-        time: 5,
-        type: 'success',
-      });
-
       await checkAuth({ silent: true });
+      setIsSavedPrivacy(true);
+      savedTimerRef.current = window.setTimeout(() => {
+        setIsSavedPrivacy(false);
+        savedTimerRef.current = null;
+      }, 2500);
     } catch (error) {
       console.error(error);
       showNote({
@@ -209,7 +222,9 @@ export default function PrivacySecurityContent() {
         <LoadingButton
           className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow disabled:cursor-not-allowed disabled:opacity-60"
           loading={isSavingPrivacy}
+          success={isSavedPrivacy}
           loadingText={lang?.saving || 'Сохранение...'}
+          successText={lang?.informupdated || 'Информация обновлена'}
           onClick={updateInform}
         >
           {lang?.save || 'Сохранить'}

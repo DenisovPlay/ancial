@@ -226,6 +226,20 @@ export const CHAT_WALLPAPERS: readonly ChatWallpaperPreset[] = [
 ];
 
 const STORAGE_PREFIX = 'zypo:chat-wallpaper:';
+const WALLPAPER_PRESET_URL_PREFIX = '/zypo-wallpaper/';
+
+export function encodeWallpaperPresetUrl(presetId: ChatWallpaperPresetId | null): string {
+  if (!presetId || presetId === 'none') return '';
+  return `${WALLPAPER_PRESET_URL_PREFIX}${presetId}`;
+}
+
+export function parseWallpaperPresetUrl(url: string | null | undefined): ChatWallpaperPresetId | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith(WALLPAPER_PRESET_URL_PREFIX)) return null;
+  const id = trimmed.slice(WALLPAPER_PRESET_URL_PREFIX.length);
+  return getChatWallpaperPreset(id)?.id ?? null;
+}
 
 export function getChatWallpaperPreset(id: string | null | undefined): ChatWallpaperPreset | null {
   if (!id || id === 'none') return null;

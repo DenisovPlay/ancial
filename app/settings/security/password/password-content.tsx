@@ -67,6 +67,14 @@ export default function PasswordContent() {
   const [repeatPassword, setRepeatPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<PasswordField, boolean>>>({});
   const [isSavingPassword, setIsSavingPassword] = useState(false);
+  const [isSavedPassword, setIsSavedPassword] = useState(false);
+  const savedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+    };
+  }, []);
 
   const oldInputRef = useRef<HTMLInputElement>(null);
   const newInputRef = useRef<HTMLInputElement>(null);
@@ -118,11 +126,16 @@ export default function PasswordContent() {
       return;
     }
 
+    if (savedTimerRef.current) {
+      window.clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = null;
+    }
+    setIsSavedPassword(false);
     setFieldErrors({});
     setIsSavingPassword(true);
 
     try {
-      const response = await AncialAPI.securityAction<{ message?: string } | string>('change_password', {
+      await AncialAPI.securityAction<{ message?: string } | string>('change_password', {
         old_password: oldPassword,
         new_password: newPassword,
         new_password_confirm: repeatPassword,
@@ -131,21 +144,15 @@ export default function PasswordContent() {
         nrepas: repeatPassword,
       });
 
-      const msgCode = typeof response === 'object' && response !== null && 'message' in response
-        ? response.message
-        : typeof response === 'string' ? response : null;
-
-      showNote({
-        content: getApiMessage(msgCode, lang, lang?.pcsuccess || lang?.done || 'Готово'),
-        html: true,
-        time: 5,
-        type: 'success',
-      });
-
       setOldPassword('');
       setNewPassword('');
       setRepeatPassword('');
       await checkAuth({ silent: true });
+      setIsSavedPassword(true);
+      savedTimerRef.current = window.setTimeout(() => {
+        setIsSavedPassword(false);
+        savedTimerRef.current = null;
+      }, 2500);
     } catch (error) {
       console.error(error);
       const rawMsg = error instanceof Error ? error.message : null;
@@ -249,7 +256,9 @@ export default function PasswordContent() {
           type="submit"
           className="border border-zinc-600/30 cursor-pointer mt-3 flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow disabled:opacity-60"
           loading={isSavingPassword}
+          success={isSavedPassword}
           loadingText={lang?.saving || 'Сохранение...'}
+          successText={lang?.done || 'Готово'}
         >
           {passwordButtonLabel}
         </LoadingButton>
