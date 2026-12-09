@@ -685,7 +685,7 @@ export function PulsePlayerFull({
                   leaving={desktopLyricsPresence.leaving}
                   lines={stickyLines}
                   onSeek={onLyricsSeek}
-                  widthClassName="w-full"
+                  widthClassName="w-[calc(clamp(520px,50vw,1100px)-clamp(72px,8vw,192px))]"
                 />
               ) : (
                 <PulseLyricsPlain
@@ -693,7 +693,7 @@ export function PulsePlayerFull({
                   leaving={desktopLyricsPresence.leaving}
                   lines={stickyLines}
                   variant="desktop"
-                  widthClassName="w-full"
+                  widthClassName="w-[calc(clamp(520px,50vw,1100px)-clamp(72px,8vw,192px))]"
                 />
               )}
             </div>
