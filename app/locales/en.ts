@@ -2492,4 +2492,5 @@ export const en: Record<string, string> = {
   "chat_bg_misty_forest": "Mist",
   "chat_bg_waterfall": "Waterfall",
   "chat_bg_desert_night": "Dunes",
+  "chat_bg_corp_winter": "Corp. Winter",
 };

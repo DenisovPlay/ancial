@@ -19,6 +19,7 @@ export type ChatWallpaperPresetId =
   | 'misty-forest'
   | 'waterfall'
   | 'desert-night'
+  | 'corp-winter'
   | 'aurora'
   | 'twilight'
   | 'sunset'
@@ -161,6 +162,13 @@ export const CHAT_WALLPAPERS: readonly ChatWallpaperPreset[] = [
     fallbackLabel: 'Дюны',
     baseStyle: '#0c182a',
     image: '/img/chat-wallpapers/desert-night.webp',
+  },
+  {
+    id: 'corp-winter',
+    labelKey: 'chat_bg_corp_winter',
+    fallbackLabel: 'Корп. зима',
+    baseStyle: '#111214',
+    image: '/img/chat-wallpapers/corp-winter.webp',
   },
   // Подборка живых градиентов
   {

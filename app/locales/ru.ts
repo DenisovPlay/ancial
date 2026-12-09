@@ -2492,4 +2492,5 @@ export const ru: Record<string, string> = {
     "chat_bg_misty_forest": "Туман",
     "chat_bg_waterfall": "Водопад",
     "chat_bg_desert_night": "Дюны",
+    "chat_bg_corp_winter": "Корп. зима",
 };
