@@ -3388,7 +3388,8 @@ export function PulsePlayerProvider({
             />
           ) : null}
 
-          {showBottomMiniPlayer ? renderMiniPlayer(false) : null}
+          {/* Телефон: чат открывается поверх — уезжающий нижний плеер не должен проезжать по нему, сразу прячем. */}
+      {showBottomMiniPlayer ? (miniPlayerSlot ? <div className="max-lg:hidden">{renderMiniPlayer(false)}</div> : renderMiniPlayer(false)) : null}
           {miniPlayerSlot ? createPortal(renderMiniPlayer(true), miniPlayerSlot) : null}
         </div>
       ) : null}

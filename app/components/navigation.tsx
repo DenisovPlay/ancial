@@ -11,6 +11,7 @@ import { useAppearanceMotion } from '../lib/use-appearance';
 import { cn } from '../lib/cn';
 import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
 import Icon from './svg-icon';
+import { PulsePlayerRail } from '../pulse/player/pulse-player-rail';
 
 const NavItem = ({
   href,
@@ -823,6 +824,20 @@ export default function Navigation() {
     mobileRightMouseY.set(-200);
   };
 
+  // Мессенджер на ПК: вертикальный плеер сразу под пилюлей навигации — следим за её нижним краем.
+  const isMessagesContext = pathname?.startsWith('/messages') ?? false;
+  const [railTop, setRailTop] = useState(0);
+  useEffect(() => {
+    const el = desktopDockRef.current;
+    if (!el) return;
+    const update = () => setRailTop(el.getBoundingClientRect().bottom + 12);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener('resize', update);
+    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
+  }, []);
+
   const [unreadMessages, setUnreadMessages] = useState<number>(0);
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
 
@@ -977,6 +992,7 @@ export default function Navigation() {
           </MotionNavItem>
         </motion.nav>
       )}
+      {!isCinemaContext ? <PulsePlayerRail top={railTop} active={isMessagesContext} /> : null}
 
 
       {!isCinemaWatchContext && (

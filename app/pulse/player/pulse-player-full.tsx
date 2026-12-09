@@ -371,7 +371,7 @@ export function PulsePlayerFull({
         <div className={cn('flex h-full w-full flex-row items-center justify-center gap-3 px-3 lg:gap-0 lg:py-24', isLandscapePhone ? 'pb-3 pt-16' : 'py-20')}>
           <div
             className={cn(
-              'shrink-0 items-center lg:w-[420px] lg:max-w-none lg:items-start xl:w-[480px]',
+              'shrink-0 items-center lg:w-[min(clamp(360px,30vw,600px),calc(100dvh-20rem))] lg:max-w-none lg:items-start',
               isLandscapePhone
                 ? 'grid h-full w-full max-w-none grid-cols-2 gap-x-6'
                 : 'flex w-full max-w-sm flex-col',
@@ -657,6 +657,7 @@ export function PulsePlayerFull({
                 onPrev={onPrev}
                 onTogglePlay={onTogglePlay}
                 onToggleRepeat={onToggleRepeat}
+                tint={tint}
                 onOpenQueue={() => setIsQueueOpen(true)}
                 hasQueue={playlist.length > 0}
                 lang={lang}
@@ -672,7 +673,7 @@ export function PulsePlayerFull({
             // self-stretch + -my-24 компенсируют py-24 ряда: панель от края до края экрана.
             <div
               className={cn(
-                'flex shrink-0 justify-end self-stretch overflow-hidden lg:-my-24 lg:w-[516px] lg:pl-24 xl:w-[608px] xl:pl-32 2xl:w-[668px]',
+                'flex shrink-0 justify-end self-stretch overflow-hidden lg:-my-24 lg:w-[clamp(520px,50vw,1100px)] lg:pl-[clamp(72px,8vw,192px)]',
                 desktopLyricsPresence.leaving ? 'pulse-lyrics-slot-out' : 'pulse-lyrics-slot-in',
               )}
             >
@@ -682,6 +683,7 @@ export function PulsePlayerFull({
                   leaving={desktopLyricsPresence.leaving}
                   lines={stickyLines}
                   onSeek={onLyricsSeek}
+                  widthClassName="w-full"
                 />
               ) : (
                 <PulseLyricsPlain
@@ -689,6 +691,7 @@ export function PulsePlayerFull({
                   leaving={desktopLyricsPresence.leaving}
                   lines={stickyLines}
                   variant="desktop"
+                  widthClassName="w-full"
                 />
               )}
             </div>

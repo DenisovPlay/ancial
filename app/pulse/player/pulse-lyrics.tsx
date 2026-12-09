@@ -479,7 +479,7 @@ export function PulseLyricsDesktop({
           ref={containerRef}
           onWheel={handleUserScroll}
           onTouchMove={handleUserScroll}
-          className="viewport pulse-lyrics-fade flex h-full w-full flex-col gap-3 overflow-y-auto overflow-x-hidden px-3 py-32 text-center text-2xl font-bold lg:text-3xl"
+          className="viewport pulse-lyrics-fade flex h-full w-full flex-col gap-3 overflow-y-auto overflow-x-hidden px-3 py-32 text-center text-2xl font-bold leading-tight lg:gap-3 lg:text-[clamp(1.875rem,2.3vw,2.75rem)]"
         >
           {lines.map((line, lineIndex) => {
             const isActive = lineIndex === activeIndex;
@@ -524,7 +524,7 @@ export function PulseLyricsPlain({
     <div
       className={cn(
         'viewport pulse-lyrics-fade flex flex-col items-center gap-3 overflow-y-auto overflow-x-hidden px-3 text-center font-semibold leading-snug text-white/80',
-        variant === 'desktop' ? 'h-full w-full py-32 text-xl lg:text-2xl' : 'absolute inset-0 py-24 text-lg',
+        variant === 'desktop' ? 'h-full w-full py-32 text-xl lg:text-[clamp(1.5rem,1.8vw,2.25rem)]' : 'absolute inset-0 py-24 text-lg',
         variant === 'mobile' && (leaving ? 'pulse-lyrics-sheet-out pointer-events-none' : 'pulse-lyrics-line-in'),
       )}
     >

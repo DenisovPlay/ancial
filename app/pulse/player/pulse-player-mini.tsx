@@ -1,5 +1,7 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
+
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject, type TouchEventHandler } from 'react';
 
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from '../pulse-image';
@@ -128,6 +130,7 @@ export function PulsePlayerMini({
   const touchMovedRef = useRef(false);
   const desktopSeekTime = activeSeekSlider === 'desktop' ? seekValue : currentTime;
 
+  const isMessages = usePathname()?.startsWith('/messages') ?? false;
   const isFollower = useIsListenFollower();
   const isMuted = volume <= 0;
   // Цвет подкраски по настройке «Цвет Pulse»: обложка, настроение или ничего.
@@ -383,9 +386,10 @@ export function PulsePlayerMini({
           type="button"
           onClick={onTogglePlay}
           className={cn(
-            'flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 active:scale-95 lg:bg-purple-500 lg:shadow lg:hover:bg-purple-400',
+            'flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 active:scale-95 lg:bg-[var(--play-tint,var(--color-purple-500))] lg:shadow lg:hover:brightness-110',
             !docked && 'lg:h-12 lg:w-12',
           )}
+          style={{ '--play-tint': curColor ?? undefined } as CSSProperties}
         >
           <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className={cn('h-7 w-7 fill-white', docked ? 'lg:h-6 lg:w-6' : 'lg:h-8 lg:w-8')} />
         </button>
@@ -403,7 +407,7 @@ export function PulsePlayerMini({
     // короткий сдвиг + лёгкий масштаб (здесь) и растворение (на пилюле).
     // Место в шапке держится и в скрытом состоянии, чтобы лента не прыгала.
     return (
-      <div className="pt-3 lg:pt-1.5">
+      <div className={cn('pt-3 lg:pt-1.5', isMessages && 'lg:hidden')}>
         <div
           aria-hidden={!isVisible}
           className={cn(
@@ -429,6 +433,8 @@ export function PulsePlayerMini({
         // starting: — выезд снизу и при монтировании уже видимым (выход из чата, где плеер был в шапке).
         // Скрытое положение — своя высота + bottom-16 + запас на тень: пилюля уходит за нижний край целиком
         // (200% от высоты обёртки не перекрывали отступ над навигацией). Уход быстрее появления.
+        // ПК, мессенджер: нижний уезжает вниз, его место занимает вертикальный под навигацией.
+        isMessages && 'lg:pointer-events-none lg:!translate-y-[calc(100%_+_5rem)]',
         'pulse-player-mini-host fixed inset-x-0 bottom-16 z-[60] flex justify-center px-1.5 pb-2.5 transition-transform motion-reduce:transition-none starting:translate-y-[calc(100%_+_5rem)] lg:bottom-1.5 lg:justify-end lg:pb-1.5',
         MINI_EASE,
         isVisible
