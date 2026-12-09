@@ -104,7 +104,7 @@ export type PulseTrackRowProps = {
   currentSongId: number;
   /** Свои кнопки вместо сердечка (очередь: выше, ниже, убрать). */
   trailing?: React.ReactNode;
-  /** Не показывать сердечко (плейлист «Избранное»: там все треки и так в избранном). */
+  /** Телефон: не показывать сердечко (плейлист «Избранное»). На ПК оно видно всегда. */
   hideLike?: boolean;
   /** Выделить строку (трек очереди), даже если он на паузе. */
   highlighted?: boolean;
@@ -885,12 +885,12 @@ export function PulseTrackRow({
       </button>
 
       {/* ПК: сердечко рядом с меню; на телефоне избранное — свайпом влево и пунктом «В плейлист». */}
-      {trailing ?? (isAuthenticated && !hideLike ? (
+      {trailing ?? (isAuthenticated ? (
         <button
           type="button"
           aria-label={isLiked ? (lang?.pulse_unlike || 'Убрать из избранного') : (lang?.pulse_like || 'В избранное')}
           onClick={() => void toggleFavorite(track)}
-          className={cn('flex shrink-0 cursor-pointer items-center justify-center active:scale-95', !isAvailable && 'opacity-60')}
+          className={cn('shrink-0 cursor-pointer items-center justify-center active:scale-95 lg:flex', hideLike ? 'hidden' : 'flex', !isAvailable && 'opacity-60')}
         >
           <Icon name={isLiked ? 'IC-heart-filled' : 'IC-heart'} className={cn('inline h-8 w-8 duration-300 hover:fill-zinc-300', isLiked ? 'fill-white' : 'fill-zinc-100')} />
         </button>
