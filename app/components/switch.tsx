@@ -18,8 +18,10 @@ export interface SwitchProps {
   className?: string;
 }
 
-const MAX_X = 24;
+// Дорожка 64×28 (рамка 1px), бегунок 34×20: зазор 3px со всех сторон. Ход: 62 − 3·2 − 34.
+const MAX_X = 22;
 const DRAG_THRESHOLD = 8;
+
 
 const TONE_BG_CLASSES: Record<SwitchTone, string> = {
   purple: 'bg-purple-600/65',
@@ -160,7 +162,7 @@ export function Switch({
       onClick={handleClick}
       onPointerDown={handlePointerDown}
       className={cn(
-        'relative inline-flex h-8 w-14 shrink-0 touch-none cursor-pointer items-center rounded-full border border-zinc-600/30 p-0.5 disabled:cursor-not-allowed disabled:opacity-50',
+        'relative inline-flex h-7 w-16 shrink-0 touch-none cursor-pointer items-center rounded-full border border-zinc-600/30 px-[3px] disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
     >
@@ -179,21 +181,23 @@ export function Switch({
 
       <motion.span
         style={{ x: thumbX }}
+        // Зажатие: капсула раздувается за пределы дорожки и становится стеклом; форма та же (равный scale).
         animate={
           responsive && isPressed && !disabled
-            ? { scaleX: 1.38, scaleY: 1.22 }
-            : { scaleX: 1, scaleY: 1 }
+            ? { scale: 1.5 }
+            : { scale: 1 }
         }
         transition={
           responsive
             ? { type: 'spring', stiffness: 300, damping: 22 }
             : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
         }
+        // Обводка — ring (тень), а не border: прозрачный border оставлял по краю полоску стекла цвета дорожки.
         className={cn(
-          'glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.08] [--glass-blur:0.75px] [--glass-sat:3.2] [--glass-hue:18deg] pointer-events-none relative z-10 block h-6.5 w-6.5 overflow-hidden rounded-full border transition-[border-color,box-shadow] duration-200 ease-out',
+          'glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.08] [--glass-blur:0.75px] [--glass-sat:3.2] [--glass-hue:18deg] pointer-events-none relative z-10 block h-5 w-[34px] overflow-hidden rounded-full transition-[box-shadow] duration-200 ease-out',
           isPressed && !disabled
-            ? 'border-zinc-400/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_16px_rgba(0,0,0,0.35)]'
-            : 'border-zinc-600/30 shadow'
+            ? 'ring-1 ring-inset ring-zinc-400/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_16px_rgba(0,0,0,0.35)]'
+            : 'shadow'
         )}
       >
         <span
