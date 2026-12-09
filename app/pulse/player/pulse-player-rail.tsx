@@ -12,6 +12,26 @@ import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from '../pulse-image';
 import { getPlayerTrackArtwork } from './player-utils';
 import { usePulseTint } from './use-pulse-tint';
 
+/** Обложка с перетеканием: новая проявляется поверх старой за 500 мс (как смена цвета пилюли), старая убирается после. */
+function RailCover({ src }: { src: string }) {
+  const [layers, setLayers] = useState<string[]>(src ? [src] : []);
+  if (src && layers[layers.length - 1] !== src) setLayers([...layers.slice(-1), src]);
+  useEffect(() => {
+    if (layers.length < 2) return;
+    const timer = window.setTimeout(() => setLayers((prev) => prev.slice(-1)), 550);
+    return () => window.clearTimeout(timer);
+  }, [layers]);
+  return (
+    <>
+      {layers.map((layer) => (
+        <span key={layer} className="absolute inset-0 transition-opacity duration-500 ease-out starting:opacity-0">
+          <PulseCoverImage alt="" className="rounded-full" sizes={PULSE_COVER_IMAGE_SIZES.miniPlayer} src={layer} />
+        </span>
+      ))}
+    </>
+  );
+}
+
 /** Кнопка, которая плавно схлопывается по высоте (grid 0fr↔1fr), а не пропадает рывком. */
 function RailSlot({ open, children }: { open: boolean; children: React.ReactNode }) {
   return (
@@ -87,8 +107,8 @@ export function PulsePlayerRail({ top, active }: { top: number; active: boolean 
         isActive={false}
         content={(
           <span className="group/cover relative block h-full w-full overflow-hidden rounded-full">
-            {artwork ? <PulseCoverImage alt="" className="rounded-full" sizes={PULSE_COVER_IMAGE_SIZES.miniPlayer} src={artwork} /> : null}
-            <span className="absolute inset-0 flex items-center justify-center bg-zinc-900/80 opacity-0 duration-300 group-hover/cover:opacity-100">
+            <RailCover src={artwork} />
+            <span className="absolute inset-0 z-10 flex items-center justify-center bg-zinc-900/80 opacity-0 duration-300 group-hover/cover:opacity-100">
               <Icon name="IC-full-mode" className="h-6 w-6 fill-white" />
             </span>
           </span>
