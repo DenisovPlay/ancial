@@ -1,59 +1,107 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { motion, useMotionTemplate, useMotionValue } from 'framer-motion';
 
 import Icon from '../../components/svg-icon';
+import { NavItem } from '../../components/navigation';
 import { usePulsePlayer } from '../../context/PulsePlayerContext';
 import { cn } from '../../lib/cn';
+import { useAppearanceMotion } from '../../lib/use-appearance';
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from '../pulse-image';
 import { getPlayerTrackArtwork } from './player-utils';
 import { usePulseTint } from './use-pulse-tint';
 
-// Как NavItem в пилюле навигации: круг 56px, иконка 32px, hover — zinc-700.
-const RAIL_BUTTON = 'flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent p-1 duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/95 active:scale-95';
+/** Кнопка, которая плавно схлопывается по высоте (grid 0fr↔1fr), а не пропадает рывком. */
+function RailSlot({ open, children }: { open: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      aria-hidden={!open}
+      className={cn(
+        'grid transition-[grid-template-rows,opacity,margin] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+        open ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none -my-0.5 grid-rows-[0fr] opacity-0',
+      )}
+    >
+      {/* Обрезка — только пока кнопка схлопнута: открытой не мешает «желе»/магниту NavItem выходить за круг. */}
+      <div className={cn('min-h-0', open ? 'overflow-visible' : 'overflow-hidden')}>{children}</div>
+    </div>
+  );
+}
 
-/** ПК, мессенджер: вертикальный мини-плеер под навигацией — обложка (открыть плеер), назад, play, вперёд. */
+/** ПК: вертикальный мини-плеер под навигацией. Кнопки — те же NavItem (магнит, блик, «желе» по настройке «Анимации»). */
 export function PulsePlayerRail({ top, active }: { top: number; active: boolean }) {
   const { currentTrackObj, isOpen, isPlaying, mode, setMode, togglePlay } = usePulsePlayer();
   const artwork = currentTrackObj ? getPlayerTrackArtwork(currentTrackObj) : '';
   const tint = usePulseTint(artwork, currentTrackObj?.mood);
-  const visible = Boolean(isOpen && currentTrackObj && mode !== 'full' && top > 0 && active);
+  // Высота окна: 4 кнопки 56px + зазоры ≈ 244px, без «назад/вперёд» ≈ 124px. Не влезает и так — плеер снизу.
+  const [viewportH, setViewportH] = useState(0);
+  useEffect(() => {
+    const update = () => setViewportH(window.innerHeight);
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  const room = viewportH - top - 12;
+  const full = room >= 244;
+  const fits = room >= 124;
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-pulse-rail-off', viewportH > 0 && !fits);
+  }, [fits, viewportH]);
+  const visible = Boolean(isOpen && currentTrackObj && mode !== 'full' && top > 0 && active && fits);
+
+  // Блик по пилюле — как у пилюли навигации.
+  const responsive = useAppearanceMotion().nav;
+  const ref = useRef<HTMLDivElement>(null);
+  const mouseX = useMotionValue(-200);
+  const mouseY = useMotionValue(-200);
+  const sheen = useMotionTemplate`radial-gradient(130px circle at ${mouseX}px ${mouseY}px, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.01) 50%, transparent 80%)`;
+  const onMove = (event: MouseEvent<HTMLDivElement>) => {
+    if (!responsive || !ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    mouseX.set(event.clientX - rect.left);
+    mouseY.set(event.clientY - rect.top);
+  };
+  const onLeave = () => {
+    mouseX.set(-200);
+    mouseY.set(-200);
+  };
 
   return (
     <div
+      ref={ref}
+      onMouseMove={responsive ? onMove : undefined}
+      onMouseLeave={responsive ? onLeave : undefined}
       className={cn(
-        // Выезжает из-под пилюли навигации (она выше по z) и уходит под неё же — при старте трека и выходе из full.
-        'pulse-player-mini-host fixed left-3 z-[49] hidden origin-top flex-col items-center gap-1 rounded-full border border-zinc-600/30 p-1 transition-[translate,scale,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none starting:-translate-y-[calc(100%_+_12px)] starting:scale-90 starting:opacity-0 lg:flex',
+        // Выезжает из-под пилюли навигации (она выше по z) и уходит под неё же.
+        'pulse-player-mini-host fixed left-3 z-[49] hidden origin-top flex-col items-center gap-1 rounded-full border border-zinc-600/30 p-1 transition-[translate,scale,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none lg:flex',
         visible ? 'translate-y-0 scale-100 opacity-100 duration-500' : 'pointer-events-none -translate-y-[calc(100%_+_12px)] scale-90 opacity-0 duration-300',
       )}
       style={{ top }}
     >
       <div className="glass-nav absolute inset-0 z-[-1] rounded-full" />
       <span className="pointer-events-none absolute inset-0 z-[-1] rounded-full opacity-50 duration-500" style={{ backgroundColor: tint ?? 'transparent' }} />
+      {responsive ? <motion.div className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80" style={{ background: sheen }} /> : null}
 
-      <button type="button" onClick={() => setMode('full')} className="group relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-full active:scale-95">
-        {artwork ? <PulseCoverImage alt="" className="rounded-full" sizes={PULSE_COVER_IMAGE_SIZES.miniPlayer} src={artwork} /> : null}
-        <span className="absolute inset-0 flex items-center justify-center bg-zinc-900/80 opacity-0 duration-300 group-hover:opacity-100">
-          <Icon name="IC-full-mode" className="h-6 w-6 fill-white" />
-        </span>
-      </button>
-
-      <button type="button" onClick={() => window.prevplaylisttrack?.()} className={RAIL_BUTTON}>
-        <Icon name="IC-moveback" className="h-8 w-8 fill-white" />
-      </button>
-
-      <button
-        type="button"
+      <NavItem
+        onClick={() => setMode('full')}
+        isActive={false}
+        content={(
+          <span className="group/cover relative block h-full w-full overflow-hidden rounded-full">
+            {artwork ? <PulseCoverImage alt="" className="rounded-full" sizes={PULSE_COVER_IMAGE_SIZES.miniPlayer} src={artwork} /> : null}
+            <span className="absolute inset-0 flex items-center justify-center bg-zinc-900/80 opacity-0 duration-300 group-hover/cover:opacity-100">
+              <Icon name="IC-full-mode" className="h-6 w-6 fill-white" />
+            </span>
+          </span>
+        )}
+      />
+      <RailSlot open={full}><NavItem onClick={() => window.prevplaylisttrack?.()} icon="IC-moveback" isActive={false} /></RailSlot>
+      <NavItem
         onClick={togglePlay}
-        className="flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-[var(--play-tint,var(--color-zinc-700))] p-1 duration-300 hover:brightness-110 active:scale-95"
-        style={{ '--play-tint': tint ?? undefined } as CSSProperties}
-      >
-        <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className="h-8 w-8 fill-white" />
-      </button>
-
-      <button type="button" onClick={() => window.nextplaylisttrack?.()} className={RAIL_BUTTON}>
-        <Icon name="IC-moveforward" className="h-8 w-8 fill-white" />
-      </button>
+        icon={isPlaying ? 'IC-pause' : 'IC-play'}
+        isActive
+        style={tint ? ({ '--nav-active-bg': `color-mix(in srgb, ${tint} 70%, rgb(39 39 42))` } as CSSProperties) : undefined}
+      />
+      <RailSlot open={full}><NavItem onClick={() => window.nextplaylisttrack?.()} icon="IC-moveforward" isActive={false} /></RailSlot>
     </div>
   );
 }

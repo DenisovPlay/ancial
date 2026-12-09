@@ -679,6 +679,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                       onPlayTrack={playTrackAtIndex}
                       onQueueTrackNext={queueTrackNext}
                       onReportTrack={reportTrack}
+                      hideLike={Number(playlist?.type) === 3}
                       track={track}
                       trackIndex={index}
                       user={user}

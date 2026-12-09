@@ -479,7 +479,7 @@ export function PulseLyricsDesktop({
           ref={containerRef}
           onWheel={handleUserScroll}
           onTouchMove={handleUserScroll}
-          className="viewport pulse-lyrics-fade flex h-full w-full flex-col gap-3 overflow-y-auto overflow-x-hidden px-3 py-32 text-center text-2xl font-bold leading-tight lg:gap-3 lg:text-[clamp(1.875rem,2.3vw,2.75rem)]"
+          className="viewport pulse-lyrics-fade flex h-full w-full flex-col gap-3 overflow-y-auto overflow-x-hidden px-3 py-32 text-center text-2xl font-bold leading-tight lg:gap-6 lg:text-[clamp(1.875rem,2.3vw,2.75rem)]"
         >
           {lines.map((line, lineIndex) => {
             const isActive = lineIndex === activeIndex;

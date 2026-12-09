@@ -13,13 +13,15 @@ import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate }
 import Icon from './svg-icon';
 import { PulsePlayerRail } from '../pulse/player/pulse-player-rail';
 
-const NavItem = ({
+export const NavItem = ({
   href,
   icon,
   imgSrc,
   onClick,
   isActive,
   badgeCount,
+  content,
+  style,
 }: {
   href?: string;
   icon?: string;
@@ -27,6 +29,10 @@ const NavItem = ({
   onClick?: () => void;
   isActive?: boolean;
   badgeCount?: number;
+  /** Своё содержимое вместо иконки/аватара (обложка в плеере под навигацией). */
+  content?: React.ReactNode;
+  /** Например, --nav-active-bg: цвет активного круга (Play в цвет трека). */
+  style?: React.CSSProperties;
 }) => {
   const pathname = usePathname();
   const active = isActive !== undefined
@@ -104,8 +110,8 @@ const NavItem = ({
     pressScaleY.set(1);
   };
 
-  const className = `relative overflow-hidden w-14 h-14 ${imgSrc ? `p-0` : `p-1`} cursor-pointer flex items-center justify-center rounded-full border duration-300 ${active
-    ? "bg-zinc-700/90 border-zinc-600/30"
+  const className = `relative overflow-hidden w-14 h-14 ${imgSrc || content ? `p-0` : `p-1`} cursor-pointer flex items-center justify-center rounded-full border duration-300 ${active
+    ? "bg-[var(--nav-active-bg,rgb(63_63_70/0.9))] border-zinc-600/30"
     : "hover:bg-zinc-700/95 border-transparent hover:border-zinc-600/30"
     } ${!responsive ? 'active:scale-95' : ''}`;
 
@@ -121,7 +127,7 @@ const NavItem = ({
         />
       )}
       <div className="relative z-10 flex items-center justify-center w-full h-full">
-        {avatarSrc ? (
+        {content ? content : avatarSrc ? (
           <AppImage
             src={avatarSrc}
             alt="Avatar"
@@ -165,7 +171,7 @@ const NavItem = ({
             : undefined
         }
       >
-        <Link href={href} className={className} onClick={onClick}>
+        <Link href={href} className={className} onClick={onClick} style={style}>
           {innerContent}
         </Link>
       </motion.div>
@@ -194,7 +200,7 @@ const NavItem = ({
           : undefined
       }
     >
-      <button type="button" onClick={onClick} className={className}>
+      <button type="button" onClick={onClick} className={className} style={style}>
         {innerContent}
       </button>
     </motion.div>
@@ -992,7 +998,7 @@ export default function Navigation() {
           </MotionNavItem>
         </motion.nav>
       )}
-      {!isCinemaContext ? <PulsePlayerRail top={railTop} active={isMessagesContext} /> : null}
+      {!isCinemaContext ? <PulsePlayerRail top={railTop} active={!isPulseContext && !pathname?.startsWith('/new/pulse')} /> : null}
 
 
       {!isCinemaWatchContext && (

@@ -4,10 +4,18 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
+import ReportModal from '../../components/report-modal';
 import { useAuth } from '../../context/AuthContext';
 import { usePulsePlayer } from '../../context/PulsePlayerContext';
 import { useDragScroll } from '../../hooks/useDragScroll';
 import { usePulseNote } from '../../hooks/use-pulse-note';
+import { usePulseTrackReport } from '../../hooks/use-pulse-track-report';
+import { usePulseTrackShare } from '../../hooks/use-pulse-track-share';
+import { useRequireAuth } from '../../hooks/use-require-auth';
+import { buildPulseTrackReportReasons } from '../../lib/report-reasons';
+import { useUserCountry } from '../../lib/user-geo';
+import { registerResolvedExternalId } from '../player/external-track-ids';
+import PulseUploadTrackModal, { PulseDeleteTrackModal } from '../pulse-upload-track-modal';
 import { AncialAPI } from '../../lib/api-v2';
 import { formatDayLabel } from '../../lib/format-day-label';
 import { readPulseJsonCache, removePulseCache, writePulseJsonCache } from '../pulse-cache';
@@ -19,12 +27,14 @@ import {
   PulsePlaylistTile,
   PulsePlaylistTileSkeleton,
   PulseScrollSection,
+  PulseTrackRow,
   cn,
   decodeHtmlEntities,
   getImageUrl,
   normalizeText,
   toNumber,
   type PulsePlaylistCardData,
+  type PulseTrack,
 } from '../pulse-components';
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
@@ -73,6 +83,19 @@ function getCardPlayableId(card: PulsePlaylistCardData) {
   return isGenlistPlaylist(card)
     ? normalizeText(card.genlist)
     : normalizeText(String(card.id ?? ''));
+}
+
+/** Трек истории в формате строки трека (как в поиске и плейлистах). */
+function historyItemToTrack(item: PulseHistoryItem): PulseTrack {
+  return {
+    sid: item.id,
+    title: item.name,
+    artist: item.artist,
+    explicit: item.explicit,
+    artwork: item.img ? [{ src: item.img }] : [],
+    // История не отдаёт статус — трек уже играл, значит доступен (иначе строка показывает «Трек недоступен»).
+    status: 1,
+  };
 }
 
 function PulseHistoryRow({
@@ -138,6 +161,9 @@ export default function PulseMyContent() {
     isPlaying,
     playGenlist,
     playPlaylist,
+    currentSongId,
+    openAddToPlaylist,
+    playNextTrack,
     playTrack,
   } = usePulsePlayer();
 
@@ -150,6 +176,37 @@ export default function PulseMyContent() {
   const libraryItems = useMemo(() => getLibraryItems(library), [library]);
 
   const showPulseNote = usePulseNote();
+  const requireAuth = useRequireAuth(showPulseNote);
+  const userCountry = useUserCountry();
+  const [trackToDelete, setTrackToDelete] = useState<PulseTrack | null>(null);
+  const [trackToEdit, setTrackToEdit] = useState<PulseTrack | null>(null);
+
+  const getResolvedId = useCallback(async (idValue: number | string | null | undefined): Promise<number> => {
+    const rawId = String(idValue ?? '').trim();
+    if (!rawId) return 0;
+    const num = toNumber(rawId);
+    if (num > 0) return num;
+    if (rawId.startsWith('ext_')) {
+      try {
+        const res = await AncialAPI.pulseGetTrack<{ track?: { id?: number | string } }>(rawId);
+        if (res?.track?.id) {
+          const resolvedId = toNumber(res.track.id);
+          registerResolvedExternalId(rawId, resolvedId);
+          return resolvedId;
+        }
+      } catch {
+        return 0;
+      }
+    }
+    return 0;
+  }, []);
+
+  const { copyTrackLink, shareModal } = usePulseTrackShare(showPulseNote, getResolvedId);
+  const { closeReportModal, handleTrackReport, isReportModalOpen, reportTrack } = usePulseTrackReport<PulseTrack>(showPulseNote, getResolvedId);
+  const openAddTrackToPlaylist = useCallback((trackId: number | string) => {
+    if (!requireAuth(lang?.logintoaddtoplaylists || 'Войдите, чтобы добавлять треки в плейлисты')) return;
+    openAddToPlaylist(trackId);
+  }, [lang, openAddToPlaylist, requireAuth]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -353,23 +410,41 @@ export default function PulseMyContent() {
                 {history.map((item, index) => (
                   <Fragment key={`history-${item.HTYPE}-${item.id}-${index}`}>
                     {index === 0 || history[index - 1].date !== item.date ? (
-                      <span className="mt-3 w-fit self-center rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 first:mt-0">
+                      <span className="mt-3 text-lg font-semibold text-zinc-400 first:mt-0 lg:text-xl">
                         {historyDayLabel(item.date, lang)}
                       </span>
                     ) : null}
-                  <PulseHistoryRow
-                    item={item}
-                    lang={lang}
-                    onOpenPlaylist={() => router.push(`/pulse/playlist/${encodeURIComponent(normalizeText(String(item.id ?? '0')) || '0')}`)}
-                    onPlayTrack={() => {
-                      const trackId = toNumber(item.id);
-                      if (!trackId) {
-                        showPulseNote(lang?.pulse_unknown_song || 'Неизвестная песня...', 'error');
-                        return;
-                      }
-                      void playTrack(trackId);
-                    }}
-                  />
+                  {String(item.HTYPE ?? '') === '1' ? (
+                    <PulseTrackRow
+                      currentSongId={currentSongId}
+                      isAuthenticated={isAuthenticated}
+                      onAddToPlaylist={openAddTrackToPlaylist}
+                      onCopyTrackLink={copyTrackLink}
+                      onDeleteTrack={setTrackToDelete}
+                      onEditTrack={setTrackToEdit}
+                      onOpenArtist={(artistId) => router.push(`/pulse/artist/${encodeURIComponent(artistId)}`)}
+                      onPlayTrack={(nextTrack) => {
+                        if (!toNumber(nextTrack.sid)) {
+                          showPulseNote(lang?.pulse_unknown_song || 'Неизвестная песня...', 'error');
+                          return;
+                        }
+                        void playTrack(nextTrack.sid ?? 0);
+                      }}
+                      onQueueTrackNext={(trackId) => playNextTrack(trackId)}
+                      onReportTrack={reportTrack}
+                      track={historyItemToTrack(item)}
+                      trackIndex={index}
+                      user={user}
+                      userCountry={userCountry}
+                    />
+                  ) : (
+                    <PulseHistoryRow
+                      item={item}
+                      lang={lang}
+                      onOpenPlaylist={() => router.push(`/pulse/playlist/${encodeURIComponent(normalizeText(String(item.id ?? '0')) || '0')}`)}
+                      onPlayTrack={() => undefined}
+                    />
+                  )}
                   </Fragment>
                 ))}
               </div>
@@ -385,6 +460,29 @@ export default function PulseMyContent() {
           ) : null}
         </div>
       </div>
+
+      {shareModal}
+      <ReportModal
+        isOpen={isReportModalOpen}
+        onClose={closeReportModal}
+        onReport={handleTrackReport}
+        reasons={buildPulseTrackReportReasons(lang)}
+        title={lang?.report || 'Пожаловаться'}
+      />
+      <PulseUploadTrackModal
+        isOpen={Boolean(trackToEdit)}
+        onClose={() => setTrackToEdit(null)}
+        onUploaded={() => undefined}
+        showNote={showPulseNote}
+        track={trackToEdit}
+      />
+      <PulseDeleteTrackModal
+        isOpen={Boolean(trackToDelete)}
+        onClose={() => setTrackToDelete(null)}
+        onDeleted={() => undefined}
+        showNote={showPulseNote}
+        track={trackToDelete}
+      />
     </div>
   );
 }

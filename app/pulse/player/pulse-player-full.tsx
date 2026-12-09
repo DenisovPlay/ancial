@@ -26,6 +26,7 @@ import { useDislikeActions } from '../dislikes/use-dislike-actions';
 import { usePulseDislikes } from '../dislikes/use-pulse-dislikes';
 import type { PulseTrack } from '../../context/PulsePlayerContext';
 import Icon from '../../components/svg-icon';
+import MarqueeText from '../../components/marquee-text';
 import ReportModal from '../../components/report-modal';
 import { usePulseNote } from '../../hooks/use-pulse-note';
 import { usePulseTrackReport } from '../../hooks/use-pulse-track-report';
@@ -519,14 +520,15 @@ export function PulsePlayerFull({
             <div className="mt-3 flex w-full items-center justify-between gap-3">
               <div
                 key={`text-${trackKey}`}
-                className="animate-smooth-appear flex min-w-0 flex-col"
+                className="animate-smooth-appear flex min-w-0 flex-1 flex-col"
               >
-                <span className="truncate text-lg font-bold text-white lg:text-xl">
+                {/* Не влезает — едет по кругу с затуханием краёв, как статус в мессенджере. */}
+                <MarqueeText className="w-full text-lg font-bold text-white lg:text-xl">
                   {playerTitle}
-                </span>
-                <span className="truncate text-sm text-zinc-400 lg:text-base">
+                </MarqueeText>
+                <MarqueeText className="w-full text-sm text-zinc-400 lg:text-base">
                   {playerArtist}
-                </span>
+                </MarqueeText>
               </div>
 
               <div className="flex shrink-0 items-center gap-1">

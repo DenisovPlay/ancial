@@ -130,7 +130,9 @@ export function PulsePlayerMini({
   const touchMovedRef = useRef(false);
   const desktopSeekTime = activeSeekSlider === 'desktop' ? seekValue : currentTime;
 
-  const isMessages = usePathname()?.startsWith('/messages') ?? false;
+  // ПК: нижний мини-плеер только в Pulse, на остальных страницах — вертикальный под навигацией.
+  const miniPath = usePathname() ?? '';
+  const isMessages = !(miniPath === '/pulse' || miniPath.startsWith('/pulse/') || miniPath.startsWith('/new/pulse'));
   const isFollower = useIsListenFollower();
   const isMuted = volume <= 0;
   // Цвет подкраски по настройке «Цвет Pulse»: обложка, настроение или ничего.
@@ -434,7 +436,8 @@ export function PulsePlayerMini({
         // Скрытое положение — своя высота + bottom-16 + запас на тень: пилюля уходит за нижний край целиком
         // (200% от высоты обёртки не перекрывали отступ над навигацией). Уход быстрее появления.
         // ПК, мессенджер: нижний уезжает вниз, его место занимает вертикальный под навигацией.
-        isMessages && 'lg:pointer-events-none lg:!translate-y-[calc(100%_+_5rem)]',
+        // Вертикальный не влез по высоте окна (data-pulse-rail-off) — нижний остаётся.
+        isMessages && 'lg:[html:not([data-pulse-rail-off])_&]:pointer-events-none lg:[html:not([data-pulse-rail-off])_&]:!translate-y-[calc(100%_+_5rem)]',
         'pulse-player-mini-host fixed inset-x-0 bottom-16 z-[60] flex justify-center px-1.5 pb-2.5 transition-transform motion-reduce:transition-none starting:translate-y-[calc(100%_+_5rem)] lg:bottom-1.5 lg:justify-end lg:pb-1.5',
         MINI_EASE,
         isVisible
