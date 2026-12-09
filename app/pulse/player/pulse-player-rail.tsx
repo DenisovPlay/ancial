@@ -5,7 +5,7 @@ import { motion, useMotionTemplate, useMotionValue } from 'framer-motion';
 
 import Icon from '../../components/svg-icon';
 import { NavItem } from '../../components/navigation';
-import { usePulsePlayer } from '../../context/PulsePlayerContext';
+import { usePulsePlayerOptional } from '../../context/PulsePlayerContext';
 import { cn } from '../../lib/cn';
 import { useAppearanceMotion } from '../../lib/use-appearance';
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from '../pulse-image';
@@ -50,7 +50,13 @@ function RailSlot({ open, children }: { open: boolean; children: React.ReactNode
 
 /** ПК: вертикальный мини-плеер под навигацией. Кнопки — те же NavItem (магнит, блик, «желе» по настройке «Анимации»). */
 export function PulsePlayerRail({ top, active }: { top: number; active: boolean }) {
-  const { currentTrackObj, isOpen, isPlaying, mode, setMode, togglePlay } = usePulsePlayer();
+  const player = usePulsePlayerOptional();
+  const currentTrackObj = player?.currentTrackObj ?? null;
+  const isOpen = player?.isOpen ?? false;
+  const isPlaying = player?.isPlaying ?? false;
+  const mode = player?.mode ?? 'mini';
+  const setMode = player?.setMode;
+  const togglePlay = player?.togglePlay;
   const artwork = currentTrackObj ? getPlayerTrackArtwork(currentTrackObj) : '';
   const tint = usePulseTint(artwork, currentTrackObj?.mood);
   // Высота окна: 4 кнопки 56px + зазоры ≈ 244px, без «назад/вперёд» ≈ 124px. Не влезает и так — плеер снизу.
@@ -103,7 +109,7 @@ export function PulsePlayerRail({ top, active }: { top: number; active: boolean 
       {responsive ? <motion.div className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80" style={{ background: sheen }} /> : null}
 
       <NavItem
-        onClick={() => setMode('full')}
+        onClick={() => setMode?.('full')}
         isActive={false}
         content={(
           <span className="group/cover relative block h-full w-full overflow-hidden rounded-full">
@@ -116,7 +122,7 @@ export function PulsePlayerRail({ top, active }: { top: number; active: boolean 
       />
       <RailSlot open={full}><NavItem onClick={() => window.prevplaylisttrack?.()} icon="IC-moveback" isActive={false} /></RailSlot>
       <NavItem
-        onClick={togglePlay}
+        onClick={() => togglePlay?.()}
         icon={isPlaying ? 'IC-pause' : 'IC-play'}
         isActive
         style={tint ? ({ '--nav-active-bg': `color-mix(in srgb, ${tint} 70%, rgb(39 39 42))` } as CSSProperties) : undefined}
