@@ -4,7 +4,7 @@ import Modal from '../../components/modal';
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import type { WalletAccount, WalletGateway, WalletGatewayForm } from '../../lib/api-v2';
 import AppImage from '../../components/app-image';
-import BrandLoader from '../../components/brand-loader';
+import { SkeletonFields } from '../../components/skeletons';
 import { LoadingButton } from '../../components/loading-button';
 
 interface WithdrawModalProps {
@@ -75,9 +75,7 @@ export function WithdrawModal({
           )}
 
           {gatewayFormLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <BrandLoader size="md" />
-            </div>
+            <SkeletonFields fields={3} />
           ) : gatewayFormError ? (
             <div className="text-red-400 text-sm bg-red-500/10 border border-red-500/20 p-3 rounded-3xl text-center">
               {gatewayFormError}

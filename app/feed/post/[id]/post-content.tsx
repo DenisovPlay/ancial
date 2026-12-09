@@ -24,7 +24,7 @@ import { applyVoteResult } from '../../../lib/post-vote';
 import FeedPostSkeleton from '../../feed-post-skeleton';
 import Icon from '../../../components/svg-icon';
 import CommentStickerButton, { insertAtCursor } from '../../../components/comment-sticker-button';
-import BrandLoader from '../../../components/brand-loader';
+import { SkeletonRows } from '../../../components/skeletons';
 import ErrorState from '../../../components/error-state';
 
 type Id = string | number;
@@ -563,9 +563,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
 
                 <div id="comments-container" className="flex flex-col gap-3">
                   {isCommentsLoading ? (
-                    <div className="w-full flex items-center justify-center py-6">
-                      <BrandLoader size="lg" />
-                    </div>
+                    <SkeletonRows rows={3} />
                   ) : comments.length > 0 ? (
                     comments.map((comment) => (
                       <CommentCard

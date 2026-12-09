@@ -21,7 +21,7 @@ interface Group {
 import AccountName from '../components/account-name';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
-import BrandLoader from '../components/brand-loader';
+import { SkeletonPage, SkeletonRows } from '../components/skeletons';
 import ErrorState from '../components/error-state';
 
 function GroupsContent() {
@@ -121,7 +121,7 @@ function GroupsContent() {
 
   if (authLoading || (!isAuthenticated && !authLoading)) {
     // Загрузка авторизации: индикатор по центру страницы.
-    return <BrandLoader page />;
+    return <SkeletonPage narrow><SkeletonRows rows={8} mediaClassName="h-14 w-14" /></SkeletonPage>;
   }
 
   return (

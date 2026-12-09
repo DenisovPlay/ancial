@@ -9,7 +9,7 @@ import { useNotification } from '../../../context/NotificationContext';
 import { Switch as LiquidSwitch } from '../../../components/switch';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import Icon from '../../../components/svg-icon';
-import BrandLoader from '../../../components/brand-loader';
+import { SkeletonPage, SkeletonSettings } from '../../../components/skeletons';
 import { LoadingButton } from '../../../components/loading-button';
 
 function flag(value: boolean | number | string | null | undefined) {
@@ -133,7 +133,7 @@ export default function PrivacySecurityContent() {
 
   if (isLoading && !user) {
     return (
-      <BrandLoader page />
+      <SkeletonPage narrow><SkeletonSettings /></SkeletonPage>
     );
   }
 

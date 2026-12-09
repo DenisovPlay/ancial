@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { AncialAPI, getApiMessage, type LinkGuardAnalysis } from '../lib/api-v2';
 import Icon from './svg-icon';
-import BrandLoader from '../components/brand-loader';
+import { SkeletonLinkGuard } from '../components/skeletons';
 
 const LINK_GUARD_CACHE_KEY = 'zypo:link_guard_cache';
 const LINK_GUARD_CACHE_TTL_MS = 30 * 60 * 1000;
@@ -174,9 +174,7 @@ export default function LinkGuardBody({ rawLink, onCancel, onProceed, proceedInN
 
       {/* Loading State */}
       {loading && (
-        <div className="flex items-center justify-center py-6">
-          <BrandLoader size="sm" />
-        </div>
+        <SkeletonLinkGuard />
       )}
 
       {/* Error State */}

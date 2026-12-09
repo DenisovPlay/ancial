@@ -11,7 +11,7 @@ import { cache } from '../../../lib/cache';
 import { createPasskey, isPasskeySupported } from '../../../lib/webauthn';
 import Modal from '../../../components/modal';
 import Icon from '../../../components/svg-icon';
-import BrandLoader from '../../../components/brand-loader';
+import { SkeletonPage, SkeletonSettings } from '../../../components/skeletons';
 import { LoadingButton } from '../../../components/loading-button';
 
 function PasskeysSkeleton() {
@@ -145,7 +145,7 @@ export default function PasskeysContent() {
 
   if (isLoading && !user) {
     return (
-      <BrandLoader page />
+      <SkeletonPage narrow><SkeletonSettings /></SkeletonPage>
     );
   }
   if (!isAuthenticated || !user) return null;

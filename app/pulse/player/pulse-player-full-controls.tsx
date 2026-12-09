@@ -46,7 +46,7 @@ export function PulsePlayerFullControls({
   return (
     <div className="mt-3 flex w-full items-center gap-3 lg:mt-6">
       {/* Боковые группы равной ширины — иначе play уезжает из центра. */}
-      <div className="flex flex-1 items-center justify-start">
+      <div className="flex shrink-0 items-center justify-start">
         <button
           type="button"
           onClick={onOpenQueue}
@@ -58,7 +58,8 @@ export function PulsePlayerFullControls({
         </button>
       </div>
 
-      <div className="flex shrink-0 items-center justify-center gap-6 lg:gap-9">
+      {/* Центр занимает оставшееся место и раздаёт его поровну: при узкой колонке (зум) ничего не вылезает. */}
+        <div className="flex min-w-0 flex-1 items-center justify-evenly">
         <button
           type="button"
           onClick={onPrev}
@@ -87,7 +88,7 @@ export function PulsePlayerFullControls({
         </button>
       </div>
 
-      <div className="flex flex-1 items-center justify-end">
+      <div className="flex shrink-0 items-center justify-end">
         <button
           type="button"
           onClick={onToggleRepeat}

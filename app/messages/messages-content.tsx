@@ -115,6 +115,7 @@ import {
 import AppImage from '../components/app-image';
 import { apiUrl } from '../lib/api-url';
 import BrandLoader from '../components/brand-loader';
+import { SkeletonBubbles } from '../components/skeletons';
 import ErrorState from '../components/error-state';
 
 /** Обёртка ответа API: сервер может вернуть объект напрямую или в поле data. */
@@ -3014,9 +3015,7 @@ export default function MessagesContent() {
                     className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-3 pt-18"
                   >
                     {dialogLoading && !selectedDialog ? (
-                      <div className="flex h-full min-h-[50vh] items-center justify-center">
-                        <BrandLoader size="lg" />
-                      </div>
+                      <div className="flex h-full min-h-[50vh] flex-col justify-end pb-3"><SkeletonBubbles /></div>
                     ) : dialogError && !messages.length ? (
                       <div className="flex h-full min-h-[50vh] items-center justify-center">
                         <ErrorState variant="inline" title={dialogError} />
@@ -3028,9 +3027,7 @@ export default function MessagesContent() {
                           style={{ paddingBottom: `${composerHeight + (replyingTo ? 54 : 12)}px` }}
                         >
                           {loadingOlder ? (
-                            <div className="mb-3 flex items-center justify-center">
-                              <BrandLoader size="sm" />
-                            </div>
+                            <SkeletonBubbles count={2} className="mb-3" />
                           ) : null}
 
                           {timelineItems.map((item, index) =>

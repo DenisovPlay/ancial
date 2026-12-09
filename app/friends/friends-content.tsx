@@ -47,7 +47,7 @@ import AccountName from '../components/account-name';
 import { PresenceCoverBadge } from '../components/presence-activity';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
-import BrandLoader from '../components/brand-loader';
+import { SkeletonPage, SkeletonRows } from '../components/skeletons';
 
 const ICON_BTN = 'h-10 w-10 border border-transparent hover:border-zinc-600/30 flex items-center justify-center p-1.5 hover:bg-zinc-700/50 duration-300 rounded-3xl cursor-pointer';
 
@@ -317,7 +317,7 @@ function FriendsContent() {
 
   if (authLoading || (!isAuthenticated && !authLoading)) {
     // Загрузка авторизации: индикатор по центру страницы.
-    return <BrandLoader page />;
+    return <SkeletonPage narrow><SkeletonRows rows={8} mediaClassName="h-14 w-14" /></SkeletonPage>;
   }
 
   const fallbackName = lang?.anonymous || 'Аноним';

@@ -11,7 +11,7 @@ import { cache } from '../../../lib/cache';
 import { OtpInput } from '../../../components/otp-input';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
-import BrandLoader from '../../../components/brand-loader';
+import { SkeletonPage, SkeletonSettings } from '../../../components/skeletons';
 import { LoadingButton } from '../../../components/loading-button';
 
 type View = 'idle' | 'enable_password' | 'enable_confirm' | 'recovery' | 'disable';
@@ -156,7 +156,7 @@ export default function TwoFactorContent() {
 
   if (isLoading && !user) {
     return (
-      <BrandLoader page />
+      <SkeletonPage narrow><SkeletonSettings /></SkeletonPage>
     );
   }
   if (!isAuthenticated || !user) return null;

@@ -9,7 +9,7 @@ import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI, type AuthSession } from '../../../lib/api-v2';
 import { cache } from '../../../lib/cache';
 import Icon from '../../../components/svg-icon';
-import BrandLoader from '../../../components/brand-loader';
+import { SkeletonPage, SkeletonSettings } from '../../../components/skeletons';
 import ErrorState from '../../../components/error-state';
 import { LoadingButton } from '../../../components/loading-button';
 
@@ -147,7 +147,7 @@ export default function SessionsContent() {
 
   if (isLoading && !user) {
     return (
-      <BrandLoader page />
+      <SkeletonPage narrow><SkeletonSettings /></SkeletonPage>
     );
   }
 

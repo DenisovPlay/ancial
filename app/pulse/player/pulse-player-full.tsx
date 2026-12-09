@@ -369,7 +369,7 @@ export function PulsePlayerFull({
           onOpenAlbum={onOpenAlbum}
         />
 
-        <div className={cn('flex h-full w-full flex-row items-center justify-center gap-3 px-3 lg:gap-0 lg:py-24', isLandscapePhone ? 'pb-3 pt-16' : 'py-20')}>
+        <div className={cn('flex h-full w-full flex-row items-center justify-center gap-3 px-3 lg:gap-0 lg:py-24', isLandscapePhone ? 'pb-3 pt-16' : 'pb-20 pt-28')}>
           <div
             className={cn(
               'shrink-0 items-center lg:w-[min(clamp(320px,26vw,440px),max(280px,calc(100dvh-17rem)))] lg:max-w-none lg:items-start',

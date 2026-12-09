@@ -8,7 +8,7 @@ import { PulseModal } from '../pulse-modal';
 import { cn } from '../pulse-components';
 import type { PulsePlaylistOption } from './use-add-to-playlist';
 import Icon from '../../components/svg-icon';
-import BrandLoader from '../../components/brand-loader';
+import { SkeletonRows } from '../../components/skeletons';
 
 const PulsePlaylistEditorModal = dynamic(() => import('../pulse-playlist-editor-modal'), { ssr: false });
 const PulseEqualizerModal = dynamic(() => import('./pulse-equalizer-modal').then((m) => m.PulseEqualizerModal), { ssr: false });
@@ -70,9 +70,7 @@ export function PulsePlayerModals({
       >
         <div className="flex flex-col gap-1">
           {playlistOptionsLoading ? (
-            <div className="flex justify-center py-6">
-              <BrandLoader size="sm" />
-            </div>
+            <SkeletonRows rows={5} media="square" mediaClassName="h-14 w-14" />
           ) : null}
 
           {!playlistOptionsLoading && !playlistOptions.length ? (

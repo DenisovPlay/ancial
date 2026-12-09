@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { SettingsItem } from '../../components/settings-item';
 import Icon from '../../components/svg-icon';
-import BrandLoader from '../../components/brand-loader';
+import { SkeletonPage, SkeletonSettings } from '../../components/skeletons';
 
 export default function SecuritySettingsContent() {
   const router = useRouter();
@@ -20,7 +20,7 @@ export default function SecuritySettingsContent() {
 
   if (isLoading && !user) {
     return (
-      <BrandLoader page />
+      <SkeletonPage narrow><SkeletonSettings /></SkeletonPage>
     );
   }
 

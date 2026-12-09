@@ -220,7 +220,8 @@ export default function ChatWallpaperPicker({
       </AnimatePresence>
 
       {/* Верхняя панель: назад + заголовок + «Готово» */}
-      <div className="relative z-10 flex items-center justify-between gap-3 p-3 bg-gradient-to-b from-black/60 via-black/30 to-transparent lg:from-transparent lg:via-transparent">
+      {/* Поверх сообщений с затемнением — только на телефоне, на ПК как раньше. */}
+      <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 bg-gradient-to-b from-black/85 via-black/55 to-transparent p-3 pb-6 lg:static lg:from-transparent lg:via-transparent lg:pb-3">
         <button
           type="button"
           onClick={onBack}
@@ -244,8 +245,9 @@ export default function ChatWallpaperPicker({
       </div>
 
       {/* Пример диалога поверх выбранного фона (реальные компоненты MessageBubble) */}
-      <div className="pointer-events-none relative z-10 flex w-full flex-1 flex-col overflow-y-auto px-3 py-3 select-none">
-        <div className="my-auto w-full">
+      {/* Листается; снизу запас под карусель, которая лежит поверх. */}
+      <div className="relative z-10 flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-3 pb-40 pt-24 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:pb-3 lg:pt-3">
+        <div className="pointer-events-none my-auto w-full">
           <div className="mb-3 flex justify-center">
             <span className="glass-panel [--glass-tint:var(--color-zinc-900)] [--glass-alpha:0.65] [--glass-sat:2] rounded-full border border-zinc-600/30 px-3 py-1.5 text-xs font-medium text-zinc-200">
               {lang?.today || 'Сегодня'}
@@ -278,7 +280,8 @@ export default function ChatWallpaperPicker({
       </div>
 
       {/* Нижняя карусель обоев */}
-      <div className="relative z-10 shrink-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent py-3 pt-6">
+      {/* Поверх сообщений. Затемнение — только на телефоне, на ПК всё помещается. */}
+      <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/55 to-transparent py-3 pt-6 lg:static lg:shrink-0 lg:from-transparent lg:via-transparent">
         <div
           ref={carouselRef}
           onWheel={(event) => {

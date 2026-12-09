@@ -15,7 +15,7 @@ import { IS_NATIVE_APP } from '../../lib/platform';
 import { OAUTH_CANCELLED } from '../../lib/oauth-login';
 import { useAppearanceMotion } from '../../lib/use-appearance';
 import { cn } from '../../lib/cn';
-import BrandLoader from '../../components/brand-loader';
+import { SkeletonPage, SkeletonSettings } from '../../components/skeletons';
 import { LoadingButton } from '../../components/loading-button';
 
 
@@ -294,7 +294,7 @@ export default function SocialsContent() {
 
   if (!isMounted || authLoading || !isAuthenticated || !user) {
     return (
-      <BrandLoader page />
+      <SkeletonPage narrow><SkeletonSettings /></SkeletonPage>
     );
   }
 

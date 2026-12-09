@@ -8,7 +8,7 @@ import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { cn } from '../../../lib/cn';
 import Icon from '../../../components/svg-icon';
-import BrandLoader from '../../../components/brand-loader';
+import { SkeletonPage, SkeletonSettings } from '../../../components/skeletons';
 import { LoadingButton } from '../../../components/loading-button';
 import { PasswordInput } from '../../../components/password-input';
 
@@ -173,7 +173,7 @@ export default function PasswordContent() {
 
   if (isLoading && !user) {
     return (
-      <BrandLoader page />
+      <SkeletonPage narrow><SkeletonSettings /></SkeletonPage>
     );
   }
 

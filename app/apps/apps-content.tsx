@@ -19,7 +19,7 @@ import { cache } from '../lib/cache.ts';
 import AppInfoModal from './app-info-modal';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
-import BrandLoader from '../components/brand-loader';
+import { SkeletonGrid, SkeletonPage } from '../components/skeletons';
 import ErrorState from '../components/error-state';
 
 
@@ -374,9 +374,7 @@ const appCategoryIcon = (key: string) => `IC-app-category-${APP_CATEGORY_ICONS.h
 export default function AppsContent() {
   return (
     <Suspense fallback={
-      <div className="flex min-h-[calc(100dvh-5rem)] lg:min-h-dvh items-center justify-center">
-        <BrandLoader size="md" />
-      </div>
+      <SkeletonPage><SkeletonGrid count={12} /></SkeletonPage>
     }>
       <AppsContentInner />
     </Suspense>

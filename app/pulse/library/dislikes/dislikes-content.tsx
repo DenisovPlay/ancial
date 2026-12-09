@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import BrandLoader from '../../../components/brand-loader';
+import { SkeletonRows } from '../../../components/skeletons';
 import ErrorState from '../../../components/error-state';
 import Icon from '../../../components/svg-icon';
 import { useAuth } from '../../../context/AuthContext';
@@ -88,7 +88,7 @@ export default function PulseDislikesContent() {
 
       <div className="flex w-full max-w-screen-2xl flex-col gap-3 px-3 lg:px-0">
         {failed && tracks === null ? <ErrorState onRetry={() => setReloadToken((token) => token + 1)} variant="block" /> : null}
-        {!failed && tracks === null ? <div className="flex justify-center p-6"><BrandLoader /></div> : null}
+        {!failed && tracks === null ? <SkeletonRows rows={6} media="square" mediaClassName="h-16 w-16" /> : null}
 
         {tracks !== null && state.artists.length > 0 ? (
           <section className="flex flex-col gap-3">

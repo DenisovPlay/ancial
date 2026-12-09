@@ -16,7 +16,7 @@ import { groupNotificationsByDay, type DayBucket } from '../lib/notifications/ki
 import type { NotificationFilter, RichNotification } from '../lib/notifications/types';
 import { useNotificationFeed } from '../lib/notifications/use-notification-feed';
 import NotificationRow from './notification-row';
-import BrandLoader from '../components/brand-loader';
+import { SkeletonPage, SkeletonRows } from '../components/skeletons';
 import ErrorState from '../components/error-state';
 
 const FILTERS: Array<{ id: NotificationFilter; key: string; fallback: string }> = [
@@ -110,7 +110,7 @@ export default function NotificationsPage() {
 
   if (authLoading || (!isAuthenticated && !authLoading)) {
     return (
-      <BrandLoader page />
+      <SkeletonPage narrow><SkeletonRows rows={8} /></SkeletonPage>
     );
   }
 
@@ -207,9 +207,7 @@ export default function NotificationsPage() {
 
         <div ref={sentinelRef} className="h-1 w-full" />
         {feed.loadingMore ? (
-          <div className="flex justify-center py-3">
-            <BrandLoader size="sm" />
-          </div>
+          <SkeletonRows rows={2} className="py-3" />
         ) : null}
       </div>
 
