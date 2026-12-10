@@ -42,3 +42,15 @@ export function performAppBack(router: BackRouter, pathname: string | null | und
   }
   return target;
 }
+
+/**
+ * Жест «назад» из открытого чата тянет сам чат за пальцем; после срабатывания анимация закрытия
+ * (messages-content, exit) продолжает с этого места, а не прыгает обратно в 0.
+ */
+let backSwipeOffset = 0;
+export function setBackSwipeOffset(px: number) {
+  backSwipeOffset = px;
+}
+export function getBackSwipeOffset() {
+  return backSwipeOffset;
+}

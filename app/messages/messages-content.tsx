@@ -117,6 +117,7 @@ import { apiUrl } from '../lib/api-url';
 import BrandLoader from '../components/brand-loader';
 import { SkeletonBubbles } from '../components/skeletons';
 import ErrorState from '../components/error-state';
+import { getBackSwipeOffset } from '../lib/app-back';
 
 /** Обёртка ответа API: сервер может вернуть объект напрямую или в поле data. */
 type ApiEnvelope<T> = T & { data?: T | null };
@@ -2872,7 +2873,10 @@ export default function MessagesContent() {
                         ? { opacity: 0 }
                         : isDesktop
                           ? { opacity: 0, y: -6 }
-                          : { x: '100%', opacity: 0.9 }
+                          // После жеста «назад» (iOS) — с того места, куда чат дотянули пальцем.
+                          : getBackSwipeOffset() > 0
+                            ? { x: [`${getBackSwipeOffset()}px`, '100%'], opacity: 0.9 }
+                            : { x: '100%', opacity: 0.9 }
                     }
                     transition={
                       !chatTransitionAnimated

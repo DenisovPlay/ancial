@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
 import Icon from './svg-icon';
-import { getAppBackTarget, performAppBack } from '../lib/app-back';
+import { getAppBackTarget, performAppBack, setBackSwipeOffset } from '../lib/app-back';
 
 /** Жест начинается только у левого края, px. */
 const EDGE = 24;
@@ -56,6 +56,8 @@ export default function IosBackGesture() {
     let locked = false;
     let target: ReturnType<typeof getAppBackTarget> = 'root';
     let page: HTMLElement | null = null;
+    // Открытый чат на телефоне: едет за пальцем целиком (под ним — список диалогов), а не вся страница на 18%.
+    let pageShift = PAGE_SHIFT;
 
     const render = (dx: number, y: number, animate: boolean) => {
       const progress = Math.min(1, dx / TRIGGER);
@@ -67,7 +69,7 @@ export default function IosBackGesture() {
       else delete indicator.dataset.armed;
       if (page) {
         page.style.transition = animate ? 'transform 250ms cubic-bezier(0.32,0.72,0,1)' : 'none';
-        page.style.transform = dx > 0 ? `translate3d(${Math.min(dx, TRIGGER * 1.5) * PAGE_SHIFT}px, 0, 0)` : '';
+        page.style.transform = dx > 0 ? `translate3d(${pageShift === 1 ? dx : Math.min(dx, TRIGGER * 1.5) * pageShift}px, 0, 0)` : '';
       }
     };
 
@@ -96,7 +98,9 @@ export default function IosBackGesture() {
       tracking = true;
       locked = false;
       // Страница едет за пальцем только при шаге по истории: под окном и плеером она не видна.
-      page = target === 'history' ? document.getElementById('main-content') : null;
+      const chat = target === 'history' && window.innerWidth < 1024 ? document.getElementById('dialog-bg-old') : null;
+      pageShift = chat ? 1 : PAGE_SHIFT;
+      page = chat ?? (target === 'history' ? document.getElementById('main-content') : null);
     };
 
     const onMove = (event: TouchEvent) => {
@@ -124,6 +128,17 @@ export default function IosBackGesture() {
       const touch = event.changedTouches[0];
       const dx = touch ? touch.clientX - startX : 0;
       const fire = locked && dx >= TRIGGER;
+      if (fire && pageShift === 1 && page) {
+        // Чат: не возвращаем его на место — закрытие продолжит движение с текущего сдвига.
+        setBackSwipeOffset(dx);
+        page = null;
+        render(0, startY, true);
+        tracking = false;
+        locked = false;
+        performAppBack(router, pathnameRef.current);
+        window.setTimeout(() => setBackSwipeOffset(0), 600);
+        return;
+      }
       reset();
       if (fire) performAppBack(router, pathnameRef.current);
     };
