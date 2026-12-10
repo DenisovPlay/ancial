@@ -1,0 +1,203 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+
+import { useAuth } from '../context/AuthContext';
+import { cn } from '../lib/cn';
+import { deleteUploadedImage, uploadImageDetailed } from '../lib/upload';
+import { ReplyBar } from './comment-card';
+import CommentStickerButton, { insertAtCursor } from './comment-sticker-button';
+import Icon from './svg-icon';
+
+export interface CommentSubmitOptions {
+  mediaId?: number;
+  mediaUrl?: string;
+}
+
+const MIN_TEXTAREA_PX = 40;
+const MAX_TEXTAREA_PX = 130;
+
+interface ComposerPhoto {
+  preview: string;
+  mediaId: number;
+  url: string;
+  uploading: boolean;
+}
+
+/**
+ * Форма нового комментария — как поле ввода в чате: textarea, фото, стикеры, отправка.
+ * На ПК Enter отправляет, Shift+Enter — перенос; на телефоне Enter — перенос.
+ * onSubmit возвращает false при ошибке — тогда текст и фото остаются.
+ */
+export default function CommentComposer({
+  inputRef,
+  onCancelReply,
+  onChange,
+  onSubmit,
+  placeholder,
+  replyToName,
+  value,
+  variant = 'glass',
+}: {
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+  onCancelReply?: () => void;
+  onChange: (value: string) => void;
+  onSubmit: (options: CommentSubmitOptions) => Promise<boolean | void> | boolean | void;
+  placeholder: string;
+  replyToName?: string | null;
+  value: string;
+  variant?: 'glass' | 'solid';
+}) {
+  const { lang } = useAuth();
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const uploadSeqRef = useRef(0);
+  const [photo, setPhoto] = useState<ComposerPhoto | null>(null);
+  const [sending, setSending] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = `${MIN_TEXTAREA_PX}px`;
+    if (value) el.style.height = `${Math.max(MIN_TEXTAREA_PX, Math.min(el.scrollHeight, MAX_TEXTAREA_PX))}px`;
+  }, [value, inputRef]);
+
+  const previewUrl = photo?.preview;
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  const photoReady = photo !== null && !photo.uploading && photo.url !== '';
+  const canSend = !sending && !photo?.uploading && (value.trim().length > 0 || photoReady);
+
+  const submit = async () => {
+    if (!canSend) return;
+    setSending(true);
+    try {
+      const result = await onSubmit(photoReady && photo ? { mediaId: photo.mediaId || undefined, mediaUrl: photo.url } : {});
+      if (result !== false) setPhoto(null);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleFile = async (file: File | undefined) => {
+    if (fileRef.current) fileRef.current.value = '';
+    if (!file) return;
+    setPhotoError(null);
+    if (!file.type.startsWith('image/')) {
+      setPhotoError(lang?.comment_photo_invalid || 'Выберите изображение');
+      return;
+    }
+    const seq = ++uploadSeqRef.current;
+    const previous = photo;
+    if (previous?.mediaId) void deleteUploadedImage({ media_id: previous.mediaId });
+    // Превью показываем сразу, загрузка идёт поверх него.
+    setPhoto({ preview: URL.createObjectURL(file), mediaId: 0, url: '', uploading: true });
+    try {
+      const result = await uploadImageDetailed(file, { type: 'post' });
+      if (seq !== uploadSeqRef.current) {
+        if (result.media_id) void deleteUploadedImage({ media_id: result.media_id });
+        return;
+      }
+      setPhoto((current) => (current ? { ...current, mediaId: result.media_id || 0, url: result.url, uploading: false } : current));
+    } catch (error) {
+      console.error('Comment photo upload failed', error);
+      if (seq !== uploadSeqRef.current) return;
+      setPhoto(null);
+      setPhotoError(lang?.comment_photo_failed || 'Не удалось загрузить фото');
+    }
+  };
+
+  const removePhoto = () => {
+    uploadSeqRef.current += 1;
+    if (photo?.mediaId) void deleteUploadedImage({ media_id: photo.mediaId });
+    setPhoto(null);
+    setPhotoError(null);
+  };
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+      className={cn('form-control flex-1 text-zinc-100', variant === 'solid' && 'mb-3')}
+    >
+      {replyToName ? <ReplyBar name={replyToName} onCancel={() => onCancelReply?.()} /> : null}
+
+      {photo || photoError ? (
+        <div className="mb-2 flex items-center gap-2 px-1">
+          {photo ? (
+            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-zinc-600/30">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo.preview} alt="" className="h-full w-full object-cover" />
+              {photo.uploading ? (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                  <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-purple-400" />
+                </div>
+              ) : null}
+              <button
+                type="button"
+                aria-label={lang?.comment_photo_remove || 'Убрать фото'}
+                onClick={removePhoto}
+                className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white duration-300 hover:bg-red-500 active:scale-95"
+              >
+                <Icon name="IC-times" className="h-3.5 w-3.5 fill-white" />
+              </button>
+            </div>
+          ) : null}
+          {photoError ? <span className="text-sm text-red-400">{photoError}</span> : null}
+        </div>
+      ) : null}
+
+      <div className="relative flex min-h-[42px] w-full items-end rounded-3xl border border-zinc-600/30 bg-zinc-900/20 p-1 transition-all duration-150">
+        <div className="glass-panel [--glass-alpha:0] [--glass-sat:2] absolute inset-0 rounded-3xl" />
+
+        <textarea
+          ref={inputRef}
+          rows={1}
+          placeholder={placeholder}
+          autoComplete="off"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
+              event.preventDefault();
+              void submit();
+            }
+          }}
+          className="relative z-[1] h-[40px] max-h-32 min-h-[40px] w-full resize-none bg-transparent py-2 pl-3 pr-1 leading-6 text-white placeholder-zinc-600/80 scrollbar-none focus:border-0 focus:outline-none focus:ring-0"
+        />
+
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => void handleFile(event.target.files?.[0])}
+        />
+
+        <button
+          type="button"
+          aria-label={lang?.comment_photo_attach || 'Прикрепить фото'}
+          onClick={() => fileRef.current?.click()}
+          className="group relative z-[1] mb-[1px] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95"
+        >
+          <Icon name="IC-image" className="h-6 w-6 fill-zinc-400 duration-300 group-hover:fill-zinc-300" />
+        </button>
+
+        <CommentStickerButton onSelect={(shortcode) => insertAtCursor(inputRef.current, value, shortcode, onChange)} />
+
+        <button
+          type="submit"
+          disabled={!canSend}
+          aria-label={lang?.send || 'Отправить'}
+          className="relative z-[1] mb-[1px] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:bg-zinc-500/50 disabled:opacity-70"
+        >
+          <Icon name="IC-send" className="h-8 w-8 fill-white" />
+        </button>
+      </div>
+    </form>
+  );
+}

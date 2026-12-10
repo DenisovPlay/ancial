@@ -3,12 +3,15 @@ import { coerceToFinite as toNumber } from '../../../lib/convert';
 
 import { goBackOr } from '../../../lib/go-back';
 import { clearFeedSnapshots } from '../../feed-snapshot';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import CommentCard, { ReplyBar } from '../../../components/comment-card';
+import CommentCard from '../../../components/comment-card';
+import CommentComposer, { type CommentSubmitOptions } from '../../../components/comment-composer';
+import CommentSortSelect from '../../../components/comment-sort-select';
+import { useComments } from '../../../hooks/use-comments';
+import { useLoadMoreObserver } from '../../../hooks/use-load-more-observer';
 import { CommentsEmptyState } from '../../../components/comments-modal';
-import { cn } from '../../../lib/cn';
 import DeletePostModal from '../../../components/delete-post-modal';
 import ReportModal from '../../../components/report-modal';
 import { buildPostReportReasons } from '../../../lib/report-reasons';
@@ -23,7 +26,6 @@ import { applyBookmarkResult } from '../../../lib/post-bookmark';
 import { applyVoteResult } from '../../../lib/post-vote';
 import FeedPostSkeleton from '../../feed-post-skeleton';
 import Icon from '../../../components/svg-icon';
-import CommentStickerButton, { insertAtCursor } from '../../../components/comment-sticker-button';
 import { SkeletonRows } from '../../../components/skeletons';
 import ErrorState from '../../../components/error-state';
 
@@ -53,6 +55,9 @@ interface FeedComment {
   content: string;
   date: string;
   id: Id;
+  img?: string | null;
+  img_h?: number | null;
+  img_w?: number | null;
   is_own_comment?: boolean | number | string | null;
   parent_id?: number | null;
   reply_to?: FeedCommentReplyTo | null;
@@ -98,14 +103,12 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   const { lang, isAuthenticated, user } = useAuth();
   const { showNote } = useNotification();
   const copyToClipboard = useCopyToClipboard();
-  const commentInputRef = useRef<HTMLInputElement | null>(null);
+  const commentInputRef = useRef<HTMLTextAreaElement | null>(null);
   const commentsSectionRef = useRef<HTMLDivElement | null>(null);
 
   const [post, setPost] = useState<PostData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [comments, setComments] = useState<FeedComment[]>([]);
-  const [isCommentsLoading, setIsCommentsLoading] = useState(false);
   const [commentInput, setCommentInput] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [shareUrl, setShareUrl] = useState('');
@@ -199,24 +202,21 @@ export default function SinglePostContent({ postId }: { postId: string }) {
 
   useDocumentTitle(postDocumentTitle);
 
-  const loadComments = useCallback(async (nextPostId: Id) => {
-    setIsCommentsLoading(true);
+  const commentsList = useComments<FeedComment>((nextError) => {
+    console.error('Failed to load comments', nextError);
+    showNote({
+      content: strings.somethingwrong,
+      type: 'error',
+      time: 5,
+    });
+  });
+  const { comments, setComments, load: loadComments, replaceAll: replaceComments } = commentsList;
+  const isCommentsLoading = commentsList.isLoading;
+  const commentsSentinelRef = useRef<HTMLDivElement | null>(null);
 
-    try {
-      const nextComments = await AncialAPI.getComments<FeedComment[]>(nextPostId);
-      setComments(Array.isArray(nextComments) ? nextComments : []);
-    } catch (nextError) {
-      console.error('Failed to load comments', nextError);
-      setComments([]);
-      showNote({
-        content: strings.somethingwrong,
-        type: 'error',
-        time: 5,
-      });
-    } finally {
-      setIsCommentsLoading(false);
-    }
-  }, [showNote, strings.somethingwrong]);
+  useLoadMoreObserver(commentsSentinelRef, () => {
+    if (commentsList.hasMore && !commentsList.isLoadingMore && !commentsList.isLoading) void commentsList.loadMore();
+  }, [commentsList.hasMore, commentsList.isLoadingMore, commentsList.isLoading, comments.length]);
 
   useEffect(() => {
     const loadPost = async () => {
@@ -317,26 +317,48 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   // Переход из уведомления (/feed/post/ID?comment=ID): прокручиваем к комментарию и подсвечиваем его.
   const focusedCommentRef = useRef<string | null>(null);
   const extraCommentsLoadedRef = useRef(false);
+  const locatedRef = useRef(false);
+  const { reveal: revealComment } = commentsList;
   useEffect(() => {
     if (isCommentsLoading || comments.length === 0) return;
     const target = new URLSearchParams(window.location.search).get('comment');
     if (!target || focusedCommentRef.current === target) return;
     const element = document.getElementById(`comment${target}`);
-    if (!element) {
-      // Комментарий дальше первой страницы — один раз подгружаем побольше.
-      if (!extraCommentsLoadedRef.current && post) {
-        extraCommentsLoadedRef.current = true;
-        void AncialAPI.getComments<FeedComment[]>(post.id, 200)
-          .then((list) => setComments(Array.isArray(list) ? list : []))
-          .catch(() => null);
-      }
+    if (element) {
+      focusedCommentRef.current = target;
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.classList.add('ring-2', 'ring-purple-500');
+      window.setTimeout(() => element.classList.remove('ring-2', 'ring-purple-500'), 3500);
       return;
     }
-    focusedCommentRef.current = target;
-    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    element.classList.add('ring-2', 'ring-purple-500');
-    window.setTimeout(() => element.classList.remove('ring-2', 'ring-purple-500'), 3500);
-  }, [comments, isCommentsLoading, post]);
+    if (locatedRef.current) return;
+    locatedRef.current = true;
+    // Вложенный ответ — раскрываем ветку корня (карточка сама прокрутит и подсветит ответ).
+    // Корневой комментарий дальше первой страницы — один раз подгружаем побольше.
+    void AncialAPI.locateComment(target)
+      .then((info) => {
+        const rootId = info?.parent_id ?? null;
+        if (rootId && document.getElementById(`comment${rootId}`)) {
+          focusedCommentRef.current = target;
+          revealComment(rootId, target);
+          return;
+        }
+        if (!extraCommentsLoadedRef.current && post) {
+          extraCommentsLoadedRef.current = true;
+          return AncialAPI.getComments<FeedComment[]>(post.id, 200, commentsList.sort).then((list) => {
+            replaceComments(Array.isArray(list) ? list : []);
+            if (rootId) {
+              focusedCommentRef.current = target;
+              revealComment(rootId, target);
+            } else {
+              locatedRef.current = false;
+            }
+          });
+        }
+        return undefined;
+      })
+      .catch(() => null);
+  }, [comments, isCommentsLoading, post, replaceComments, revealComment, commentsList.sort]);
 
   const handleReply = (comment: FeedComment) => {
     setReplyTo(comment);
@@ -344,11 +366,11 @@ export default function SinglePostContent({ postId }: { postId: string }) {
     commentInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  const handleCreateComment = async () => {
-    if (!post || !commentInput.trim()) return;
+  const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
+    if (!post || (!commentInput.trim() && !options?.mediaUrl)) return false;
 
     try {
-      await AncialAPI.createComment(post.id, commentInput.trim(), replyTo?.id ?? null);
+      const created = await AncialAPI.createComment<{ id: number; parent_id: number | null }>(post.id, commentInput.trim(), replyTo?.id ?? null, { id: options?.mediaId, url: options?.mediaUrl });
 
       setCommentInput('');
       setReplyTo(null);
@@ -356,7 +378,9 @@ export default function SinglePostContent({ postId }: { postId: string }) {
         ...currentPost,
         comments_count: toNumber(currentPost.comments_count) + 1,
       }));
-      await loadComments(post.id);
+      await loadComments(post.id, { keepLoaded: true });
+      if (created?.parent_id) revealComment(created.parent_id, created.id);
+      return true;
     } catch (nextError) {
       console.error('Create comment failed', nextError);
       showNote({
@@ -364,6 +388,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
         type: 'error',
         time: 5,
       });
+      return false;
     }
   };
 
@@ -517,48 +542,24 @@ export default function SinglePostContent({ postId }: { postId: string }) {
               >
                 <div className="flex items-center gap-3 mb-3">
                   <Icon name="IC-comments" className="w-6 h-6 fill-white" />
-                  <span className="text-xl font-bold">{strings.postcomments}</span>
+                  <span className="text-xl font-bold">{lang?.comments_title || 'Комментарии'}</span>
                   <span className="text-zinc-400">{`(${toNumber(post.comments_count)})`}</span>
+                  <div className="ml-auto">
+                    <CommentSortSelect value={commentsList.sort} onChange={commentsList.changeSort} />
+                  </div>
                 </div>
 
                 {isAuthenticated && (
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void handleCreateComment();
-                    }}
-                    className="form-control flex-1 text-zinc-100 mb-3 rounded-full shadow"
-                  >
-                    {replyTo ? <ReplyBar name={replyTo.user.name} onCancel={() => setReplyTo(null)} /> : null}
-                    <div className="relative flex bg-zinc-800 rounded-full w-full p-1 h-12">
-                      <input
-                        ref={commentInputRef}
-                        placeholder={strings.writecomment}
-                        type="text"
-                        autoComplete="off"
-                        value={commentInput}
-                        onChange={(event) => setCommentInput(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' && event.ctrlKey) {
-                            event.preventDefault();
-                            void handleCreateComment();
-                          }
-                        }}
-                        className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600"
-                      />
-                      <CommentStickerButton onSelect={(shortcode) => insertAtCursor(commentInputRef.current, commentInput, shortcode, setCommentInput)} />
-                      <button
-                        type="submit"
-                        disabled={!commentInput.trim()}
-                        className={cn(
-                          'cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full hover:bg-zinc-900',
-                          !commentInput.trim() && 'opacity-50',
-                        )}
-                      >
-                        <Icon name="IC-send" className="fill-white w-8 h-8 inline" />
-                      </button>
-                    </div>
-                  </form>
+                  <CommentComposer
+                    variant="solid"
+                    inputRef={commentInputRef}
+                    value={commentInput}
+                    onChange={setCommentInput}
+                    onSubmit={handleCreateComment}
+                    placeholder={strings.writecomment}
+                    replyToName={replyTo?.user.name}
+                    onCancelReply={() => setReplyTo(null)}
+                  />
                 )}
 
                 <div id="comments-container" className="flex flex-col gap-3">
@@ -569,6 +570,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
                       <CommentCard
                         key={comment.id}
                         comment={comment}
+                        reveal={commentsList.revealTarget}
                         deleteLabel={strings.delete}
                         reportLabel={strings.report}
                         onDelete={(targetComment) => void handleDeleteComment(targetComment)}
@@ -587,6 +589,8 @@ export default function SinglePostContent({ postId }: { postId: string }) {
                       description={strings.emptycommentsdesc}
                     />
                   )}
+                  {commentsList.isLoadingMore ? <SkeletonRows rows={1} /> : null}
+                  <div ref={commentsSentinelRef} aria-hidden className="-mt-3 h-px" />
                 </div>
               </div>
             </>

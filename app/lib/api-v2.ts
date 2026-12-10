@@ -806,14 +806,27 @@ export class AncialAPI {
     return this.request<T>(`${endpoint}?${query.toString()}`);
   }
 
-  static async getComments<T = unknown>(postId: string | number, limit?: number): Promise<T> {
-    return this.request<T>(`/posts/Comments.php?id=${postId}${limit ? `&limit=${limit}` : ''}`);
+  /** В какой ветке лежит комментарий: parent_id корневого или null. */
+  static async locateComment(commentId: string | number): Promise<{ id: number; parent_id: number | null }> {
+    return this.request<{ id: number; parent_id: number | null }>(`/posts/Comments.php?locate=${commentId}`);
   }
 
-  /** parentId — ответ на комментарий (родитель должен быть комментарием этого же поста). */
-  static async createComment<T = unknown>(postId: string | number, message: string, parentId?: string | number | null): Promise<T> {
+  /** sort: new | old | discussed; offset — для постраничной подгрузки. */
+  static async getComments<T = unknown>(postId: string | number, limit?: number, sort?: string, offset?: number, parentId?: string | number): Promise<T> {
+    const query = new URLSearchParams({ id: String(postId) });
+    if (limit) query.set('limit', String(limit));
+    if (sort) query.set('sort', sort);
+    if (offset) query.set('offset', String(offset));
+    if (parentId) query.set('parent', String(parentId));
+    return this.request<T>(`/posts/Comments.php?${query.toString()}`);
+  }
+
+  /** parentId — ответ на комментарий этого же поста; media — фото из upload/Image.php (id и/или url). */
+  static async createComment<T = unknown>(postId: string | number, message: string, parentId?: string | number | null, media?: { id?: number | null; url?: string | null } | null): Promise<T> {
     const body = new URLSearchParams({ content: message });
     if (parentId) body.set('parent_id', String(parentId));
+    if (media?.id) body.set('media_id', String(media.id));
+    if (media?.url) body.set('media_url', media.url);
     return this.request<T>(`/posts/CreateComment.php?pid=${postId}`, { method: 'POST', body });
   }
 

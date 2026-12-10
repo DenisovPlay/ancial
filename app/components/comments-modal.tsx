@@ -3,17 +3,21 @@
 import { useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import AppImage from './app-image';
-import { cn, } from '../feed/editor-shared';
 import Modal from './modal';
 import { useAuth } from '../context/AuthContext';
-import CommentCard, { ReplyBar } from './comment-card';
-import Icon from './svg-icon';
-import CommentStickerButton, { insertAtCursor } from './comment-sticker-button';
+import { useLoadMoreObserver } from '../hooks/use-load-more-observer';
+import type { CommentReveal } from '../hooks/use-comments';
+import CommentCard from './comment-card';
+import CommentComposer, { type CommentSubmitOptions } from './comment-composer';
+import CommentSortSelect, { type CommentSort } from './comment-sort-select';
 
 export interface FeedComment {
   content: string;
   date: string;
   id: string | number;
+  img?: string | null;
+  img_h?: number | null;
+  img_w?: number | null;
   is_own_comment?: boolean | number | string | null;
   parent_id?: number | null;
   reply_to?: { id: number; name: string; preview: string; username: string } | null;
@@ -28,13 +32,22 @@ export interface FeedComment {
 export interface CommentsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  title?: string;
   comments: FeedComment[];
   isLoading: boolean;
   isAuthenticated: boolean;
   commentInput: string;
   onCommentInputChange: (value: string) => void;
-  onSubmit: () => void;
+  /** Вернуть false при ошибке — текст и фото останутся в форме. */
+  onSubmit: (options: CommentSubmitOptions) => Promise<boolean | void> | boolean | void;
+  sort: CommentSort;
+  onSortChange: (sort: CommentSort) => void;
+  /** Постраничная подгрузка по скроллу. */
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
+  /** Раскрыть ветку и прокрутить к ответу (после отправки ответа). */
+  reveal?: CommentReveal | null;
   onDelete: (comment: FeedComment) => void;
   onReport: (comment: FeedComment) => void;
   onNavigateToUser: (username: string) => void;
@@ -52,7 +65,6 @@ export interface CommentsModalProps {
 export function CommentsModal({
   isOpen,
   onClose,
-  title,
   comments,
   isLoading,
   isAuthenticated,
@@ -62,6 +74,12 @@ export function CommentsModal({
   onDelete,
   onReport,
   onNavigateToUser,
+  sort,
+  onSortChange,
+  hasMore = false,
+  isLoadingMore = false,
+  onLoadMore,
+  reveal = null,
   replyTo,
   onReply,
   onCancelReply,
@@ -73,10 +91,12 @@ export function CommentsModal({
 }: CommentsModalProps) {
   const router = useRouter();
   const { lang } = useAuth();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // Стикер — код вида :name: в тексте (как в постах), вставляется на место курсора.
-  const insertSticker = (shortcode: string) => insertAtCursor(inputRef.current, commentInput, shortcode, onCommentInputChange);
+  useLoadMoreObserver(sentinelRef, () => {
+    if (hasMore && !isLoadingMore && !isLoading) onLoadMore?.();
+  }, [hasMore, isLoadingMore, isLoading, comments.length, isOpen]);
 
   const handleReply = onReply && isAuthenticated
     ? (comment: FeedComment) => {
@@ -86,46 +106,26 @@ export function CommentsModal({
     : undefined;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} width="lg">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={lang?.comments_title || 'Комментарии'}
+      width="lg"
+      headerAction={<CommentSortSelect value={sort} onChange={onSortChange} />}
+    >
       <div className="flex flex-col gap-3 relative">
         {isAuthenticated ? (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSubmit();
-            }}
-            className="form-control flex-1 text-zinc-100 sticky top-0 z-40"
-          >
-            {replyTo ? <ReplyBar name={replyTo.user.name} onCancel={() => onCancelReply?.()} /> : null}
-            <div className="glass-panel [--glass-blur:8px] [--glass-sat:2] relative border border-zinc-600/30 flex rounded-full w-full p-1 h-12">
-              <input
-                ref={inputRef}
-                placeholder={writeCommentPlaceholder}
-                type="text"
-                autoComplete="off"
-                value={commentInput}
-                onChange={(event) => onCommentInputChange(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && event.ctrlKey) {
-                    event.preventDefault();
-                    onSubmit();
-                  }
-                }}
-                className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600"
-              />
-              <CommentStickerButton onSelect={insertSticker} />
-              <button
-                type="submit"
-                disabled={!commentInput.trim()}
-                className={cn(
-                  'cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full hover:bg-zinc-900',
-                  !commentInput.trim() && 'opacity-50',
-                )}
-              >
-                <Icon name="IC-send" className="w-8 h-8 fill-white inline" />
-              </button>
-            </div>
-          </form>
+          <div className="sticky top-0 z-40">
+            <CommentComposer
+              inputRef={inputRef}
+              value={commentInput}
+              onChange={onCommentInputChange}
+              onSubmit={onSubmit}
+              placeholder={writeCommentPlaceholder}
+              replyToName={replyTo?.user.name}
+              onCancelReply={onCancelReply}
+            />
+          </div>
         ) : null}
 
         <div className="flex flex-col gap-3">
@@ -138,6 +138,7 @@ export function CommentsModal({
               <CommentCard
                 key={comment.id}
                 comment={comment}
+                reveal={reveal}
                 deleteLabel={deleteLabel}
                 reportLabel={reportLabel}
                 replyLabel={lang?.comment_reply_btn || 'Ответить'}
@@ -154,6 +155,8 @@ export function CommentsModal({
           ) : (
             <CommentsEmptyState title={emptyTitle} description={emptyDescription} />
           )}
+          {isLoadingMore ? <CommentSkeleton /> : null}
+          <div ref={sentinelRef} aria-hidden className="-mt-3 h-px" />
         </div>
       </div>
     </Modal>

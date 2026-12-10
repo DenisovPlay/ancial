@@ -23,6 +23,8 @@ interface ModalProps {
   /** Показывает кружок-шеврон слева от заголовка (для вложенных шагов/табов внутри модалки). */
   onBack?: () => void;
   backLabel?: string;
+  /** Элемент справа в заголовке, перед кнопкой закрытия (например, селектор сортировки). */
+  headerAction?: React.ReactNode;
 }
 
 const MODAL_WIDTH_CLASSES = {
@@ -69,6 +71,7 @@ export default function Modal({
   closeLabel = 'Close',
   onBack,
   backLabel = 'Back',
+  headerAction,
 }: ModalProps) {
   const [offsetY, setOffsetY] = useState(0);
   const [render, setRender] = useState(isOpen);
@@ -345,6 +348,7 @@ export default function Modal({
                       </button>
                   </div>
                   <h2 id={titleId} className="text-xl font-bold text-white backdrop-shadow-lg flex-1 min-w-0 truncate">{title}</h2>
+                  {headerAction ? <div className="ml-2 shrink-0">{headerAction}</div> : null}
                   <button
                       type="button"
                       aria-label={closeLabel}

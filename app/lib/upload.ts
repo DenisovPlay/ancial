@@ -11,7 +11,7 @@ export const UPLOAD_IMAGE_ENDPOINT = '/api/V2/upload/Image.php';
 
 export interface UploadImageOptions {
   filename?: string;
-  type?: 'avatar' | 'cover' | 'post' | 'chat' | 'track_cover' | 'album_cover' | 'playlist_cover' | 'other';
+  type?: 'avatar' | 'cover' | 'post' | 'chat' | 'comment' | 'track_cover' | 'album_cover' | 'playlist_cover' | 'other';
   targetType?: string;
   targetId?: string | number;
   isPrivate?: boolean;

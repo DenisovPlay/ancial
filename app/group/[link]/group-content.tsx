@@ -11,6 +11,8 @@ import ReportModal from '../../components/report-modal';
 import { buildPostReportReasons } from '../../lib/report-reasons';
 import ShareModal from '../../components/share-modal';
 import { CommentsModal, type FeedComment } from '../../components/comments-modal';
+import { type CommentSubmitOptions } from '../../components/comment-composer';
+import { useComments } from '../../hooks/use-comments';
 import {
   EmptyIllustration,
   GroupMiniCard,
@@ -184,11 +186,9 @@ export default function GroupProfileContent({ link }: { link: string }) {
   const [postsLoading, setPostsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMorePages, setHasMorePages] = useState(true);
-  const [comments, setComments] = useState<FeedComment[]>([]);
   const [commentInput, setCommentInput] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [activeCommentsPost, setActiveCommentsPost] = useState<PostData | null>(null);
-  const [isCommentsLoading, setIsCommentsLoading] = useState(false);
   const [isCommentsModalOpen, setIsCommentsModalOpen] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -381,27 +381,16 @@ export default function GroupProfileContent({ link }: { link: string }) {
     [router],
   );
 
-  const loadComments = useCallback(
-    async (postId: Id) => {
-      setIsCommentsLoading(true);
-
-      try {
-        const nextComments = await AncialAPI.getComments<FeedComment[]>(postId);
-        setComments(Array.isArray(nextComments) ? nextComments : []);
-      } catch (nextError) {
-        console.error('Failed to load comments', nextError);
-        setComments([]);
-        showNote({
-          content: strings.somethingwrong,
-          type: 'error',
-          time: 5,
-        });
-      } finally {
-        setIsCommentsLoading(false);
-      }
-    },
-    [showNote, strings.somethingwrong],
-  );
+  const commentsList = useComments<FeedComment>((error) => {
+    console.error('Failed to load comments', error);
+    showNote({
+      content: strings.somethingwrong,
+      type: 'error',
+      time: 5,
+    });
+  });
+  const { comments, setComments, load: loadComments } = commentsList;
+  const isCommentsLoading = commentsList.isLoading;
 
   const updatePost = useCallback((postId: Id, updater: (post: PostData) => PostData) => {
     setPosts((currentPosts) =>
@@ -678,7 +667,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
 
   const openCommentsModal = (post: PostData) => {
     setActiveCommentsPost(post);
-    setComments([]);
+    commentsList.reset();
     setCommentInput('');
     setReplyTo(null);
     setIsCommentsModalOpen(true);
@@ -692,17 +681,19 @@ export default function GroupProfileContent({ link }: { link: string }) {
     }));
   }, [updatePost]);
 
-  const handleCreateComment = async () => {
-    if (!activeCommentsPost) return;
-    if (!commentInput.trim()) return;
+  const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
+    if (!activeCommentsPost) return false;
+    if (!commentInput.trim() && !options?.mediaUrl) return false;
 
     try {
-      await AncialAPI.createComment(activeCommentsPost.id, commentInput.trim(), replyTo?.id ?? null);
+      const created = await AncialAPI.createComment<{ id: number; parent_id: number | null }>(activeCommentsPost.id, commentInput.trim(), replyTo?.id ?? null, { id: options?.mediaId, url: options?.mediaUrl });
 
       setCommentInput('');
       setReplyTo(null);
       incrementCommentsCount(activeCommentsPost.id, 1);
-      await loadComments(activeCommentsPost.id);
+      await loadComments(activeCommentsPost.id, { keepLoaded: true });
+      if (created?.parent_id) commentsList.reveal(created.parent_id, created.id);
+      return true;
     } catch (nextError) {
       console.error('Create comment failed', nextError);
       showNote({
@@ -710,6 +701,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
         type: 'error',
         time: 5,
       });
+      return false;
     }
   };
 
@@ -1238,7 +1230,13 @@ export default function GroupProfileContent({ link }: { link: string }) {
         replyTo={replyTo}
         onReply={setReplyTo}
         onCancelReply={() => setReplyTo(null)}
-        onSubmit={() => void handleCreateComment()}
+        onSubmit={handleCreateComment}
+        sort={commentsList.sort}
+        onSortChange={commentsList.changeSort}
+        hasMore={commentsList.hasMore}
+        isLoadingMore={commentsList.isLoadingMore}
+        onLoadMore={() => void commentsList.loadMore()}
+        reveal={commentsList.revealTarget}
         onDelete={(targetComment) => void handleDeleteComment(targetComment)}
         onReport={(targetComment) => {
           setReportTarget({ id: targetComment.id, type: 4 });

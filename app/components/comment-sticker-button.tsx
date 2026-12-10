@@ -103,9 +103,9 @@ export default function CommentStickerButton({ onSelect }: { onSelect: (shortcod
         aria-label={lang?.stickers || 'Stickers'}
         aria-expanded={Boolean(place) && !closing}
         onClick={toggle}
-        className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-900 active:scale-95"
+        className="group relative z-[1] mb-[1px] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95"
       >
-        <Icon name="IC-emoji" className="h-7 w-7 fill-white" />
+        <Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 duration-300 group-hover:fill-zinc-300" />
       </button>
       {place && typeof document !== 'undefined'
         ? createPortal(
@@ -136,7 +136,7 @@ export default function CommentStickerButton({ onSelect }: { onSelect: (shortcod
 }
 
 /** Вставляет текст на место курсора поля и возвращает фокус после него. */
-export function insertAtCursor(input: HTMLInputElement | null, current: string, insert: string, apply: (next: string) => void) {
+export function insertAtCursor(input: HTMLInputElement | HTMLTextAreaElement | null, current: string, insert: string, apply: (next: string) => void) {
   const start = input?.selectionStart ?? current.length;
   const end = input?.selectionEnd ?? current.length;
   apply(`${current.slice(0, start)}${insert}${current.slice(end)}`);

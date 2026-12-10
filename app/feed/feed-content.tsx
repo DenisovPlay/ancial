@@ -12,6 +12,8 @@ import ReportModal from '../components/report-modal';
 import { buildPostReportReasons } from '../lib/report-reasons';
 import ShareModal from '../components/share-modal';
 import { CommentsModal, type FeedComment } from '../components/comments-modal';
+import { type CommentSubmitOptions } from '../components/comment-composer';
+import { useComments } from '../hooks/use-comments';
 import PostsRenderer, {
   type PostCardLang,
   type PostData,
@@ -193,8 +195,6 @@ export default function FeedContent() {
 
   const [shareUrl, setShareUrl] = useState('');
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
-  const [comments, setComments] = useState<FeedComment[]>([]);
-  const [isCommentsLoading, setIsCommentsLoading] = useState(false);
   const [commentInput, setCommentInput] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [activeCommentsPost, setActiveCommentsPost] = useState<PostData | null>(null);
@@ -389,24 +389,16 @@ export default function FeedContent() {
     );
   };
 
-  const loadComments = async (postId: Id) => {
-    setIsCommentsLoading(true);
-
-    try {
-      const nextComments = await AncialAPI.getComments<FeedComment[]>(postId);
-      setComments(Array.isArray(nextComments) ? nextComments : []);
-    } catch (error) {
-      console.error('Failed to load comments', error);
-      setComments([]);
-      showNote({
-        content: strings.somethingwrong,
-        type: 'error',
-        time: 5,
-      });
-    } finally {
-      setIsCommentsLoading(false);
-    }
-  };
+  const commentsList = useComments<FeedComment>((error) => {
+    console.error('Failed to load comments', error);
+    showNote({
+      content: strings.somethingwrong,
+      type: 'error',
+      time: 5,
+    });
+  });
+  const { comments, setComments, load: loadComments } = commentsList;
+  const isCommentsLoading = commentsList.isLoading;
 
   const loadPosts = async (
     lastId: Id,
@@ -754,24 +746,26 @@ export default function FeedContent() {
 
   const openCommentsModal = (post: PostData) => {
     setActiveCommentsPost(post);
-    setComments([]);
+    commentsList.reset();
     setCommentInput('');
     setReplyTo(null);
     setIsCommentsModalOpen(true);
     void loadComments(post.id);
   };
 
-  const handleCreateComment = async () => {
-    if (!activeCommentsPost) return;
-    if (!commentInput.trim()) return;
+  const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
+    if (!activeCommentsPost) return false;
+    if (!commentInput.trim() && !options?.mediaUrl) return false;
 
     try {
-      await AncialAPI.createComment(activeCommentsPost.id, commentInput.trim(), replyTo?.id ?? null);
+      const created = await AncialAPI.createComment<{ id: number; parent_id: number | null }>(activeCommentsPost.id, commentInput.trim(), replyTo?.id ?? null, { id: options?.mediaId, url: options?.mediaUrl });
 
       setCommentInput('');
       setReplyTo(null);
       incrementCommentsCount(activeCommentsPost.id, 1);
-      await loadComments(activeCommentsPost.id);
+      await loadComments(activeCommentsPost.id, { keepLoaded: true });
+      if (created?.parent_id) commentsList.reveal(created.parent_id, created.id);
+      return true;
     } catch (error) {
       console.error('Create comment failed', error);
       showNote({
@@ -779,6 +773,7 @@ export default function FeedContent() {
         type: 'error',
         time: 5,
       });
+      return false;
     }
   };
 
@@ -1156,7 +1151,13 @@ export default function FeedContent() {
         replyTo={replyTo}
         onReply={setReplyTo}
         onCancelReply={() => setReplyTo(null)}
-        onSubmit={() => void handleCreateComment()}
+        onSubmit={handleCreateComment}
+        sort={commentsList.sort}
+        onSortChange={commentsList.changeSort}
+        hasMore={commentsList.hasMore}
+        isLoadingMore={commentsList.isLoadingMore}
+        onLoadMore={() => void commentsList.loadMore()}
+        reveal={commentsList.revealTarget}
         onDelete={(targetComment) => void handleDeleteComment(targetComment)}
         onReport={(targetComment) => openReportModal(targetComment.id, 4)}
         onNavigateToUser={(username) => {

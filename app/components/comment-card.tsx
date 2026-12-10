@@ -1,22 +1,31 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useAuth } from '../context/AuthContext';
+import type { CommentReveal } from '../hooks/use-comments';
+import { AncialAPI } from '../lib/api-v2';
 import { useSanitizedHtml } from '../lib/use-sanitized-html';
 import { formatRelativeTime } from '../lib/time';
 import AccountName from './account-name';
 import AppImage from './app-image';
 import { Dropdown, DropdownItem } from './navigation';
 import { parsePostContentToHtml } from './post-parser';
+import ImageViewerModal from './image-viewer-modal';
 import Icon from './svg-icon';
 
 export interface CommentCardData {
   content: string;
   date: string;
   id: string | number;
+  /** Фото комментария (URL) и его размеры. */
+  img?: string | null;
+  img_h?: number | null;
+  img_w?: number | null;
   is_own_comment?: boolean | number | string | null;
+  parent_id?: number | null;
+  replies_count?: number | null;
   reply_to?: { id: number; name: string; preview: string; username: string } | null;
   user: {
     img: string;
@@ -30,6 +39,9 @@ function isTrue(value: boolean | number | string | null | undefined) {
   return value === true || value === 1 || value === '1' || value === 'true';
 }
 
+/** Сколько строк показываем, пока длинный комментарий свёрнут. */
+const COLLAPSED_LINES = 6;
+
 /**
  * Карточка комментария — одна на модалку комментариев и страницу поста.
  * Действия (ответить / удалить своё / пожаловаться на чужое) собираются в меню «⋯»; если действие одно
@@ -40,6 +52,8 @@ export default function CommentCard<T extends CommentCardData>({
   deleteLabel,
   onDelete,
   onLinkNavigate,
+  reveal = null,
+  nested = false,
   onNavigateToUser,
   onReply,
   onReport,
@@ -51,6 +65,10 @@ export default function CommentCard<T extends CommentCardData>({
   onDelete: (comment: T) => void;
   /** По умолчанию — router.push; модалка сначала закрывается. */
   onLinkNavigate?: (href: string) => void;
+  /** Раскрыть ветку этого комментария и прокрутить к ответу (после ответа / по ссылке). */
+  reveal?: CommentReveal | null;
+  /** Ответ внутри ветки: компактнее, без своей ветки. */
+  nested?: boolean;
   onNavigateToUser: (username: string) => void;
   onReply?: (comment: T) => void;
   onReport: (comment: T) => void;
@@ -62,10 +80,68 @@ export default function CommentCard<T extends CommentCardData>({
   const contentRef = useRef<HTMLDivElement>(null);
   const commentHtml = useMemo(() => parsePostContentToHtml(comment.content), [comment.content]);
   const commentHtmlProps = useSanitizedHtml(commentHtml, true);
+  const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const repliesCount = Number(comment.replies_count) || 0;
+  const [repliesOpen, setRepliesOpen] = useState(false);
+  const pendingFocusRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!reveal || nested || String(reveal.rootId) !== String(comment.id)) return;
+    pendingFocusRef.current = String(reveal.focusId);
+    setRepliesOpen(true);
+    // Ветка уже открыта — перезагружаем, чтобы новый ответ точно появился.
+    setReloadToken((value) => value + 1);
+  }, [reveal, nested, comment.id]);
+  const [replies, setReplies] = useState<T[]>([]);
+  const [repliesLoading, setRepliesLoading] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+
+  const loadReplies = useCallback(async () => {
+    setRepliesLoading(true);
+    try {
+      const list = await AncialAPI.getComments<T[]>(0, 100, 'old', 0, comment.id);
+      setReplies(Array.isArray(list) ? list : []);
+    } catch (error) {
+      console.error('Failed to load replies', error);
+    } finally {
+      setRepliesLoading(false);
+    }
+  }, [comment.id]);
+
+  // Ветка открыта — подгружаем ответы и обновляем, когда их число изменилось (новый ответ / удаление).
+  useEffect(() => {
+    if (repliesOpen) void loadReplies();
+  }, [repliesOpen, repliesCount, reloadToken, loadReplies]);
+
+  // Прокрутка и подсветка ответа, к которому нужно перейти.
+  useEffect(() => {
+    const focusId = pendingFocusRef.current;
+    if (!focusId || !replies.some((reply) => String(reply.id) === focusId)) return;
+    pendingFocusRef.current = null;
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(`comment${focusId}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('ring-2', 'ring-purple-500');
+      window.setTimeout(() => el.classList.remove('ring-2', 'ring-purple-500'), 2500);
+    });
+  }, [replies]);
   const linkNavigateRef = useRef(onLinkNavigate);
   useEffect(() => {
     linkNavigateRef.current = onLinkNavigate;
   }, [onLinkNavigate]);
+
+  // Обрезка: свёрнутый блок ограничен COLLAPSED_LINES строками; если контент выше — показываем «… Ещё».
+  useLayoutEffect(() => {
+    const el = contentRef.current;
+    if (!el || expanded) return;
+    const check = () => setOverflowing(el.scrollHeight - el.clientHeight > 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [commentHtmlProps, expanded]);
 
   useEffect(() => {
     const el = contentRef.current;
@@ -89,10 +165,10 @@ export default function CommentCard<T extends CommentCardData>({
       : { key: 'report', icon: 'IC-report', label: reportLabel, onClick: () => onReport(comment) },
   ].filter((action) => action !== null);
 
-  return (
+  const card = (
     <div
       id={`comment${comment.id}`}
-      className="p-3 border border-zinc-600/30 duration-300 rounded-3xl bg-zinc-800/50 flex flex-col w-full shadow"
+      className={nested ? 'p-2.5 border border-zinc-600/30 duration-300 rounded-2xl bg-zinc-800/30 flex flex-col w-full' : 'p-3 border border-zinc-600/30 duration-300 rounded-3xl bg-zinc-800/50 flex flex-col w-full shadow'}
     >
       <div className="text-sm lg:text-base text-zinc-200 font-medium flex items-center gap-3 min-w-0">
         <button
@@ -144,7 +220,7 @@ export default function CommentCard<T extends CommentCardData>({
         )}
       </div>
 
-      {comment.reply_to ? (
+      {comment.reply_to && !(nested && comment.reply_to.id === comment.parent_id) ? (
         <button
           type="button"
           onClick={() => document.getElementById(`comment${comment.reply_to?.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
@@ -156,11 +232,102 @@ export default function CommentCard<T extends CommentCardData>({
         </button>
       ) : null}
 
-      <div
-        ref={contentRef}
-        className="mt-1.5 -mb-1.5 text-base lg:text-lg text-zinc-200 font-medium whitespace-pre-wrap break-words select-text"
-        dangerouslySetInnerHTML={commentHtmlProps}
-      />
+      {comment.content?.trim() ? (
+        <div
+          ref={contentRef}
+          className="mt-1.5 -mb-1.5 text-base lg:text-lg text-zinc-200 font-medium whitespace-pre-wrap break-words select-text"
+          style={expanded ? undefined : {
+            display: '-webkit-box',
+            WebkitBoxOrient: 'vertical',
+            WebkitLineClamp: COLLAPSED_LINES,
+            overflow: 'hidden',
+          }}
+          dangerouslySetInnerHTML={commentHtmlProps}
+        />
+      ) : null}
+
+      {overflowing || expanded ? (
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          className="mt-1 w-fit cursor-pointer text-sm font-semibold text-purple-300 duration-300 hover:text-purple-200 active:scale-95"
+        >
+          {expanded ? (lang?.less || 'Скрыть') : `… ${lang?.comment_more || 'Ещё'}`}
+        </button>
+      ) : null}
+
+      {comment.img ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setViewerOpen(true)}
+            className="mt-2 block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-2xl border border-zinc-600/30"
+          >
+            <AppImage
+              width={comment.img_w || 600}
+              height={comment.img_h || 400}
+              src={comment.img}
+              alt=""
+              className="block h-auto max-h-96 w-auto max-w-full object-cover"
+            />
+          </button>
+          <ImageViewerModal
+            activeImageIndex={viewerOpen ? 0 : null}
+            images={[{ url: comment.img }]}
+            isOpen={viewerOpen}
+            onClose={() => setViewerOpen(false)}
+            onNext={() => undefined}
+            onPrev={() => undefined}
+          />
+        </>
+      ) : null}
+
+      {!nested && repliesCount > 0 ? (
+        <button
+          type="button"
+          onClick={() => setRepliesOpen((value) => !value)}
+          className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 duration-300 hover:text-purple-200 active:scale-95"
+        >
+          <span className="h-px w-6 bg-purple-300/50" />
+          {repliesOpen
+            ? (lang?.comment_hide_replies || 'Скрыть ответы')
+            : `${lang?.comment_show_replies || 'Показать ответы'} (${repliesCount})`}
+        </button>
+      ) : null}
+    </div>
+  );
+
+  if (nested) return card;
+
+  return (
+    <div className="flex w-full flex-col">
+      {card}
+      {repliesOpen ? (
+        <div className="ml-5 mt-2 flex flex-col gap-2 border-l-2 border-zinc-700/60 pl-3">
+          {repliesLoading && replies.length === 0 ? (
+            <div aria-hidden className="h-16 animate-pulse rounded-2xl bg-zinc-800/50" />
+          ) : (
+            replies.map((reply) => (
+              <CommentCard
+                key={reply.id}
+                nested
+                comment={reply}
+                deleteLabel={deleteLabel}
+                reportLabel={reportLabel}
+                replyLabel={replyLabel}
+                onDelete={(target) => {
+                  onDelete(target);
+                  window.setTimeout(() => void loadReplies(), 800);
+                }}
+                onLinkNavigate={onLinkNavigate}
+                onNavigateToUser={onNavigateToUser}
+                onReply={onReply}
+                onReport={onReport}
+              />
+            ))
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }
