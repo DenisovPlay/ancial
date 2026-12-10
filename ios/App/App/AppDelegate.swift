@@ -62,6 +62,24 @@ class MainViewController: CAPBridgeViewController {
             topConstraint.constant = top
             publishTopInset(top)
         }
+        publishSplashCenter()
+    }
+
+    private var publishedSplashY: CGFloat = -1
+
+    /// Сплеш (LaunchScreen.storyboard) центрирует логотип в безопасной зоне окна, а не по центру экрана.
+    /// Отдаём странице точную координату этого центра относительно верха WebView (--splash-y): загрузчик
+    /// встаёт ровно туда, не завися от dvh, viewport-fit и того, где кончается WebView на конкретной версии iOS.
+    private func publishSplashCenter() {
+        guard let web = webView, let window = view.window else { return }
+        let insets = window.safeAreaInsets
+        let safeCenter = (insets.top + window.bounds.height - insets.bottom) / 2
+        let y = (safeCenter - web.convert(CGPoint.zero, to: window).y).rounded()
+        guard y > 0, y != publishedSplashY else { return }
+        publishedSplashY = y
+        let js = "document.documentElement.style.setProperty('--splash-y','\(y)px')"
+        web.configuration.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        web.evaluateJavaScript(js, completionHandler: nil)
     }
 
     /// WebView начинается под статус-баром, а нативный сплеш центрируется по всему экрану: страница сдвигает свой

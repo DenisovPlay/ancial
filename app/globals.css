@@ -1850,3 +1850,11 @@ html[data-pulse-loading] .pulse-seek-bar {
     transform: none;
   }
 }
+
+/* iOS-приложение: центр загрузчика — ровно в центр логотипа сплеша (--splash-y считает MainViewController).
+   Сплеш центрирован в безопасной зоне окна, а не по экрану — прежняя формула через --native-top-inset промахивалась.
+   Оба варианта (screen/page) начинаются у верха WebView, поэтому сдвиг одинаковый: от своего центра к --splash-y. */
+html[data-ios-app][style*='--splash-y'] .brand-loader-screen,
+html[data-ios-app][style*='--splash-y'] .brand-loader-page {
+  transform: translateY(calc(var(--splash-y) - 50%));
+}
