@@ -9,12 +9,12 @@ import { useNotification } from '../context/NotificationContext';
 import { AncialAPI } from '../lib/api-v2';
 import { dispatchNativeOAuthReturn } from '../lib/native-oauth';
 import AppVersionGate from './app-version-gate';
+import IosBackGesture from './ios-back-gesture';
+import { performAppBack } from '../lib/app-back';
 import { SITE_DOMAIN, SITE_URL } from '../config';
 import { openExternalUrl } from '../lib/native-browser';
 import { getAppPlatform } from '../lib/platform';
 import { installNativeMediaSession } from '../pulse/player/native-media-session';
-
-type PulseWindow = Window & { PlayerMode?: (mode: 'full' | 'mini') => void };
 
 /** Ссылка сайта (App Link, custom scheme) → путь внутри приложения. null — чужой адрес. */
 function toInAppPath(rawUrl: string): string | null {
@@ -35,12 +35,6 @@ function toInAppPath(rawUrl: string): string | null {
 /** Оплата открывается на сайте в системном браузере (платёжные формы — не для WebView). */
 function isPayPath(path: string) {
   return path === '/pay' || path.startsWith('/pay/') || path.startsWith('/pay?');
-}
-
-function hasOpenOverlay(): 'dialog' | 'menu' | null {
-  if (document.querySelector('[role="dialog"][aria-modal="true"]')) return 'dialog';
-  if (document.querySelector('[data-dropdown-menu]')) return 'menu';
-  return null;
 }
 
 /**
@@ -95,29 +89,8 @@ export default function AppRuntime() {
     let removed = false;
     let remove: (() => Promise<void>) | null = null;
     void import('@capacitor/app').then(({ App }) => App.addListener('backButton', ({ canGoBack }) => {
-      const overlay = hasOpenOverlay();
-      if (overlay === 'dialog') {
-        // Modal и прочие окна закрываются по Escape.
-        document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
-        return;
-      }
-      if (overlay === 'menu') {
-        // Dropdown закрывается кликом мимо меню.
-        document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-        document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
-        return;
-      }
-      if (document.documentElement.classList.contains('pulse-player-full')) {
-        (window as PulseWindow).PlayerMode?.('mini');
-        return;
-      }
-      const current = pathnameRef.current ?? '/';
-      if (current === '/' || current === '') {
-        void App.minimizeApp();
-        return;
-      }
-      if (canGoBack) router.back();
-      else router.replace('/');
+      // Та же логика, что у жеста на iOS (lib/app-back.ts); на корне — свернуть приложение.
+      if (performAppBack(router, pathnameRef.current, canGoBack) === 'root') void App.minimizeApp();
     })).then((handle) => {
       if (removed) void handle.remove();
       else remove = () => handle.remove();
@@ -261,6 +234,7 @@ export default function AppRuntime() {
     <>
       <AppDocumentViewer />
       <AppVersionGate />
+      {getAppPlatform() === 'ios' ? <IosBackGesture /> : null}
     </>
   );
 }

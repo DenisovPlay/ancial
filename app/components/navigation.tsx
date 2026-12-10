@@ -11,6 +11,7 @@ import { useAppearanceMotion } from '../lib/use-appearance';
 import { cn } from '../lib/cn';
 import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
 import Icon from './svg-icon';
+import { setNavDock } from '../lib/nav-dock';
 import { PulsePlayerRail } from '../pulse/player/pulse-player-rail';
 
 export const NavItem = ({
@@ -844,6 +845,42 @@ export default function Navigation() {
     return () => { observer.disconnect(); window.removeEventListener('resize', update); };
   }, []);
 
+  // Телефон: свободное место между пилюлями — туда встаёт мини-плеер (lib/nav-dock.ts).
+  // Пилюли меняют ширину анимацией (layout framer) — после смены раздела следим за ними кадр за кадром.
+  useEffect(() => {
+    const left = mobilePillRef.current;
+    const right = mobileRightPillRef.current;
+    if (!left || !right) return;
+    const MIN_WIDTH = 170;
+    const GUTTER = 6;
+    const measure = () => {
+      if (window.innerWidth >= 1024) return setNavDock(null);
+      const l = left.getBoundingClientRect();
+      const r = right.getBoundingClientRect();
+      const width = r.left - l.right - GUTTER * 2;
+      if (width < MIN_WIDTH || l.height === 0) return setNavDock(null);
+      setNavDock({ left: l.right + GUTTER, width, bottom: window.innerHeight - l.bottom, height: l.height });
+    };
+    measure();
+    let frame = 0;
+    const until = performance.now() + 700;
+    const follow = () => {
+      measure();
+      if (performance.now() < until) frame = requestAnimationFrame(follow);
+    };
+    frame = requestAnimationFrame(follow);
+    const observer = new ResizeObserver(measure);
+    observer.observe(left);
+    observer.observe(right);
+    window.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [pathname, isAuthenticated]);
+  useEffect(() => () => setNavDock(null), []);
+
   const [unreadMessages, setUnreadMessages] = useState<number>(0);
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
 
@@ -1001,8 +1038,9 @@ export default function Navigation() {
       {!isCinemaContext ? <PulsePlayerRail top={railTop} active={!isPulseContext && !pathname?.startsWith('/new/pulse')} /> : null}
 
 
+      {/* Полоса навигации пропускает касания: в промежутке между пилюлями стоит мини-плеер. Пилюли — кликабельны. */}
       {!isCinemaWatchContext && (
-        <nav data-app-nav="mobile" className="lg:hidden fixed bottom-0 left-0 w-full flex items-center p-1 z-[1600]">
+        <nav data-app-nav="mobile" className="lg:hidden pointer-events-none fixed bottom-0 left-0 w-full flex items-center p-1 z-[1600] [&>*]:pointer-events-auto">
           <motion.div
             ref={mobilePillRef}
             onMouseMove={responsive ? handleMobileMouseMove : undefined}

@@ -1837,3 +1837,16 @@ html[data-pulse-loading] .pulse-seek-bar {
   0% { transform: scale(0); }
   100% { transform: scale(1); }
 }
+
+/* Мини-плеер стоит между пилюлями навигации (data-player-in-nav, lib/nav-dock.ts): места над навигацией он
+   не занимает — запас снизу у страниц и сдвиг баннера cookie такие же, как без плеера. */
+@media (max-width: 767px) {
+  html[data-player-in-nav] body.pulse-player-visible:not(.pulse-player-full) #main-content {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+@media (max-width: 1023px) {
+  html[data-player-in-nav] body.pulse-player-visible:not(.pulse-player-full) .cookie-consent-host {
+    transform: none;
+  }
+}

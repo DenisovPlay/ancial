@@ -931,8 +931,9 @@ function MessageBubble({
                         </div>
                       )}
 
+                      {/* min-w + px: короткое «ку» не сжимает пузырь так, что время и галочка упираются в край. */}
                       {isLast ? (
-                        <div className={cn("mt-1 flex items-end justify-end gap-1", !isMainTextBubble && "px-1 pb-1")}>
+                        <div className={cn("mt-1 flex min-w-max items-end justify-end gap-1 px-1", !isMainTextBubble && "pb-1")}>
                           <div className="flex flex-1 min-w-0">
                             <AnimatePresence initial={false}>
                               {reactions.length > 0 ? (
@@ -1026,7 +1027,8 @@ function MessageBubble({
                                 <Icon
                                   name={getMessageStatusIconName(message.status)}
                                   className={cn(
-                                    'h-3 w-3',
+                                    // shrink-0: во flex-строке со временем иконку сжимало почти в точку.
+                                    'h-4 w-4 shrink-0',
                                     String(message.status ?? '0') === '0' ? 'fill-zinc-200' : 'fill-purple-400',
                                   )}
                                 />

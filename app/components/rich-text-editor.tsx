@@ -203,6 +203,13 @@ function htmlToBBCode(html: string): string {
     if (tagName === 'b' || tagName === 'strong') return `[b]${inner}[/b]`;
     if (tagName === 'i' || tagName === 'em') return `[i]${inner}[/i]`;
     if (tagName === 's' || tagName === 'strike' || tagName === 'del') return `[s]${inner}[/s]`;
+    // Упоминание — обратно в «@ник» / «$группа»: при выводе оно снова станет пилюлей (formatMentions).
+    // Раньше уходило ссылкой [/@ник|@ник] и ломало упоминание при каждом сохранении.
+    if (tagName === 'a' && (el.hasAttribute('data-user') || el.hasAttribute('data-group'))) {
+      const isGroup = el.hasAttribute('data-group');
+      const name = (el.getAttribute(isGroup ? 'data-group' : 'data-user') || '').replace(/^[@$]/, '');
+      return name ? `${isGroup ? '$' : '@'}${name}` : (el.textContent || '');
+    }
     if (tagName === 'a') {
       let href = (el as HTMLAnchorElement).getAttribute('href') || '';
       if (href.includes('redirect?link=')) {
@@ -313,6 +320,13 @@ function buildListFromSelection(root: HTMLElement, range: Range, tag: 'ol' | 'ul
 // ─── RichTextEditor ───────────────────────────────────────────────────────────
 // ── UI компоненты кнопок тулбара (на уровне модуля: замыканий на стейт нет,
 // пересоздание в рендере запрещено линтером и не даёт выгоды) ─────────────────────────────────────────
+/** Пилюли упоминаний в редакторе — неделимые: курсор не заходит внутрь, Backspace удаляет целиком. */
+function lockMentions(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>('a[data-user], a[data-group]').forEach((el) => {
+    el.setAttribute('contenteditable', 'false');
+  });
+}
+
 function InlineBtn({
   onClick, active, title, children,
 }: { onClick: () => void; active: boolean; title: string; children: React.ReactNode }) {
@@ -321,6 +335,8 @@ function InlineBtn({
       type="button"
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
+      // Вне порядка Tab: из «Названия» Tab ведёт сразу в историю, а не по кнопкам тулбара.
+      tabIndex={-1}
       className={cn(
         active
           ? 'bg-zinc-200 text-zinc-900 border-zinc-300'
@@ -343,6 +359,8 @@ function BlockBtn({
       type="button"
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
+      // Вне порядка Tab: из «Названия» Tab ведёт сразу в историю, а не по кнопкам тулбара.
+      tabIndex={-1}
       className={cn(
         'flex justify-center items-center cursor-pointer rounded-full h-7 px-2 border shadow duration-300 active:scale-95 text-xs font-bold shrink-0',
         active
@@ -462,6 +480,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
       // семантика замены узла та же, но без мутации свойства существующего элемента.
       const tpl = document.createElement('template');
       tpl.innerHTML = parsedHtml;
+      lockMentions(tpl.content);
       editingBlockElement.replaceWith(...tpl.content.childNodes);
       setEditingBlockElement(null);
       triggerChange();
@@ -516,6 +535,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
         div.innerHTML = parsedHtml;
         // Ссылки-адреса из загруженного поста правятся в тексте так же, как только что набранные.
         markAutoAnchors(div);
+        lockMentions(div);
         setIsEmpty(checkEditorEmpty(div, value));
       }
     }
@@ -866,6 +886,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
           const parsed = sanitizeUserHtml(parsePostContentToHtml(prev, true));
           isUpdatingRef.current = true;
           editorRef.current.innerHTML = parsed;
+          lockMentions(editorRef.current);
           onChange(prev);
           setIsEmpty(checkEditorEmpty(editorRef.current, prev));
           requestAnimationFrame(() => { isUpdatingRef.current = false; });

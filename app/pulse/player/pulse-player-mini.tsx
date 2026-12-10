@@ -1,8 +1,9 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { getNavDock, getServerNavDock, subscribeNavDock } from '../../lib/nav-dock';
 
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject, type TouchEventHandler } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject, type TouchEventHandler, useSyncExternalStore } from 'react';
 
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from '../pulse-image';
 import { cn, formatPlaybackTime } from '../player/player-utils';
@@ -80,6 +81,14 @@ const PREV_PEEK_STYLE: CSSProperties = { visibility: PEEK_VISIBILITY, transform:
 const TRACK_FADE_STYLE: CSSProperties = { maskImage: 'linear-gradient(to right, #000 calc(100% - var(--mini-fade, 0px)), transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 calc(100% - var(--mini-fade, 0px)), transparent)' };
 const NEXT_PEEK_STYLE: CSSProperties = { visibility: PEEK_VISIBILITY, transform: 'translate3d(calc(var(--mini-swipe-x, 0px) + var(--mini-w, 360px)), 0, 0)', transition: SWIPE_TRANSITION, willChange: 'transform' };
 
+const PHONE_QUERY = '(max-width: 1023px)';
+function subscribePhone(onChange: () => void) {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+const readPhone = () => window.matchMedia(PHONE_QUERY).matches;
+
 /** Prop-driven mini player presentation. Playback and gesture ownership stay in the provider. */
 export function PulsePlayerMini({
   activeSeekSlider,
@@ -133,6 +142,11 @@ export function PulsePlayerMini({
   // ПК: нижний мини-плеер только в Pulse, на остальных страницах — вертикальный под навигацией.
   const miniPath = usePathname() ?? '';
   const isMessages = !(miniPath === '/pulse' || miniPath.startsWith('/pulse/') || miniPath.startsWith('/new/pulse'));
+  // Телефон: есть место между пилюлями навигации — встаём туда (не в шапке чата).
+  const navDockRaw = useSyncExternalStore(subscribeNavDock, getNavDock, getServerNavDock);
+  const navDock = docked ? null : navDockRaw;
+  // Телефон: геометрия задаётся всегда (и над навигацией тоже) — переезд в обе стороны анимируется одинаково.
+  const isPhone = useSyncExternalStore(subscribePhone, readPhone, () => false);
   const isFollower = useIsListenFollower();
   const isMuted = volume <= 0;
   // Цвет подкраски по настройке «Цвет Pulse»: обложка, настроение или ничего.
@@ -175,6 +189,9 @@ export function PulsePlayerMini({
       ref={shellRef}
       className={cn(
         'glass-input [--glass-sat:2] pulse-player-mini-shell relative flex w-full cursor-pointer touch-none items-center lg:cursor-auto gap-1 overflow-hidden rounded-full border border-zinc-600/30 lg:gap-3 lg:p-1 shadow',
+        // Между пилюлями навигации: та же высота и отступ p-1, обложка — как кнопка навигации (56px).
+        'max-lg:h-full max-lg:[transition:padding_400ms_cubic-bezier(0.32,0.72,0,1)]',
+        navDock && 'p-1',
         // Прозрачность — на самой стеклянной пилюле: у предка она отключила бы backdrop-blur.
         docked ? cn(
           'transition-opacity duration-500 motion-reduce:transition-none starting:opacity-0',
@@ -217,7 +234,7 @@ export function PulsePlayerMini({
             className="pointer-events-none absolute inset-0 flex items-center gap-1 lg:hidden"
             style={PREV_PEEK_STYLE}
           >
-            <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 shadow">
+            <span className={cn('relative block h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 shadow transition-[width,height] duration-400 ease-[cubic-bezier(0.32,0.72,0,1)]', navDock && 'h-14 w-14')}>
               <PulseCoverImage alt="" className="rounded-full" sizes={PULSE_COVER_IMAGE_SIZES.miniPlayer} src={prevArtwork} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
@@ -241,8 +258,9 @@ export function PulsePlayerMini({
               onOpenFull();
             }}
             className={cn(
-              'group relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-full bg-zinc-800 shadow duration-300 active:scale-95',
+              'group relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-full bg-zinc-800 shadow transition-[width,height,scale] duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95',
               !docked && 'lg:h-14 lg:w-14',
+              navDock && 'h-14 w-14',
             )}
           >
             <PulseCoverImage alt={playerTitle} className="rounded-full" sizes={PULSE_COVER_IMAGE_SIZES.miniPlayer} src={playerArtwork} />
@@ -288,7 +306,7 @@ export function PulsePlayerMini({
             className="pointer-events-none absolute inset-0 flex items-center gap-1 lg:hidden"
             style={NEXT_PEEK_STYLE}
           >
-            <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 shadow">
+            <span className={cn('relative block h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 shadow transition-[width,height] duration-400 ease-[cubic-bezier(0.32,0.72,0,1)]', navDock && 'h-14 w-14')}>
               <PulseCoverImage alt="" className="rounded-full" sizes={PULSE_COVER_IMAGE_SIZES.miniPlayer} src={nextArtwork} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
@@ -364,7 +382,7 @@ export function PulsePlayerMini({
         </div>
 
         {/* Телефон: лайк рядом с play/pause (на ПК он стоит за названием) */}
-      {showLike ? (
+      {showLike && !navDock ? (
         <button
           type="button"
           data-mini-controls
@@ -444,6 +462,19 @@ export function PulsePlayerMini({
           ? 'pointer-events-auto translate-y-0 duration-500'
           : 'pointer-events-none translate-y-[calc(100%_+_5rem)] duration-300',
       )}
+      style={isPhone && !docked ? {
+        // Между пилюлями — свободное место навигации; иначе — полоса над навигацией (как bottom-16 + pb-2.5 + px-1.5).
+        left: navDock ? navDock.left : 6,
+        right: 'auto',
+        width: navDock ? navDock.width : 'calc(100vw - 12px)',
+        bottom: navDock ? navDock.bottom : 74,
+        height: navDock ? navDock.height : 42,
+        padding: 0,
+        alignItems: 'center',
+        zIndex: navDock ? 1601 : 60,
+        transition: ['translate 500ms', 'left 450ms', 'width 450ms', 'bottom 450ms', 'height 450ms']
+          .map((item) => `${item} cubic-bezier(0.32,0.72,0,1)`).join(', '),
+      } : undefined}
     >
       {shell}
     </div>

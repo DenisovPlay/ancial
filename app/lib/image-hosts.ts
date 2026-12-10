@@ -26,6 +26,8 @@ export const IMAGE_HOSTS: ImageHost[] = [
   { hostname: '*.vk-cdn.net' },
   { hostname: 'avatars.yandex.net' },
   { hostname: '*.avatars.yandex.net' },
+  // Обложки Яндекс Музыки (виртуальные треки Вейва, поиск): music-avatars.music.yandex.net.
+  { hostname: '*.music.yandex.net' },
   { hostname: 'tile.openstreetmap.org' },
   { hostname: 'cartodb-basemaps-a.global.ssl.fastly.net' },
   { hostname: 'tile.openweathermap.org' },
