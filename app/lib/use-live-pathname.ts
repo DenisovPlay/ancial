@@ -19,7 +19,12 @@ function subscribe(onChange: () => void) {
   };
 }
 
-const readLocation = () => window.location.pathname;
+// trailingSlash: true — в приложении адрес окна «/pulse/», а usePathname() отдаёт «/pulse»: приводим к одному виду,
+// иначе точные сравнения (кнопка «домой» в Pulse/Wallet/Кино) не срабатывали.
+const readLocation = () => {
+  const path = window.location.pathname;
+  return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+};
 
 /**
  * Путь для навигации. На сайте — `usePathname()`. В приложении после перезапуска/«пробуждения»
