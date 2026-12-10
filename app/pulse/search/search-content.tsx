@@ -18,7 +18,6 @@ import { useUserCountry } from '../../lib/user-geo';
 import PulseUploadTrackModal, { PulseDeleteTrackModal } from '../pulse-upload-track-modal';
 import { PulseHeader } from '../pulse-header';
 import { readPulseJsonCache, writePulseJsonCache } from '../pulse-cache';
-import { usePulseFavoriteIds } from '../player/use-pulse-favorite-ids';
 import {
   PulseArtistTile,
   PulsePlaylistTile,
@@ -60,7 +59,9 @@ function getCardPlayableId(card: PulsePlaylistCardData) {
 export default function PulseSearchContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const query = normalizeText(searchParams.get('q'));
+  const urlQuery = normalizeText(searchParams.get('q'));
+  const [query, setQuery] = useState(urlQuery);
+  const [resultQuery, setResultQuery] = useState(urlQuery);
   const { isAuthenticated, lang, user } = useAuth();
   const {
     currentCollectionId,
@@ -78,11 +79,10 @@ export default function PulseSearchContent() {
   const [artists, setArtists] = useState<PulseArtistCardData[]>([]);
   const artistsScrollRef = useDragScroll({ speed: 2 });
   const playlistsScrollRef = useDragScroll({ speed: 2 });
-  const { replaceFavoriteIds } = usePulseFavoriteIds();
   const [loading, setLoading] = useState(true);
   const [playlists, setPlaylists] = useState<PulsePlaylistCardData[]>([]);
   const [searchReloadToken, setSearchReloadToken] = useState(0);
-  const [searchValue, setSearchValue] = useState(query);
+  const [searchValue, setSearchValue] = useState(urlQuery);
   const [trackToDelete, setTrackToDelete] = useState<PulseTrack | null>(null);
   const [trackToEdit, setTrackToEdit] = useState<PulseTrack | null>(null);
   const [tracks, setTracks] = useState<PulseTrack[]>([]);
@@ -93,10 +93,23 @@ export default function PulseSearchContent() {
   const requireAuth = useRequireAuth(showPulseNote);
 
   useEffect(() => {
-    // URL → стейт поисковой строки: источник правды здесь, альтернативы без каскада нет.
+    // Синхронизация при навигации назад и вперёд.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSearchValue(query);
-  }, [query]);
+    setSearchValue(urlQuery);
+    setQuery(urlQuery);
+  }, [urlQuery]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = normalizeText(searchValue);
+      setQuery(next);
+      const url = new URL(window.location.href);
+      url.searchParams.set('q', next);
+      url.searchParams.delete('focus');
+      window.history.replaceState(window.history.state, '', url);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [searchValue]);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,27 +121,15 @@ export default function PulseSearchContent() {
         setArtists(Array.isArray(cachedSearch.artists) ? cachedSearch.artists : []);
         setPlaylists(Array.isArray(cachedSearch.playlists) ? cachedSearch.playlists : []);
         setTracks(Array.isArray(cachedSearch.tracks) ? cachedSearch.tracks : []);
+        setResultQuery(query);
         setLoading(false);
-      } else {
-        setArtists([]);
-        setPlaylists([]);
-        setTracks([]);
-        setLoading(true);
       }
 
-      const [favoritesResult, searchResult] = await Promise.allSettled([
-        AncialAPI.pulseGetLibrary<{ ids?: Array<number | string> }>('favorites'),
+      const [searchResult] = await Promise.allSettled([
         AncialAPI.pulseSearch<PulseSearchResponse>(query),
       ]);
 
       if (cancelled) return;
-
-      if (favoritesResult.status === 'fulfilled') {
-        const nextIds = Array.isArray(favoritesResult.value.ids)
-          ? favoritesResult.value.ids.map((id) => toNumber(id)).filter(Boolean)
-          : [];
-        replaceFavoriteIds(nextIds);
-      }
 
       if (searchResult.status === 'fulfilled') {
         const nextSearchResult: PulseSearchResponse = {
@@ -140,12 +141,7 @@ export default function PulseSearchContent() {
         setArtists(nextSearchResult.artists ?? []);
         setPlaylists(nextSearchResult.playlists ?? []);
         setTracks(nextSearchResult.tracks ?? []);
-      } else {
-        if (!cachedSearch) {
-          setArtists([]);
-          setPlaylists([]);
-          setTracks([]);
-        }
+        setResultQuery(query);
       }
 
       setLoading(false);
@@ -156,7 +152,7 @@ export default function PulseSearchContent() {
     return () => {
       cancelled = true;
     };
-  }, [query, replaceFavoriteIds, searchReloadToken]);
+  }, [query, searchReloadToken]);
 
   const playPlaylistCard = useCallback((card: PulsePlaylistCardData) => {
     const playableId = getCardPlayableId(card);
@@ -199,13 +195,13 @@ export default function PulseSearchContent() {
   }, [lang, openAddToPlaylist, requireAuth]);
 
   const refreshSearchAfterMutation = useCallback(() => {
-    writePulseJsonCache(getPulseSearchCacheKey(query), {
+    writePulseJsonCache(getPulseSearchCacheKey(resultQuery), {
       artists,
       playlists,
       tracks,
     });
     setSearchReloadToken((token) => token + 1);
-  }, [artists, playlists, query, tracks]);
+  }, [artists, playlists, resultQuery, tracks]);
 
   const {
     closeReportModal,
@@ -241,6 +237,7 @@ export default function PulseSearchContent() {
   return (
     <div className={cn("relative isolate flex flex-col items-center justify-center gap-3 pb-64 transition-colors duration-1000 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-b before:from-transparent before:via-black before:to-black lg:before:from-black", pageTint.className)} style={pageTint.style}>
       <PulseHeader
+        autoFocusSearch={searchParams.get('focus') === '1'}
         isAuthenticated={isAuthenticated}
         lang={lang}
         onLogoClick={() => router.push('/pulse')}
@@ -269,7 +266,7 @@ export default function PulseSearchContent() {
 
         {!loading && artists.length ? (
           <>
-            {sectionHeader(lang?.artists || 'Артисты', `/pulse/search/artists?q=${encodeURIComponent(query)}`)}
+            {sectionHeader(lang?.artists || 'Артисты', `/pulse/search/artists?q=${encodeURIComponent(resultQuery)}`)}
             <PulseScrollSection scrollRef={artistsScrollRef}>
               {artists.map((artist) => (
                 <PulseArtistTile
@@ -284,7 +281,7 @@ export default function PulseSearchContent() {
 
         {!loading && playlists.length ? (
           <>
-            {sectionHeader(lang?.playlists || 'Плейлисты', `/pulse/search/playlists?q=${encodeURIComponent(query)}`)}
+            {sectionHeader(lang?.playlists || 'Плейлисты', `/pulse/search/playlists?q=${encodeURIComponent(resultQuery)}`)}
             <PulseScrollSection scrollRef={playlistsScrollRef}>
               {playlists.map((card) => {
                 const playableId = getCardPlayableId(card);
@@ -304,7 +301,7 @@ export default function PulseSearchContent() {
 
         {!loading && tracks.length ? (
           <>
-            {sectionHeader(lang?.tracks || 'Треки', `/pulse/search/tracks?q=${encodeURIComponent(query)}`)}
+            {sectionHeader(lang?.tracks || 'Треки', `/pulse/search/tracks?q=${encodeURIComponent(resultQuery)}`)}
             <div className="flex h-full w-full flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3">
               {tracks.map((track, index) => (
                 <PulseTrackRow

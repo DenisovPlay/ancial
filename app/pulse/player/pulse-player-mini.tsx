@@ -1,5 +1,7 @@
 'use client';
 
+import { FavoriteIcon } from '../favorite-icon';
+
 import { usePathname } from 'next/navigation';
 import { getNavDock, getServerNavDock, subscribeNavDock } from '../../lib/nav-dock';
 
@@ -24,6 +26,7 @@ type PulsePlayerMiniProps = {
   docked: boolean;
   duration: number;
   isLiked: boolean;
+  favoriteTrackId: number | string;
   isPlaying: boolean;
   isVisible: boolean;
   lang: Record<string, string> | null;
@@ -98,6 +101,7 @@ export function PulsePlayerMini({
   docked,
   duration,
   isLiked,
+  favoriteTrackId,
   isPlaying,
   isVisible,
   lang,
@@ -293,7 +297,7 @@ export function PulsePlayerMini({
               }}
               className="hidden h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent duration-300 hover:border-zinc-600/30 hover:bg-white/10 active:scale-95 lg:flex"
             >
-              <Icon name={isLiked ? 'IC-heart-filled' : 'IC-heart'} className={cn('h-6 w-6 duration-300', isLiked ? 'fill-pink-400' : 'fill-white')} />
+              <FavoriteIcon trackId={favoriteTrackId} liked={isLiked} size="h-6 w-6" likedClassName="fill-pink-400" />
             </button>
           ) : null}
 
@@ -393,7 +397,7 @@ export function PulsePlayerMini({
           }}
           className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 active:scale-95 lg:hidden"
         >
-          <Icon name={isLiked ? 'IC-heart-filled' : 'IC-heart'} className={cn('h-6 w-6 duration-300', isLiked ? 'fill-pink-400' : 'fill-white')} />
+          <FavoriteIcon trackId={favoriteTrackId} liked={isLiked} size="h-6 w-6" likedClassName="fill-pink-400" />
         </button>
       ) : null}
 

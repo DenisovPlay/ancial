@@ -450,6 +450,14 @@ export default function PulseContent() {
     window.location.assign(target.href);
   }, [router]);
 
+  useEffect(() => {
+    if (!searchValue.trim()) return;
+    const timer = window.setTimeout(() => {
+      router.push(`/pulse/search?q=${encodeURIComponent(searchValue)}&focus=1`);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [router, searchValue]);
+
   const handleSearchSubmit = useCallback((event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     openPulseSubpage(`/pulse/search?q=${encodeURIComponent(searchValue)}`);

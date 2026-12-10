@@ -1,5 +1,7 @@
 'use client';
 
+import { FavoriteIcon } from '../favorite-icon';
+
 import { useEffect, useState, useSyncExternalStore, type RefObject, type TouchEventHandler } from 'react';
 
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from '../pulse-image';
@@ -117,6 +119,7 @@ export type PulsePlayerFullProps = {
 
   // Like
   activeLike: boolean;
+  favoriteTrackId: number | string;
   isAuthenticated: boolean;
 
   // Lyrics
@@ -215,6 +218,7 @@ export function PulsePlayerFull({
   isVisible,
 
   activeLike,
+  favoriteTrackId,
   isAuthenticated,
 
   lyricsLines,
@@ -540,15 +544,10 @@ export function PulsePlayerFull({
                     id="player_likebutton_title"
                     type="button"
                     onClick={onLike}
+                    aria-label={activeLike ? (lang?.pulse_unlike || 'Убрать из избранного') : (lang?.pulse_like || 'В избранное')}
                     className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-transparent duration-300 active:scale-95 hover:border-zinc-600/30 hover:bg-white/10"
                   >
-                    <Icon
-                      name={activeLike ? 'IC-heart-filled' : 'IC-heart'}
-                      className={cn(
-                        'h-6 w-6 duration-300',
-                        activeLike ? 'fill-pink-400' : 'fill-white',
-                      )}
-                    />
+                    <FavoriteIcon trackId={favoriteTrackId} liked={activeLike} size="h-6 w-6" likedClassName="fill-pink-400" />
                   </button>
                 ) : null}
 

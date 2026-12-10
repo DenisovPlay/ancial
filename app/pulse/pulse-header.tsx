@@ -17,6 +17,7 @@ export function PulseHeader({
   hideSearchOnMobile,
   hideProfileOnMobile,
   centerLogoOnMobile,
+  autoFocusSearch,
 }: {
   className?: string;
   isAuthenticated: boolean;
@@ -30,6 +31,7 @@ export function PulseHeader({
   hideSearchOnMobile?: boolean;
   hideProfileOnMobile?: boolean;
   centerLogoOnMobile?: boolean;
+  autoFocusSearch?: boolean;
 }) {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
@@ -61,6 +63,7 @@ export function PulseHeader({
           style={{ zIndex: 11 }}
         >
           <input
+            autoFocus={autoFocusSearch}
             value={searchValue}
             onBlur={() => setIsSearchFocused(false)}
             onChange={(event) => setSearchValue(event.target.value)}

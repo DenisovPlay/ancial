@@ -3062,6 +3062,7 @@ export function PulsePlayerProvider({
         desktopSeekInputRef={live ? desktopSeekInputRef : ghostMiniSeekInputRef}
         docked={docked}
         duration={effectiveDuration}
+        favoriteTrackId={currentSongId || String(currentTrack?.sid ?? '')}
         isLiked={activeLike}
         isPlaying={effectiveIsPlaying}
         isVisible={live && !isFullMode && isPlayerAnimatingIn}
@@ -3213,6 +3214,7 @@ export function PulsePlayerProvider({
             isPlaying={effectiveIsPlaying}
             isVisible={isFullPlayerShown}
 
+            favoriteTrackId={currentSongId || String(currentTrack?.sid ?? '')}
             activeLike={activeLike}
             isAuthenticated={isAuthenticated}
 

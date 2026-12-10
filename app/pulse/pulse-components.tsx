@@ -28,6 +28,7 @@ import { AncialAPI } from '../lib/api-v2';
 import { readPulseJsonCache } from './pulse-cache';
 import Icon from '../components/svg-icon';
 import { useResolvedExternalIds } from './player/external-track-ids';
+import { FavoriteIcon } from './favorite-icon';
 import { useTrackFavorite } from './use-track-favorite';
 import { useRowSwipe } from '../lib/use-row-swipe';
 import { apiUrl } from '../lib/api-url';
@@ -892,7 +893,7 @@ export function PulseTrackRow({
           onClick={() => void toggleFavorite(track)}
           className={cn('shrink-0 cursor-pointer items-center justify-center active:scale-95 lg:flex', hideLike ? 'hidden' : 'flex', !isAvailable && 'opacity-60')}
         >
-          <Icon name={isLiked ? 'IC-heart-filled' : 'IC-heart'} className={cn('inline h-8 w-8 duration-300 hover:fill-zinc-300', isLiked ? 'fill-white' : 'fill-zinc-100')} />
+          <FavoriteIcon trackId={rawSid} liked={isLiked} size="h-8 w-8" likedClassName="fill-pink-400" />
         </button>
       ) : null)}
 

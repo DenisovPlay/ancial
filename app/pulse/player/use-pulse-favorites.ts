@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, type ReactNode } from 'react';
 
+import { beginFavoriteRequest, endFavoriteRequest } from '../favorite-icon';
 import { AncialAPI, getApiMessage } from '../../lib/api-v2';
 import { toNumber } from './player-utils';
 import { usePulseFavoriteIds } from './use-pulse-favorite-ids';
@@ -72,7 +73,7 @@ export function usePulseFavorites({
   /** Возвращает true, если трек теперь лайкнут (сервер подтвердил добавление). */
   const toggleSongLike = useCallback(async (songId: number | string, options?: ToggleSongLikeOptions): Promise<boolean> => {
     const rawId = String(songId ?? '').trim();
-    if (!rawId) return false;
+    if (!rawId || !beginFavoriteRequest(rawId)) return false;
 
     try {
       let resolvedSongId = toNumber(rawId);
@@ -91,19 +92,11 @@ export function usePulseFavorites({
         if (resolvedSongId) {
           setLikedSongsState(currentIds.includes(resolvedSongId) ? currentIds : [...currentIds, resolvedSongId]);
         }
-        notify({
-          content: result === 'CREATED_ADDED'
-            ? lang?.pulse_fav_playlist_created || 'Плейлист с избранными треками создан, трек добавлен'
-            : lang?.pulse_track_added || 'Трек добавлен в ваш плейлист!',
-          type: 'success',
-          time: 5,
-        });
         if (shouldRedirect) navigate(`/pulse/playlist/${options?.playlistId}`);
       } else if (result === 'REMOVED') {
         if (resolvedSongId) {
           setLikedSongsState(currentIds.filter((id) => id !== resolvedSongId));
         }
-        notify({ content: lang?.pulse_track_removed || 'Трек удалён из вашего плейлиста!', type: 'success', time: 5 });
         if (shouldRedirect) navigate(`/pulse/playlist/${options?.playlistId}`);
       } else if (result === 'UND_SONG') {
         notify({ content: lang?.pulse_unknown_song || 'Неизвестная песня...', type: 'error', time: 5 });
@@ -112,6 +105,8 @@ export function usePulseFavorites({
     } catch (err) {
       notify({ content: getApiMessage(err instanceof Error ? err.message : null, lang, lang?.pulse_error_happened || 'Произошла ошибка =('), type: 'error', time: 5 });
       return false;
+    } finally {
+      endFavoriteRequest(rawId);
     }
   }, [getFavoriteIds, lang, navigate, notify, setLikedSongsState]);
 
