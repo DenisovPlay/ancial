@@ -278,7 +278,7 @@ export function DonateModal({
                             {preset.value}
                             <Icon name="IC-anci" className="w-7 h-7 fill-purple-500" />
                           </span>
-                          <span className="text-sm font-medium">{preset.value} ₽</span>
+                          <span className="text-sm font-medium">{preset.value}</span>
                         </div>
                       </div>
                     );
@@ -420,19 +420,35 @@ export function DonateModal({
 
         {/* STEP 3: SUCCESS */}
         {step === 'success' && (
-          <div className="flex flex-col items-center justify-center gap-3 py-4 text-center w-full">
-            <div className="w-16 h-16 rounded-full bg-green-500/20 text-green-500 flex items-center justify-center border border-green-500/40">
-              <Icon name="IC-check-sm" className="w-10 h-10 fill-current" />
+          <div className="flex w-full flex-col items-center justify-center gap-3 pb-3 text-center">
+            {/* Та же анимированная галочка, что в модалке перевода (стили .checkmark в globals.css). */}
+            <svg className="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52" style={{ width: '120px', height: '120px' }}>
+              <circle className="checkmark-circle" cx="26" cy="26" r="25" fill="none" stroke="#84CC16" strokeWidth="2" />
+              <path className="checkmark-check" fill="none" stroke="#84CC16" strokeWidth="3" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
+            </svg>
+            <div className="flex w-full flex-col items-center">
+              <span className="text-base text-zinc-300">{lang?.donation_sent || 'Пожертвование отправлено!'}</span>
+              <span className="text-xl font-bold text-purple-400">@{recipientUser?.username || recipientUsername}</span>
             </div>
-            <span className="text-xl font-bold text-green-400">{lang?.donation_sent || 'Пожертвование отправлено!'}</span>
-            <span className="text-zinc-300 text-sm">
-              {lang?.you_transfered || 'Вы перевели '} <strong className="text-white">{successInfo?.amount} ₽</strong> {lang?.to_user || ' пользователю '}{' '}
-              <strong className="text-purple-400">@{recipientUser?.username || recipientUsername}</strong>.
-            </span>
+
+            {/* Сводка — как в модалке перевода Wallet. */}
+            <div className="w-full divide-y divide-zinc-600/30 rounded-3xl border border-zinc-600/30 bg-zinc-800/60 px-3 text-left text-sm">
+              <div className="flex items-center justify-between gap-3 py-3">
+                <span className="text-zinc-400">{lang?.amount || 'Сумма перевода:'}</span>
+                <span className="flex items-center gap-1.5 text-lg font-bold text-zinc-100">{successInfo?.amount} <Icon name="IC-anci" className="h-4 w-4 shrink-0 fill-purple-500" /></span>
+              </div>
+              {successInfo?.transactionId ? (
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <span className="text-zinc-400">{lang?.transaction || 'Транзакция:'}</span>
+                  <span className="text-xs text-zinc-400">№{successInfo.transactionId}</span>
+                </div>
+              ) : null}
+            </div>
+
             <button
               type="button"
               onClick={onClose}
-              className="mt-3 px-6 py-2 bg-purple-700 hover:bg-purple-600 text-white rounded-full duration-300 active:scale-95 border border-zinc-600/30 text-base cursor-pointer"
+              className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-purple-700 px-4 py-2.5 text-lg font-bold text-zinc-100 shadow duration-300 hover:bg-purple-600 active:scale-95"
             >
               {lang?.close || 'Закрыть'}
             </button>

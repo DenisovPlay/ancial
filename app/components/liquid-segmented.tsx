@@ -25,6 +25,10 @@ export interface LiquidSegmentedProps<T extends string> {
   onChange: (value: T) => void;
   ariaLabel?: string;
   className?: string;
+  /** На всю ширину: сегменты делят её поровну. */
+  fullWidth?: boolean;
+  /** sm — ниже (h-8 вместо h-10). */
+  size?: 'sm' | 'md';
 }
 
 interface SegmentRect {
@@ -45,6 +49,8 @@ export function LiquidSegmented<T extends string>({
   onChange,
   ariaLabel,
   className,
+  fullWidth = false,
+  size = 'md',
 }: LiquidSegmentedProps<T>) {
   const responsive = useAppearanceMotion().nav;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -159,6 +165,13 @@ export function LiquidSegmented<T extends string>({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || rects.length === 0) return;
+    // Тянуть можно только саму подложку: нажатие на другой сегмент — обычный клик, без перетаскивания.
+    const container = containerRef.current;
+    if (container) {
+      const pointerX = e.clientX - container.getBoundingClientRect().left;
+      const left = thumbX.get();
+      if (pointerX < left || pointerX > left + thumbW.get()) return;
+    }
     animXRef.current?.stop();
     animWRef.current?.stop();
     isDraggingRef.current = true;
@@ -244,7 +257,8 @@ export function LiquidSegmented<T extends string>({
       aria-label={ariaLabel}
       onPointerDown={handlePointerDown}
       className={cn(
-        'relative inline-flex w-fit shrink-0 touch-none select-none items-center rounded-full border border-zinc-600/30 bg-zinc-900/95 p-1',
+        'relative touch-none select-none items-center rounded-full border border-zinc-600/30 bg-zinc-900/95 p-1',
+        fullWidth ? 'flex w-full' : 'inline-flex w-fit shrink-0',
         className,
       )}
     >
@@ -291,7 +305,9 @@ export function LiquidSegmented<T extends string>({
               onChange(opt.value);
             }}
             className={cn(
-              'relative z-10 flex h-10 cursor-pointer items-center justify-center rounded-full transition-colors duration-200',
+              'relative z-10 flex cursor-pointer items-center justify-center rounded-full transition-colors duration-200',
+              size === 'sm' ? 'h-8' : 'h-10',
+              fullWidth && 'min-w-0 flex-1',
               isActive ? 'text-white' : 'text-zinc-400 hover:text-zinc-200',
               opt.className,
             )}

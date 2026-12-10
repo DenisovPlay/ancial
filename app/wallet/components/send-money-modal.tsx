@@ -5,6 +5,7 @@ import Modal from '../../components/modal';
 import type { WalletAccount } from '../../lib/api-v2';
 import Icon from '../../components/svg-icon';
 import { LoadingButton } from '../../components/loading-button';
+import { LiquidSegmented } from '../../components/liquid-segmented';
 
 /** Друг для перевода STF (socialAction('friends'), status=1 — подтверждённый). */
 interface StfFriend {
@@ -397,39 +398,22 @@ export function SendMoneyModal({
                 </div>
               </div>
 
-              {/* Tabs for details type selection */}
-              <div className="flex border border-zinc-800 p-0.5 rounded-3xl bg-zinc-950/40">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSdbDetailType('email');
-                    setSendError(null);
-                  }}
-                  className={`cursor-pointer active:scale-95 duration-300 flex-1 py-2 text-center text-sm font-semibold rounded-full duration-300 ${sdbDetailType === 'email' ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'}`}
-                >
-                  {lang?.email || 'Email'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSdbDetailType('phone');
-                    setSendError(null);
-                  }}
-                  className={`cursor-pointer active:scale-95 duration-300 flex-1 py-2 text-center text-sm font-semibold rounded-full duration-300 ${sdbDetailType === 'phone' ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'}`}
-                >
-                  {lang?.phone || 'Телефон'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSdbDetailType('login');
-                    setSendError(null);
-                  }}
-                  className={`cursor-pointer active:scale-95 duration-300 flex-1 py-2 text-center text-sm font-semibold rounded-full duration-300 ${sdbDetailType === 'login' ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'}`}
-                >
-                  {lang?.nickname || 'Никнейм'}
-                </button>
-              </div>
+              {/* Тип реквизитов: тот же переключатель, что в «Документах», на всю ширину и ниже. */}
+              <LiquidSegmented
+                value={sdbDetailType}
+                onChange={(next) => {
+                  setSdbDetailType(next);
+                  setSendError(null);
+                }}
+                fullWidth
+                size="sm"
+                ariaLabel={lang?.transferbydetails || 'Перевод по реквизитам'}
+                options={[
+                  { value: 'email', label: lang?.email || 'Email', className: 'text-sm font-semibold' },
+                  { value: 'phone', label: lang?.phone || 'Телефон', className: 'text-sm font-semibold' },
+                  { value: 'login', label: lang?.nickname || 'Никнейм', className: 'text-sm font-semibold' },
+                ]}
+              />
 
               {sdbDetailType === 'email' && (
                 <div className="flex flex-col w-full text-left -mt-3">

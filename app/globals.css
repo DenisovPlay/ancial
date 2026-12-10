@@ -1807,3 +1807,33 @@ html[data-pulse-loading] .pulse-seek-bar {
   animation: chat-bg-drift-b 22s ease-in-out infinite;
   will-change: transform;
 }
+
+/* Анимированные галочка/крестик результата (переводы, пожертвования, оплата формы Wallet).
+   Раньше стили жили внутри страницы Wallet и не работали в модалках, открытых с других страниц. */
+.checkmark-circle,
+.crossmark-circle {
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  animation: wallet-result-stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+.checkmark-check {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: wallet-result-stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
+}
+.crossmark-cross {
+  stroke-dasharray: 56;
+  stroke-dashoffset: 56;
+  animation: wallet-result-stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
+}
+.checkmark,
+.crossmark {
+  animation: wallet-result-scale-in 0.3s ease-in-out;
+}
+@keyframes wallet-result-stroke {
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes wallet-result-scale-in {
+  0% { transform: scale(0); }
+  100% { transform: scale(1); }
+}

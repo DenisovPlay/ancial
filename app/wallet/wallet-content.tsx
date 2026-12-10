@@ -33,44 +33,7 @@ import { LoadingButton } from '../components/loading-button';
 import { useAppearanceMotion } from '../lib/use-appearance';
 
 
-const animationStyles = `
-  .checkmark-circle {
-      stroke-dasharray: 166;
-      stroke-dashoffset: 166;
-      animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
-  }
-  .checkmark-check {
-      stroke-dasharray: 48;
-      stroke-dashoffset: 48;
-      animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
-  }
-  .crossmark-circle {
-      stroke-dasharray: 166;
-      stroke-dashoffset: 166;
-      animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
-  }
-  .crossmark-cross {
-      stroke-dasharray: 56;
-      stroke-dashoffset: 56;
-      animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
-  }
-  @keyframes stroke {
-      100% {
-          stroke-dashoffset: 0;
-      }
-  }
-  .checkmark, .crossmark {
-      animation: scaleIn 0.3s ease-in-out;
-  }
-  @keyframes scaleIn {
-      0% {
-          transform: scale(0);
-      }
-      100% {
-          transform: scale(1);
-      }
-  }
-`;
+// Стили анимации галочки/крестика — в globals.css (.checkmark, .crossmark).
 
 function trimTrailingSlash(value: string) {
   return value.endsWith('/') ? value.slice(0, -1) : value;
@@ -801,7 +764,7 @@ export default function WalletContent() {
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: animationStyles }} />
+      
 
       {!hasAccounts ? (
         <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-black text-white">
