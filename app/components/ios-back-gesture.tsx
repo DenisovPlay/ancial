@@ -73,7 +73,20 @@ export default function IosBackGesture() {
       }
     };
 
+    // Сдвинутая страница/чат не должна давать горизонтальную прокрутку — на время жеста режем overflow-x.
+    let clipTimer = 0;
+    const clipX = (on: boolean) => {
+      window.clearTimeout(clipTimer);
+      const apply = (value: string) => {
+        document.documentElement.style.overflowX = value;
+        document.body.style.overflowX = value;
+      };
+      if (on) apply('clip');
+      else clipTimer = window.setTimeout(() => apply(''), 650);
+    };
+
     const reset = () => {
+      clipX(false);
       render(0, startY, true);
       const shifted = page;
       window.setTimeout(() => {
@@ -117,6 +130,7 @@ export default function IosBackGesture() {
           return;
         }
         locked = true;
+        clipX(true);
       }
       // Горизонтальный жест забран: страница под пальцем не прокручивается и ничего не выделяется.
       if (event.cancelable) event.preventDefault();
@@ -131,6 +145,7 @@ export default function IosBackGesture() {
       if (fire && pageShift === 1 && page) {
         // Чат: не возвращаем его на место — закрытие продолжит движение с текущего сдвига.
         setBackSwipeOffset(dx);
+        clipX(false);
         page = null;
         render(0, startY, true);
         tracking = false;

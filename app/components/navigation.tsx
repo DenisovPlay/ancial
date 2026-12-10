@@ -861,22 +861,33 @@ export default function Navigation() {
       if (width < MIN_WIDTH || l.height === 0) return setNavDock(null);
       setNavDock({ left: l.right + GUTTER, width, bottom: window.innerHeight - l.bottom, height: l.height });
     };
-    measure();
+    // Покадрово ~0,7 с: после смены раздела и после поворота (iOS шлёт resize раньше, чем лэйаут устоится,
+    // а пилюли ещё доезжают своей анимацией) — иначе плеер «залипал» на старых координатах.
     let frame = 0;
-    const until = performance.now() + 700;
+    let until = 0;
     const follow = () => {
       measure();
       if (performance.now() < until) frame = requestAnimationFrame(follow);
+      else frame = 0;
     };
-    frame = requestAnimationFrame(follow);
+    const startFollow = () => {
+      until = performance.now() + 700;
+      if (!frame) frame = requestAnimationFrame(follow);
+    };
+    measure();
+    startFollow();
     const observer = new ResizeObserver(measure);
     observer.observe(left);
     observer.observe(right);
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', startFollow);
+    window.addEventListener('orientationchange', startFollow);
+    window.visualViewport?.addEventListener('resize', startFollow);
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', startFollow);
+      window.removeEventListener('orientationchange', startFollow);
+      window.visualViewport?.removeEventListener('resize', startFollow);
     };
   }, [pathname, isAuthenticated]);
   useEffect(() => () => setNavDock(null), []);
