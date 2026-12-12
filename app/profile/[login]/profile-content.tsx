@@ -1110,18 +1110,17 @@ export default function UserProfileContent({ login }: { login: string }) {
                     >
                       {strings.report}
                     </DropdownItem>
-                    {blockState !== 'block' ? (
-                      <DropdownItem icon="IC-eye-off" onClick={() => void runBlock(blockState === 'ignore' ? 'remove' : 'ignore')}>
-                        {blockState === 'ignore' ? (lang?.unignore_user || 'Не игнорировать') : (lang?.ignore_user || 'Игнорировать')}
-                      </DropdownItem>
-                    ) : null}
+                    {/* Это меню только для незаблокированных (заблокированным — «⋯» в плашке). */}
+                    <DropdownItem icon="IC-eye-off" onClick={() => void runBlock(blockState === 'ignore' ? 'remove' : 'ignore')}>
+                      {blockState === 'ignore' ? (lang?.unignore_user || 'Не игнорировать') : (lang?.ignore_user || 'Игнорировать')}
+                    </DropdownItem>
                     <DropdownItem
                       icon="IC-block"
-                      iconClassName={blockState === 'block' ? undefined : 'fill-rose-400'}
-                      className={blockState === 'block' ? undefined : 'text-rose-400'}
-                      onClick={() => void runBlock(blockState === 'block' ? 'remove' : 'block')}
+                      iconClassName="fill-rose-400"
+                      className="text-rose-400"
+                      onClick={() => void runBlock('block')}
                     >
-                      {blockState === 'block' ? (lang?.unblock_user || 'Разблокировать') : (lang?.block_user || 'В чёрный список')}
+                      {lang?.block_user || 'В чёрный список'}
                     </DropdownItem>
                   </Dropdown>
                 ) : null}
