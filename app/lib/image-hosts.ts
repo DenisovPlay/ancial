@@ -24,10 +24,13 @@ export const IMAGE_HOSTS: ImageHost[] = [
   { hostname: '*.vk.com' },
   { hostname: '*.vkusercontent.com' },
   { hostname: '*.vk-cdn.net' },
-  { hostname: 'avatars.yandex.net' },
-  { hostname: '*.avatars.yandex.net' },
+  // Яндекс отдаёт картинки браузерам, но серверу фронта (next/image) отвечает не картинкой →
+  // «upstream response is invalid» и пустые обложки. Сами обложки уже нужного размера (…/400x400) —
+  // грузим напрямую в браузере, без оптимизации на сервере.
+  { hostname: 'avatars.yandex.net', optimize: false },
+  { hostname: '*.avatars.yandex.net', optimize: false },
   // Обложки Яндекс Музыки (виртуальные треки Вейва, поиск): music-avatars.music.yandex.net.
-  { hostname: '*.music.yandex.net' },
+  { hostname: '*.music.yandex.net', optimize: false },
   { hostname: 'tile.openstreetmap.org' },
   { hostname: 'cartodb-basemaps-a.global.ssl.fastly.net' },
   { hostname: 'tile.openweathermap.org' },

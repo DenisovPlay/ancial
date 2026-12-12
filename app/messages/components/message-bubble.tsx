@@ -708,7 +708,8 @@ function MessageBubble({
                 menuClassName="pointer-events-auto w-fit /overflow-hidden rounded-2xl bg-zinc-900/85"
               >
                 {readReceiptReaders.length > 0 ? (
-                  <div className="glass-panel [--glass-alpha:0.7] [--glass-blur:8px] -mt-11.5 flex items-center gap-2 rounded-3xl border border-zinc-700/40 px-2 py-1 text-[10px] text-zinc-200 shadow duration-300 w-full">
+                  {/* Внутри меню, первой строкой: панель меню обрезает всё, что за её краями (раньше блок выносили наверх -mt и он пропадал). */}
+                  <div className="flex w-full items-center gap-2 rounded-2xl border border-zinc-700/40 bg-zinc-800/60 px-2 py-1 text-[10px] text-zinc-200">
                     <span className="flex items-center -space-x-2">
                       {readReceiptReaders.slice(0, 4).map((reader, index) => (
                         <AppImage
