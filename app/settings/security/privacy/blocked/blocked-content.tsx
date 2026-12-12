@@ -10,6 +10,7 @@ import AppImage from '../../../../components/app-image';
 import Icon from '../../../../components/svg-icon';
 import { LiquidSegmented } from '../../../../components/liquid-segmented';
 import { SkeletonSettings } from '../../../../components/skeletons';
+import { cache } from '../../../../lib/cache.ts';
 import { AncialAPI } from '../../../../lib/api-v2';
 import { useUserBlockAction, type BlockKind } from '../../../../lib/user-blocks';
 
@@ -27,7 +28,8 @@ export default function BlockedUsersContent() {
   const router = useRouter();
   const { isAuthenticated, isLoading, lang } = useAuth();
   const blockUser = useUserBlockAction();
-  const [items, setItems] = useState<BlockedUser[] | null>(null);
+  // Из кэша — сразу, без скелетона; свежий список приходит фоном.
+  const [items, setItems] = useState<BlockedUser[] | null>(() => cache.get<BlockedUser[]>('blocks', { category: 'profile', subcategory: 'blocks' }) ?? null);
   const [tab, setTab] = useState<BlockKind>('block');
   const [busyId, setBusyId] = useState<number | null>(null);
 
@@ -41,10 +43,14 @@ export default function BlockedUsersContent() {
     let cancelled = false;
     AncialAPI.getUserBlocks<{ items?: BlockedUser[] }>()
       .then((data) => {
-        if (!cancelled) setItems(data?.items ?? []);
+        if (cancelled) return;
+        const list = data?.items ?? [];
+        cache.set('blocks', list, { category: 'profile', subcategory: 'blocks' });
+        setItems(list);
       })
       .catch(() => {
-        if (!cancelled) setItems([]);
+        // Сеть недоступна — оставляем то, что было в кэше.
+        if (!cancelled) setItems((current) => current ?? []);
       });
     return () => {
       cancelled = true;
@@ -54,7 +60,11 @@ export default function BlockedUsersContent() {
   const remove = async (person: BlockedUser) => {
     setBusyId(person.id);
     if (await blockUser('remove', person.id)) {
-      setItems((current) => (current ?? []).filter((item) => item.id !== person.id));
+      setItems((current) => {
+        const next = (current ?? []).filter((item) => item.id !== person.id);
+        cache.set('blocks', next, { category: 'profile', subcategory: 'blocks' });
+        return next;
+      });
     }
     setBusyId(null);
   };

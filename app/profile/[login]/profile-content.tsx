@@ -1050,7 +1050,7 @@ export default function UserProfileContent({ login }: { login: string }) {
                 </div>
               </div>
 
-              <div className="flex w-full md:w-auto flex-row gap-3 items-center shrink-0">
+              <div className="flex w-full md:w-auto flex-row gap-3 items-center shrink-0 empty:hidden">
                 {isAuthenticated && user && friendButtonConfig && !blockedByUser && blockState !== 'block' ? (
                   <button
                     type="button"
@@ -1081,7 +1081,7 @@ export default function UserProfileContent({ login }: { login: string }) {
                   </button>
                 ) : null}
 
-                {isAuthenticated && user && !flag(userData.is_owner) && String(userData.id) !== String(user?.id) ? (
+                {isAuthenticated && user && !flag(userData.is_owner) && String(userData.id) !== String(user?.id) && !blockedByUser && blockState !== 'block' ? (
                   <Dropdown
                     open={isProfileMenuOpen}
                     onOpenChange={setIsProfileMenuOpen}
@@ -1137,29 +1137,62 @@ export default function UserProfileContent({ login }: { login: string }) {
                 ) : null}
               </div>
             </div>
+              {blockedByUser || blockState ? (
+                <div className="mx-3 mb-3 flex items-center gap-3 rounded-2xl border border-zinc-600/30 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-300">
+                  <Icon name={blockState === 'ignore' && !blockedByUser ? 'IC-eye-off' : 'IC-block'} className="h-5 w-5 shrink-0 fill-zinc-400" />
+                  <span className="flex-grow">
+                    {blockedByUser
+                      ? (lang?.blocked_by_user || 'Пользователь ограничил доступ к своей странице')
+                      : blockState === 'block'
+                        ? (lang?.you_blocked_user || 'Вы добавили пользователя в чёрный список')
+                        : (lang?.you_ignore_user || 'Вы игнорируете пользователя: его посты и комментарии скрыты')}
+                  </span>
+                  {blockState ? (
+                    <button
+                      type="button"
+                      onClick={() => void runBlock('remove')}
+                      className="shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1 text-sm duration-300 hover:bg-zinc-700/70 active:scale-95"
+                    >
+                      {blockState === 'block' ? (lang?.unblock_user || 'Разблокировать') : (lang?.unignore_user || 'Не игнорировать')}
+                    </button>
+                  ) : null}
+                  {/* Заблокирован (вами или вас) — кнопок дружбы нет, поэтому «⋯» с жалобой здесь, в плашке. */}
+                  {isAuthenticated && user && (blockedByUser || blockState === 'block') ? (
+                    <Dropdown
+                      open={isProfileMenuOpen}
+                      onOpenChange={setIsProfileMenuOpen}
+                      renderTrigger={false}
+                      wrapperClassName="shrink-0"
+                      customTrigger={(
+                        <button
+                          type="button"
+                          aria-label="Profile actions"
+                          onClick={() => setIsProfileMenuOpen((value) => !value)}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-700 duration-300 hover:bg-zinc-700/70 active:scale-95"
+                        >
+                          <Icon name="IC-more" className="h-6 w-6 fill-white" />
+                        </button>
+                      )}
+                      position="bottom"
+                      align="end"
+                      menuClassName="min-w-48 !mt-2 z-[90]"
+                    >
+                      <DropdownItem
+                        icon="IC-report"
+                        onClick={() => {
+                          setReportTarget({ id: userData.id, type: 1 });
+                          setIsReportModalOpen(true);
+                        }}
+                      >
+                        {strings.report}
+                      </DropdownItem>
+                    </Dropdown>
+                  ) : null}
+                </div>
+              ) : null}
           </div>
 
-          {blockedByUser || blockState ? (
-            <div className="mt-3 flex w-full items-center gap-3 border-y border-zinc-600/30 bg-zinc-900 px-3 py-2.5 text-sm text-zinc-300 md:mt-0 md:rounded-3xl md:border md:shadow">
-              <Icon name={blockState === 'ignore' && !blockedByUser ? 'IC-eye-off' : 'IC-block'} className="h-5 w-5 shrink-0 fill-zinc-400" />
-              <span className="flex-grow">
-                {blockedByUser
-                  ? (lang?.blocked_by_user || 'Пользователь ограничил доступ к своей странице')
-                  : blockState === 'block'
-                    ? (lang?.you_blocked_user || 'Вы добавили пользователя в чёрный список')
-                    : (lang?.you_ignore_user || 'Вы игнорируете пользователя: его посты и комментарии скрыты')}
-              </span>
-              {blockState ? (
-                <button
-                  type="button"
-                  onClick={() => void runBlock('remove')}
-                  className="shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1 text-sm duration-300 hover:bg-zinc-700/70 active:scale-95"
-                >
-                  {blockState === 'block' ? (lang?.unblock_user || 'Разблокировать') : (lang?.unignore_user || 'Не игнорировать')}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+
 
           <div className="flex flex-col-reverse md:flex-row gap-3 flex-grow w-full">
             <div className="flex flex-grow min-w-0 w-full flex-col gap-3">

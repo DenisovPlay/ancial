@@ -33,7 +33,7 @@ export type CacheSubcategory<C extends CacheCategory> =
     : C extends 'groups'
     ? 'list' | 'profile'
     : C extends 'profile'
-    ? 'profile_data' | 'sessions' | 'passkeys' | 'twofa' | 'services'
+    ? 'profile_data' | 'sessions' | 'passkeys' | 'twofa' | 'services' | 'profile_info' | 'presence_privacy' | 'blocks'
     : C extends 'notifications'
     ? 'list'
     : C extends 'apps'

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
+import { cache } from '../../lib/cache.ts';
 import { AncialAPI, getApiMessage } from '../../lib/api-v2';
 import Icon from '../../components/svg-icon';
 import { LoadingButton } from '../../components/loading-button';
@@ -77,14 +78,22 @@ export default function AccountSettingsPage() {
     }
   }, [user]);
 
+  // Сначала — из кэша (сразу), затем свежие данные с сервера фоном. Пока пользователь не начал править форму.
+  const editedRef = useRef(false);
   useEffect(() => {
     let active = true;
+    const apply = (info: OwnProfileInfo | null | undefined) => {
+      if (!info || editedRef.current) return;
+      setExtra({ birth_date: info.birth_date || '', gender: info.gender || '', work: info.work || '' });
+      setLanguages(Array.isArray(info.languages) ? info.languages : []);
+      setInterests(Array.isArray(info.interests) ? info.interests : []);
+    };
+    apply(cache.get<OwnProfileInfo>('profile_info', { category: 'profile', subcategory: 'profile_info' }));
     void AncialAPI.getProfileInfo<OwnProfileInfo>()
       .then((info) => {
         if (!active || !info) return;
-        setExtra({ birth_date: info.birth_date || '', gender: info.gender || '', work: info.work || '' });
-        setLanguages(Array.isArray(info.languages) ? info.languages : []);
-        setInterests(Array.isArray(info.interests) ? info.interests : []);
+        cache.set('profile_info', info, { category: 'profile', subcategory: 'profile_info' });
+        apply(info);
       })
       .catch(() => undefined);
     return () => {
@@ -93,6 +102,7 @@ export default function AccountSettingsPage() {
   }, []);
 
   const touch = () => {
+    editedRef.current = true;
     if (isSaved) setIsSaved(false);
   };
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -115,6 +125,10 @@ export default function AccountSettingsPage() {
         languages: languages.join(','),
         interests: interests.join(','),
       });
+        // Сохранённое — в кэш, чтобы при следующем открытии сразу было актуальное.
+        const cachedInfo = cache.get<OwnProfileInfo>('profile_info', { category: 'profile', subcategory: 'profile_info' });
+        cache.set('profile_info', { ...(cachedInfo ?? {}), ...extra, languages, interests } as OwnProfileInfo, { category: 'profile', subcategory: 'profile_info' });
+        editedRef.current = false;
         // Обновляем данные пользователя в приложении после сохранения
         if (checkAuth) {
             await checkAuth();

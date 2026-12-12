@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { Switch as LiquidSwitch } from '../../../components/switch';
+import { cache } from '../../../lib/cache.ts';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import Icon from '../../../components/svg-icon';
 import { SkeletonPage, SkeletonSettings } from '../../../components/skeletons';
@@ -59,7 +60,13 @@ export default function PrivacySecurityContent() {
   const [groupAddPrivacy, setGroupAddPrivacy] = useState<number>(0);
   const [isSavingPrivacy, setIsSavingPrivacy] = useState(false);
   const [presencePrivacy, setPresencePrivacy] = useState<PresencePrivacy>(DEFAULT_PRESENCE_PRIVACY);
-  const [profilePrivacy, setProfilePrivacy] = useState<ProfilePrivacy>(DEFAULT_PROFILE_PRIVACY);
+  const [profilePrivacy, setProfilePrivacyState] = useState<ProfilePrivacy>(DEFAULT_PROFILE_PRIVACY);
+  // Пользователь начал править — фоновое обновление с сервера его выбор не перезатирает.
+  const privacyEditedRef = useRef(false);
+  const setProfilePrivacy: typeof setProfilePrivacyState = (next) => {
+    privacyEditedRef.current = true;
+    setProfilePrivacyState(next);
+  };
 
   useEffect(() => {
     if (user) {
@@ -74,14 +81,24 @@ export default function PrivacySecurityContent() {
   useEffect(() => {
     if (!isAuthenticated) return;
     let active = true;
+    // Сначала — из кэша (сразу), затем свежее с сервера фоном (если пользователь ещё ничего не поменял).
+    const cachedPresence = cache.get<PresencePrivacy>('presence_privacy', { category: 'profile', subcategory: 'presence_privacy' });
+    const cachedInfo = cache.get<OwnProfileInfo>('profile_info', { category: 'profile', subcategory: 'profile_info' });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (cachedPresence) setPresencePrivacy({ ...DEFAULT_PRESENCE_PRIVACY, ...cachedPresence });
+    if (cachedInfo?.privacy) setProfilePrivacyState({ ...DEFAULT_PROFILE_PRIVACY, ...cachedInfo.privacy });
     void AncialAPI.getPresencePrivacy<PresencePrivacy>()
       .then((privacy) => {
-        if (active) setPresencePrivacy(privacy);
+        if (!active || !privacy) return;
+        cache.set('presence_privacy', privacy, { category: 'profile', subcategory: 'presence_privacy' });
+        if (!privacyEditedRef.current) setPresencePrivacy({ ...DEFAULT_PRESENCE_PRIVACY, ...privacy });
       })
       .catch(() => { });
     void AncialAPI.getProfileInfo<OwnProfileInfo>()
       .then((info) => {
-        if (active && info?.privacy) setProfilePrivacy({ ...DEFAULT_PROFILE_PRIVACY, ...info.privacy });
+        if (!active || !info) return;
+        cache.set('profile_info', info, { category: 'profile', subcategory: 'profile_info' });
+        if (info.privacy && !privacyEditedRef.current) setProfilePrivacyState({ ...DEFAULT_PROFILE_PRIVACY, ...info.privacy });
       })
       .catch(() => { });
     return () => {
@@ -123,6 +140,10 @@ export default function PrivacySecurityContent() {
         AncialAPI.updatePresencePrivacy(presencePrivacy),
       ]);
 
+      cache.set('presence_privacy', presencePrivacy, { category: 'profile', subcategory: 'presence_privacy' });
+      const savedInfo = cache.get<OwnProfileInfo>('profile_info', { category: 'profile', subcategory: 'profile_info' });
+      if (savedInfo) cache.set('profile_info', { ...savedInfo, privacy: profilePrivacy }, { category: 'profile', subcategory: 'profile_info' });
+      privacyEditedRef.current = false;
       await checkAuth({ silent: true });
       setIsSavedPrivacy(true);
       savedTimerRef.current = window.setTimeout(() => {
@@ -259,7 +280,7 @@ export default function PrivacySecurityContent() {
                 compact
                 allowEmpty={false}
                 value={presencePrivacy[key]}
-                onChange={(next) => setPresencePrivacy((current) => ({ ...current, [key]: next as PresenceVisibility }))}
+                onChange={(next) => { privacyEditedRef.current = true; setPresencePrivacy((current) => ({ ...current, [key]: next as PresenceVisibility })); }}
                 options={[
                   { value: 'everyone', label: lang?.privacy_everyone || 'Все пользователи' },
                   { value: 'friends', label: lang?.privacy_friends || 'Только друзья' },

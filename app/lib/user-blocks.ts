@@ -5,6 +5,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { AncialAPI, getApiMessage } from './api-v2';
+import { cache } from './cache.ts';
 
 export type BlockKind = 'block' | 'ignore';
 export type BlockAction = BlockKind | 'remove';
@@ -82,6 +83,8 @@ export function useUserBlockAction() {
     try {
       await AncialAPI.setUserBlock(action, id);
       setLocalBlockState(id, action === 'remove' ? null : action);
+      // Список в настройках — перечитать при следующем открытии.
+      cache.remove('blocks', { category: 'profile', subcategory: 'blocks' });
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('ancial:user-block', { detail: { userId: id, state: action === 'remove' ? null : action } }));
       const text = action === 'block'
         ? lang?.block_done || 'Пользователь в чёрном списке'
