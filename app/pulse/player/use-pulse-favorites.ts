@@ -4,6 +4,7 @@ import { useCallback, useEffect, type ReactNode } from 'react';
 
 import { beginFavoriteRequest, endFavoriteRequest } from '../favorite-icon';
 import { AncialAPI, getApiMessage } from '../../lib/api-v2';
+import { globalWS } from '../../lib/global-ws';
 import { toNumber } from './player-utils';
 import { usePulseFavoriteIds } from './use-pulse-favorite-ids';
 
@@ -69,6 +70,35 @@ export function usePulseFavorites({
   useEffect(() => {
     if (isAuthenticated) void ensureLikedSongsLoaded(true);
   }, [ensureLikedSongsLoaded, isAuthenticated]);
+
+  // Лайк на другом устройстве (телефон, другая вкладка) — сразу обновляем сердечко здесь.
+  // После переподключения сокета и возврата во вкладку — перечитываем список (события могли пропасть).
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const onRemote = (payload?: unknown) => {
+      const data = (payload as { data?: { track_id?: number | string; liked?: boolean } } | undefined)?.data;
+      const id = toNumber(data?.track_id);
+      if (!id) return;
+      const current = getFavoriteIds();
+      if (data?.liked) {
+        if (!current.includes(id)) setLikedSongsState([id, ...current]);
+      } else if (current.includes(id)) {
+        setLikedSongsState(current.filter((item) => item !== id));
+      }
+    };
+    const resync = () => void ensureLikedSongsLoaded(true);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') resync();
+    };
+    globalWS.addDialogListener('pulse:favorites', onRemote);
+    globalWS.addDialogListener('auth_ok', resync);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      globalWS.removeDialogListener('pulse:favorites', onRemote);
+      globalWS.removeDialogListener('auth_ok', resync);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [ensureLikedSongsLoaded, getFavoriteIds, isAuthenticated, setLikedSongsState]);
 
   /** Возвращает true, если трек теперь лайкнут (сервер подтвердил добавление). */
   const toggleSongLike = useCallback(async (songId: number | string, options?: ToggleSongLikeOptions): Promise<boolean> => {

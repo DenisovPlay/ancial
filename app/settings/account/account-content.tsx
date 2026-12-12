@@ -198,7 +198,7 @@ export default function AccountSettingsPage() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 w-full -mt-3 lg:mt-0">
+            <div className="grid grid-cols-2 gap-3 w-full">
                 <div className="flex flex-col w-full">
                     <DatePicker
                       id="birth_date"

@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import SelectDropdown from '../components/select-dropdown';
 import dynamic from 'next/dynamic';
 import { Dropdown } from '../components/navigation';
 import CreatePostPreview from './create/create-post-preview';
@@ -22,7 +23,7 @@ import {
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
-import { topicLabel } from '../lib/post-topics';
+import { topicLabel, POST_TOPICS, topicKey } from '../lib/post-topics';
 type AvailableAuthor = {
     id: string;
     name: string;
@@ -386,37 +387,29 @@ export function FeedEditorUI({
                                         </button>
 
                                     </Dropdown>
-                                    <select
-                                        name={mode === 'create' ? 'new_post_topic' : 'edit_post_topic'}
-                                        className="p-0.5 h-7 border border-zinc-600/30 bg-zinc-900 hover:bg-zinc-700 rounded-3xl shadow text-xs lg:text-sm cursor-pointer duration-300 text-zinc-100 focus:ring-0 focus:outline-none"
+                                    <SelectDropdown
+                                        tiny
+                                        fit
+                                        compact
+                                        searchable={false}
+                                        allowEmpty={mode !== 'create'}
+                                        placeholder={strings.choisetopic}
                                         id={mode === 'create' ? 'new_post_topic' : 'edit_post_topic'}
                                         value={selectedTopic}
-                                        onChange={(event) => setSelectedTopic(event.target.value)}
-                                    >
-                                        <option value="" disabled={mode === 'create'}>
-                                            {strings.choisetopic}
-                                        </option>
-                                        {topicOptions.map((topicOption) => (
-                                            <option key={topicOption} value={topicOption}>
-                                                {topicLabel(topicOption, topicLang)}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        onChange={setSelectedTopic}
+                                        options={topicOptions.map((topicOption) => ({ value: topicOption, label: topicLabel(topicOption, topicLang), icon: POST_TOPICS.find((topic) => topic.key === topicKey(topicOption))?.icon }))}
+                                    />
                                     {mode === 'create' && authors && setSelectedAuthorId ? (
-                                        <select
-                                            name="new_post_cr"
-                                            className="p-0.5 h-7 border border-zinc-600/30 bg-zinc-900 hover:bg-zinc-700 rounded-3xl shadow text-xs lg:text-sm cursor-pointer duration-300 text-zinc-100 focus:ring-0 focus:outline-none"
+                                        <SelectDropdown
+                                            tiny
+                                            fit
+                                            compact
+                                            allowEmpty={false}
                                             id="new_post_cr"
-                                            value={selectedAuthorId}
-                                            onChange={(event) => setSelectedAuthorId(event.target.value)}
-                                        >
-                                            <option value="0">{strings.frommyname}</option>
-                                            {authors.map((author) => (
-                                                <option key={author.id} value={author.id}>
-                                                    {author.name}
-                                                </option>
-                                            ))}
-                                        </select>
+                                            value={String(selectedAuthorId)}
+                                            onChange={(next) => setSelectedAuthorId(next)}
+                                            options={[{ value: '0', label: strings.frommyname }, ...authors.map((author) => ({ value: String(author.id), label: author.name }))]}
+                                        />
                                     ) : mode === 'edit' ? (
                                         <div className="p-0.5 h-7 border border-zinc-600/30 bg-zinc-900 rounded-3xl shadow text-xs lg:text-sm duration-300 text-zinc-400 flex items-center px-2 cursor-default max-w-[12rem]">
                                             <span className="truncate">{authorName}</span>

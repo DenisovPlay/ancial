@@ -1636,6 +1636,8 @@ export default function MessagesContent() {
 
   useEffect(() => {
     if (!routeHash || !selectedDialogId) return;
+    // На телефонах и планшетах (сенсор без мыши) не открываем клавиатуру при входе в чат — только на ПК.
+    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
 
     const frame = window.requestAnimationFrame(() => {
       messageInputRef.current?.focus();

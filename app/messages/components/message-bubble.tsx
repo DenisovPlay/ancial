@@ -333,6 +333,20 @@ function MessageBubble({
   const canTranslateMessage = !isOwn && isTextMessage && !isStickerOnlyMessage;
   const canEditMessage = isOwn && isTextMessage && !isStickerOnlyMessage;
   const reactions = useMemo(() => parseReactions(message.reactions), [message.reactions]);
+  // Одинаковые реакции — одной кнопкой: до 3 аватаров, эмодзи и число, если людей больше.
+  const reactionGroups = useMemo(() => {
+    const map = new Map<string, string[]>();
+    reactions.forEach((reaction) => {
+      const list = map.get(reaction.emoji) ?? [];
+      if (!list.includes(String(reaction.userId))) list.push(String(reaction.userId));
+      map.set(reaction.emoji, list);
+    });
+    // Своя реакция — первым аватаром в группе.
+    return Array.from(map, ([emoji, users]) => ({
+      emoji,
+      users: users.includes(String(currentUserId)) ? [String(currentUserId), ...users.filter((id) => id !== String(currentUserId))] : users,
+    }));
+  }, [reactions, currentUserId]);
   // Аватарки участников — одной картой, а не поиском по списку на каждую реакцию.
   const memberImageById = useMemo(() => {
     const map = new Map<string, string>();
@@ -341,6 +355,17 @@ function MessageBubble({
     });
     return map;
   }, [members]);
+  const reactionAvatar = (userId: string) => {
+    let img = '';
+    if (userId === String(currentUserId)) {
+      img = authUserImage || '';
+    } else {
+      img = memberImageById.get(userId)
+        || getCachedUserInfo(userId)?.img
+        || (foreignUser && String(foreignUser.id) === userId ? foreignUser.img || '' : '');
+    }
+    return normalizeAssetUrl(img, FALLBACK_AVATAR);
+  };
   const timeLabel = formatMessageTime(message);
   const readReceiptReaders = useMemo(() => {
     if (!isOwn || !isGroupChat) return [];
@@ -805,7 +830,7 @@ function MessageBubble({
                     <div
                       key={`${block.type}-${block.id}`}
                       className={cn(
-                        'flex flex-col text-left font-normal break-words lg:text-lg w-fit max-w-full',
+                        'flex flex-col text-left font-normal break-words lg:text-lg w-fit min-w-fit max-w-full',
                         blockPadding,
                         blockBg,
                         blockRadius
@@ -931,10 +956,10 @@ function MessageBubble({
                         </div>
                       )}
 
-                      {/* min-w + px: короткое «ку» не сжимает пузырь так, что время и галочка упираются в край. */}
+                      {/* Низ пузыря в одну строку (реакции · время · галочка); пузырь расширяется под неё (min-w-fit). */}
                       {isLast ? (
-                        <div className={cn("mt-1 flex min-w-max items-end justify-end gap-1 px-1", !isMainTextBubble && "pb-1")}>
-                          <div className="flex flex-1 min-w-0">
+                        <div className={cn("mt-1 flex flex-nowrap items-end justify-end gap-1.5 whitespace-nowrap pr-1", !isMainTextBubble && "pb-1")}>
+                          <div className="flex min-w-max shrink-0">
                             <AnimatePresence initial={false}>
                               {reactions.length > 0 ? (
                                 <motion.div
@@ -943,59 +968,52 @@ function MessageBubble({
                                   animate={{ opacity: 1, height: 'auto' }}
                                   exit={smooth ? { opacity: 0, height: 0 } : { opacity: 0 }}
                                   transition={{ duration: smooth ? 0.24 : 0, ease: [0.22, 1, 0.36, 1] }}
-                                  className="overflow-hidden"
+                                  className="min-w-max shrink-0 overflow-hidden"
                                 >
-                                  <div className="flex flex-wrap items-center gap-1 py-0.5 px-0.5">
+                                  <div className="flex flex-nowrap items-center gap-1 py-0.5">
                                     <AnimatePresence initial={false} mode="popLayout">
-                                      {reactions.map((reaction) => {
-                                        const reactionUserId = String(reaction.userId);
-                                        const ownReaction = reactionUserId === String(currentUserId);
-
-                                        let reactionUserImg = '';
-                                        if (ownReaction) {
-                                          reactionUserImg = authUserImage || '';
-                                        } else {
-                                          const memberImg = memberImageById.get(reactionUserId);
-                                          if (memberImg) {
-                                            reactionUserImg = memberImg;
-                                          } else {
-                                            const cachedUser = getCachedUserInfo(reactionUserId);
-                                            if (cachedUser?.img) {
-                                              reactionUserImg = cachedUser.img;
-                                            } else if (foreignUser && String(foreignUser.id) === reactionUserId) {
-                                              reactionUserImg = foreignUser.img || '';
-                                            }
-                                          }
-                                        }
-
-                                        const avatar = normalizeAssetUrl(reactionUserImg, FALLBACK_AVATAR);
-
+                                      {reactionGroups.map((group) => {
+                                        const mine = group.users.includes(String(currentUserId));
+                                        const shown = group.users.slice(0, 3);
                                         return (
                                           <motion.button
-                                            key={`${reaction.userId}:${reaction.emoji}`}
+                                            key={group.emoji}
                                             layout={smooth ? 'position' : false}
                                             initial={smooth ? { opacity: 0, scale: 0.65 } : false}
                                             animate={{ opacity: 1, scale: 1 }}
                                             exit={smooth ? { opacity: 0, scale: 0.65 } : { opacity: 0 }}
                                             transition={{ duration: smooth ? 0.2 : 0, ease: [0.22, 1, 0.36, 1] }}
                                             type="button"
+                                            disabled={!canAddReactions}
                                             onClick={() => {
-                                              if (!ownReaction || !canAddReactions) return;
-                                              onDeleteReaction(messageId, reaction.emoji);
+                                              if (!canAddReactions) return;
+                                              // Своя в группе — убрать; чужая — поставить такую же.
+                                              if (mine) onDeleteReaction(messageId, group.emoji);
+                                              else onAddReaction(messageId, group.emoji);
                                             }}
                                             className={cn(
-                                              'flex items-center justify-center rounded-full bg-zinc-700/80 shadow',
-                                              ownReaction && canAddReactions && 'cursor-pointer transition-[transform,background-color] duration-300 hover:scale-110 hover:bg-zinc-600',
+                                              'flex items-center rounded-full border shadow transition-[transform,background-color,border-color] duration-300',
+                                              mine ? 'border-purple-400/50 bg-purple-500/40' : 'border-transparent bg-zinc-700/80',
+                                              canAddReactions && 'cursor-pointer hover:scale-105 active:scale-95',
+                                              canAddReactions && (mine ? 'hover:bg-purple-500/55' : 'hover:bg-zinc-600'),
                                             )}
                                           >
-                                            <AppImage
-                                              width={20}
-                                              height={20}
-                                              src={avatar}
-                                              alt=""
-                                              className="h-5 w-5 rounded-full object-cover shadow"
-                                            />
-                                            <span className="px-1 text-sm text-zinc-200">{reaction.emoji}</span>
+                                            <span className="flex -space-x-2">
+                                              {shown.map((userId) => (
+                                                <AppImage
+                                                  key={userId}
+                                                  width={20}
+                                                  height={20}
+                                                  src={reactionAvatar(userId)}
+                                                  alt=""
+                                                  className="h-5 w-5 rounded-full object-cover shadow ring-1 ring-zinc-800"
+                                                />
+                                              ))}
+                                            </span>
+                                            <span className="px-1 text-sm text-zinc-200">{group.emoji}</span>
+                                            {group.users.length > 3 ? (
+                                              <span className="pr-1.5 text-xs font-semibold text-zinc-200">{group.users.length}</span>
+                                            ) : null}
                                           </motion.button>
                                         );
                                       })}
@@ -1007,7 +1025,7 @@ function MessageBubble({
                           </div>
 
                           {message.isSending ? (
-                            <span className="flex select-none items-center gap-1 whitespace-nowrap text-[10px]">
+                            <span className="flex shrink-0 select-none items-center gap-1 whitespace-nowrap text-[10px]">
                               <Icon name="IC-loader" className="h-3 w-3 animate-spin fill-zinc-200" />
                             </span>
                           ) : (
@@ -1015,7 +1033,7 @@ function MessageBubble({
                               {timeLabel ? (
                                 <span
                                   className={cn(
-                                    'select-none whitespace-nowrap text-[10px]',
+                                    'shrink-0 select-none whitespace-nowrap text-[10px]',
                                     isOwn ? 'text-zinc-300' : 'text-zinc-400',
                                   )}
                                 >

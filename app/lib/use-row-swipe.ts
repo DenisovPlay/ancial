@@ -11,6 +11,8 @@ const LOCK_PX = 8;
 /** Подложка заходит под строку на столько px: скруглённые углы строки лежат на цвете, а не на пустоте. */
 const TUCK_PX = 24;
 const SPRING_MS = 500;
+/** Полоса у края экрана, с которой начинается системный свайп «назад». */
+const EDGE_PX = 28;
 
 /** Цвет фона, на котором лежит строка (карточка списка или страница): на время жеста строка заливается им. */
 function surfaceColor(row: HTMLElement): string {
@@ -74,6 +76,11 @@ export function useRowSwipe({
   const onTouchStart = useCallback((event: TouchEvent) => {
     if (!enabled || event.touches.length !== 1) return;
     const touch = event.touches[0];
+    // Касание у левого/правого края экрана — системный жест «назад» (iOS, Android): строку не трогаем.
+    if (touch.clientX < EDGE_PX || touch.clientX > window.innerWidth - EDGE_PX) {
+      state.current = null;
+      return;
+    }
     window.clearTimeout(bgTimerRef.current);
     state.current = { armed: false, lock: null, startX: touch.clientX, startY: touch.clientY };
   }, [enabled]);

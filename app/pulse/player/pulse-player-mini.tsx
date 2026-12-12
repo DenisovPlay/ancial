@@ -451,7 +451,7 @@ export function PulsePlayerMini({
   // стили всех div страницы при каждом изменении DOM (тик таймкода — раз в секунду).
   return (
     <div
-      className={cn(
+ data-bottom-bar=""      className={cn(
         // fixed, а не absolute внутри fixed-оверлея: на Android при скролле панель браузера меняет
         // высоту вьюпорта, и вложенный absolute догонял её рывком, а fixed у низа ведёт композитор.
         // starting: — выезд снизу и при монтировании уже видимым (выход из чата, где плеер был в шапке).

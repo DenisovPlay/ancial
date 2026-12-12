@@ -30,6 +30,7 @@ export default function SelectDropdown({
   disabled = false,
   fit = false,
   id,
+  tiny = false,
   label,
   onChange,
   options,
@@ -46,6 +47,8 @@ export default function SelectDropdown({
   /** Ширина по самому длинному варианту (не прыгает при смене значения). Вместе с compact. */
   fit?: boolean;
   id?: string;
+  /** Совсем маленькое поле-пилюля (h-7, мелкий шрифт) — для строк инструментов, например в редакторе поста. */
+  tiny?: boolean;
   label?: string;
   onChange: (value: string) => void;
   options: SelectOption[];
@@ -154,8 +157,8 @@ export default function SelectDropdown({
         onClick={() => (open ? close() : openList())}
         onKeyDown={onKeyDown}
         className={cn(
-          'relative z-10 flex w-full cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/90 outline-none',
-          compact ? 'h-10 pl-3.5 pr-2.5' : '-mt-3 h-12 px-4',
+          'relative z-10 flex w-full cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/90 outline-none duration-300 active:scale-95',
+          tiny ? 'h-7 gap-1 bg-zinc-900 pl-2.5 pr-1.5 text-xs shadow hover:bg-zinc-700 lg:text-sm' : compact ? 'h-10 pl-3.5 pr-2.5' : '-mt-3 h-12 px-4',
           disabled && 'cursor-not-allowed opacity-50',
         )}
       >
@@ -191,7 +194,7 @@ export default function SelectDropdown({
             <span className="truncate">{current?.label || placeholder}</span>
           </span>
         )}
-        <Icon name="IC-chevron-down" className={cn('h-5 w-5 shrink-0 fill-zinc-400 duration-300', open && 'rotate-180')} />
+        <Icon name="IC-chevron-down" className={cn('shrink-0 fill-zinc-400 duration-300', tiny ? 'h-4 w-4' : 'h-5 w-5', open && 'rotate-180')} />
       </div>
 
       {typeof document !== 'undefined' ? createPortal(
@@ -199,7 +202,7 @@ export default function SelectDropdown({
           {open && place ? (
             <DropdownMenuPanel
               responsive={responsive}
-              style={{ left: place.left, top: place.top, bottom: place.bottom, width: place.width }}
+              style={{ left: place.left, top: place.top, bottom: place.bottom, width: tiny ? Math.max(place.width, 176) : place.width }}
               className={cn(
                 'glass-menu fixed z-[10005] flex flex-col overflow-hidden rounded-3xl border border-zinc-600/30 shadow-2xl shadow-black/60',
                 place.top !== undefined ? 'origin-top' : 'origin-bottom',
@@ -213,7 +216,7 @@ export default function SelectDropdown({
                 data-lenis-prevent
                 onWheel={(event) => event.stopPropagation()}
                 onTouchMove={(event) => event.stopPropagation()}
-                className={cn('relative z-10 flex w-full flex-col gap-1 overflow-x-hidden overscroll-contain p-1.5', needsScroll ? 'overflow-y-auto' : 'overflow-y-hidden')}
+                className={cn('relative z-10 flex w-full flex-col overflow-x-hidden overscroll-contain', tiny ? 'gap-0.5 p-1' : 'gap-1 p-1.5', needsScroll ? 'overflow-y-auto' : 'overflow-y-hidden')}
                 style={{ maxHeight: Math.min(320, place.maxHeight) }}
               >
                 {items.length === 0 ? (
@@ -225,16 +228,19 @@ export default function SelectDropdown({
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => pick(option.value)}
                     className={cn(
-                      'w-full shrink-0 cursor-pointer rounded-3xl border p-2 text-left font-medium duration-150 hover:shadow active:scale-95',
-                      index === active
-                        ? 'border-zinc-500/20 bg-zinc-700/80 shadow'
-                        : 'border-transparent bg-zinc-700/0 hover:border-zinc-500/20 hover:bg-zinc-700/80',
+                      'w-full shrink-0 cursor-pointer border text-left font-medium duration-150 hover:shadow active:scale-95',
+                      tiny ? 'rounded-2xl px-2 py-1 text-sm' : 'rounded-3xl p-2',
+                      // Выбранный — фиолетовый фон вместо галочки; клавиатура и наведение — серый.
+                      option.value === value && option.value
+                        ? cn('border-purple-500/30 bg-purple-600/30 shadow hover:bg-purple-600/40', index === active && 'bg-purple-600/40')
+                        : index === active
+                          ? 'border-zinc-500/20 bg-zinc-700/80 shadow'
+                          : 'border-transparent bg-zinc-700/0 hover:border-zinc-500/20 hover:bg-zinc-700/80',
                       option.value ? 'text-white' : 'text-zinc-400',
                     )}
                   >
-                    {option.icon ? <Icon name={option.icon} className="h-6 w-6 shrink-0 fill-white" /> : null}
+                    {option.icon ? <Icon name={option.icon} className={cn('shrink-0 fill-white', tiny ? 'h-5 w-5' : 'h-6 w-6')} /> : null}
                     <span className="flex-grow truncate">{option.label}</span>
-                    {option.value === value && option.value ? <Icon name="IC-check" className="h-5 w-5 shrink-0 fill-purple-300" /> : null}
                   </MenuButton>
                 ))}
               </div>
