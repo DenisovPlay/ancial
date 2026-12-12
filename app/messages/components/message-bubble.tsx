@@ -964,11 +964,12 @@ function MessageBubble({
                               {reactions.length > 0 ? (
                                 <motion.div
                                   key="reactions-list"
-                                  initial={smooth ? { opacity: 0, height: 0 } : false}
-                                  animate={{ opacity: 1, height: 'auto' }}
-                                  exit={smooth ? { opacity: 0, height: 0 } : { opacity: 0 }}
+                                  // Без overflow-hidden и анимации высоты: иначе увеличенная при наведении реакция обрезается.
+                                  initial={smooth ? { opacity: 0, scale: 0.9 } : false}
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  exit={smooth ? { opacity: 0, scale: 0.9 } : { opacity: 0 }}
                                   transition={{ duration: smooth ? 0.24 : 0, ease: [0.22, 1, 0.36, 1] }}
-                                  className="min-w-max shrink-0 overflow-hidden"
+                                  className="min-w-max shrink-0 origin-left"
                                 >
                                   <div className="flex flex-nowrap items-center gap-1 py-0.5">
                                     <AnimatePresence initial={false} mode="popLayout">
@@ -992,7 +993,7 @@ function MessageBubble({
                                               else onAddReaction(messageId, group.emoji);
                                             }}
                                             className={cn(
-                                              'flex items-center rounded-full border shadow transition-[transform,background-color,border-color] duration-300',
+                                              'flex items-center rounded-full border shadow transition-[scale,background-color,border-color] duration-300',
                                               mine ? 'border-purple-400/50 bg-purple-500/40' : 'border-transparent bg-zinc-700/80',
                                               canAddReactions && 'cursor-pointer hover:scale-105 active:scale-95',
                                               canAddReactions && (mine ? 'hover:bg-purple-500/55' : 'hover:bg-zinc-600'),
