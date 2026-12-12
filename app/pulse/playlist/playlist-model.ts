@@ -11,6 +11,8 @@ export type PulsePlaylistMeta = {
   likes?: number | string | null;
   name?: string | null;
   type?: number | string | null;
+  /** Видимость своего плейлиста: все / по ссылке / только я. */
+  visibility?: 'public' | 'link' | 'private' | null;
   who_liked?: string | null;
 };
 

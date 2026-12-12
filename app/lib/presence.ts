@@ -1,5 +1,6 @@
 'use client';
 
+import { genderize } from './genderize.ts';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { AncialAPI } from './api-v2';
@@ -27,6 +28,8 @@ export type UserPresence = {
   /** Групповой звонок, зритель — участник чата и владелец разрешил подключаться. */
   can_join?: boolean;
   last_seen?: number | null;
+  /** Пол, если зрителю его видно (окончания «был/была»). */
+  gender?: 'male' | 'female';
   status: 'online' | 'idle' | 'dnd' | 'offline' | string;
 };
 
@@ -177,11 +180,11 @@ export function getPresenceMusicLabel(presence: UserPresence) {
 }
 
 /** Одна строка статуса: активность, «в сети» или «был(а) в сети N назад». */
-export function getPresenceText(presence: UserPresence | null | undefined, lang: PresenceLang): string {
+export function getPresenceText(presence: UserPresence | null | undefined, lang: PresenceLang, gender?: string | null): string {
   if (!presence || presence.status === 'offline') {
     if (presence?.last_seen) {
       const ago = formatRelativeTime(new Date(presence.last_seen * 1000), lang);
-      return `${lang?.presence_last_seen || 'Был(а) в сети'} ${ago}`.trim();
+      return `${genderize(lang?.presence_last_seen || 'Был(а) в сети', gender ?? presence?.gender)} ${ago}`.trim();
     }
     return lang?.offline || 'Не в сети';
   }

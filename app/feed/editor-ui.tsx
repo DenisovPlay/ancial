@@ -21,6 +21,8 @@ import {
 } from './editor-shared';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
+import { useAuth } from '../context/AuthContext';
+import { topicLabel } from '../lib/post-topics';
 type AvailableAuthor = {
     id: string;
     name: string;
@@ -103,6 +105,7 @@ export function FeedEditorUI({
     loadingOrErrorComponent,
     children,
 }: FeedEditorUIProps) {
+    const { lang: topicLang } = useAuth();
     const VISIBLE_CHAR_LIMIT = 3000;
     const visibleLength = getVisibleLength(content);
     const isOverLimit = visibleLength > VISIBLE_CHAR_LIMIT;
@@ -395,7 +398,7 @@ export function FeedEditorUI({
                                         </option>
                                         {topicOptions.map((topicOption) => (
                                             <option key={topicOption} value={topicOption}>
-                                                {topicOption}
+                                                {topicLabel(topicOption, topicLang)}
                                             </option>
                                         ))}
                                     </select>
@@ -469,7 +472,7 @@ export function FeedEditorUI({
                                 placeholderTitle: strings.placeholderTitle,
                                 uploading: strings.uploading,
                             }}
-                            tag={selectedTopic}
+                            tag={topicLabel(selectedTopic, topicLang)}
                             text={content}
                             title={title}
                             widgets={widgets}

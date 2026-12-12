@@ -36,6 +36,8 @@ export interface GlobalWSClient {
   send: (payload: Record<string, unknown>) => void;
   subscribeDialog: (dialogId: number | string) => void;
   unsubscribeDialog: (dialogId: number | string) => void;
+  subscribePost: (postId: number | string) => void;
+  unsubscribePost: (postId: number | string) => void;
   subscribePresence: (userIds: Array<number | string>) => void;
   addPresenceListener: (userId: number | string, listener: PresenceListener) => void;
   removePresenceListener: (userId: number | string, listener: PresenceListener) => void;
@@ -81,6 +83,8 @@ const presenceListeners = new Map<number, Set<PresenceListener>>();
 const globalPresenceListeners = new Set<PresenceListener>();
 const eventListeners = new Map<string, Set<DialogListener>>();
 const pendingSubscriptions = new Set<number>();
+/** Подписки на посты со счётчиком (лента и модалка комментариев могут держать один пост). */
+const pendingPostSubscriptions = new Map<number, number>();
 const pendingPresence = new Set<number>();
 const presencePayloads = new Map<number, WsPayload>();
 const netStatusListeners = new Set<NetStatusListener>();
@@ -321,6 +325,10 @@ function flushPendingSubscriptions() {
     sendRaw({ type: 'subscribe', dialog_id: dialogId });
   });
 
+  pendingPostSubscriptions.forEach((_count, postId) => {
+    sendRaw({ type: 'subscribe_post', post_id: postId });
+  });
+
   if (pendingPresence.size > 0) {
     sendRaw({
       type: 'presence:subscribe',
@@ -493,6 +501,7 @@ export const globalWS: GlobalWSClient = {
     if (token && token !== nextToken) {
       token = nextToken;
       pendingSubscriptions.clear();
+      pendingPostSubscriptions.clear();
       pendingPresence.clear();
       presencePayloads.clear();
       emitPresenceStoreUpdate();
@@ -543,6 +552,30 @@ export const globalWS: GlobalWSClient = {
     pendingSubscriptions.delete(normalizedId);
     if (isAuthed) {
       sendRaw({ type: 'unsubscribe', dialog_id: normalizedId });
+    }
+  },
+
+  subscribePost(postId) {
+    const normalizedId = normalizeUserId(postId);
+    if (!normalizedId) return;
+    const count = pendingPostSubscriptions.get(normalizedId) ?? 0;
+    pendingPostSubscriptions.set(normalizedId, count + 1);
+    if (count === 0 && isAuthed) {
+      sendRaw({ type: 'subscribe_post', post_id: normalizedId });
+    }
+  },
+
+  unsubscribePost(postId) {
+    const normalizedId = normalizeUserId(postId);
+    if (!normalizedId) return;
+    const count = pendingPostSubscriptions.get(normalizedId) ?? 0;
+    if (count > 1) {
+      pendingPostSubscriptions.set(normalizedId, count - 1);
+      return;
+    }
+    pendingPostSubscriptions.delete(normalizedId);
+    if (count === 1 && isAuthed) {
+      sendRaw({ type: 'unsubscribe_post', post_id: normalizedId });
     }
   },
 

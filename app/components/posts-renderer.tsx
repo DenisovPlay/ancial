@@ -12,7 +12,9 @@ import { ensureCarouselScrollDelegation, scrollCarousel } from './carousel-deleg
 
 import ImageViewerModal, { type ImageViewerSlide } from './image-viewer-modal';
 import { Dropdown, DropdownItem } from './navigation';
+import { useIsUserHidden, useUserBlockAction } from '../lib/user-blocks';
 import { useAuth } from '../context/AuthContext';
+import { topicKey, topicLabel } from '../lib/post-topics';
 import { useNotification } from '../context/NotificationContext';
 import YandexRtb from './yandex-rtb';
 import Link from 'next/link';
@@ -372,6 +374,10 @@ function PostCardInner({
   const { lang: authLang } = useAuth();
   const { showNote } = useNotification();
   const copyToClipboard = useCopyToClipboard();
+  const blockUser = useUserBlockAction();
+  const isUserAuthor = post.author.type === 'user' || String(post.author.type) === '1';
+  const canBlockAuthor = isUserAuthor && Boolean(currentUserId) && String(post.author.id) !== String(currentUserId);
+  const authorHidden = useIsUserHidden(isUserAuthor ? post.author.id : 0);
   const canEdit = flag(post.can_edit);
   const isPinned = flag(post.is_pinned);
   const canPin = Boolean(onPin) && flag(post.can_pin);
@@ -798,6 +804,9 @@ function PostCardInner({
     }
   };
 
+  // Автора только что добавили в чёрный список или игнор — пост пропадает сразу.
+  if (authorHidden) return null;
+
   return (
     <>
       <div
@@ -921,6 +930,16 @@ function PostCardInner({
             <DropdownItem onClick={handleShare} icon="IC-share">
               {strings.share}
             </DropdownItem>
+            {canBlockAuthor ? (
+              <>
+                <DropdownItem onClick={() => void blockUser('ignore', post.author.id)} icon="IC-eye-off">
+                  {authLang?.ignore_user || 'Игнорировать'}
+                </DropdownItem>
+                <DropdownItem onClick={() => void blockUser('block', post.author.id, post.author.name)} icon="IC-block" iconClassName="fill-rose-400" className="text-rose-400">
+                  {authLang?.block_user || 'В чёрный список'}
+                </DropdownItem>
+              </>
+            ) : null}
           </Dropdown>
         </div>
 
@@ -1117,10 +1136,10 @@ function PostCardInner({
           {post.tags && post.tags !== 'null' && post.tags !== '' && (
             <button
               type="button"
-              onClick={() => navigateTo(`/feed/?topic=${post.tags}`)}
+              onClick={() => navigateTo(`/feed?topic=${encodeURIComponent(topicKey(post.tags) ?? post.tags ?? '')}`)}
               className="bg-zinc-800/80 text-zinc-200 border border-zinc-600/30 rounded-3xl px-2 py-1 text-sm font-medium shadow duration-300 cursor-pointer active:scale-95 hover:bg-zinc-700"
             >
-              {post.tags}
+              {topicLabel(post.tags, authLang)}
             </button>
           )}
         </div>

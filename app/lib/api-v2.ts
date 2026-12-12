@@ -785,8 +785,10 @@ export class AncialAPI {
     });
   }
 
+  /** Оценка поста — только POST; в ответе актуальный рейтинг. */
   static async votePost<T = unknown>(postId: string | number, vote: 'up' | 'down'): Promise<T> {
-    return this.request<T>(`/posts/Vote.php?pid=${postId}&vt=${vote}`);
+    const body = new URLSearchParams({ pid: String(postId), vt: vote });
+    return this.request<T>('/posts/Vote.php', { method: 'POST', body });
   }
 
   static async pollVote(postId: number, optionIndex: number): Promise<{ votes: number[]; total_votes: number; user_vote_option: number | null }> {
@@ -800,15 +802,39 @@ export class AncialAPI {
     else if (action === 'bookmark') endpoint = '/posts/Bookmarks.php';
     else if (action === 'delete') endpoint = '/posts/DeletePost.php';
 
-    const query = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => query.set(key, String(value)));
+    // Изменяющие действия — POST с телом (не GET-ссылкой).
+    const body = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => body.set(key, String(value)));
 
-    return this.request<T>(`${endpoint}?${query.toString()}`);
+    return this.request<T>(endpoint, { method: 'POST', body });
   }
 
   /** В какой ветке лежит комментарий: parent_id корневого или null. */
   static async locateComment(commentId: string | number): Promise<{ id: number; parent_id: number | null }> {
     return this.request<{ id: number; parent_id: number | null }>(`/posts/Comments.php?locate=${commentId}`);
+  }
+
+  /** Один комментарий в формате списка (realtime: подтянуть новый или изменённый). */
+  static async getComment<T = unknown>(commentId: string | number): Promise<T> {
+    return this.request<T>(`/posts/Comments.php?single=${commentId}`);
+  }
+
+  /** Редактирование своего комментария; возвращает обновлённый комментарий. */
+  static async editComment<T = unknown>(commentId: string | number, content: string): Promise<T> {
+    const body = new URLSearchParams({ id: String(commentId), content });
+    return this.request<T>('/posts/EditComment.php', { method: 'POST', body });
+  }
+
+  /** Лайк комментария (переключатель). */
+  static async likeComment(commentId: string | number): Promise<{ liked: boolean; likes_count: number }> {
+    const body = new URLSearchParams({ id: String(commentId) });
+    return this.request<{ liked: boolean; likes_count: number }>('/posts/LikeComment.php', { method: 'POST', body });
+  }
+
+  /** Закрепить / открепить комментарий (автор поста или админ сообщества). */
+  static async pinComment(commentId: string | number): Promise<{ pinned: boolean }> {
+    const body = new URLSearchParams({ id: String(commentId) });
+    return this.request<{ pinned: boolean }>('/posts/PinComment.php', { method: 'POST', body });
   }
 
   /** sort: new | old | discussed; offset — для постраничной подгрузки. */
@@ -831,7 +857,7 @@ export class AncialAPI {
   }
 
   static async deleteComment<T = unknown>(commentId: string | number): Promise<T> {
-    return this.request<T>(`/posts/DeleteComment.php?id=${commentId}`);
+    return this.request<T>('/posts/DeleteComment.php', { method: 'POST', body: new URLSearchParams({ id: String(commentId) }) });
   }
 
   // --- MESSAGES ---
@@ -927,7 +953,7 @@ export class AncialAPI {
   }
 
   static async getDialogByHash<T = unknown>(hash: string): Promise<T> {
-    return this.request<T>(`/messages/GetDialog.php?hash=${encodeURIComponent(hash)}`);
+    return this.request<T>(`/messages/GetDialog.php?hash=${encodeURIComponent(hash)}&limit=50`);
   }
 
   static async updateDialogBackground<T = unknown>(dialogId: string | number, imageUrl: string): Promise<T> {
@@ -1114,6 +1140,27 @@ export class AncialAPI {
     return this.request<T>(`/user/GetProfile.php?${key}=${encodeURIComponent(val)}${full ? '&full=1' : ''}`);
   }
 
+  /** Друзья / подписчики / сообщества пользователя постранично (модалка профиля). */
+  static async getProfileRelations<T = unknown>(
+    userId: string | number,
+    type: 'friends' | 'subscribers' | 'groups',
+    options: { query?: string; offset?: number; limit?: number } = {},
+  ): Promise<T> {
+    const params = new URLSearchParams({ id: String(userId), type, offset: String(options.offset ?? 0), limit: String(options.limit ?? 40) });
+    if (options.query) params.set('q', options.query);
+    return this.request<T>(`/user/Relations.php?${params.toString()}`);
+  }
+
+  /** Чёрный список и игнор: свой список. */
+  static async getUserBlocks<T = unknown>(): Promise<T> {
+    return this.request<T>('/user/Blocks.php');
+  }
+
+  /** block — чёрный список, ignore — скрыть посты/комментарии/уведомления, remove — убрать. */
+  static async setUserBlock<T = unknown>(action: 'block' | 'ignore' | 'remove', targetId: string | number): Promise<T> {
+    return this.request<T>('/user/Blocks.php', { method: 'POST', body: new URLSearchParams({ action, target_id: String(targetId) }) });
+  }
+
   static async getUserPage<T = unknown>(login: string): Promise<T> {
     return this.request<T>(`/user/GetProfile.php?login=${encodeURIComponent(login)}&full=1`);
   }
@@ -1223,9 +1270,19 @@ export class AncialAPI {
     return this.request<T>('/user/Notifications.php', { method: 'POST', body });
   }
 
-  static async socialAction<T = unknown>(type: 'friends' | 'groups' | 'suggestions', query?: string): Promise<T> {
-    const url = `/user/Social.php?type=${type}${query ? `&q=${encodeURIComponent(query)}` : ''}`;
-    return this.request<T>(url);
+  /** filters — поиск людей: interest (через запятую), gender, age_from, age_to, country, city, lang. */
+  static async socialAction<T = unknown>(type: 'friends' | 'groups' | 'suggestions', query?: string, filters?: Record<string, string>): Promise<T> {
+    const params = new URLSearchParams({ type });
+    if (query) params.set('q', query);
+    Object.entries(filters ?? {}).forEach(([key, value]) => {
+      if (value) params.set(key, value);
+    });
+    return this.request<T>(`/user/Social.php?${params.toString()}`);
+  }
+
+  /** Свои значения расширенного профиля и видимость полей. */
+  static async getProfileInfo<T = unknown>(): Promise<T> {
+    return this.request<T>('/user/ProfileInfo.php');
   }
 
   // --- PULSE ---

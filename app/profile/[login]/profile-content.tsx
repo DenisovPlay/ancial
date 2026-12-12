@@ -13,6 +13,7 @@ import ShareModal from '../../components/share-modal';
 import { CommentsModal, type FeedComment } from '../../components/comments-modal';
 import { type CommentSubmitOptions } from '../../components/comment-composer';
 import { useComments } from '../../hooks/use-comments';
+import { usePostsRealtime } from '../../hooks/use-posts-realtime';
 import {
   EmptyIllustration,
   GroupMiniCard,
@@ -22,6 +23,8 @@ import {
   ProfileMediaButton,
   ProfileSkeleton,
   RelationGridModal,
+  type RelationItem,
+  type RelationPageLoader,
   type GroupPreview,
   type UserPreview,
   UserMiniCard,
@@ -46,9 +49,13 @@ import FeedPostSkeleton from '../../feed/feed-post-skeleton';
 import { usePresence, usePresences, type UserPresence } from '../../lib/presence';
 import PresenceActivity, { PresenceCoverBadge } from '../../components/presence-activity';
 import Icon from '../../components/svg-icon';
+import { Dropdown, DropdownItem } from '../../components/navigation';
+import { setLocalBlockState, useUserBlockAction, type BlockKind } from '../../lib/user-blocks';
 import { apiUrl } from '../../lib/api-url';
 import ErrorState from '../../components/error-state';
 import { htmlToPlainText } from '../../lib/translate';
+import ProfileInfoChips from '../../components/profile-info-chips';
+import type { ProfileInfo } from '../../lib/profile-fields';
 
 type Id = string | number;
 
@@ -77,7 +84,16 @@ interface UserPageData {
   online?: boolean | number | string | null;
   presence?: UserPresence | null;
   subscribers?: UserPreview[] | null;
+  /** Общее число; в friends/subscribers/groups — только превью (первые 12). */
+  friends_total?: number | null;
+  /** Чёрный список: ваше отношение к человеку и заблокировал ли он вас. */
+  block_state?: BlockKind | null;
+  blocked_by_user?: boolean | null;
+  subscribers_total?: number | null;
+  groups_total?: number | null;
   verify?: boolean | number | string | null;
+  /** День рождения, город, работа, языки, интересы — уже отфильтровано сервером по видимости. */
+  info?: ProfileInfo | null;
   full_data?: {
     friend_status?: UserFriendButton | null;
     friends?: UserPreview[] | null;
@@ -173,6 +189,7 @@ export default function UserProfileContent({ login }: { login: string }) {
   const [error, setError] = useState<string | null>(null);
   const [userData, setUserData] = useState<UserPageData | null>(null);
   const [posts, setPosts] = useState<PostData[]>([]);
+  usePostsRealtime(posts, setPosts);
   const [postsLoading, setPostsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMorePages, setHasMorePages] = useState(true);
@@ -192,6 +209,9 @@ export default function UserProfileContent({ login }: { login: string }) {
   const [isFriendsModalOpen, setIsFriendsModalOpen] = useState(false);
   const [isSubscribersModalOpen, setIsSubscribersModalOpen] = useState(false);
   const [isGroupsModalOpen, setIsGroupsModalOpen] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [blockStateOverride, setBlockStateOverride] = useState<{ id: Id; state: BlockKind | null } | null>(null);
+  const blockUser = useUserBlockAction();
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
 
@@ -319,6 +339,27 @@ export default function UserProfileContent({ login }: { login: string }) {
     };
   }, [lang]);
 
+  const blockState: BlockKind | null = blockStateOverride && String(blockStateOverride.id) === String(userData?.id)
+    ? blockStateOverride.state
+    : (userData?.block_state ?? null);
+  const blockedByUser = Boolean(userData?.blocked_by_user);
+  const runBlock = async (action: BlockKind | 'remove') => {
+    if (!userData?.id) return;
+    if (await blockUser(action, userData.id, `${userData.fname || ''} ${userData.lname || ''}`.trim())) {
+      const next = action === 'remove' ? null : action;
+      setBlockStateOverride({ id: userData.id, state: next });
+      // Профиль не скрываем: человек остаётся на экране с плашкой и «Разблокировать».
+      setLocalBlockState(Number(userData.id), null);
+      if (next === 'block') {
+        setUserData((current) => (current ? { ...current, friend_button: null } : current));
+        setPosts([]);
+      } else if (action === 'remove') {
+        // Снова видим посты и кнопки дружбы — перечитываем профиль.
+        void loadProfile({ preserveExisting: true });
+      }
+    }
+  };
+
   const mappedFriends = userData?.full_data?.friends || userData?.friends;
   const mappedSubscribers = userData?.full_data?.subscribers || userData?.subscribers;
   const mappedGroups = userData?.full_data?.groups || userData?.groups;
@@ -331,10 +372,23 @@ export default function UserProfileContent({ login }: { login: string }) {
     ...(mappedFriends || []).slice(0, 6),
     ...(mappedSubscribers || []).slice(0, 6),
   ].map((person) => person.id));
-  // Статусы для модалки друзей/подписчиков — загружаются только пока она открыта.
+  // Статусы для модалки друзей/подписчиков — только для того, что в ней сейчас показано.
+  const [modalPeople, setModalPeople] = useState<RelationItem[]>([]);
   const modalPresences = usePresences(
-    (isFriendsModalOpen ? mappedFriends : isSubscribersModalOpen ? mappedSubscribers : null)?.map((person) => person.id) ?? [],
+    isFriendsModalOpen || isSubscribersModalOpen ? modalPeople.map((person) => person.id) : [],
   );
+  // Полные списки — с сервера постранично и с поиском (в ответе профиля только превью).
+  const relationsLoader = useCallback((type: 'friends' | 'subscribers' | 'groups'): RelationPageLoader => (
+    async (query, offset) => {
+      const profileId = userData?.id;
+      if (!profileId) return { items: [], hasMore: false };
+      const page = await AncialAPI.getProfileRelations<{ items?: RelationItem[]; has_more?: boolean }>(profileId, type, { query, offset, limit: 40 });
+      return { items: page?.items ?? [], hasMore: Boolean(page?.has_more) };
+    }
+  ), [userData?.id]);
+  const loadFriendsPage = useMemo(() => relationsLoader('friends'), [relationsLoader]);
+  const loadSubscribersPage = useMemo(() => relationsLoader('subscribers'), [relationsLoader]);
+  const loadGroupsPage = useMemo(() => relationsLoader('groups'), [relationsLoader]);
   const renderModalPresenceBadge = (person: UserPreview) => (
     <PresenceCoverBadge presence={modalPresences[Number(person.id)]} className="absolute bottom-0 left-0" />
   );
@@ -369,7 +423,7 @@ export default function UserProfileContent({ login }: { login: string }) {
       time: 5,
     });
   });
-  const { comments, setComments, load: loadComments } = commentsList;
+  const { comments, load: loadComments } = commentsList;
   const isCommentsLoading = commentsList.isLoading;
 
   const updatePost = useCallback((postId: Id, updater: (post: PostData) => PostData) => {
@@ -659,21 +713,23 @@ export default function UserProfileContent({ login }: { login: string }) {
 
   const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
     if (!activeCommentsPost) return false;
-    if (!commentInput.trim() && !options?.mediaUrl) return false;
-
+    const text = commentInput.trim();
+    if (!text && !options?.mediaUrl) return false;
+    const postId = activeCommentsPost.id;
+    const reply = replyTo;
+    // Сразу очищаем поле: комментарий появится в списке до ответа сервера.
+    setCommentInput('');
+    setReplyTo(null);
     try {
-      const created = await AncialAPI.createComment<{ id: number; parent_id: number | null }>(activeCommentsPost.id, commentInput.trim(), replyTo?.id ?? null, { id: options?.mediaId, url: options?.mediaUrl });
-
-      setCommentInput('');
-      setReplyTo(null);
-      incrementCommentsCount(activeCommentsPost.id, 1);
-      await loadComments(activeCommentsPost.id, { keepLoaded: true });
-      if (created?.parent_id) commentsList.reveal(created.parent_id, created.id);
+      await commentsList.create(postId, text, reply, options);
+      incrementCommentsCount(postId, 1);
       return true;
     } catch (nextError) {
       console.error('Create comment failed', nextError);
+      setCommentInput(text);
+      setReplyTo(reply);
       showNote({
-        content: strings.somethingwrong,
+        content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
         type: 'error',
         time: 5,
       });
@@ -681,32 +737,26 @@ export default function UserProfileContent({ login }: { login: string }) {
     }
   };
 
-  const handleDeleteComment = async (comment: FeedComment) => {
+  const handleDeleteComment = async (comment: FeedComment): Promise<boolean> => {
+    const postId = activeCommentsPost?.id;
     try {
-      const response = await AncialAPI.deleteComment<{ message?: string }>(comment.id);
-      const text = response?.message || (lang?.deleted || 'Удалено');
-
+      // Корневой удаляется вместе с ответами — счётчик уменьшаем на всё удалённое.
+      const deleted = await commentsList.remove(comment);
       showNote({
-        content: getApiMessage(text, lang, lang?.deleted || 'Удалено'),
-        html: true,
+        content: lang?.deleted || 'Удалено',
         type: 'success',
         time: 5,
       });
-
-      setComments((currentComments) =>
-        currentComments.filter((currentComment) => String(currentComment.id) !== String(comment.id)),
-      );
-
-      if (activeCommentsPost) {
-        incrementCommentsCount(activeCommentsPost.id, -1);
-      }
+      if (postId) incrementCommentsCount(postId, -deleted);
+      return true;
     } catch (nextError) {
       console.error('Delete comment failed', nextError);
       showNote({
-        content: strings.somethingwrong,
+        content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
         type: 'error',
         time: 5,
       });
+      return false;
     }
   };
 
@@ -717,7 +767,7 @@ export default function UserProfileContent({ login }: { login: string }) {
     setIsReportModalOpen(false);
 
     try {
-      const response = await AncialAPI.report<{ message?: string }>(currentTarget.id, currentTarget.type, reason);
+      const response = (await AncialAPI.reportAction({ id: currentTarget.id, type: currentTarget.type, comment: reason })) as { message?: string };
       const text = response.message || '';
 
       showNote({
@@ -992,16 +1042,18 @@ export default function UserProfileContent({ login }: { login: string }) {
                     <span className="text-xs md:text-sm text-zinc-300 lg:truncate lg:w-96">
                       {userData.description}
                     </span>
-                  ) : null}                </div>
+                  ) : null}
+                  <ProfileInfoChips info={userData.info} className="mt-1.5" />
+                </div>
               </div>
 
-              <div className="flex flex-col md:flex-row gap-3 items-center shrink-0">
-                {isAuthenticated && user && friendButtonConfig ? (
+              <div className="flex w-full md:w-auto flex-row gap-3 items-center shrink-0">
+                {isAuthenticated && user && friendButtonConfig && !blockedByUser && blockState !== 'block' ? (
                   <button
                     type="button"
                     onClick={() => void handleFriendButtonClick()}
                     className={cn(
-                      'border border-zinc-600/30 flex items-center justify-center px-3 py-1 duration-300 active:scale-95 rounded-3xl w-full md:w-auto cursor-pointer',
+                      'border border-zinc-600/30 flex items-center justify-center px-3 py-1 duration-300 active:scale-95 rounded-3xl min-w-0 flex-1 md:flex-none md:w-auto cursor-pointer whitespace-nowrap',
                       friendButtonConfig.colorClassName,
                     )}
                   >
@@ -1012,22 +1064,69 @@ export default function UserProfileContent({ login }: { login: string }) {
 
                 {isAuthenticated &&
                   user &&
+                  !blockedByUser &&
+                  blockState !== 'block' &&
                   !flag(userData.is_owner) &&
                   String(userData.id) !== String(user?.id) ? (
                   <button
                     type="button"
                     onClick={() => void handleCreateDialog()}
-                    className="border border-zinc-600/30 flex items-center justify-center px-3 py-1 bg-zinc-700 hover:bg-zinc-700/70 duration-300 active:scale-95 rounded-3xl w-full md:w-auto cursor-pointer"
+                    className="border border-zinc-600/30 flex items-center justify-center px-3 py-1 bg-zinc-700 hover:bg-zinc-700/70 duration-300 active:scale-95 rounded-3xl min-w-0 flex-1 md:flex-none md:w-auto cursor-pointer whitespace-nowrap"
                   >
                     <Icon name="IC-comments" className="inline w-6 h-6 fill-white mr-2" />
                     <span>{strings.writetouser}</span>
                   </button>
                 ) : null}
 
+                {isAuthenticated && user && !flag(userData.is_owner) && String(userData.id) !== String(user?.id) ? (
+                  <Dropdown
+                    open={isProfileMenuOpen}
+                    onOpenChange={setIsProfileMenuOpen}
+                    renderTrigger={false}
+                    wrapperClassName="shrink-0"
+                    customTrigger={(
+                      <button
+                        type="button"
+                        aria-label="Profile actions"
+                        onClick={() => setIsProfileMenuOpen((value) => !value)}
+                        className="border border-zinc-600/30 flex h-8 w-8 items-center justify-center bg-zinc-700 hover:bg-zinc-700/70 duration-300 active:scale-95 rounded-3xl cursor-pointer"
+                      >
+                        <Icon name="IC-more" className="h-6 w-6 fill-white" />
+                      </button>
+                    )}
+                    position="bottom"
+                    align="end"
+                    menuClassName="min-w-56 !mt-2 z-[90]"
+                  >
+                    <DropdownItem
+                      icon="IC-report"
+                      onClick={() => {
+                        setReportTarget({ id: userData.id, type: 1 });
+                        setIsReportModalOpen(true);
+                      }}
+                    >
+                      {strings.report}
+                    </DropdownItem>
+                    {blockState !== 'block' ? (
+                      <DropdownItem icon="IC-eye-off" onClick={() => void runBlock(blockState === 'ignore' ? 'remove' : 'ignore')}>
+                        {blockState === 'ignore' ? (lang?.unignore_user || 'Не игнорировать') : (lang?.ignore_user || 'Игнорировать')}
+                      </DropdownItem>
+                    ) : null}
+                    <DropdownItem
+                      icon="IC-block"
+                      iconClassName={blockState === 'block' ? undefined : 'fill-rose-400'}
+                      className={blockState === 'block' ? undefined : 'text-rose-400'}
+                      onClick={() => void runBlock(blockState === 'block' ? 'remove' : 'block')}
+                    >
+                      {blockState === 'block' ? (lang?.unblock_user || 'Разблокировать') : (lang?.block_user || 'В чёрный список')}
+                    </DropdownItem>
+                  </Dropdown>
+                ) : null}
+
                 {isAuthenticated && flag(userData.is_owner) ? (
                   <Link
                     href="/settings/account"
-                    className="border border-zinc-600/30 flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 rounded-3xl w-full md:w-auto cursor-pointer text-white"
+                    className="border border-zinc-600/30 flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none md:w-auto cursor-pointer text-white"
                   >
                     <Icon name="IC-edit" className="w-6 h-6 fill-white inline mr-2" />
                     <span>{strings.edit}</span>
@@ -1036,6 +1135,28 @@ export default function UserProfileContent({ login }: { login: string }) {
               </div>
             </div>
           </div>
+
+          {blockedByUser || blockState ? (
+            <div className="flex w-full items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-zinc-300">
+              <Icon name={blockState === 'ignore' && !blockedByUser ? 'IC-eye-off' : 'IC-block'} className="h-6 w-6 shrink-0 fill-zinc-400" />
+              <span className="flex-grow">
+                {blockedByUser
+                  ? (lang?.blocked_by_user || 'Пользователь ограничил доступ к своей странице')
+                  : blockState === 'block'
+                    ? (lang?.you_blocked_user || 'Вы добавили пользователя в чёрный список')
+                    : (lang?.you_ignore_user || 'Вы игнорируете пользователя: его посты и комментарии скрыты')}
+              </span>
+              {blockState ? (
+                <button
+                  type="button"
+                  onClick={() => void runBlock('remove')}
+                  className="shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1 text-sm duration-300 hover:bg-zinc-700/70 active:scale-95"
+                >
+                  {blockState === 'block' ? (lang?.unblock_user || 'Разблокировать') : (lang?.unignore_user || 'Не игнорировать')}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="flex flex-col-reverse md:flex-row gap-3 flex-grow w-full">
             <div className="flex flex-grow min-w-0 w-full flex-col gap-3">
@@ -1180,6 +1301,8 @@ export default function UserProfileContent({ login }: { login: string }) {
         emptyText={lang?.no_friends || "Нет друзей..."}
         isOpen={isFriendsModalOpen}
         items={mappedFriends || []}
+        loadPage={loadFriendsPage}
+        onVisibleItemsChange={setModalPeople}
         notFoundText={lang?.search_not_found || 'Ничего не найдено'}
         renderBadge={renderModalPresenceBadge}
         searchPlaceholder={lang?.search || 'Поиск...'}
@@ -1196,6 +1319,8 @@ export default function UserProfileContent({ login }: { login: string }) {
         emptyText={lang?.no_subscribers || "Нет подписчиков..."}
         isOpen={isSubscribersModalOpen}
         items={mappedSubscribers || []}
+        loadPage={loadSubscribersPage}
+        onVisibleItemsChange={setModalPeople}
         notFoundText={lang?.search_not_found || 'Ничего не найдено'}
         renderBadge={renderModalPresenceBadge}
         searchPlaceholder={lang?.search || 'Поиск...'}
@@ -1212,6 +1337,7 @@ export default function UserProfileContent({ login }: { login: string }) {
         emptyText={lang?.no_groups || "Нет групп..."}
         isOpen={isGroupsModalOpen}
         items={mappedGroups || []}
+        loadPage={loadGroupsPage}
         notFoundText={lang?.search_not_found || 'Ничего не найдено'}
         searchPlaceholder={lang?.search || 'Поиск...'}
         onClose={() => setIsGroupsModalOpen(false)}
@@ -1265,7 +1391,7 @@ export default function UserProfileContent({ login }: { login: string }) {
         isLoadingMore={commentsList.isLoadingMore}
         onLoadMore={() => void commentsList.loadMore()}
         reveal={commentsList.revealTarget}
-        onDelete={(targetComment) => void handleDeleteComment(targetComment)}
+        onDelete={handleDeleteComment}
         onReport={(targetComment) => {
           setReportTarget({ id: targetComment.id, type: 4 });
           setIsReportModalOpen(true);

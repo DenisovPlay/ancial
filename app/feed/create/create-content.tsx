@@ -43,6 +43,7 @@ import {
   uploadPostImageFiles,
 } from '../editor-shared';
 import BrandLoader from '../../components/brand-loader';
+import { POST_TOPICS, topicKey } from '../../lib/post-topics';
 
 type AvailableAuthor = {
   id: string;
@@ -111,7 +112,7 @@ function CreatePostForm() {
   const [images, setImages] = useState<DraftImage[]>(() => draftImagesToState(initialDraft?.images ?? []));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedAuthorId, setSelectedAuthorId] = useState(initialDraft?.authorId ?? '0');
-  const [selectedTopic, setSelectedTopic] = useState(initialDraft?.topic ?? '');
+  const [selectedTopic, setSelectedTopic] = useState(topicKey(initialDraft?.topic) ?? '');
   const [title, setTitle] = useState(initialDraft?.title ?? '');
 
   // Виджеты
@@ -220,23 +221,8 @@ function CreatePostForm() {
     };
   }, [lang]);
 
-  const topicOptions = useMemo(
-    () => [
-      strings.it,
-      strings.investment,
-      strings.games,
-      strings.news,
-      strings.photo,
-      strings.music,
-      strings.films,
-      strings.humor,
-      strings.science,
-      strings.tourism,
-      strings.sport,
-      strings.food,
-    ],
-    [strings],
-  );
+  // Темы — ключи (games); названия показывает редактор на языке интерфейса.
+  const topicOptions = useMemo(() => POST_TOPICS.map((topic) => topic.key as string), []);
 
   const selectedAuthor = authors.find((author) => author.id === selectedAuthorId);
   const currentUserName =
@@ -289,7 +275,7 @@ function CreatePostForm() {
     syncedRef.current = { author: authorId, payload };
     setTitle(remote?.title ?? '');
     setContent(remote?.content ?? '');
-    setSelectedTopic(remote?.topic ?? '');
+    setSelectedTopic(topicKey(remote?.topic) ?? '');
     setImages(draftImagesToState(remote?.images ?? []));
     setWidgets((remote?.widgets ?? []) as PostWidget[]);
   }, []);

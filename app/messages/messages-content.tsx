@@ -27,6 +27,7 @@ import AccountName from '../components/account-name';
 import MarqueeText from '../components/marquee-text';
 import { PresenceCoverBadge } from '../components/presence-activity';
 import ImageViewerModal from '../components/image-viewer-modal';
+import { useUserBlockAction } from '../lib/user-blocks';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { deleteUploadedImage, uploadImage, uploadImageDetailed } from '../lib/upload';
 import { extractImagesFromClipboard } from '../lib/clipboard-image';
@@ -2470,7 +2471,40 @@ export default function MessagesContent() {
     }
   };
 
+  const blockAction = useUserBlockAction();
+  const unblockForeign = async () => {
+    const id = toNumber(foreignUser?.id);
+    if (!id || !(await blockAction('remove', id))) return;
+    setBlockedDialog(false);
+    setSelectedDialog((current) => (current ? { ...current, blocked: false, blocked_by_me: false } : current));
+  };
+
+  // Заблокировали (здесь, в другой вкладке или он вас) — чат сразу только для чтения.
+  useEffect(() => {
+    const apply = (userId: number, blocked: boolean, byMe: boolean) => {
+      if (isGroupDialog || !userId || userId !== toNumber(currentForeignUserRef.current?.id)) return;
+      setBlockedDialog(blocked);
+      setSelectedDialog((current) => (current ? { ...current, blocked, blocked_by_me: blocked && byMe } : current));
+    };
+    const onLocal = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId: number; state: string | null }>).detail;
+      if (detail?.state === 'block') apply(detail.userId, true, true);
+      else if (detail?.state === null) apply(detail.userId, false, false);
+    };
+    const onWs = (payload?: unknown) => {
+      const data = (payload as { data?: { user_id?: number } } | undefined)?.data;
+      apply(Number(data?.user_id) || 0, true, false);
+    };
+    window.addEventListener('ancial:user-block', onLocal);
+    globalWS.addDialogListener('user:blocked', onWs);
+    return () => {
+      window.removeEventListener('ancial:user-block', onLocal);
+      globalWS.removeDialogListener('user:blocked', onWs);
+    };
+  }, [isGroupDialog]);
+
   const handleStartCall = () => {
+    if (blockedDialog && !isGroupDialog) return;
     if (routeHash) {
       if (isPlaying) togglePlay();
       router.push(`/call/${routeHash}`);
@@ -2938,7 +2972,7 @@ export default function MessagesContent() {
                       </div>
 
                       <div className="flex w-23 shrink-0 items-center justify-end gap-3">
-                        {!isGroupDialog && (
+                        {!isGroupDialog && !blockedDialog && (
                           <button
                             id="call-button"
                             type="button"
@@ -3207,7 +3241,19 @@ export default function MessagesContent() {
                       id="blocked-pane"
                       className="absolute bottom-0 inset-x-0 z-20 flex items-center justify-center gap-1.5 p-3 pt-0"
                     >
-                      <div className="bg-amber-500/25 text-amber-500 p-3 rounded-3xl shadow border border-zinc-600/30 text-center">Собеседник заблокирован</div>
+                      <div className="flex items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900/90 p-3 text-zinc-300 shadow">
+                        <Icon name="IC-block" className="h-5 w-5 shrink-0 fill-zinc-400" />
+                        <span>{lang?.chat_blocked || 'Переписка недоступна'}</span>
+                        {selectedDialog?.blocked_by_me && foreignUser?.id ? (
+                          <button
+                            type="button"
+                            onClick={() => void unblockForeign()}
+                            className="shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1 text-sm duration-300 hover:bg-zinc-700/70 active:scale-95"
+                          >
+                            {lang?.unblock_user || 'Разблокировать'}
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                   ) : (
                     <div ref={composerPaneRef} className="absolute bottom-0 inset-x-0 z-20 flex flex-col items-center justify-center pb-3 pt-0">

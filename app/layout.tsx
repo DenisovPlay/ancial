@@ -1,3 +1,4 @@
+import BlockConfirmModal from './components/block-confirm-modal';
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import Script from "next/script";
@@ -105,6 +106,7 @@ export default function RootLayout({
                 <CookieConsentSlot />
               </PulsePlayerBoundary>
             </GlobalWSProvider>
+            <BlockConfirmModal />
           </AuthProvider>
         </NotificationProvider>
       </body>

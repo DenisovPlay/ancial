@@ -14,6 +14,8 @@ import ShareModal from '../components/share-modal';
 import { CommentsModal, type FeedComment } from '../components/comments-modal';
 import { type CommentSubmitOptions } from '../components/comment-composer';
 import { useComments } from '../hooks/use-comments';
+import { usePostsRealtime } from '../hooks/use-posts-realtime';
+import { topicKey, topicLabel } from '../lib/post-topics';
 import PostsRenderer, {
   type PostCardLang,
   type PostData,
@@ -158,7 +160,9 @@ export default function FeedContent() {
   const { lang, isAuthenticated, isLoading: authLoading, user } = useAuth();
   const { showNote } = useNotification();
 
-  const topic = searchParams.get('topic');
+  // Тема в URL — ключ (games); старые ссылки с названием (?topic=Игры) тоже работают.
+  const rawTopic = searchParams.get('topic');
+  const topic = rawTopic ? (topicKey(rawTopic) ?? rawTopic) : null;
   const topicButtonsRef = useDragScroll({ speed: 2 });
   const leftGradRef = useRef<HTMLDivElement | null>(null);
   const rightGradRef = useRef<HTMLDivElement | null>(null);
@@ -181,6 +185,7 @@ export default function FeedContent() {
   const activeTopicRef = useRef<string | null>(topic);
 
   const [posts, setPosts] = useState<PostData[]>([]);
+  usePostsRealtime(posts, setPosts);
   const [currentLastId, setCurrentLastId] = useState<Id>(0);
   const [hasMorePages, setHasMorePages] = useState(true);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -340,18 +345,18 @@ export default function FeedContent() {
   };
 
   const topicOptions: TopicConfig[] = [
-    { value: strings.it, label: strings.it, icon: 'IC-it' },
-    { value: strings.investment, label: strings.investment, icon: 'IC-invest' },
-    { value: strings.games, label: strings.games, icon: 'IC-games' },
-    { value: strings.news, label: strings.news, icon: 'IC-news' },
-    { value: strings.photo, label: strings.photo, icon: 'IC-photos' },
-    { value: strings.music, label: strings.music, icon: 'IC-music' },
-    { value: strings.films, label: strings.films, icon: 'IC-cinema' },
-    { value: strings.humor, label: strings.humor, icon: 'IC-emoji' },
-    { value: strings.science, label: strings.science, icon: 'IC-science' },
-    { value: strings.tourism, label: strings.tourism, icon: 'IC-tour' },
-    { value: strings.sport, label: strings.sport, icon: 'IC-sport' },
-    { value: strings.food, label: strings.food, icon: 'IC-food' },
+    { value: 'it', label: strings.it, icon: 'IC-it' },
+    { value: 'investment', label: strings.investment, icon: 'IC-invest' },
+    { value: 'games', label: strings.games, icon: 'IC-games' },
+    { value: 'news', label: strings.news, icon: 'IC-news' },
+    { value: 'photo', label: strings.photo, icon: 'IC-photos' },
+    { value: 'music', label: strings.music, icon: 'IC-music' },
+    { value: 'films', label: strings.films, icon: 'IC-cinema' },
+    { value: 'humor', label: strings.humor, icon: 'IC-emoji' },
+    { value: 'science', label: strings.science, icon: 'IC-science' },
+    { value: 'tourism', label: strings.tourism, icon: 'IC-tour' },
+    { value: 'sport', label: strings.sport, icon: 'IC-sport' },
+    { value: 'food', label: strings.food, icon: 'IC-food' },
   ];
 
   const openTopic = (nextTopic: string | null) => {
@@ -397,7 +402,7 @@ export default function FeedContent() {
       time: 5,
     });
   });
-  const { comments, setComments, load: loadComments } = commentsList;
+  const { comments, load: loadComments } = commentsList;
   const isCommentsLoading = commentsList.isLoading;
 
   const loadPosts = async (
@@ -755,21 +760,23 @@ export default function FeedContent() {
 
   const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
     if (!activeCommentsPost) return false;
-    if (!commentInput.trim() && !options?.mediaUrl) return false;
-
+    const text = commentInput.trim();
+    if (!text && !options?.mediaUrl) return false;
+    const postId = activeCommentsPost.id;
+    const reply = replyTo;
+    // Сразу очищаем поле: комментарий появится в списке до ответа сервера.
+    setCommentInput('');
+    setReplyTo(null);
     try {
-      const created = await AncialAPI.createComment<{ id: number; parent_id: number | null }>(activeCommentsPost.id, commentInput.trim(), replyTo?.id ?? null, { id: options?.mediaId, url: options?.mediaUrl });
-
-      setCommentInput('');
-      setReplyTo(null);
-      incrementCommentsCount(activeCommentsPost.id, 1);
-      await loadComments(activeCommentsPost.id, { keepLoaded: true });
-      if (created?.parent_id) commentsList.reveal(created.parent_id, created.id);
+      await commentsList.create(postId, text, reply, options);
+      incrementCommentsCount(postId, 1);
       return true;
-    } catch (error) {
-      console.error('Create comment failed', error);
+    } catch (nextError) {
+      console.error('Create comment failed', nextError);
+      setCommentInput(text);
+      setReplyTo(reply);
       showNote({
-        content: getApiMessage(error instanceof Error ? error.message : null, lang, strings.somethingwrong),
+        content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
         type: 'error',
         time: 5,
       });
@@ -777,31 +784,26 @@ export default function FeedContent() {
     }
   };
 
-  const handleDeleteComment = async (comment: FeedComment) => {
+  const handleDeleteComment = async (comment: FeedComment): Promise<boolean> => {
+    const postId = activeCommentsPost?.id;
     try {
-      const response = await AncialAPI.deleteComment<{ message?: string }>(comment.id);
-
+      // Корневой удаляется вместе с ответами — счётчик уменьшаем на всё удалённое.
+      const deleted = await commentsList.remove(comment);
       showNote({
-        content: getApiMessage(response?.message, lang, lang?.deleted || 'Удалено'),
-        html: true,
+        content: lang?.deleted || 'Удалено',
         type: 'success',
         time: 5,
       });
-
-      setComments((currentComments) =>
-        currentComments.filter((currentComment) => String(currentComment.id) !== String(comment.id)),
-      );
-
-      if (activeCommentsPost) {
-        incrementCommentsCount(activeCommentsPost.id, -1);
-      }
-    } catch (error) {
-      console.error('Delete comment failed', error);
+      if (postId) incrementCommentsCount(postId, -deleted);
+      return true;
+    } catch (nextError) {
+      console.error('Delete comment failed', nextError);
       showNote({
-        content: getApiMessage(error instanceof Error ? error.message : null, lang, strings.somethingwrong),
+        content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
         type: 'error',
         time: 5,
       });
+      return false;
     }
   };
 
@@ -866,7 +868,7 @@ export default function FeedContent() {
 
         {topic && topic !== 'all' && topic !== 'bookmarked' && (
           <span className="text-sm font-medium bg-purple-600 border border-zinc-600/30 rounded-full px-3 py-1 text-white shadow">
-            {topic}
+            {topicLabel(topic, lang)}
           </span>
         )}
 
@@ -954,97 +956,97 @@ export default function FeedContent() {
             />
 
             <TopicButton
-              active={topic === strings.it}
+              active={topic === 'it'}
               icon="IC-it"
               label={strings.it}
-              onClick={() => openTopic(strings.it)}
+              onClick={() => openTopic('it')}
             />
 
             <TopicButton
-              active={topic === strings.investment}
+              active={topic === 'investment'}
               icon="IC-invest"
               label={strings.investment}
-              onClick={() => openTopic(strings.investment)}
+              onClick={() => openTopic('investment')}
             />
 
             <TopicButton
-              active={topic === strings.games}
+              active={topic === 'games'}
               className="hidden sm:flex"
               icon="IC-games"
               label={strings.games}
-              onClick={() => openTopic(strings.games)}
+              onClick={() => openTopic('games')}
             />
 
             <TopicButton
-              active={topic === strings.news}
+              active={topic === 'news'}
               className="hidden sm:flex"
               icon="IC-news"
               label={strings.news}
-              onClick={() => openTopic(strings.news)}
+              onClick={() => openTopic('news')}
             />
 
             <TopicButton
-              active={topic === strings.photo}
+              active={topic === 'photo'}
               className="hidden sm:flex"
               icon="IC-photos"
               label={strings.photo}
-              onClick={() => openTopic(strings.photo)}
+              onClick={() => openTopic('photo')}
             />
 
             <TopicButton
-              active={topic === strings.music}
+              active={topic === 'music'}
               className="hidden sm:flex"
               icon="IC-music"
               label={strings.music}
-              onClick={() => openTopic(strings.music)}
+              onClick={() => openTopic('music')}
             />
 
             <TopicButton
-              active={topic === strings.films}
+              active={topic === 'films'}
               className="hidden sm:flex"
               icon="IC-cinema"
               label={strings.films}
-              onClick={() => openTopic(strings.films)}
+              onClick={() => openTopic('films')}
             />
 
             <TopicButton
-              active={topic === strings.humor}
+              active={topic === 'humor'}
               className="hidden sm:flex"
               icon="IC-emoji"
               label={strings.humor}
-              onClick={() => openTopic(strings.humor)}
+              onClick={() => openTopic('humor')}
             />
 
             <TopicButton
-              active={topic === strings.science}
+              active={topic === 'science'}
               className="hidden sm:flex"
               icon="IC-science"
               label={strings.science}
-              onClick={() => openTopic(strings.science)}
+              onClick={() => openTopic('science')}
             />
 
             <TopicButton
-              active={topic === strings.tourism}
+              active={topic === 'tourism'}
               className="hidden sm:flex"
               icon="IC-tour"
               label={strings.tourism}
-              onClick={() => openTopic(strings.tourism)}
+              onClick={() => openTopic('tourism')}
             />
 
             <TopicButton
-              active={topic === strings.sport}
+              active={topic === 'sport'}
               className="hidden sm:flex"
               icon="IC-sport"
               label={strings.sport}
-              onClick={() => openTopic(strings.sport)}
+              onClick={() => openTopic('sport')}
             />
 
             <TopicButton
-              active={topic === strings.food}
+              active={topic === 'food'}
               className="hidden sm:flex"
               icon="IC-food"
               label={strings.food}
-              onClick={() => openTopic(strings.food)}
+              onClick={() => openTopic('food')}
             />
 
             <div
@@ -1158,7 +1160,7 @@ export default function FeedContent() {
         isLoadingMore={commentsList.isLoadingMore}
         onLoadMore={() => void commentsList.loadMore()}
         reveal={commentsList.revealTarget}
-        onDelete={(targetComment) => void handleDeleteComment(targetComment)}
+        onDelete={handleDeleteComment}
         onReport={(targetComment) => openReportModal(targetComment.id, 4)}
         onNavigateToUser={(username) => {
           setIsCommentsModalOpen(false);

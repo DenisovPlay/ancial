@@ -11,6 +11,9 @@ import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import Icon from '../../../components/svg-icon';
 import { SkeletonPage, SkeletonSettings } from '../../../components/skeletons';
 import { LoadingButton } from '../../../components/loading-button';
+import SelectDropdown from '../../../components/select-dropdown';
+import { SettingsItem } from '../../../components/settings-item';
+import { DEFAULT_PROFILE_PRIVACY, type OwnProfileInfo, type ProfilePrivacy, type Visibility } from '../../../lib/profile-fields';
 
 function flag(value: boolean | number | string | null | undefined) {
   return value === true || value === 1 || value === '1' || value === 'true';
@@ -56,6 +59,7 @@ export default function PrivacySecurityContent() {
   const [groupAddPrivacy, setGroupAddPrivacy] = useState<number>(0);
   const [isSavingPrivacy, setIsSavingPrivacy] = useState(false);
   const [presencePrivacy, setPresencePrivacy] = useState<PresencePrivacy>(DEFAULT_PRESENCE_PRIVACY);
+  const [profilePrivacy, setProfilePrivacy] = useState<ProfilePrivacy>(DEFAULT_PROFILE_PRIVACY);
 
   useEffect(() => {
     if (user) {
@@ -73,6 +77,11 @@ export default function PrivacySecurityContent() {
     void AncialAPI.getPresencePrivacy<PresencePrivacy>()
       .then((privacy) => {
         if (active) setPresencePrivacy(privacy);
+      })
+      .catch(() => { });
+    void AncialAPI.getProfileInfo<OwnProfileInfo>()
+      .then((info) => {
+        if (active && info?.privacy) setProfilePrivacy({ ...DEFAULT_PROFILE_PRIVACY, ...info.privacy });
       })
       .catch(() => { });
     return () => {
@@ -109,6 +118,7 @@ export default function PrivacySecurityContent() {
           searchshow: searchShow ? '1' : '2',
           msgopen: messagesOpen ? '1' : '2',
           group_add_privacy: String(groupAddPrivacy),
+          profile_privacy: JSON.stringify(profilePrivacy),
         }),
         AncialAPI.updatePresencePrivacy(presencePrivacy),
       ]);
@@ -157,6 +167,15 @@ export default function PrivacySecurityContent() {
       </div>
 
       <div className="flex flex-col gap-3 w-full max-w-3xl px-3 lg:px-0">
+        <div className="rounded-3xl flex flex-col border border-zinc-600/30 bg-zinc-900 overflow-hidden">
+          <SettingsItem
+            href="/settings/security/privacy/blocked"
+            title={lang?.blocked_users_title || 'Чёрный список'}
+            iconBgClass="bg-rose-500/10"
+            icon={<Icon name="IC-block" className="w-6 h-6 fill-rose-500" />}
+          />
+        </div>
+
         <div className="cursor-pointer flex gap-3">
           <span className="w-full text-zinc-300">{lang?.showinsearch || 'Показывать в поиске'}</span>
           <div className="flex items-center h-5">
@@ -171,51 +190,83 @@ export default function PrivacySecurityContent() {
           </div>
         </div>
 
-        <label className="flex gap-3 text-zinc-300 items-center justify-between">
+        <div className="flex gap-3 text-zinc-300 items-center justify-between">
           <span className="flex flex-grow flex-col">
             <span>{lang?.group_add_privacy_title || 'Кто может добавлять меня в групповые чаты'}</span>
           </span>
-          <select
-            value={groupAddPrivacy}
-            onChange={(event) => setGroupAddPrivacy(Number(event.target.value))}
-            className="h-10 shrink-0 cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-800 px-3 text-white outline-none"
-          >
-            <option value={0}>{lang?.privacy_everyone || 'Все пользователи'}</option>
-            <option value={1}>{lang?.privacy_friends || 'Только друзья'}</option>
-            <option value={2}>{lang?.privacy_nobody || 'Никто'}</option>
-          </select>
-        </label>
+          <SelectDropdown
+            compact
+            allowEmpty={false}
+            value={String(groupAddPrivacy)}
+            onChange={(next) => setGroupAddPrivacy(Number(next))}
+            options={[
+              { value: '0', label: lang?.privacy_everyone || 'Все пользователи' },
+              { value: '1', label: lang?.privacy_friends || 'Только друзья' },
+              { value: '2', label: lang?.privacy_nobody || 'Никто' },
+            ]}
+          />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <span className="text-xl">{lang?.profile_info_privacy_title || 'Информация профиля'}</span>
+          {([
+            ['birthday', lang?.birthday || 'День рождения'],
+            ['location', lang?.profile_location || 'Город и страна'],
+            ['work', lang?.work_study || 'Работа / учёба'],
+            ['languages', lang?.languages || 'Языки'],
+            ['interests', lang?.interests || 'Интересы'],
+            ['gender', lang?.gender || 'Пол'],
+          ] as Array<[Exclude<keyof ProfilePrivacy, 'birth_year'>, string]>).map(([key, label]) => (
+            <div key={key} className="flex gap-3 text-zinc-300 items-center justify-between">
+              <span className="flex-grow">{label}</span>
+              <SelectDropdown
+                compact
+                allowEmpty={false}
+                value={profilePrivacy[key]}
+                onChange={(next) => setProfilePrivacy((current) => ({ ...current, [key]: next as Visibility }))}
+                options={[
+                  { value: 'everyone', label: lang?.privacy_everyone || 'Все пользователи' },
+                  { value: 'friends', label: lang?.privacy_friends || 'Только друзья' },
+                  { value: 'nobody', label: lang?.privacy_nobody || 'Никто' },
+                ]}
+              />
+            </div>
+          ))}
+          <div className="cursor-pointer flex gap-3">
+            <span className="w-full text-zinc-300">{lang?.show_birth_year || 'Показывать год рождения'}</span>
+            <div className="flex items-center h-5">
+              <LegacySwitch
+                checked={profilePrivacy.birth_year}
+                onChange={(value) => setProfilePrivacy((current) => ({ ...current, birth_year: value }))}
+              />
+            </div>
+          </div>
+        </div>
 
         <div className="flex flex-col gap-3">
           <span className="text-xl">{lang?.presence_privacy_title || 'Видимость активности'}</span>
           {([
-            ['online_visibility', lang?.presence_online_visibility || 'Статус в сети', lang?.presence_online_visibility_hint || 'Зелёная точка и «был(а) в сети» в чатах, профиле и списках друзей'],
-            ['page_visibility', lang?.presence_page_visibility || 'Просматриваемая страница', lang?.presence_page_visibility_hint || 'Только раздел сайта, например «В Pulse», — без конкретных страниц'],
-            ['music_visibility', lang?.presence_music_visibility || 'Прослушиваемая музыка', lang?.presence_music_visibility_hint || 'Трек в профиле, шапке чата, списке диалогов и в блоке «Друзья слушают»'],
-            ['chat_visibility', lang?.presence_chat_visibility || 'Активность в чатах', lang?.presence_chat_visibility_hint || 'Только «общается в чате» — без собеседника'],
-            ['call_visibility', lang?.presence_call_visibility || 'Участие в звонках', lang?.presence_call_visibility_hint || '«Участвует в звонке»; название чата видят только его участники'],
-            ['allow_call_join', lang?.presence_call_join_visibility || 'Кто может подключаться к звонкам', lang?.presence_call_join_visibility_hint || 'Кнопка «Присоединиться» у групповых звонков — только участникам этого чата'],
-          ] as Array<[keyof PresencePrivacy, string, string]>).map(([key, label, hint]) => (
-            <label key={key} className="flex gap-3 text-zinc-300 items-center justify-between">
-              <span className="flex flex-grow flex-col">
-                <span>{label}</span>
-                <span className="text-xs text-zinc-500">{hint}</span>
-              </span>
-              <select
+            ['online_visibility', lang?.presence_online_visibility || 'Статус в сети'],
+            ['page_visibility', lang?.presence_page_visibility || 'Просматриваемая страница'],
+            ['music_visibility', lang?.presence_music_visibility || 'Прослушиваемая музыка'],
+            ['chat_visibility', lang?.presence_chat_visibility || 'Активность в чатах'],
+            ['call_visibility', lang?.presence_call_visibility || 'Участие в звонках'],
+            ['allow_call_join', lang?.presence_call_join_visibility || 'Кто может подключаться к звонкам'],
+          ] as Array<[keyof PresencePrivacy, string]>).map(([key, label]) => (
+            <div key={key} className="flex gap-3 text-zinc-300 items-center justify-between">
+              <span className="flex-grow">{label}</span>
+              <SelectDropdown
+                compact
+                allowEmpty={false}
                 value={presencePrivacy[key]}
-                onChange={(event) =>
-                  setPresencePrivacy((current) => ({
-                    ...current,
-                    [key]: event.target.value as PresenceVisibility,
-                  }))
-                }
-                className="h-10 cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-800 px-3 text-white outline-none"
-              >
-                <option value="everyone">{lang?.privacy_everyone || 'Все пользователи'}</option>
-                <option value="friends">{lang?.privacy_friends || 'Только друзья'}</option>
-                <option value="nobody">{lang?.privacy_nobody || 'Никто'}</option>
-              </select>
-            </label>
+                onChange={(next) => setPresencePrivacy((current) => ({ ...current, [key]: next as PresenceVisibility }))}
+                options={[
+                  { value: 'everyone', label: lang?.privacy_everyone || 'Все пользователи' },
+                  { value: 'friends', label: lang?.privacy_friends || 'Только друзья' },
+                  { value: 'nobody', label: lang?.privacy_nobody || 'Никто' },
+                ]}
+              />
+            </div>
           ))}
         </div>
 

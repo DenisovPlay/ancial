@@ -227,14 +227,17 @@ export function getDropdownMotionProps(responsive: boolean) {
  * Открытое меню. Motion-значения, пружины и блик живут здесь, а не в Dropdown: закрытых меню
  * на странице сотни (по одному на каждое сообщение чата), и подписки им не нужны.
  */
-function DropdownMenuPanel({
+export function DropdownMenuPanel({
   children,
   className,
   responsive,
+  style,
 }: {
   children: React.ReactNode;
   className: string;
   responsive: boolean;
+  /** Позиция слоя (fixed-портал полей формы). */
+  style?: React.CSSProperties;
 }) {
   const menuContainerRef = useRef<HTMLDivElement>(null);
 
@@ -309,10 +312,11 @@ function DropdownMenuPanel({
       style={
         responsive
           ? {
+            ...style,
             x: menuSpringX,
             y: menuSpringY,
           }
-          : undefined
+          : style
       }
       data-dropdown-menu="true"
       className={className}

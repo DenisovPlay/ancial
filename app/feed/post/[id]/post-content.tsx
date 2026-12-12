@@ -3,13 +3,14 @@ import { coerceToFinite as toNumber } from '../../../lib/convert';
 
 import { goBackOr } from '../../../lib/go-back';
 import { clearFeedSnapshots } from '../../feed-snapshot';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
 
-import CommentCard from '../../../components/comment-card';
+import CommentCard, { type CommentCardData } from '../../../components/comment-card';
 import CommentComposer, { type CommentSubmitOptions } from '../../../components/comment-composer';
 import CommentSortSelect from '../../../components/comment-sort-select';
 import { useComments } from '../../../hooks/use-comments';
+import { usePostsRealtime } from '../../../hooks/use-posts-realtime';
 import { useLoadMoreObserver } from '../../../hooks/use-load-more-observer';
 import { CommentsEmptyState } from '../../../components/comments-modal';
 import DeletePostModal from '../../../components/delete-post-modal';
@@ -37,32 +38,7 @@ interface SinglePostResponse {
   success?: boolean;
 }
 
-interface FeedCommentUser {
-  img: string;
-  is_verified?: boolean | number | string | null;
-  name: string;
-  username: string;
-}
-
-interface FeedCommentReplyTo {
-  id: number;
-  name: string;
-  preview: string;
-  username: string;
-}
-
-interface FeedComment {
-  content: string;
-  date: string;
-  id: Id;
-  img?: string | null;
-  img_h?: number | null;
-  img_w?: number | null;
-  is_own_comment?: boolean | number | string | null;
-  parent_id?: number | null;
-  reply_to?: FeedCommentReplyTo | null;
-  user: FeedCommentUser;
-}
+type FeedComment = CommentCardData;
 
 interface ReportTarget {
   id: Id;
@@ -107,6 +83,16 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   const commentsSectionRef = useRef<HTMLDivElement | null>(null);
 
   const [post, setPost] = useState<PostData | null>(null);
+  // Живой рейтинг и число комментариев (как в ленте): пост — список из одного элемента.
+  const realtimePosts = useMemo(() => (post ? [post] : []), [post]);
+  const setRealtimePosts = useCallback((action: SetStateAction<PostData[]>) => {
+    setPost((current) => {
+      if (!current) return current;
+      const next = typeof action === 'function' ? action([current]) : action;
+      return next[0] ?? current;
+    });
+  }, []);
+  usePostsRealtime(realtimePosts, setRealtimePosts);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [commentInput, setCommentInput] = useState('');
@@ -210,7 +196,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
       time: 5,
     });
   });
-  const { comments, setComments, load: loadComments, replaceAll: replaceComments } = commentsList;
+  const { comments, load: loadComments, replaceAll: replaceComments } = commentsList;
   const isCommentsLoading = commentsList.isLoading;
   const commentsSentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -367,22 +353,22 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   };
 
   const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
-    if (!post || (!commentInput.trim() && !options?.mediaUrl)) return false;
-
+    if (!post) return false;
+    const text = commentInput.trim();
+    if (!text && !options?.mediaUrl) return false;
+    const postId = post.id;
+    const reply = replyTo;
+    // Сразу очищаем поле: комментарий появится в списке до ответа сервера.
+    setCommentInput('');
+    setReplyTo(null);
     try {
-      const created = await AncialAPI.createComment<{ id: number; parent_id: number | null }>(post.id, commentInput.trim(), replyTo?.id ?? null, { id: options?.mediaId, url: options?.mediaUrl });
-
-      setCommentInput('');
-      setReplyTo(null);
-      updatePost((currentPost) => ({
-        ...currentPost,
-        comments_count: toNumber(currentPost.comments_count) + 1,
-      }));
-      await loadComments(post.id, { keepLoaded: true });
-      if (created?.parent_id) revealComment(created.parent_id, created.id);
+      await commentsList.create(postId, text, reply, options);
+      updatePost((currentPost) => ({ ...currentPost, comments_count: Math.max(0, toNumber(currentPost.comments_count) + (1)) }));
       return true;
     } catch (nextError) {
       console.error('Create comment failed', nextError);
+      setCommentInput(text);
+      setReplyTo(reply);
       showNote({
         content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
         type: 'error',
@@ -392,25 +378,18 @@ export default function SinglePostContent({ postId }: { postId: string }) {
     }
   };
 
-  const handleDeleteComment = async (comment: FeedComment) => {
+  const handleDeleteComment = async (comment: FeedComment): Promise<boolean> => {
+    const postId = post?.id;
     try {
-      const response = await AncialAPI.deleteComment<{ message?: string }>(comment.id);
-
+      // Корневой удаляется вместе с ответами — счётчик уменьшаем на всё удалённое.
+      const deleted = await commentsList.remove(comment);
       showNote({
-        content: getApiMessage(response?.message, lang, lang?.deleted || 'Удалено'),
-        html: true,
+        content: lang?.deleted || 'Удалено',
         type: 'success',
         time: 5,
       });
-
-      setComments((currentComments) =>
-        currentComments.filter((currentComment) => String(currentComment.id) !== String(comment.id)),
-      );
-
-      updatePost((currentPost) => ({
-        ...currentPost,
-        comments_count: Math.max(0, toNumber(currentPost.comments_count) - 1),
-      }));
+      if (postId) updatePost((currentPost) => ({ ...currentPost, comments_count: Math.max(0, toNumber(currentPost.comments_count) + (-deleted)) }));
+      return true;
     } catch (nextError) {
       console.error('Delete comment failed', nextError);
       showNote({
@@ -418,6 +397,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
         type: 'error',
         time: 5,
       });
+      return false;
     }
   };
 
@@ -573,7 +553,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
                         reveal={commentsList.revealTarget}
                         deleteLabel={strings.delete}
                         reportLabel={strings.report}
-                        onDelete={(targetComment) => void handleDeleteComment(targetComment)}
+                        onDelete={handleDeleteComment}
                         onNavigateToUser={(username) => router.push(`/@${username}`)}
                         onReply={isAuthenticated ? handleReply : undefined}
                         replyLabel={lang?.comment_reply_btn || 'Ответить'}

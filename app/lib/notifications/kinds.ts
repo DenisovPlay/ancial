@@ -1,3 +1,4 @@
+import { genderize } from '../genderize.ts';
 import type { NotificationFilter, RichNotification } from './types.ts';
 
 /** Тон бейджа типа: цвета заданы целыми строками — Tailwind не видит собранные на лету классы. */
@@ -27,6 +28,7 @@ const KINDS: Record<string, KindMeta> = {
   post_quote: { filter: 'content', icon: 'IC-quote', tone: 'purple' },
   friend_request: { filter: 'people', icon: 'IC-signup', tone: 'lime' },
   friend_accepted: { filter: 'people', icon: 'IC-check', tone: 'lime' },
+  friend_birthday: { filter: 'people', icon: 'IC-cake', tone: 'purple' },
   dialog_created: { filter: 'people', icon: 'IC-chats', tone: 'purple' },
   group_added: { filter: 'people', icon: 'IC-groups', tone: 'purple' },
   incoming_call: { filter: 'people', icon: 'IC-call', tone: 'lime' },
@@ -80,6 +82,8 @@ const FALLBACK_TEMPLATES: Record<string, string> = {
   post_quote: '{name} процитировал(а) ваш пост',
   friend_request: '{name} хочет добавить вас в друзья',
   friend_accepted: '{name} принял(а) вашу заявку в друзья',
+  friend_birthday: 'Сегодня день рождения у {name}',
+  friend_birthday_many: 'Сегодня день рождения у {name} и ещё {n}',
   dialog_created: '{name} создал(а) с вами диалог',
   group_added: '{name} добавил(а) вас в групповой чат «{chat}»',
   chat_message: '{name}',
@@ -133,7 +137,9 @@ export function notificationSegments(notification: RichNotification, lang: Lang,
     total: String(notification.count),
   };
 
-  const template = notificationTemplate(notification, lang);
+  const many = notification.count > 1 || notification.actor_count > 1;
+  const actorGender = (notification.actors[0] as { gender?: string } | undefined)?.gender;
+  const template = many ? notificationTemplate(notification, lang) : genderize(notificationTemplate(notification, lang), actorGender);
   const segments: TextSegment[] = [];
   const pattern = /\{([a-z_]+)\}/gi;
   let last = 0;

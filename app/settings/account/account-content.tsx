@@ -8,9 +8,34 @@ import { AncialAPI, getApiMessage } from '../../lib/api-v2';
 import Icon from '../../components/svg-icon';
 import { LoadingButton } from '../../components/loading-button';
 import CountrySelect from '../../components/country-select';
+import PillsInput from '../../components/pills-input';
+import DatePicker from '../../components/date-picker';
+import SelectDropdown from '../../components/select-dropdown';
+import { cn } from '../../lib/cn';
+import {
+  INTEREST_KEYS,
+  LANGUAGE_KEYS,
+  MAX_INTERESTS,
+  interestIcon,
+  interestLabel,
+  languageLabel,
+  type OwnProfileInfo,
+} from '../../lib/profile-fields';
+
+const PILL = 'relative flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30';
+const FIELD = 'bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600';
+
 
 export default function AccountSettingsPage() {
   const { user, lang, checkAuth } = useAuth();
+  // Границы даты рождения (13–120 лет): считаются один раз при открытии страницы.
+  const [birthBounds] = useState(() => {
+    const now = new Date();
+    return {
+      min: new Date(now.getFullYear() - 120, 0, 1).toISOString().slice(0, 10),
+      max: new Date(now.getTime() - 13 * 365.25 * 86400000).toISOString().slice(0, 10),
+    };
+  });
   const { showNote } = useNotification();
 
   const [formData, setFormData] = useState({
@@ -21,6 +46,10 @@ export default function AccountSettingsPage() {
     city: '',
     address: '',
   });
+  // Расширенный профиль (свои значения грузятся отдельно; видимость — в настройках приватности).
+  const [extra, setExtra] = useState({ birth_date: '', gender: '' as OwnProfileInfo['gender'], work: '' });
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>([]);
 
   const [isLoading, setIsLoading] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -48,6 +77,24 @@ export default function AccountSettingsPage() {
     }
   }, [user]);
 
+  useEffect(() => {
+    let active = true;
+    void AncialAPI.getProfileInfo<OwnProfileInfo>()
+      .then((info) => {
+        if (!active || !info) return;
+        setExtra({ birth_date: info.birth_date || '', gender: info.gender || '', work: info.work || '' });
+        setLanguages(Array.isArray(info.languages) ? info.languages : []);
+        setInterests(Array.isArray(info.interests) ? info.interests : []);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const touch = () => {
+    if (isSaved) setIsSaved(false);
+  };
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     if (isSaved) setIsSaved(false);
@@ -62,7 +109,12 @@ export default function AccountSettingsPage() {
     setIsSaved(false);
     setIsLoading(true);
     try {
-      await AncialAPI.updateProfile(formData);
+      await AncialAPI.updateProfile({
+        ...formData,
+        ...extra,
+        languages: languages.join(','),
+        interests: interests.join(','),
+      });
         // Обновляем данные пользователя в приложении после сохранения
         if (checkAuth) {
             await checkAuth();
@@ -144,6 +196,61 @@ export default function AccountSettingsPage() {
                         <input id="address" name="address" type="text" autoComplete="off" value={formData.address} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
                     </div>
                 </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 w-full -mt-3 lg:mt-0">
+                <div className="flex flex-col w-full">
+                    <DatePicker
+                      id="birth_date"
+                      label={lang?.birthday || 'День рождения'}
+                      value={extra.birth_date}
+                      min={birthBounds.min}
+                      max={birthBounds.max}
+                      onChange={(next) => { touch(); setExtra((prev) => ({ ...prev, birth_date: next })); }}
+                    />
+                </div>
+                <div className="flex flex-col w-full">
+                    <span className="text-zinc-400 pl-4 z-20">{lang?.gender || 'Пол'}</span>
+                    <SelectDropdown
+                      id="gender"
+                      value={extra.gender}
+                      onChange={(next) => { touch(); setExtra((prev) => ({ ...prev, gender: next as OwnProfileInfo['gender'] })); }}
+                      placeholder={lang?.gender_none || 'Не указан'}
+                      options={[
+                        { value: 'male', label: lang?.gender_male || 'Мужской' },
+                        { value: 'female', label: lang?.gender_female || 'Женский' },
+                      ]}
+                    />
+                </div>
+            </div>
+
+            <div className="flex flex-col w-full">
+                <span className="text-zinc-400 pl-4 z-20">{lang?.work_study || 'Работа / учёба'}</span>
+                <div className={PILL}>
+                    <input id="work" type="text" autoComplete="off" maxLength={100} value={extra.work} onChange={(e) => { touch(); setExtra((prev) => ({ ...prev, work: e.target.value })); }} className={FIELD} />
+                </div>
+            </div>
+
+            <div className="flex flex-col w-full">
+                <PillsInput
+                  id="languages"
+                  label={lang?.languages || 'Языки'}
+                  max={10}
+                  value={languages}
+                  onChange={(next) => { touch(); setLanguages(next); }}
+                  options={LANGUAGE_KEYS.map((code) => ({ key: code, label: languageLabel(code, lang) }))}
+                />
+            </div>
+
+            <div className="flex flex-col w-full">
+                <PillsInput
+                  id="interests"
+                  label={lang?.interests || 'Интересы'}
+                  max={MAX_INTERESTS}
+                  value={interests}
+                  onChange={(next) => { touch(); setInterests(next); }}
+                  options={INTEREST_KEYS.map((key) => ({ key, label: interestLabel(key, lang), icon: interestIcon(key) }))}
+                />
             </div>
 
             <LoadingButton

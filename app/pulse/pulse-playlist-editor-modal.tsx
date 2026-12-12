@@ -13,6 +13,9 @@ import {
   normalizeText,
 } from './pulse-components';
 import Icon from '../components/svg-icon';
+import SelectDropdown from '../components/select-dropdown';
+
+type PlaylistVisibility = 'public' | 'link' | 'private';
 
 async function uploadPlaylistCover(file: File) {
   const url = await uploadImage(file, { type: 'playlist_cover', targetType: 'playlist' });
@@ -22,8 +25,8 @@ async function uploadPlaylistCover(file: File) {
 type PulsePlaylistEditorModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  onSaved: (playlist: { id?: number | string | null; img?: string | null; name: string }) => void;
-  playlist?: Pick<PulsePlaylistMeta, 'id' | 'img' | 'name'> | null;
+  onSaved: (playlist: { id?: number | string | null; img?: string | null; name: string; visibility?: PlaylistVisibility }) => void;
+  playlist?: Pick<PulsePlaylistMeta, 'id' | 'img' | 'name' | 'visibility'> | null;
   showNote: (content: string, type?: 'error' | 'info' | 'success', time?: number) => void;
 };
 
@@ -39,6 +42,7 @@ export default function PulsePlaylistEditorModal({
   const [isCoverUploading, setIsCoverUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [name, setName] = useState('');
+  const [visibility, setVisibility] = useState<PlaylistVisibility>('public');
 
   const playlistId = normalizeText(String(playlist?.id ?? ''));
   const isEditing = Boolean(playlistId);
@@ -52,7 +56,8 @@ export default function PulsePlaylistEditorModal({
     setIsCoverUploading(false);
     setIsSaving(false);
     setName(normalizeText(playlist?.name));
-  }, [isOpen, playlist?.img, playlist?.name]);
+    setVisibility(playlist?.visibility ?? 'public');
+  }, [isOpen, playlist?.img, playlist?.name, playlist?.visibility]);
 
   const handleCoverChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -89,6 +94,7 @@ export default function PulsePlaylistEditorModal({
           ...(isEditing ? { id: playlistId } : {}),
           img: coverUrl,
           name: nextName,
+          visibility,
         }
       );
 
@@ -96,6 +102,7 @@ export default function PulsePlaylistEditorModal({
         id: playlistId || result?.id || null,
         img: coverUrl,
         name: nextName,
+        visibility,
       };
 
       showNote(isEditing ? (lang?.playlistupdated || 'Плейлист обновлён!') : (lang?.playlistcreated || 'Плейлист создан!'), 'success', 3);
@@ -106,7 +113,7 @@ export default function PulsePlaylistEditorModal({
     } finally {
       setIsSaving(false);
     }
-  }, [coverUrl, isEditing, lang, name, onClose, onSaved, playlistId, showNote]);
+  }, [coverUrl, isEditing, lang, name, onClose, onSaved, playlistId, showNote, visibility]);
 
   const isBusy = isCoverUploading || isSaving;
 
@@ -159,6 +166,23 @@ export default function PulsePlaylistEditorModal({
         type="text"
         value={name}
       />
+
+      <div className="flex items-center justify-between gap-3 text-zinc-300">
+        <span className="flex-grow">{lang?.playlist_visibility || 'Кто видит плейлист'}</span>
+        <SelectDropdown
+          compact
+          fit
+          allowEmpty={false}
+          searchable={false}
+          value={visibility}
+          onChange={(next) => setVisibility(next as PlaylistVisibility)}
+          options={[
+            { value: 'public', label: lang?.privacy_everyone || 'Все пользователи' },
+            { value: 'link', label: lang?.playlist_by_link || 'По ссылке' },
+            { value: 'private', label: lang?.playlist_only_me || 'Только я' },
+          ]}
+        />
+      </div>
 
       <button
         type="button"

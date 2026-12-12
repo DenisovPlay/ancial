@@ -1,7 +1,7 @@
 'use client';
 
 import AppImage from './app-image';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn, } from '../feed/editor-shared';
 import Modal from './modal';
@@ -162,10 +162,15 @@ export function PeopleSection({
   );
 }
 
+export type RelationItem = GroupPreview | UserPreview;
+export type RelationPageLoader = (query: string, offset: number) => Promise<{ items: RelationItem[]; hasMore: boolean }>;
+
 export function RelationGridModal({
   emptyText,
   isOpen,
   items,
+  loadPage,
+  onVisibleItemsChange,
   notFoundText = 'Ничего не найдено',
   onClose,
   onOpen,
@@ -177,6 +182,10 @@ export function RelationGridModal({
   emptyText: string;
   isOpen: boolean;
   items: Array<GroupPreview | UserPreview>;
+  /** Серверная загрузка: страницы по прокрутке и поиск на сервере. Без неё — фильтр по items. */
+  loadPage?: RelationPageLoader;
+  /** Что сейчас показано в сетке (например, чтобы подтянуть статусы присутствия). */
+  onVisibleItemsChange?: (items: RelationItem[]) => void;
   notFoundText?: string;
   onClose: () => void;
   onOpen: (value: GroupPreview | UserPreview) => void;
@@ -188,7 +197,61 @@ export function RelationGridModal({
 }) {
   const [query, setQuery] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
-  const visibleItems = normalizedQuery
+  const remote = Boolean(loadPage);
+  const loadRef = useRef(loadPage);
+  useLayoutEffect(() => {
+    loadRef.current = loadPage;
+  });
+  const requestRef = useRef(0);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const [remoteItems, setRemoteItems] = useState<RelationItem[] | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const fetchPage = async (search: string, offset: number) => {
+    const loader = loadRef.current;
+    if (!loader) return;
+    const requestId = ++requestRef.current;
+    setLoading(true);
+    try {
+      const page = await loader(search, offset);
+      if (requestId !== requestRef.current) return;
+      setRemoteItems((prev) => {
+        if (offset === 0 || !prev) return page.items;
+        const seen = new Set(prev.map((item) => String(item.id)));
+        return [...prev, ...page.items.filter((item) => !seen.has(String(item.id)))];
+      });
+      setHasMore(page.hasMore);
+    } catch {
+      if (requestId === requestRef.current) setHasMore(false);
+    } finally {
+      if (requestId === requestRef.current) setLoading(false);
+    }
+  };
+
+  // Открыли модалку или поменяли поиск — первая страница (поиск с небольшой задержкой).
+  useEffect(() => {
+    if (!isOpen || !remote) return undefined;
+    const timer = window.setTimeout(() => void fetchPage(normalizedQuery, 0), normalizedQuery ? 250 : 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, remote, normalizedQuery]);
+
+  // Подгрузка следующей страницы, когда низ сетки показался.
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!isOpen || !remote || !hasMore || loading || !node) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        void fetchPage(normalizedQuery, remoteItems?.length ?? 0);
+      }
+    }, { rootMargin: '200px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, remote, hasMore, loading, remoteItems, normalizedQuery]);
+
+  const localItems = normalizedQuery
     ? items.filter((item) => {
       const fields = type === 'groups'
         ? [(item as GroupPreview).name, (item as GroupPreview).slnk]
@@ -196,9 +259,26 @@ export function RelationGridModal({
       return fields.filter(Boolean).join(' ').toLowerCase().includes(normalizedQuery);
     })
     : items;
+  // Пока первая страница не пришла — показываем превью из профиля (отфильтрованное).
+  const visibleItems = remote && remoteItems !== null ? remoteItems : localItems;
+  const waitingFirstPage = remote && remoteItems === null && loading && visibleItems.length === 0;
+
+  const visibleKey = visibleItems.map((item) => item.id).join(',');
+  const visibleRef = useRef(onVisibleItemsChange);
+  useLayoutEffect(() => {
+    visibleRef.current = onVisibleItemsChange;
+  });
+  useEffect(() => {
+    if (isOpen) visibleRef.current?.(visibleItems);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, visibleKey]);
 
   const handleClose = () => {
     setQuery('');
+    requestRef.current += 1;
+    setRemoteItems(null);
+    setHasMore(false);
+    setLoading(false);
     onClose();
   };
 
@@ -284,9 +364,20 @@ export function RelationGridModal({
             );
           })
         ) : (
-          <p className="p-5 text-lg col-span-4 lg:col-span-5">{items.length > 0 ? notFoundText : emptyText}</p>
+          waitingFirstPage || (loading && normalizedQuery) ? (
+            <div className="col-span-4 flex justify-center p-5 lg:col-span-5">
+              <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-zinc-400" />
+            </div>
+          ) : (
+            <p className="p-5 text-lg col-span-4 lg:col-span-5">{items.length > 0 ? notFoundText : emptyText}</p>
+          )
         )}
       </div>
+      {remote && hasMore ? (
+        <div ref={sentinelRef} className="flex h-10 items-center justify-center">
+          {loading ? <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-zinc-400" /> : null}
+        </div>
+      ) : null}
       </div>
     </Modal>
   );

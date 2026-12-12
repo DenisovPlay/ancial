@@ -86,6 +86,8 @@ export type DialogMeta = {
   background?: string | null;
   image_url?: string | null;
   members_count?: number | string | null;
+  /** Блокировку поставили вы (можно снять прямо в чате). */
+  blocked_by_me?: boolean | null;
   blocked?: boolean | number | string | null;
   active_mute?: boolean | Record<string, unknown> | null;
   community_permissions?: CommunityPermissionMap | null;

@@ -4,21 +4,24 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useRouter } from 'next/navigation';
 
 import { useAuth } from '../context/AuthContext';
-import type { CommentReveal } from '../hooks/use-comments';
+import { COMMENT_EVENT, emitCommentEvent, type CommentEventDetail, type CommentReveal } from '../hooks/use-comments';
 import { AncialAPI } from '../lib/api-v2';
+import { useIsUserHidden, useUserBlockAction } from '../lib/user-blocks';
+import { cn } from '../lib/cn';
 import { useSanitizedHtml } from '../lib/use-sanitized-html';
 import { formatRelativeTime } from '../lib/time';
 import AccountName from './account-name';
 import AppImage from './app-image';
+import ImageViewerModal from './image-viewer-modal';
 import { Dropdown, DropdownItem } from './navigation';
 import { parsePostContentToHtml } from './post-parser';
-import ImageViewerModal from './image-viewer-modal';
 import Icon from './svg-icon';
 
 export interface CommentCardData {
   content: string;
   date: string;
   id: string | number;
+  post_id?: number;
   /** Фото комментария (URL) и его размеры. */
   img?: string | null;
   img_h?: number | null;
@@ -27,7 +30,19 @@ export interface CommentCardData {
   parent_id?: number | null;
   replies_count?: number | null;
   reply_to?: { id: number; name: string; preview: string; username: string } | null;
+  likes_count?: number | null;
+  is_liked?: boolean | number | string | null;
+  edited?: boolean | number | string | null;
+  is_pinned?: boolean | number | string | null;
+  can_edit?: boolean | number | string | null;
+  can_delete?: boolean | number | string | null;
+  can_pin?: boolean | number | string | null;
+  /** Исходный текст (только у своих) — для редактирования. */
+  raw?: string | null;
+  /** Ещё отправляется (optimistic). */
+  pending?: boolean;
   user: {
+    id?: number | string;
     img: string;
     is_verified?: boolean | number | string | null;
     name: string;
@@ -41,11 +56,13 @@ function isTrue(value: boolean | number | string | null | undefined) {
 
 /** Сколько строк показываем, пока длинный комментарий свёрнут. */
 const COLLAPSED_LINES = 6;
+const REPLIES_PAGE_SIZE = 20;
+
+type DeleteResult = boolean | void | Promise<boolean | void>;
 
 /**
  * Карточка комментария — одна на модалку комментариев и страницу поста.
- * Действия (ответить / удалить своё / пожаловаться на чужое) собираются в меню «⋯»; если действие одно
- * (чужой комментарий без входа — только жалоба), вместо меню показывается обычная кнопка.
+ * Действия (ответить / изменить / закрепить / удалить / пожаловаться) — в меню «⋯»; лайк и ветка — под текстом.
  */
 export default function CommentCard<T extends CommentCardData>({
   comment,
@@ -62,7 +79,7 @@ export default function CommentCard<T extends CommentCardData>({
 }: {
   comment: T;
   deleteLabel: string;
-  onDelete: (comment: T) => void;
+  onDelete: (comment: T) => DeleteResult;
   /** По умолчанию — router.push; модалка сначала закрывается. */
   onLinkNavigate?: (href: string) => void;
   /** Раскрыть ветку этого комментария и прокрутить к ответу (после ответа / по ссылке). */
@@ -76,32 +93,72 @@ export default function CommentCard<T extends CommentCardData>({
   reportLabel: string;
 }) {
   const router = useRouter();
-  const { lang } = useAuth();
+  const { lang, isAuthenticated } = useAuth();
+  const blockUser = useUserBlockAction();
+  const authorHidden = useIsUserHidden(comment.user?.id);
+
+  // Локальные изменения (лайк, правка) поверх данных из списка; сбрасываются, когда приходит новый объект.
+  // Патч привязан к объекту comment: пришёл новый — старый патч просто перестаёт применяться (без эффекта).
+  const [patchState, setPatchState] = useState<{ base: T; value: Partial<T> } | null>(null);
+  const patch = patchState && patchState.base === comment ? patchState.value : null;
+  const setPatch = useCallback((next: Partial<T> | null | ((current: Partial<T> | null) => Partial<T> | null)) => {
+    setPatchState((state) => {
+      const current = state && state.base === comment ? state.value : null;
+      const value = typeof next === 'function' ? next(current) : next;
+      return value ? { base: comment, value } : null;
+    });
+  }, [comment]);
+  const c = useMemo(() => (patch ? ({ ...comment, ...patch } as T) : comment), [comment, patch]);
+  const postId = Number(c.post_id) || 0;
+
   const contentRef = useRef<HTMLDivElement>(null);
-  const commentHtml = useMemo(() => parsePostContentToHtml(comment.content), [comment.content]);
+  const commentHtml = useMemo(() => parsePostContentToHtml(c.content), [c.content]);
   const commentHtmlProps = useSanitizedHtml(commentHtml, true);
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
-  const repliesCount = Number(comment.replies_count) || 0;
+  const [editing, setEditing] = useState(false);
+  const [editValue, setEditValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  const editRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // ---- Ветка ответов
+  const repliesCount = Number(c.replies_count) || 0;
   const [repliesOpen, setRepliesOpen] = useState(false);
+  const [replies, setReplies] = useState<T[]>([]);
+  const [repliesLoading, setRepliesLoading] = useState(false);
+  const [repliesHasMore, setRepliesHasMore] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+  const repliesCountRef = useRef(0);
   const pendingFocusRef = useRef<string | null>(null);
+  useEffect(() => {
+    repliesCountRef.current = replies.length;
+  }, [replies.length]);
+
   useEffect(() => {
     if (!reveal || nested || String(reveal.rootId) !== String(comment.id)) return;
     pendingFocusRef.current = String(reveal.focusId);
+    // Внешний сигнал «раскрыть ветку» (после ответа / переход по ссылке) — состояние меняется именно от него.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setRepliesOpen(true);
-    // Ветка уже открыта — перезагружаем, чтобы новый ответ точно появился.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setReloadToken((value) => value + 1);
   }, [reveal, nested, comment.id]);
-  const [replies, setReplies] = useState<T[]>([]);
-  const [repliesLoading, setRepliesLoading] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
 
-  const loadReplies = useCallback(async () => {
+  /** Загрузка ветки: заново (столько же, сколько уже показано) или следующая страница. */
+  const loadReplies = useCallback(async (more = false) => {
     setRepliesLoading(true);
     try {
-      const list = await AncialAPI.getComments<T[]>(0, 100, 'old', 0, comment.id);
-      setReplies(Array.isArray(list) ? list : []);
+      const offset = more ? repliesCountRef.current : 0;
+      const limit = more ? REPLIES_PAGE_SIZE : Math.max(REPLIES_PAGE_SIZE, repliesCountRef.current);
+      const list = await AncialAPI.getComments<T[]>(0, limit, 'old', offset, comment.id);
+      const items = Array.isArray(list) ? list : [];
+      setReplies((current) => {
+        if (!more) return items;
+        const seen = new Set(current.map((item) => String(item.id)));
+        return [...current, ...items.filter((item) => !seen.has(String(item.id)))];
+      });
+      setRepliesHasMore(items.length >= limit);
     } catch (error) {
       console.error('Failed to load replies', error);
     } finally {
@@ -109,10 +166,12 @@ export default function CommentCard<T extends CommentCardData>({
     }
   }, [comment.id]);
 
-  // Ветка открыта — подгружаем ответы и обновляем, когда их число изменилось (новый ответ / удаление).
+  // Ветка открыта — грузим ответы; обновляем, когда изменилось их число (новый ответ / удаление).
   useEffect(() => {
-    if (repliesOpen) void loadReplies();
-  }, [repliesOpen, repliesCount, reloadToken, loadReplies]);
+    // Загрузка с сервера по открытию ветки: флаг «загружается» ставится синхронно внутри loadReplies.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (repliesOpen && !nested) void loadReplies(false);
+  }, [repliesOpen, repliesCount, reloadToken, nested, loadReplies]);
 
   // Прокрутка и подсветка ответа, к которому нужно перейти.
   useEffect(() => {
@@ -127,25 +186,50 @@ export default function CommentCard<T extends CommentCardData>({
       window.setTimeout(() => el.classList.remove('ring-2', 'ring-purple-500'), 2500);
     });
   }, [replies]);
+
+  // Изменения ответов этой ветки: локальные (лайк/правка в карточке) и с сервера (realtime).
+  useEffect(() => {
+    if (nested || !repliesOpen) return undefined;
+    const onEvent = (event: Event) => {
+      const detail = (event as CustomEvent<CommentEventDetail>).detail;
+      if (!detail) return;
+      if (detail.local && detail.action === 'patch' && detail.patch) {
+        const p = detail.patch;
+        setReplies((current) => current.map((r) => (String(r.id) === String(detail.id) ? { ...r, ...p } : r)));
+        return;
+      }
+      if (detail.local || String(detail.parent_id) !== String(comment.id)) return;
+      if (detail.action === 'like') {
+        setReplies((current) => current.map((r) => (String(r.id) === String(detail.id) ? { ...r, likes_count: detail.likes_count ?? 0 } : r)));
+      } else if (detail.action === 'edit') {
+        void AncialAPI.getComment<T>(detail.id).then((item) => {
+          if (item) setReplies((current) => current.map((r) => (String(r.id) === String(item.id) ? item : r)));
+        }).catch(() => undefined);
+      }
+    };
+    window.addEventListener(COMMENT_EVENT, onEvent);
+    return () => window.removeEventListener(COMMENT_EVENT, onEvent);
+  }, [nested, repliesOpen, comment.id]);
+
   const linkNavigateRef = useRef(onLinkNavigate);
   useEffect(() => {
     linkNavigateRef.current = onLinkNavigate;
   }, [onLinkNavigate]);
 
-  // Обрезка: свёрнутый блок ограничен COLLAPSED_LINES строками; если контент выше — показываем «… Ещё».
+  // Обрезка: свёрнутый блок ограничен COLLAPSED_LINES строками; если контент выше — «… Ещё».
   useLayoutEffect(() => {
     const el = contentRef.current;
-    if (!el || expanded) return;
+    if (!el || expanded) return undefined;
     const check = () => setOverflowing(el.scrollHeight - el.clientHeight > 1);
     check();
     const observer = new ResizeObserver(check);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [commentHtmlProps, expanded]);
+  }, [commentHtmlProps, expanded, editing]);
 
   useEffect(() => {
     const el = contentRef.current;
-    if (!el) return;
+    if (!el) return undefined;
     const handler = (e: Event) => {
       const anchor = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-user], a[data-group]');
       const href = anchor?.getAttribute('href');
@@ -156,39 +240,128 @@ export default function CommentCard<T extends CommentCardData>({
     };
     el.addEventListener('click', handler);
     return () => el.removeEventListener('click', handler);
-  }, [router]);
+  }, [router, editing]);
 
-  const actions = [
-    onReply ? { key: 'reply', icon: 'IC-reply', label: replyLabel, onClick: () => onReply(comment) } : null,
-    isTrue(comment.is_own_comment)
-      ? { key: 'delete', icon: 'IC-times', label: deleteLabel, onClick: () => onDelete(comment) }
-      : { key: 'report', icon: 'IC-report', label: reportLabel, onClick: () => onReport(comment) },
+  /** Применить изменение к карточке и сообщить списку/ветке (чтобы не потерялось при перерисовке). */
+  const applyPatch = (next: Partial<T>) => {
+    setPatch((current) => ({ ...(current ?? {}), ...next }));
+    if (postId) emitCommentEvent({ action: 'patch', post_id: postId, id: c.id, local: true, patch: next as Record<string, unknown> });
+  };
+
+  // ---- Лайк (optimistic)
+  const liked = isTrue(c.is_liked);
+  const likes = Number(c.likes_count) || 0;
+  const toggleLike = async () => {
+    if (!isAuthenticated || c.pending) return;
+    const prev = { is_liked: liked, likes_count: likes } as Partial<T>;
+    setPatch((current) => ({ ...(current ?? {}), is_liked: !liked, likes_count: Math.max(0, likes + (liked ? -1 : 1)) } as Partial<T>));
+    try {
+      const result = await AncialAPI.likeComment(c.id);
+      applyPatch({ is_liked: result.liked, likes_count: result.likes_count } as Partial<T>);
+    } catch (error) {
+      console.error('Like comment failed', error);
+      setPatch((current) => ({ ...(current ?? {}), ...prev }));
+    }
+  };
+
+  // ---- Редактирование
+  const startEdit = () => {
+    setEditValue(c.raw ?? '');
+    setEditing(true);
+  };
+  // Фокус в поле правки — после того как оно отрисовалось.
+  useEffect(() => {
+    if (!editing) return;
+    const el = editRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [editing]);
+  const saveEdit = async () => {
+    const text = editValue.trim();
+    if (saving || (!text && !c.img)) return;
+    setSaving(true);
+    try {
+      const updated = await AncialAPI.editComment<T>(c.id, text);
+      if (updated) applyPatch({ content: updated.content, raw: updated.raw, edited: true } as Partial<T>);
+      setEditing(false);
+    } catch (error) {
+      console.error('Edit comment failed', error);
+    } finally {
+      setSaving(false);
+    }
+  };
+  useLayoutEffect(() => {
+    const el = editRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [editValue, editing]);
+
+  // ---- Закрепление
+  const togglePin = async () => {
+    try {
+      await AncialAPI.pinComment(c.id);
+      if (postId) emitCommentEvent({ action: 'refresh', post_id: postId, id: c.id, local: true });
+    } catch (error) {
+      console.error('Pin comment failed', error);
+    }
+  };
+
+  const isOwn = isTrue(c.is_own_comment);
+  const authorId = Number(c.user.id) || 0;
+  const canBlockAuthor = isAuthenticated && !isOwn && authorId > 0;
+  const pinned = !nested && isTrue(c.is_pinned);
+  const actions = c.pending ? [] : [
+    onReply ? { key: 'reply', icon: 'IC-reply', label: replyLabel, onClick: () => onReply(c) } : null,
+    isTrue(c.can_edit) ? { key: 'edit', icon: 'IC-edit', label: lang?.comment_edit || 'Изменить', onClick: startEdit } : null,
+    !nested && isTrue(c.can_pin)
+      ? { key: 'pin', icon: 'IC-pin', label: pinned ? (lang?.comment_unpin || 'Открепить') : (lang?.comment_pin || 'Закрепить'), onClick: () => void togglePin() }
+      : null,
+    isOwn || isTrue(c.can_delete) ? { key: 'delete', icon: 'IC-times', label: deleteLabel, onClick: () => void onDelete(c) } : null,
+    !isOwn ? { key: 'report', icon: 'IC-report', label: reportLabel, onClick: () => onReport(c) } : null,
+    canBlockAuthor ? { key: 'ignore', icon: 'IC-eye-off', label: lang?.ignore_user || 'Игнорировать', onClick: () => void blockUser('ignore', authorId) } : null,
+    canBlockAuthor ? { key: 'block', icon: 'IC-block', label: lang?.block_user || 'В чёрный список', onClick: () => void blockUser('block', authorId, c.user.name) } : null,
   ].filter((action) => action !== null);
 
   const card = (
     <div
-      id={`comment${comment.id}`}
-      className={nested ? 'p-2.5 border border-zinc-600/30 duration-300 rounded-2xl bg-zinc-800/30 flex flex-col w-full' : 'p-3 border border-zinc-600/30 duration-300 rounded-3xl bg-zinc-800/50 flex flex-col w-full shadow'}
+      id={`comment${c.id}`}
+      className={cn(
+        'flex w-full flex-col border border-zinc-600/30 duration-300',
+        nested ? 'rounded-2xl bg-zinc-800/30 p-2.5' : 'rounded-3xl bg-zinc-800/50 p-3 shadow',
+        c.pending && 'opacity-60',
+      )}
     >
-      <div className="text-sm lg:text-base text-zinc-200 font-medium flex items-center gap-3 min-w-0">
+      {pinned ? (
+        <div className="-mt-0.5 mb-2 flex items-center gap-1.5 text-xs font-semibold text-purple-300">
+          <Icon name="IC-pin" className="h-3.5 w-3.5 fill-purple-300" />
+          {lang?.comment_pinned || 'Закреплён'}
+        </div>
+      ) : null}
+
+      <div className="flex min-w-0 items-center gap-3 text-sm font-medium text-zinc-200 lg:text-base">
         <button
           type="button"
-          onClick={() => onNavigateToUser(comment.user.username)}
-          className="active:scale-95 duration-300 w-10 h-10 rounded-3xl shadow shrink-0 overflow-hidden cursor-pointer"
-          aria-label={comment.user.name}
+          onClick={() => onNavigateToUser(c.user.username)}
+          className="h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-3xl shadow duration-300 active:scale-95"
+          aria-label={c.user.name}
         >
-          <AppImage width={40} height={40} src={comment.user.img} fallbackSrc="/img/placeholders/user.png" alt="" className="block h-full w-full object-cover" />
+          <AppImage width={40} height={40} src={c.user.img} fallbackSrc="/img/placeholders/user.png" alt="" className="block h-full w-full object-cover" />
         </button>
 
-        <div className="flex flex-col flex-grow min-w-0">
+        <div className="flex min-w-0 flex-grow flex-col">
           <button
             type="button"
-            onClick={() => onNavigateToUser(comment.user.username)}
-            className="cursor-pointer hover:text-zinc-100 duration-300 font-medium text-left flex items-center gap-1.5 min-w-0"
+            onClick={() => onNavigateToUser(c.user.username)}
+            className="flex min-w-0 cursor-pointer items-center gap-1.5 text-left font-medium duration-300 hover:text-zinc-100"
           >
-            <AccountName user={comment.user} nameClassName="font-medium" />
+            <AccountName user={c.user} nameClassName="font-medium" />
           </button>
-          <span className="text-zinc-300 text-xs">{formatRelativeTime(comment.date, lang, comment.date)}</span>
+          <span className="text-xs text-zinc-300">
+            {formatRelativeTime(c.date, lang, c.date)}
+            {isTrue(c.edited) ? <span className="text-zinc-500"> · {lang?.comment_edited || 'изменено'}</span> : null}
+          </span>
         </div>
 
         {actions.length === 1 ? (
@@ -197,11 +370,11 @@ export default function CommentCard<T extends CommentCardData>({
             data-tip={actions[0].label}
             aria-label={actions[0].label}
             onClick={actions[0].onClick}
-            className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full cursor-pointer duration-300 active:scale-95 hover:bg-zinc-800/50"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-800/50 active:scale-95"
           >
-            <Icon name={actions[0].icon} className="w-5 h-5 fill-white" />
+            <Icon name={actions[0].icon} className="h-5 w-5 fill-white" />
           </button>
-        ) : (
+        ) : actions.length > 1 ? (
           <Dropdown
             triggerSize="sm"
             triggerIcon="IC-more"
@@ -217,25 +390,61 @@ export default function CommentCard<T extends CommentCardData>({
               </DropdownItem>
             ))}
           </Dropdown>
-        )}
+        ) : null}
       </div>
 
-      {comment.reply_to && !(nested && comment.reply_to.id === comment.parent_id) ? (
+      {c.reply_to && !(nested && c.reply_to.id === c.parent_id) ? (
         <button
           type="button"
-          onClick={() => document.getElementById(`comment${comment.reply_to?.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+          onClick={() => document.getElementById(`comment${c.reply_to?.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
           className="mt-3 flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-900/60 px-3 py-1.5 text-left duration-300 hover:bg-zinc-900 active:scale-[0.99]"
         >
           <Icon name="IC-reply" className="h-4 w-4 shrink-0 fill-purple-300" />
-          <span className="max-w-[40%] shrink-0 truncate text-sm font-semibold text-purple-300">{comment.reply_to.name}</span>
-          {comment.reply_to.preview ? <span className="min-w-0 truncate text-sm text-zinc-400">{comment.reply_to.preview}</span> : null}
+          <span className="max-w-[40%] shrink-0 truncate text-sm font-semibold text-purple-300">{c.reply_to.name}</span>
+          {c.reply_to.preview ? <span className="min-w-0 truncate text-sm text-zinc-400">{c.reply_to.preview}</span> : null}
         </button>
       ) : null}
 
-      {comment.content?.trim() ? (
+      {editing ? (
+        <div className="mt-2 flex flex-col gap-2">
+          <textarea
+            ref={editRef}
+            rows={1}
+            value={editValue}
+            onChange={(event) => setEditValue(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                setEditing(false);
+              } else if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
+                event.preventDefault();
+                void saveEdit();
+              }
+            }}
+            className="w-full resize-none rounded-2xl border border-zinc-600/30 bg-zinc-900/60 px-3 py-2 leading-6 text-white focus:border-zinc-500 focus:outline-none focus:ring-0"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1.5 text-sm text-white duration-300 hover:bg-zinc-600 active:scale-95"
+            >
+              {lang?.comment_cancel || 'Отмена'}
+            </button>
+            <button
+              type="button"
+              disabled={saving || (!editValue.trim() && !c.img)}
+              onClick={() => void saveEdit()}
+              className="cursor-pointer rounded-full bg-purple-500 px-3 py-1.5 text-sm text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {lang?.comment_save || 'Сохранить'}
+            </button>
+          </div>
+        </div>
+      ) : c.content?.trim() ? (
         <div
           ref={contentRef}
-          className="mt-1.5 -mb-1.5 text-base lg:text-lg text-zinc-200 font-medium whitespace-pre-wrap break-words select-text"
+          className="-mb-1.5 mt-1.5 select-text whitespace-pre-wrap break-words text-base font-medium text-zinc-200 lg:text-lg"
           style={expanded ? undefined : {
             display: '-webkit-box',
             WebkitBoxOrient: 'vertical',
@@ -246,7 +455,7 @@ export default function CommentCard<T extends CommentCardData>({
         />
       ) : null}
 
-      {overflowing || expanded ? (
+      {!editing && (overflowing || expanded) ? (
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
@@ -256,7 +465,7 @@ export default function CommentCard<T extends CommentCardData>({
         </button>
       ) : null}
 
-      {comment.img ? (
+      {c.img ? (
         <>
           <button
             type="button"
@@ -264,16 +473,16 @@ export default function CommentCard<T extends CommentCardData>({
             className="mt-2 block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-2xl border border-zinc-600/30"
           >
             <AppImage
-              width={comment.img_w || 600}
-              height={comment.img_h || 400}
-              src={comment.img}
+              width={c.img_w || 600}
+              height={c.img_h || 400}
+              src={c.img}
               alt=""
               className="block h-auto max-h-96 w-auto max-w-full object-cover"
             />
           </button>
           <ImageViewerModal
             activeImageIndex={viewerOpen ? 0 : null}
-            images={[{ url: comment.img }]}
+            images={[{ url: c.img }]}
             isOpen={viewerOpen}
             onClose={() => setViewerOpen(false)}
             onNext={() => undefined}
@@ -282,22 +491,43 @@ export default function CommentCard<T extends CommentCardData>({
         </>
       ) : null}
 
-      {!nested && repliesCount > 0 ? (
-        <button
-          type="button"
-          onClick={() => setRepliesOpen((value) => !value)}
-          className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 duration-300 hover:text-purple-200 active:scale-95"
-        >
-          <span className="h-px w-6 bg-purple-300/50" />
-          {repliesOpen
-            ? (lang?.comment_hide_replies || 'Скрыть ответы')
-            : `${lang?.comment_show_replies || 'Показать ответы'} (${repliesCount})`}
-        </button>
+      {!c.pending ? (
+        <div className="-mb-1 mt-2 flex items-center gap-3">
+          <button
+            type="button"
+            aria-label={lang?.comment_like || 'Нравится'}
+            aria-pressed={liked}
+            disabled={!isAuthenticated}
+            onClick={() => void toggleLike()}
+            className={cn(
+              'group flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2 text-sm font-semibold duration-300 hover:bg-zinc-700/50 active:scale-95 disabled:cursor-default disabled:hover:bg-transparent',
+              liked ? 'text-pink-400' : 'text-zinc-400',
+            )}
+          >
+            <Icon name={liked ? 'IC-heart-filled' : 'IC-heart'} className={cn('h-5 w-5 duration-300', liked ? 'fill-pink-400' : 'fill-zinc-400 group-hover:fill-zinc-300')} />
+            {likes > 0 ? <span>{likes}</span> : null}
+          </button>
+
+          {!nested && repliesCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => setRepliesOpen((value) => !value)}
+              className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 duration-300 hover:text-purple-200 active:scale-95"
+            >
+              <span className="h-px w-6 bg-purple-300/50" />
+              {repliesOpen
+                ? (lang?.comment_hide_replies || 'Скрыть ответы')
+                : `${lang?.comment_show_replies || 'Показать ответы'} (${repliesCount})`}
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );
 
   if (nested) return card;
+
+  if (authorHidden) return null;
 
   return (
     <div className="flex w-full flex-col">
@@ -315,9 +545,10 @@ export default function CommentCard<T extends CommentCardData>({
                 deleteLabel={deleteLabel}
                 reportLabel={reportLabel}
                 replyLabel={replyLabel}
-                onDelete={(target) => {
-                  onDelete(target);
-                  window.setTimeout(() => void loadReplies(), 800);
+                onDelete={async (target) => {
+                  const result = await onDelete(target);
+                  if (result !== false) setReplies((current) => current.filter((r) => String(r.id) !== String(target.id)));
+                  return result;
                 }}
                 onLinkNavigate={onLinkNavigate}
                 onNavigateToUser={onNavigateToUser}
@@ -326,6 +557,17 @@ export default function CommentCard<T extends CommentCardData>({
               />
             ))
           )}
+          {repliesHasMore && replies.length > 0 ? (
+            <button
+              type="button"
+              disabled={repliesLoading}
+              onClick={() => void loadReplies(true)}
+              className="flex w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 duration-300 hover:text-purple-200 active:scale-95 disabled:opacity-60"
+            >
+              <span className="h-px w-6 bg-purple-300/50" />
+              {lang?.comment_more_replies || 'Показать ещё ответы'}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -344,7 +586,7 @@ export function ReplyBar({ name, onCancel }: { name: string; onCancel: () => voi
         type="button"
         aria-label={lang?.comment_reply_cancel || 'Отменить ответ'}
         onClick={onCancel}
-        className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-zinc-700 active:scale-95 duration-300"
+        className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95"
       >
         <Icon name="IC-times" className="h-4 w-4 fill-zinc-300" />
       </button>

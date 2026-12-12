@@ -7,27 +7,12 @@ import Modal from './modal';
 import { useAuth } from '../context/AuthContext';
 import { useLoadMoreObserver } from '../hooks/use-load-more-observer';
 import type { CommentReveal } from '../hooks/use-comments';
-import CommentCard from './comment-card';
+import CommentCard, { type CommentCardData } from './comment-card';
 import CommentComposer, { type CommentSubmitOptions } from './comment-composer';
 import CommentSortSelect, { type CommentSort } from './comment-sort-select';
 
-export interface FeedComment {
-  content: string;
-  date: string;
-  id: string | number;
-  img?: string | null;
-  img_h?: number | null;
-  img_w?: number | null;
-  is_own_comment?: boolean | number | string | null;
-  parent_id?: number | null;
-  reply_to?: { id: number; name: string; preview: string; username: string } | null;
-  user: {
-    img: string;
-    is_verified?: boolean | number | string | null;
-    name: string;
-    username: string;
-  };
-}
+/** Комментарий в модалке — тот же формат, что у карточки (лайки, правка, закреп, права). */
+export type FeedComment = CommentCardData;
 
 export interface CommentsModalProps {
   isOpen: boolean;
@@ -48,7 +33,8 @@ export interface CommentsModalProps {
   onLoadMore?: () => void;
   /** Раскрыть ветку и прокрутить к ответу (после отправки ответа). */
   reveal?: CommentReveal | null;
-  onDelete: (comment: FeedComment) => void;
+  /** Вернуть false, если удалить не удалось. */
+  onDelete: (comment: FeedComment) => boolean | void | Promise<boolean | void>;
   onReport: (comment: FeedComment) => void;
   onNavigateToUser: (username: string) => void;
   /** Ответ на комментарий: выбранный комментарий, выбор и сброс. Без onReply кнопки «Ответить» нет. */

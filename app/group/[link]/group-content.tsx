@@ -13,6 +13,7 @@ import ShareModal from '../../components/share-modal';
 import { CommentsModal, type FeedComment } from '../../components/comments-modal';
 import { type CommentSubmitOptions } from '../../components/comment-composer';
 import { useComments } from '../../hooks/use-comments';
+import { usePostsRealtime } from '../../hooks/use-posts-realtime';
 import {
   EmptyIllustration,
   GroupMiniCard,
@@ -183,6 +184,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
   const [blocked, setBlocked] = useState(false);
   const [groupData, setGroupData] = useState<GroupPageData | null>(null);
   const [posts, setPosts] = useState<PostData[]>([]);
+  usePostsRealtime(posts, setPosts);
   const [postsLoading, setPostsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMorePages, setHasMorePages] = useState(true);
@@ -389,7 +391,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
       time: 5,
     });
   });
-  const { comments, setComments, load: loadComments } = commentsList;
+  const { comments, load: loadComments } = commentsList;
   const isCommentsLoading = commentsList.isLoading;
 
   const updatePost = useCallback((postId: Id, updater: (post: PostData) => PostData) => {
@@ -683,19 +685,21 @@ export default function GroupProfileContent({ link }: { link: string }) {
 
   const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
     if (!activeCommentsPost) return false;
-    if (!commentInput.trim() && !options?.mediaUrl) return false;
-
+    const text = commentInput.trim();
+    if (!text && !options?.mediaUrl) return false;
+    const postId = activeCommentsPost.id;
+    const reply = replyTo;
+    // Сразу очищаем поле: комментарий появится в списке до ответа сервера.
+    setCommentInput('');
+    setReplyTo(null);
     try {
-      const created = await AncialAPI.createComment<{ id: number; parent_id: number | null }>(activeCommentsPost.id, commentInput.trim(), replyTo?.id ?? null, { id: options?.mediaId, url: options?.mediaUrl });
-
-      setCommentInput('');
-      setReplyTo(null);
-      incrementCommentsCount(activeCommentsPost.id, 1);
-      await loadComments(activeCommentsPost.id, { keepLoaded: true });
-      if (created?.parent_id) commentsList.reveal(created.parent_id, created.id);
+      await commentsList.create(postId, text, reply, options);
+      incrementCommentsCount(postId, 1);
       return true;
     } catch (nextError) {
       console.error('Create comment failed', nextError);
+      setCommentInput(text);
+      setReplyTo(reply);
       showNote({
         content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
         type: 'error',
@@ -705,24 +709,18 @@ export default function GroupProfileContent({ link }: { link: string }) {
     }
   };
 
-  const handleDeleteComment = async (comment: FeedComment) => {
+  const handleDeleteComment = async (comment: FeedComment): Promise<boolean> => {
+    const postId = activeCommentsPost?.id;
     try {
-      const response = await AncialAPI.deleteComment<{ message?: string }>(comment.id);
-
+      // Корневой удаляется вместе с ответами — счётчик уменьшаем на всё удалённое.
+      const deleted = await commentsList.remove(comment);
       showNote({
-        content: getApiMessage(response?.message, lang, lang?.deleted || 'Удалено'),
-        html: true,
+        content: lang?.deleted || 'Удалено',
         type: 'success',
         time: 5,
       });
-
-      setComments((currentComments) =>
-        currentComments.filter((currentComment) => String(currentComment.id) !== String(comment.id)),
-      );
-
-      if (activeCommentsPost) {
-        incrementCommentsCount(activeCommentsPost.id, -1);
-      }
+      if (postId) incrementCommentsCount(postId, -deleted);
+      return true;
     } catch (nextError) {
       console.error('Delete comment failed', nextError);
       showNote({
@@ -730,6 +728,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
         type: 'error',
         time: 5,
       });
+      return false;
     }
   };
 
@@ -1237,7 +1236,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
         isLoadingMore={commentsList.isLoadingMore}
         onLoadMore={() => void commentsList.loadMore()}
         reveal={commentsList.revealTarget}
-        onDelete={(targetComment) => void handleDeleteComment(targetComment)}
+        onDelete={handleDeleteComment}
         onReport={(targetComment) => {
           setReportTarget({ id: targetComment.id, type: 4 });
           setIsReportModalOpen(true);

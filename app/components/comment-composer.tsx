@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type RefObject } from 'react';
 
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
@@ -54,6 +54,7 @@ export default function CommentComposer({
   const [photo, setPhoto] = useState<ComposerPhoto | null>(null);
   const [sending, setSending] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
 
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -116,12 +117,53 @@ export default function CommentComposer({
     setPhotoError(null);
   };
 
+  /** Вставка фото из буфера (Ctrl/Cmd+V), как в чате. */
+  const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'));
+    if (files.length > 0) {
+      event.preventDefault();
+      void handleFile(files[0]);
+      return;
+    }
+    if ((event.clipboardData?.getData('text/plain') ?? '') !== '') return;
+    // macOS-скриншоты (Cmd+Shift+4 → Cmd+V) видны только через Async Clipboard API.
+    if (typeof navigator === 'undefined' || typeof navigator.clipboard?.read !== 'function') return;
+    navigator.clipboard.read().then(async (items) => {
+      for (const item of items) {
+        const type = item.types.find((t) => t.startsWith('image/'));
+        if (!type) continue;
+        const blob = await item.getType(type);
+        void handleFile(new File([blob], `paste.${type.split('/')[1] || 'png'}`, { type }));
+        return;
+      }
+    }).catch(() => undefined);
+  };
+
+  const hasDraggedFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+  const handleDragOver = (event: DragEvent<HTMLFormElement>) => {
+    if (!hasDraggedFiles(event)) return;
+    event.preventDefault();
+    if (!dragOver) setDragOver(true);
+  };
+  const handleDrop = (event: DragEvent<HTMLFormElement>) => {
+    if (!hasDraggedFiles(event)) return;
+    event.preventDefault();
+    setDragOver(false);
+    const file = Array.from(event.dataTransfer.files).find((f) => f.type.startsWith('image/'));
+    if (file) void handleFile(file);
+  };
+
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}
+      onDragOver={handleDragOver}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragOver(false);
+      }}
+      onDrop={handleDrop}
       className={cn('form-control flex-1 text-zinc-100', variant === 'solid' && 'mb-3')}
     >
       {replyToName ? <ReplyBar name={replyToName} onCancel={() => onCancelReply?.()} /> : null}
@@ -151,7 +193,12 @@ export default function CommentComposer({
         </div>
       ) : null}
 
-      <div className="relative flex min-h-[42px] w-full items-end rounded-3xl border border-zinc-600/30 bg-zinc-900/20 p-1 transition-all duration-150">
+      <div
+        className={cn(
+          'relative flex min-h-[42px] w-full items-end rounded-3xl border border-zinc-600/30 bg-zinc-900/20 p-1 transition-all duration-150',
+          dragOver && 'border-purple-500 ring-2 ring-purple-500/40',
+        )}
+      >
         <div className="glass-panel [--glass-alpha:0] [--glass-sat:2] absolute inset-0 rounded-3xl" />
 
         <textarea
@@ -161,6 +208,7 @@ export default function CommentComposer({
           autoComplete="off"
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onPaste={handlePaste}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
               event.preventDefault();

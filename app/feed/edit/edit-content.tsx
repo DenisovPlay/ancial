@@ -33,6 +33,7 @@ import {
 } from '../editor-shared';
 import Icon from '../../components/svg-icon';
 import BrandLoader from '../../components/brand-loader';
+import { POST_TOPICS, topicKey } from '../../lib/post-topics';
 
 
 type EditErrorState = 'error' | 'not_found' | 'permission_denied' | null;
@@ -231,23 +232,8 @@ export default function EditPostContent({ postId, returnToPost = false }: EditPo
     };
   }, [lang]);
 
-  const topicOptions = useMemo(
-    () => [
-      strings.it,
-      strings.investment,
-      strings.games,
-      strings.news,
-      strings.photo,
-      strings.music,
-      strings.films,
-      strings.humor,
-      strings.science,
-      strings.tourism,
-      strings.sport,
-      strings.food,
-    ],
-    [strings],
-  );
+  // Темы — ключи (games); названия показывает редактор на языке интерфейса.
+  const topicOptions = useMemo(() => POST_TOPICS.map((topic) => topic.key as string), []);
 
   const hasUploadingImages = images.some((image) => image.status === 'uploading');
   const previewAuthorName = post?.author.name || strings.placeholderAuthor;
@@ -332,7 +318,7 @@ export default function EditPostContent({ postId, returnToPost = false }: EditPo
         setContent(
           decodeHtmlToTextareaValue(normalizedPost.original_content ?? normalizedPost.content ?? ''),
         );
-        setSelectedTopic(normalizedPost.tags === 'null' ? '' : (normalizedPost.tags ?? ''));
+        setSelectedTopic(topicKey(normalizedPost.tags) ?? '');
         setImages(toDraftImages(normalizedPost.images));
 
         // Enrich widgets
@@ -379,7 +365,7 @@ export default function EditPostContent({ postId, returnToPost = false }: EditPo
         // Есть несохранённая правка этой записи истории — показываем её вместо серверного текста.
         const serverTitle = normalizedPost.title ?? '';
         const serverContent = decodeHtmlToTextareaValue(normalizedPost.original_content ?? normalizedPost.content ?? '');
-        const serverTopic = normalizedPost.tags === 'null' ? '' : (normalizedPost.tags ?? '');
+        const serverTopic = topicKey(normalizedPost.tags) ?? '';
         const serverImages = toDraftImages(normalizedPost.images);
         baselineRef.current = editSignature({
           content: serverContent,
@@ -392,7 +378,7 @@ export default function EditPostContent({ postId, returnToPost = false }: EditPo
         if (saved && saved.postId === postId) {
           setTitle(saved.title);
           setContent(saved.content);
-          setSelectedTopic(saved.topic);
+          setSelectedTopic(topicKey(saved.topic) ?? '');
           setImages(draftImagesToState(saved.images));
           setWidgets(Array.isArray(saved.widgets) ? saved.widgets : []);
           setActiveTab(saved.activeTab === 'preview' ? 'preview' : 'write');

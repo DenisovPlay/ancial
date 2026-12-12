@@ -11,6 +11,135 @@ import { cache } from '../lib/cache.ts';
 import { getPresenceText, isPresenceOnline, usePresences } from '../lib/presence';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
+import { INTEREST_KEYS, LANGUAGE_KEYS, interestIcon, interestLabel, languageLabel } from '../lib/profile-fields';
+import Modal from '../components/modal';
+import CountrySelect from '../components/country-select';
+import PillsInput from '../components/pills-input';
+import SelectDropdown from '../components/select-dropdown';
+
+/** Фильтры поиска людей — живут в URL (/friends?gender=female&age_from=18…). */
+const FILTER_KEYS = ['interest', 'gender', 'age_from', 'age_to', 'country', 'city', 'lang'] as const;
+type FilterKey = (typeof FILTER_KEYS)[number];
+type Filters = Record<FilterKey, string>;
+const EMPTY_FILTERS: Filters = { interest: '', gender: '', age_from: '', age_to: '', country: '', city: '', lang: '' };
+
+function readFilters(params: URLSearchParams): Filters {
+  const out = { ...EMPTY_FILTERS };
+  FILTER_KEYS.forEach((key) => {
+    out[key] = (params.get(key) || '').trim();
+  });
+  out.interest = out.interest.split(',').filter((k) => INTEREST_KEYS.includes(k)).join(',');
+  return out;
+}
+
+function friendsUrl(query: string, filters: Filters) {
+  const params = new URLSearchParams();
+  if (query) params.set('q', query);
+  FILTER_KEYS.forEach((key) => {
+    if (filters[key]) params.set(key, filters[key]);
+  });
+  const qs = params.toString();
+  return qs ? `/friends?${qs}` : '/friends';
+}
+
+const PILL = 'relative flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30';
+const FIELD = 'bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600 text-white';
+const LABEL = 'relative text-zinc-400 pl-4 z-20';
+
+/** Модалка фильтров поиска людей. */
+function FiltersModal({ initial, isOpen, onApply, onClose }: { initial: Filters; isOpen: boolean; onApply: (next: Filters) => void; onClose: () => void }) {
+  const { lang } = useAuth();
+  const [draft, setDraft] = useState<Filters>(initial);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isOpen) setDraft(initial);
+  }, [initial, isOpen]);
+  const set = (key: FilterKey, value: string) => setDraft((current) => ({ ...current, [key]: value }));
+  const interests = draft.interest ? draft.interest.split(',') : [];
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={lang?.filters || 'Фильтры'} width="md">
+      <div className="flex flex-col gap-0.5">
+        <div className="grid grid-cols-3 gap-3">
+          <div className="flex flex-col">
+            <span className={LABEL}>{lang?.gender || 'Пол'}</span>
+            <SelectDropdown
+              value={draft.gender}
+              onChange={(next) => set('gender', next)}
+              placeholder={lang?.filter_any || 'Любой'}
+              options={[
+                { value: 'male', label: lang?.gender_male || 'Мужской' },
+                { value: 'female', label: lang?.gender_female || 'Женский' },
+              ]}
+            />
+          </div>
+          <div className="flex flex-col">
+            <span className={LABEL}>{lang?.age_from || 'Возраст от'}</span>
+            <div className={PILL}>
+              <input type="number" inputMode="numeric" min={13} max={120} value={draft.age_from} onChange={(e) => set('age_from', e.target.value)} className={FIELD} />
+            </div>
+          </div>
+          <div className="flex flex-col">
+            <span className={LABEL}>{lang?.age_to || 'до'}</span>
+            <div className={PILL}>
+              <input type="number" inputMode="numeric" min={13} max={120} value={draft.age_to} onChange={(e) => set('age_to', e.target.value)} className={FIELD} />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col">
+            <span className={LABEL}>{lang?.country || 'Страна'}</span>
+            <CountrySelect value={draft.country} onChange={(code) => set('country', code)} placeholder={lang?.filter_any_country || 'Любая'} />
+          </div>
+          <div className="flex flex-col">
+            <span className={LABEL}>{lang?.city || 'Город'}</span>
+            <div className={PILL}>
+              <input type="text" autoComplete="off" value={draft.city} onChange={(e) => set('city', e.target.value)} className={FIELD} />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col">
+          <span className={LABEL}>{lang?.language_label || 'Язык'}</span>
+          <SelectDropdown
+            value={draft.lang}
+            onChange={(next) => set('lang', next)}
+            placeholder={lang?.filter_any || 'Любой'}
+            options={LANGUAGE_KEYS.map((code) => ({ value: code, label: languageLabel(code, lang) }))}
+          />
+        </div>
+
+        <div className="flex flex-col">
+          <PillsInput
+            id="filter-interests"
+            label={lang?.interests || 'Интересы'}
+            value={interests}
+            onChange={(next) => set('interest', next.join(','))}
+            options={INTEREST_KEYS.map((key) => ({ key, label: interestLabel(key, lang), icon: interestIcon(key) }))}
+          />
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => onApply(EMPTY_FILTERS)}
+            className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-lg text-zinc-100 duration-300 hover:bg-zinc-700 active:scale-95"
+          >
+            {lang?.filter_reset || 'Сбросить'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onApply(draft)}
+            className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2 text-lg text-zinc-100 shadow duration-300 hover:bg-purple-800 active:scale-95"
+          >
+            {lang?.filter_apply || 'Показать'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
 
 interface Friend {
   id: string | number;
@@ -97,7 +226,12 @@ function FriendRow({
           className="text-zinc-200 lg:text-lg font-medium cursor-pointer"
           nameClassName="text-zinc-200 lg:text-lg font-medium truncate"
         />
-        {isSelf ? <div className="text-sm text-lime-500 font-medium">👆 {selfLabel}</div> : subtitle}
+        {isSelf ? (
+          <div className="flex items-center gap-1 text-sm font-medium text-lime-500">
+            <Icon name="IC-point-avatar" className="h-4 w-4 shrink-0 fill-lime-500" />
+            {selfLabel}
+          </div>
+        ) : subtitle}
       </Link>
       {actions ? <div className="flex gap-1.5 shrink-0">{actions}</div> : null}
     </div>
@@ -177,6 +311,13 @@ function FriendsContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchInput, setSearchInput] = useState(searchParams.get('q') || '');
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
+  // Фильтр «люди с интересом» (из URL: /friends?interest=music) — работает и вместе с поиском по имени.
+  const filtersKey = FILTER_KEYS.map((key) => searchParams.get(key) || '').join('|');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const filters = useMemo(() => readFilters(new URLSearchParams(searchParams.toString())), [filtersKey]);
+  const activeFilters = FILTER_KEYS.filter((key) => filters[key]).length;
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const isSearch = Boolean(searchQuery || activeFilters > 0);
 
   const accepted = useMemo(() => friends.filter((friend) => !(friend.status === 0 || friend.isPending || friend.is_request)), [friends]);
   const incoming = useMemo(() => friends.filter((friend) => (friend.status === 0 || friend.isPending || friend.is_request) && (friend.is_incoming || friend.isIncoming)), [friends]);
@@ -185,11 +326,11 @@ function FriendsContent() {
   // Статусы с учётом приватности каждого человека; онлайн-друзья поднимаются выше (в поиске порядок не трогаем).
   const presences = usePresences([...friends, ...(suggestions ?? [])].map((friend) => friend.id));
   const sortedAccepted = useMemo(() => {
-    if (searchQuery) return accepted;
+    if (isSearch) return accepted;
     return [...accepted].sort((a, b) =>
       Number(isPresenceOnline(presences[Number(b.id)])) - Number(isPresenceOnline(presences[Number(a.id)])),
     );
-  }, [accepted, presences, searchQuery]);
+  }, [accepted, presences, isSearch]);
   const onlineFriends = useMemo(
     () => accepted.filter((friend) => isPresenceOnline(presences[Number(friend.id)]) || friend.online || friend.isOnline),
     [accepted, presences],
@@ -206,13 +347,8 @@ function FriendsContent() {
   // Обновляем query в роутере при сабмите
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchInput) {
-      router.push(`/friends?q=${encodeURIComponent(searchInput)}`);
-      setSearchQuery(searchInput);
-    } else {
-      router.push(`/friends`);
-      setSearchQuery('');
-    }
+    router.push(friendsUrl(searchInput, filters));
+    setSearchQuery(searchInput);
   };
 
   // Синхронизируем стейт если сменился URL
@@ -226,7 +362,7 @@ function FriendsContent() {
 
   const fetchFriends = useCallback(async () => {
     try {
-      if (!searchQuery) {
+      if (!isSearch) {
         const parsed = cache.get<Friend[]>('friends_cache', { category: 'friends', subcategory: 'list' });
         if (parsed) {
           setFriends(parsed);
@@ -238,12 +374,12 @@ function FriendsContent() {
         setIsLoading(true);
       }
 
-      const response = await AncialAPI.socialAction<Friend[] | { friends?: Friend[]; data?: Friend[] }>('friends', searchQuery);
+      const response = await AncialAPI.socialAction<Friend[] | { friends?: Friend[]; data?: Friend[] }>('friends', searchQuery, filters);
       const fetchedFriends = Array.isArray(response) ? response : (response?.friends || response?.data || []);
 
       setFriends(fetchedFriends);
 
-      if (!searchQuery && fetchedFriends.length > 0) {
+      if (!isSearch && fetchedFriends.length > 0) {
         cache.set('friends_cache', fetchedFriends, { category: 'friends', subcategory: 'list' });
       }
 
@@ -252,7 +388,7 @@ function FriendsContent() {
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery]);
+  }, [searchQuery, filters, isSearch]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -321,7 +457,7 @@ function FriendsContent() {
   }
 
   const fallbackName = lang?.anonymous || 'Аноним';
-  const selfLabel = lang?.friends_your_account || 'Это ваш аккаунт';
+  const selfLabel = lang?.friends_your_account || 'А это ты';
   const subtitleOf = (friend: Friend) => {
     const presence = presences[Number(friend.id)];
     // Только реальная активность: «не в сети»/«в сети» и так видно по рамке аватарки.
@@ -347,8 +483,17 @@ function FriendsContent() {
 
   return (
     <div className="flex flex-col justify-center items-center py-3 w-full">
+      <FiltersModal
+        initial={filters}
+        isOpen={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        onApply={(next) => {
+          setFiltersOpen(false);
+          router.push(friendsUrl(searchQuery, next));
+        }}
+      />
 
-      {!searchQuery ? (
+      {!isSearch ? (
         <span className="w-full max-w-3xl text-3xl font-extralight px-3 lg:px-0">
           <span>{lang?.friends}</span>
         </span>
@@ -379,17 +524,32 @@ function FriendsContent() {
           <button type="submit" className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full hover:bg-zinc-700/50 border border-transparent hover:border-zinc-600/30">
             <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
           </button>
+          <button
+            type="button"
+            aria-label={lang?.filters || 'Фильтры'}
+            onClick={() => setFiltersOpen(true)}
+            className={cn(
+              'relative cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full border',
+              activeFilters > 0 ? 'bg-purple-600/40 border-purple-500/60' : 'border-transparent hover:bg-zinc-700/50 hover:border-zinc-600/30',
+            )}
+          >
+            <Icon name="IC-filter" className="inline w-7 h-7 fill-white" />
+            {activeFilters > 0 ? (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-purple-500 px-1 text-[10px] font-semibold leading-none text-white">{activeFilters}</span>
+            ) : null}
+          </button>
         </form>
       </div>
 
+
       {/* Друзья в сети — над вкладками и на любой вкладке (в поиске не нужны) */}
-      {!searchQuery && !isLoading && onlineFriends.length > 0 ? (
+      {!isSearch && !isLoading && onlineFriends.length > 0 ? (
         <div className="w-full max-w-3xl pb-3">
           <OnlineNow friends={onlineFriends} presences={presences} />
         </div>
       ) : null}
 
-      {!searchQuery ? (
+      {!isSearch ? (
         <div ref={tabsRef} role="tablist" aria-label={lang?.friends} className="drag-scroll viewport flex w-full max-w-3xl flex-nowrap overflow-x-auto px-3 pb-3 lg:px-0">
           <div className="flex flex-shrink-0 flex-row flex-nowrap gap-3">
             {TABS.map((item) => (
@@ -416,7 +576,7 @@ function FriendsContent() {
 
       <div className="flex w-full max-w-3xl flex-col gap-3">
         <div className="flex flex-col overflow-hidden border border-transparent md:border-zinc-600/30 md:bg-zinc-900 md:rounded-3xl md:shadow w-full duration-300">
-          {searchQuery ? (
+          {isSearch ? (
             isLoading ? <ListSkeleton /> : friends.length === 0 ? (
               <EmptyBlock title={lang?.nofriends} description={lang?.nosfriendsdesc} />
             ) : renderPeople(friends, (friend) => (

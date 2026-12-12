@@ -331,13 +331,14 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
     setIsPlaylistEditorOpen(true);
   }, []);
 
-  const handlePlaylistSaved = useCallback((nextPlaylist: { img?: string | null; name: string }) => {
+  const handlePlaylistSaved = useCallback((nextPlaylist: { img?: string | null; name: string; visibility?: 'public' | 'link' | 'private' }) => {
     removePulseCache(getPulsePlaylistCacheKey(playlistId), 'pulse_library', 'pulse_library_big');
     setPlaylist((currentPlaylist) => currentPlaylist
       ? {
         ...currentPlaylist,
         img: nextPlaylist.img ?? currentPlaylist.img,
         name: nextPlaylist.name,
+        visibility: nextPlaylist.visibility ?? currentPlaylist.visibility,
       }
       : currentPlaylist);
   }, [playlistId]);
