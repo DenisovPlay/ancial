@@ -69,7 +69,8 @@ export default function DatePicker({
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>('days');
   const [cursor, setCursor] = useState(() => ({ y: selected?.y ?? maxDate.y, m: selected?.m ?? 0 }));
-  const place = useFloatingPlace(triggerRef, open, { room: 400 });
+  // Ширина как у поля, но не уже 288px (на телефоне поле — полстроки, годы не помещались).
+  const place = useFloatingPlace(triggerRef, open, { room: 400, width: Math.max(288, triggerRef.current?.offsetWidth ?? 0) });
 
   const openPicker = () => {
     setCursor({ y: selected?.y ?? maxDate.y, m: selected?.m ?? 0 });

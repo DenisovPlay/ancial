@@ -1140,8 +1140,8 @@ export default function UserProfileContent({ login }: { login: string }) {
           </div>
 
           {blockedByUser || blockState ? (
-            <div className="flex w-full items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-zinc-300">
-              <Icon name={blockState === 'ignore' && !blockedByUser ? 'IC-eye-off' : 'IC-block'} className="h-6 w-6 shrink-0 fill-zinc-400" />
+            <div className="mt-3 flex w-full items-center gap-3 border-y border-zinc-600/30 bg-zinc-900 px-3 py-2.5 text-sm text-zinc-300 md:mt-0 md:rounded-3xl md:border md:shadow">
+              <Icon name={blockState === 'ignore' && !blockedByUser ? 'IC-eye-off' : 'IC-block'} className="h-5 w-5 shrink-0 fill-zinc-400" />
               <span className="flex-grow">
                 {blockedByUser
                   ? (lang?.blocked_by_user || 'Пользователь ограничил доступ к своей странице')
