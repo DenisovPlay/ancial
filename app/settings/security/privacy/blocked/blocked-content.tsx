@@ -8,9 +8,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../../../../context/AuthContext';
 import AppImage from '../../../../components/app-image';
 import Icon from '../../../../components/svg-icon';
+import { LiquidSegmented } from '../../../../components/liquid-segmented';
 import { SkeletonSettings } from '../../../../components/skeletons';
 import { AncialAPI } from '../../../../lib/api-v2';
-import { cn } from '../../../../lib/cn';
 import { useUserBlockAction, type BlockKind } from '../../../../lib/user-blocks';
 
 interface BlockedUser {
@@ -80,23 +80,22 @@ export default function BlockedUsersContent() {
       </div>
 
       <div className="flex flex-col gap-3 w-full max-w-3xl px-3 lg:px-0">
-        <div className="grid grid-cols-2 gap-1 rounded-full border border-zinc-600/30 bg-zinc-900 p-1">
-          {(['block', 'ignore'] as BlockKind[]).map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              onClick={() => setTab(kind)}
-              className={cn(
-                'flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full duration-300 active:scale-95',
-                tab === kind ? 'bg-zinc-700 text-white shadow' : 'text-zinc-400 hover:text-zinc-200',
-              )}
-            >
-              <Icon name={kind === 'block' ? 'IC-block' : 'IC-eye-off'} className={cn('h-5 w-5', tab === kind ? 'fill-white' : 'fill-zinc-400')} />
-              {kind === 'block' ? (lang?.blocked_tab || 'Заблокированные') : (lang?.ignored_tab || 'Игнорируемые')}
-              {counts[kind] > 0 ? <span className="text-sm text-zinc-500">{counts[kind]}</span> : null}
-            </button>
-          ))}
-        </div>
+        <LiquidSegmented
+          value={tab}
+          onChange={setTab}
+          fullWidth
+          ariaLabel={lang?.blocked_users_title || 'Чёрный список'}
+          options={(['block', 'ignore'] as BlockKind[]).map((kind) => ({
+            value: kind,
+            label: (
+              <span className="flex items-center justify-center gap-2">
+                <Icon name={kind === 'block' ? 'IC-block' : 'IC-eye-off'} className="h-5 w-5 fill-current" />
+                {kind === 'block' ? (lang?.blocked_tab || 'Заблокированные') : (lang?.ignored_tab || 'Игнорируемые')}
+                {counts[kind] > 0 ? <span className="text-sm opacity-60">{counts[kind]}</span> : null}
+              </span>
+            ),
+          }))}
+        />
 
 
         {items === null ? (
