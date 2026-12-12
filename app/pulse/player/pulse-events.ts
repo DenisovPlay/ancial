@@ -5,6 +5,7 @@
  */
 
 import { AncialAPI } from '../../lib/api-v2';
+import { IS_NATIVE_APP } from '../../lib/platform';
 
 export type PulseEventSource = 'wave' | 'radio' | 'daily' | 'your' | 'playlist' | 'search' | 'artist' | 'other';
 
@@ -17,6 +18,8 @@ interface QueuedEvent {
   ratio: number;
   src: PulseEventSource;
   at: number;
+  /** 1 — вкладка была в фоне дольше 10 минут: «доиграл» не считается сигналом вкуса. */
+  bg?: 1;
 }
 
 const FLUSH_INTERVAL_MS = 30_000;
@@ -24,6 +27,14 @@ const FLUSH_BATCH = 20;
 const MAX_QUEUE = 200;
 /** Доля прослушанного, с которой трек считается доигранным. */
 export const PULSE_FINISH_RATIO = 85;
+/** Сколько вкладка может быть скрыта, прежде чем прослушивания перестают считаться «живыми». */
+const BACKGROUND_MS = 10 * 60_000;
+
+let hiddenSince = 0;
+
+function isDesktopBrowser() {
+  return !IS_NATIVE_APP && typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
+}
 
 let queue: QueuedEvent[] = [];
 let enabled = false;
@@ -59,6 +70,7 @@ async function flush() {
       ratio: event.ratio,
       src: event.src,
       ago: Math.max(0, Math.round((now - event.at) / 1000)),
+      bg: event.bg,
     })));
   } catch {
     // сеть/лимит: возвращаем пачку в начало очереди (в пределах размера), следующая попытка — по таймеру
@@ -72,8 +84,14 @@ function install() {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   setInterval(() => void flush(), FLUSH_INTERVAL_MS);
+  if (document.visibilityState === 'hidden') hiddenSince = Date.now();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') void flush();
+    if (document.visibilityState === 'hidden') {
+      hiddenSince = Date.now();
+      void flush();
+    } else {
+      hiddenSince = 0;
+    }
   });
   window.addEventListener('pagehide', () => void flush());
 }
@@ -100,6 +118,8 @@ export function queuePulseEvent(event: { songId: number; externalId?: string; ra
     ratio,
     src: event.src,
     at: Date.now(),
+    // Только ПК-браузер: в приложении и на телефоне музыку обычно слушают с выключенным экраном — это живое прослушивание.
+    bg: isDesktopBrowser() && hiddenSince > 0 && Date.now() - hiddenSince > BACKGROUND_MS ? 1 : undefined,
   });
   if (queue.length > MAX_QUEUE) queue = queue.slice(-MAX_QUEUE);
   if (queue.length >= FLUSH_BATCH) void flush();
