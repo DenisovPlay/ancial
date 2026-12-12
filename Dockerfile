@@ -2,19 +2,20 @@
 # Multistage Dockerfile for Next.js App (amd64 deployment)
 # Uses Next.js output: 'standalone' for minimal production image
 
-FROM node:22-alpine AS deps
+# Одна стадия «зависимости + сборка»: node_modules не копируется между стадиями (это занимало до 5 минут).
+# Порядок слоёв важен для кэша: пока не менялись package.json/package-lock.json, apk и npm ci берутся из кэша,
+# а при любом изменении кода пересобирается только COPY . . и next build.
+FROM node:22-alpine AS builder
+# python3/make/g++ — на случай нативных модулей; слой кэшируется, на скорость обычной сборки не влияет.
 RUN apk add --no-cache libc6-compat python3 make g++
 WORKDIR /app
 
 COPY package.json ./
 COPY package-lock.json* ./
 
-# Кэш npm между сборками (BuildKit): при смене package-lock скачивается только разница, а не весь node_modules.
+# Кэш npm между сборками (BuildKit): при смене package-lock скачивается только разница.
 RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund
 
-FROM node:22-alpine AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1

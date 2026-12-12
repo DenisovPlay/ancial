@@ -50,22 +50,45 @@ if [ "$IS_FIRST_RUN" = true ] || [ -z "$IS_RUNNING" ] || [ -z "$LOCAL_HASH" ] ||
         echo "[$(date '+%Y-%m-%d %H:%M:%S')] 🚀 Найдено обновление (${LOCAL_HASH:0:7} -> ${REMOTE_HASH:0:7}). Пересборка..." >> "$LOG_FILE"
     fi
     
+    # Несколько коммитов подряд — одна сборка: ждём, пока пуши утихнут, и берём последний.
+    if [ -n "$IS_RUNNING" ]; then
+        for _ in 1 2 3; do
+            sleep 40
+            git fetch origin "$BRANCH" >> "$LOG_FILE" 2>&1
+            NEW_REMOTE=$(git rev-parse origin/"$BRANCH" 2>/dev/null)
+            [ "$NEW_REMOTE" = "$REMOTE_HASH" ] && break
+            echo "[$(date '+%Y-%m-%d %H:%M:%S')] ⏳ Пришёл ещё коммит (${NEW_REMOTE:0:7}), ждём..." >> "$LOG_FILE"
+            REMOTE_HASH="$NEW_REMOTE"
+        done
+    fi
+
     # Pull latest changes
     git reset --hard origin/"$BRANCH" >> "$LOG_FILE" 2>&1
-    git pull origin "$BRANCH" >> "$LOG_FILE" 2>&1
+    git clean -fd >> "$LOG_FILE" 2>&1
     
     # Используется docker-compose.yml из корня репозитория (cd $REPO_DIR выше).
     # Сборка отдельно от запуска: при падении сборки старый контейнер
     # продолжает работать, а в лог попадает явная ошибка, а не "успешно запущен"
-    if ! docker compose build --no-cache >> "$LOG_FILE" 2>&1; then
-        echo "[$(date '+%Y-%m-%d %H:%M:%S')] ❌ ОШИБКА СБОРКИ! Контейнер не обновлён, смотрите лог выше." >> "$LOG_FILE"
-        exit 1
+    # Обычная сборка — с кэшем (минуты). Если упала — повтор с нуля: без кэша слоёв и с очисткой
+    # кэша Next/npm, чтобы испорченный кэш не мог сломать выкладку. Старый контейнер работает до успеха.
+    export DOCKER_BUILDKIT=1
+    START_TS=$(date +%s)
+    if ! docker compose build >> "$LOG_FILE" 2>&1; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] ⚠️ Сборка с кэшем упала — повторяю с нуля..." >> "$LOG_FILE"
+        docker builder prune -af --filter type=exec.cachemount >> "$LOG_FILE" 2>&1
+        if ! docker compose build --no-cache --pull >> "$LOG_FILE" 2>&1; then
+            echo "[$(date '+%Y-%m-%d %H:%M:%S')] ❌ ОШИБКА СБОРКИ! Контейнер не обновлён, смотрите лог выше." >> "$LOG_FILE"
+            exit 1
+        fi
     fi
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] 🧱 Сборка заняла $(( $(date +%s) - START_TS )) с" >> "$LOG_FILE"
 
     docker compose up -d >> "$LOG_FILE" 2>&1
 
-    # Cleanup unused build layers
+    # Старые образы — удаляем; кэш сборки не трогаем (иначе следующая сборка снова с нуля),
+    # только то, что не использовалось больше недели — чтобы диск не забивался.
     docker image prune -f >> "$LOG_FILE" 2>&1
+    docker builder prune -f --filter until=168h >> "$LOG_FILE" 2>&1
 
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] ✅ Контейнер $CONTAINER_NAME успешно запущен!" >> "$LOG_FILE"
 else
