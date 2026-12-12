@@ -1010,8 +1010,8 @@ export default function UserProfileContent({ login }: { login: string }) {
             </div>
 
             <div className="p-3 flex flex-col md:flex-row gap-3">
-              <div className="flex gap-1.5 items-center md:-mt-12 md:items-end flex-grow min-w-0">
-                <div className="group relative shrink-0">
+              <div className="flex gap-1.5 items-center md:items-start flex-grow min-w-0">
+                <div className="group relative shrink-0 md:-mt-12">
                   {flag(userData.is_owner) ? (
                     <ProfileMediaButton
                       loading={isUploadingPhoto}
@@ -1032,18 +1032,21 @@ export default function UserProfileContent({ login }: { login: string }) {
                   </div>
                 </div>
 
-                <div className="flex flex-col min-w-0">
+                <div className="flex min-w-0 flex-1 flex-col md:pt-0.5">
                   <AccountName
                     user={userData}
                     className="text-xl font-bold text-zinc-100"
                     nameClassName="text-xl font-bold text-zinc-100"
                   />
-                  {userData.description?.trim() ? (
-                    <span className="text-xs md:text-sm text-zinc-300 lg:truncate lg:w-96">
-                      {userData.description}
-                    </span>
-                  ) : null}
-                  <ProfileInfoChips info={userData.info} className="mt-1.5" />
+                  {/* Короткое описание и строка «о себе» — в одну строку на ПК; длинное или на телефоне — переносится. */}
+                  <div className="flex min-w-0 flex-col gap-1 md:flex-row md:flex-wrap md:items-center md:gap-x-3">
+                    {userData.description?.trim() ? (
+                      <span className="whitespace-pre-line break-words text-xs text-zinc-300 md:text-sm">
+                        {userData.description}
+                      </span>
+                    ) : null}
+                    <ProfileInfoChips info={userData.info} />
+                  </div>
                 </div>
               </div>
 

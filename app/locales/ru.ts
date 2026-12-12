@@ -552,6 +552,8 @@ export const ru: Record<string, string> = {
     "friends_your_account": "А это ты",
     "message_too_long": "Сообщение слишком длинное — до 10 000 символов",
     "chat_kicked": "Вас исключили из этого чата. Вернуть может только администратор",
+    "profile_about": "О профиле",
+    "profile_about_more": "Подробнее",
     "rate_limited": "Слишком часто. Подождите немного и попробуйте снова",
     "playlist_visibility": "Кто видит плейлист",
     "playlist_by_link": "По ссылке",

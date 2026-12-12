@@ -523,6 +523,8 @@ export const en: Record<string, string> = {
   "friends_your_account": "That’s you",
   "message_too_long": "Message is too long — up to 10,000 characters",
   "chat_kicked": "You were removed from this chat. Only an admin can add you back",
+  "profile_about": "About",
+  "profile_about_more": "More",
   "rate_limited": "Too many attempts. Wait a bit and try again",
   "playlist_visibility": "Who can see the playlist",
   "playlist_by_link": "By link",

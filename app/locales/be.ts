@@ -552,6 +552,8 @@ export const be: Record<string, string> = {
     "friends_your_account": "А гэта ты",
     "message_too_long": "Паведамленне занадта доўгае — да 10 000 сімвалаў",
     "chat_kicked": "Вас выключылі з гэтага чата. Вярнуць можа толькі адміністратар",
+    "profile_about": "Пра профіль",
+    "profile_about_more": "Падрабязней",
     "rate_limited": "Занадта часта. Пачакайце крыху і паспрабуйце зноў",
     "playlist_visibility": "Хто бачыць плэйліст",
     "playlist_by_link": "Па спасылцы",
