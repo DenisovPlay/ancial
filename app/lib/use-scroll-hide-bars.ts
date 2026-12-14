@@ -35,6 +35,18 @@ export function useScrollHideBars() {
     const phone = window.matchMedia('(max-width: 1023px)');
     const lastTop = new WeakMap<Element, number>();
     let travel = 0;
+    let lastWidth = window.innerWidth;
+
+    const resetBars = () => {
+      travel = 0;
+      root.removeAttribute('data-bars-hidden');
+    };
+
+    const onResize = () => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
+      resetBars();
+    };
 
     const onScroll = (event: Event) => {
       if (!phone.matches) return;
@@ -58,8 +70,12 @@ export function useScrollHideBars() {
     };
 
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    window.addEventListener('orientationchange', resetBars);
+    window.addEventListener('resize', onResize);
     return () => {
       document.removeEventListener('scroll', onScroll, { capture: true });
+      window.removeEventListener('orientationchange', resetBars);
+      window.removeEventListener('resize', onResize);
       root.removeAttribute('data-bars-hidden');
     };
   }, [scrollHide]);

@@ -309,7 +309,7 @@ function AppsContentInner() {
       {!loading && error && (
         <div className="w-full max-w-screen-2xl px-3 py-12">
           <ErrorState
-            image="/img/status/sponge.gif"
+            image="/img/status/sponge.webp"
             title={lang?.connection_lost || 'Связь потеряна!'}
             description={`${lang?.try_refresh || 'Попробуйте обновить страницу'} · ${error}`}
             onRetry={() => window.location.reload()}

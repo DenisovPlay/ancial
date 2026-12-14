@@ -433,6 +433,35 @@ async function readAllAudioMeta(db: IDBDatabase): Promise<AudioTrackMeta[]> {
   return [...metaMap.values()];
 }
 
+let cachedAudioKeys: Set<string> | null = null;
+let cachedAudioKeysPromise: Promise<Set<string>> | null = null;
+
+function loadAudioKeys(): Promise<Set<string>> {
+  if (cachedAudioKeys) return Promise.resolve(cachedAudioKeys);
+  if (cachedAudioKeysPromise) return cachedAudioKeysPromise;
+  cachedAudioKeysPromise = (async () => {
+    const db = await getDB();
+    if (!db) return new Set<string>();
+    return new Promise<Set<string>>((resolve) => {
+      try {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAllKeys();
+        req.onsuccess = () => {
+          const keys = new Set<string>((req.result || []).map((k) => String(k)));
+          cachedAudioKeys = keys;
+          resolve(keys);
+        };
+        req.onerror = () => resolve(new Set<string>());
+      } catch {
+        resolve(new Set<string>());
+      }
+    });
+  })().finally(() => {
+    cachedAudioKeysPromise = null;
+  });
+  return cachedAudioKeysPromise;
+}
+
 export const cache = {
   audio: {
     /**
@@ -522,7 +551,12 @@ export const cache = {
             tracksStore.delete(id);
             metaStore?.delete(id);
           }
-          tx.oncomplete = () => resolve();
+          tx.oncomplete = () => {
+            if (cachedAudioKeys) {
+              for (const id of toDelete) cachedAudioKeys.delete(String(id));
+            }
+            resolve();
+          };
           tx.onerror = () => resolve();
         });
       } catch (err) {
@@ -530,20 +564,15 @@ export const cache = {
       }
     },
 
+    hasSync(trackId: number | string): boolean | null {
+      return cachedAudioKeys ? cachedAudioKeys.has(String(trackId)) : null;
+    },
+
     async has(trackId: number | string): Promise<boolean> {
-      const db = await getDB();
-      if (!db) return false;
-      return new Promise((resolve) => {
-        try {
-          const transaction = db.transaction(STORE_NAME, 'readonly');
-          const store = transaction.objectStore(STORE_NAME);
-          const request = store.getKey(String(trackId));
-          request.onsuccess = () => resolve(request.result !== undefined);
-          request.onerror = () => resolve(false);
-        } catch {
-          resolve(false);
-        }
-      });
+      const key = String(trackId);
+      if (cachedAudioKeys) return cachedAudioKeys.has(key);
+      const keys = await loadAudioKeys();
+      return keys.has(key);
     },
 
     async get(trackId: number | string): Promise<Blob | null> {
@@ -622,7 +651,10 @@ export const cache = {
                 savedAt,
               } satisfies AudioTrackMeta);
             }
-            transaction.oncomplete = () => resolve();
+            transaction.oncomplete = () => {
+              cachedAudioKeys?.add(id);
+              resolve();
+            };
             transaction.onerror = () => reject(transaction.error);
           } catch (e) {
             reject(e);
@@ -665,7 +697,10 @@ export const cache = {
           if (stores.includes(META_STORE_NAME)) {
             transaction.objectStore(META_STORE_NAME).delete(id);
           }
-          transaction.oncomplete = () => resolve();
+          transaction.oncomplete = () => {
+            cachedAudioKeys?.delete(id);
+            resolve();
+          };
           transaction.onerror = () => resolve();
         } catch {
           resolve();
@@ -686,7 +721,10 @@ export const cache = {
           if (stores.includes(META_STORE_NAME)) {
             transaction.objectStore(META_STORE_NAME).clear();
           }
-          transaction.oncomplete = () => resolve();
+          transaction.oncomplete = () => {
+            cachedAudioKeys?.clear();
+            resolve();
+          };
           transaction.onerror = () => resolve();
         } catch {
           resolve();

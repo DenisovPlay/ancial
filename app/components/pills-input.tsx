@@ -102,10 +102,9 @@ export default function PillsInput({
       <div
         ref={boxRef}
         onClick={() => inputRef.current?.focus()}
-        className={cn(
-          'relative z-10 -mt-3 flex min-h-12 w-full cursor-text flex-wrap items-center gap-1.5 border border-zinc-600/30 bg-zinc-800/90 p-1.5 transition-[border-radius] duration-300',
-          value.length > 0 ? 'rounded-3xl' : 'rounded-full',
-        )}
+        className={
+          'relative z-10 -mt-3 flex min-h-12 w-full cursor-text flex-wrap items-center gap-1.5 rounded-3xl border border-zinc-600/30 bg-zinc-800/90 p-1.5'
+        }
       >
         <AnimatePresence initial={false} mode="popLayout">
         {value.map((key) => {

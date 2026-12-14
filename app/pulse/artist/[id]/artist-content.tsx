@@ -13,15 +13,16 @@ import { usePulseTrackReport } from '../../../hooks/use-pulse-track-report';
 import { useRequireAuth } from '../../../hooks/use-require-auth';
 import { AncialAPI } from '../../../lib/api-v2';
 import { buildPulseTrackReportReasons } from '../../../lib/report-reasons';
+import { useListWindow } from '../../../lib/use-list-window';
 import { useUserCountry } from '../../../lib/user-geo';
 import PulseUploadTrackModal, { PulseDeleteTrackModal } from '../../pulse-upload-track-modal';
 import { getPulsePlaylistTracksCacheKey } from '../../playlist/playlist-model';
 import { readPulseJsonCache, removePulseCache, writePulseJsonCache } from '../../pulse-cache';
 import { usePulseFavoriteIds } from '../../player/use-pulse-favorite-ids';
+import { usePulsePageTint } from '../../player/use-pulse-tint';
 import {
   DEFAULT_ARTIST_IMAGE,
   DEFAULT_TRACK_IMAGE,
-  getPulseBackgroundColorByMood,
   PulseEmptyState,
   PulseLegalFooter,
   PulsePageHeader,
@@ -226,9 +227,21 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
 
   const missing = !loadingArtist && !artist;
   const artistCollectionActive = currentCollectionId === `artist_${cacheId}` && isPlaying;
+  const pageTint = usePulsePageTint(currentTrackObj);
+  const {
+    end: tracksWindowEnd,
+    setListElement: setTrackListElement,
+    spacerAfter: tracksSpacerAfter,
+    spacerBefore: tracksSpacerBefore,
+    start: tracksWindowStart,
+  } = useListWindow(tracks.length, cacheId);
+  const visibleTracks = useMemo(
+    () => tracks.slice(tracksWindowStart, tracksWindowEnd),
+    [tracks, tracksWindowEnd, tracksWindowStart],
+  );
 
   return (
-    <div className={cn("relative isolate flex flex-col items-center justify-center gap-3 pb-40 transition-colors duration-1000 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-b before:from-transparent before:via-black before:to-black lg:pb-64 lg:before:from-black", getPulseBackgroundColorByMood(currentTrackObj?.mood))}>
+    <div className={cn("relative isolate flex flex-col items-center justify-center gap-3 pb-40 transition-colors duration-1000 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-b before:from-transparent before:via-black before:to-black lg:pb-64 lg:before:from-black", pageTint.className)} style={pageTint.style}>
       <PulsePageHeader onBack={() => router.push('/pulse')} />
 
       {!missing ? (
@@ -360,28 +373,33 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
           <div className="w-full max-w-screen-2xl rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3">
             {loadingTracks ? <TracksPanelSkeleton rows={6} /> : null}
             {!loadingTracks && tracks.length ? (
-              <div className="flex flex-col gap-3">
-                {tracks.map((track, index) => (
-                  <PulseTrackRow
-                    currentSongId={currentSongId}
-                    isAuthenticated={isAuthenticated}
-                    key={`artist-track-${track.sid ?? index}`}
-                    onAddToPlaylist={openAddTrackToPlaylist}
-                    onCopyTrackLink={copyTrackLink}
-                    onDeleteTrack={openDeleteTrack}
-                    onEditTrack={openEditTrack}
-                    onOpenArtist={(nextArtistId) => router.push(`/pulse/artist/${encodeURIComponent(nextArtistId)}`)}
-                    onPlayTrack={(nextTrack, nextIndex) => {
-                      void playArtistPlaylist(cacheId, true, 0, nextIndex, nextTrack.sid);
-                    }}
-                    onQueueTrackNext={(trackId) => playNextTrack(trackId)}
-                    onReportTrack={reportTrack}
-                    track={track}
-                    trackIndex={index}
-                    user={user}
-                    userCountry={userCountry}
-                  />
-                ))}
+              <div ref={setTrackListElement} className="flex flex-col gap-3">
+                {tracksSpacerBefore > 0 ? <div aria-hidden style={{ height: tracksSpacerBefore }} /> : null}
+                {visibleTracks.map((track, visibleIndex) => {
+                  const index = tracksWindowStart + visibleIndex;
+                  return (
+                    <PulseTrackRow
+                      currentSongId={currentSongId}
+                      isAuthenticated={isAuthenticated}
+                      key={`artist-track-${track.sid ?? index}`}
+                      onAddToPlaylist={openAddTrackToPlaylist}
+                      onCopyTrackLink={copyTrackLink}
+                      onDeleteTrack={openDeleteTrack}
+                      onEditTrack={openEditTrack}
+                      onOpenArtist={(nextArtistId) => router.push(`/pulse/artist/${encodeURIComponent(nextArtistId)}`)}
+                      onPlayTrack={(nextTrack, nextIndex) => {
+                        void playArtistPlaylist(cacheId, true, 0, nextIndex, nextTrack.sid);
+                      }}
+                      onQueueTrackNext={(trackId) => playNextTrack(trackId)}
+                      onReportTrack={reportTrack}
+                      track={track}
+                      trackIndex={index}
+                      user={user}
+                      userCountry={userCountry}
+                    />
+                  );
+                })}
+                {tracksSpacerAfter > 0 ? <div aria-hidden style={{ height: tracksSpacerAfter }} /> : null}
               </div>
             ) : null}
             {!loadingTracks && !tracks.length ? (

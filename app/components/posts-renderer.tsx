@@ -2,7 +2,7 @@
 import { coerceToFinite as toNumber } from '../lib/convert';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useCopyToClipboard } from '../hooks/use-copy-to-clipboard';
 import { cn } from '../lib/cn';
 import { useMentionNavigation } from '../hooks/use-mention-navigation';
@@ -16,7 +16,7 @@ import { useIsUserHidden, useUserBlockAction } from '../lib/user-blocks';
 import { useAuth } from '../context/AuthContext';
 import { topicKey, topicLabel } from '../lib/post-topics';
 import { useNotification } from '../context/NotificationContext';
-import YandexRtb from './yandex-rtb';
+import YandexRtb, { YANDEX_RTB_ENABLED } from './yandex-rtb';
 import Link from 'next/link';
 import { DonateModal } from '../wallet/components/donate-modal';
 import TrackPreview from '../messages/components/track-preview';
@@ -351,7 +351,7 @@ export function PostCard({
   );
 }
 
-function PostCardInner({
+const PostCardInner = memo(function PostCardInner({
   currentUserId = null,
   hideComments = false,
   lang,
@@ -1145,7 +1145,7 @@ function PostCardInner({
         </div>
       </div>
 
-      {showAd && (
+      {YANDEX_RTB_ENABLED && showAd && (
         <div className="w-full overflow-hidden md:rounded-3xl border border-transparent md:border-zinc-600/30">
           <YandexRtb />
         </div>
@@ -1178,7 +1178,7 @@ function PostCardInner({
       />
     </>
   );
-}
+});
 
 export default function PostsRenderer({
   className,

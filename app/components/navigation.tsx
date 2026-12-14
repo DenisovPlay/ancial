@@ -932,13 +932,13 @@ export default function Navigation() {
     const GUTTER = 6;
     const measure = () => {
       if (window.innerWidth >= 1024) return setNavDock(null);
-      // Пока панели скрыты сдвигом transform: translateY(...), getBoundingClientRect() возвращает
-      // уже сдвинутые за экран координаты — не портим сохранённую позицию дока.
-      if (document.documentElement.hasAttribute('data-bars-hidden')) return;
       const l = left.getBoundingClientRect();
       const r = right.getBoundingClientRect();
       const width = r.left - l.right - GUTTER * 2;
       if (width < MIN_WIDTH || l.height === 0) return setNavDock(null);
+      // Пока панели скрыты сдвигом transform: translateY(...), l.bottom содержит сдвинутую Y-координату —
+      // горизонтально док уже проверен выше, а сохранённый bottom не портим.
+      if (document.documentElement.hasAttribute('data-bars-hidden')) return;
       setNavDock({ left: l.right + GUTTER, width, bottom: window.innerHeight - l.bottom, height: l.height });
     };
     // Покадрово ~0,7 с: после смены раздела и после поворота (iOS шлёт resize раньше, чем лэйаут устоится,

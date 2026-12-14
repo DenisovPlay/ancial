@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Modal from '../../components/modal';
 import { useAuth } from '../../context/AuthContext';
 import { usePulsePlayer, type PulseTrack } from '../../context/PulsePlayerContext';
 import { useUserCountry } from '../../lib/user-geo';
 import { PulseTrackRow } from '../pulse-components';
-import { usePulseTrackActions } from '../use-pulse-track-actions';
 import Icon from '../../components/svg-icon';
 
 type PulseQueueModalProps = {
@@ -23,7 +22,13 @@ type PulseQueueModalProps = {
   onMoveTrack: (fromIndex: number, toIndex: number) => void;
 };
 
-/** Список очереди: тот же компонент строки, что в плейлистах; свайп вправо — следующим, влево — убрать. Монтируется только при открытом окне (хуки действий не грузят лишнего в фоне). */
+const ROW_HEIGHT = 64;
+const ROW_GAP = 12;
+const ROW_STRIDE = ROW_HEIGHT + ROW_GAP;
+const OVERSCAN = 8;
+const INITIAL_WINDOW_SIZE = 28;
+
+/** Список очереди: виртуализированное окно по scrollTop (на iOS не рендерит сотни строк сразу). */
 function QueueList({
   centerCurrentRow,
   currentIndex,
@@ -37,11 +42,52 @@ function QueueList({
   const { isAuthenticated, user } = useAuth();
   const { currentSongId } = usePulsePlayer();
   const userCountry = useUserCountry();
-  const actions = usePulseTrackActions();
+  const noop = useCallback(() => {}, []);
+  const noopAsync = useCallback(async () => {}, []);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const safeCurrent = Math.max(0, Math.min(currentIndex, Math.max(0, playlist.length - 1)));
+  const initialStart = Math.max(0, safeCurrent - OVERSCAN);
+  const initialEnd = Math.min(playlist.length, initialStart + INITIAL_WINDOW_SIZE);
+  const [range, setRange] = useState(() => ({ start: initialStart, end: initialEnd }));
+
+  useEffect(() => {
+    const scroller = listRef.current?.closest<HTMLElement>('.overflow-y-auto');
+    if (!scroller) return;
+
+    let rafId = 0;
+    const updateRange = () => {
+      rafId = 0;
+      const viewHeight = scroller.clientHeight || 500;
+      const top = Math.max(0, scroller.scrollTop);
+      const nextStart = Math.max(0, Math.floor(top / ROW_STRIDE) - OVERSCAN);
+      const nextEnd = Math.min(playlist.length, Math.ceil((top + viewHeight) / ROW_STRIDE) + OVERSCAN);
+      setRange((prev) => (prev.start === nextStart && prev.end === nextEnd ? prev : { start: nextStart, end: nextEnd }));
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateRange);
+    };
+
+    updateRange();
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [playlist.length]);
+
+  const start = Math.min(range.start, Math.max(0, playlist.length - 1));
+  const end = Math.min(playlist.length, Math.max(range.end, start + 1));
+  const topSpacer = start * ROW_STRIDE;
+  const bottomSpacer = Math.max(0, (playlist.length - end) * ROW_STRIDE);
 
   return (
-    <div className="flex flex-col gap-3">
-      {playlist.map((track, i) => {
+    <div ref={listRef} className="flex flex-col">
+      {topSpacer > 0 ? <div style={{ height: topSpacer }} aria-hidden="true" /> : null}
+      <div className="flex flex-col gap-3">
+      {playlist.slice(start, end).map((track, offset) => {
+        const i = start + offset;
         const isCurrent = i === currentIndex;
         // «Вверх очереди» = сразу после играющего; для уже сыгранных вставка идёт с учётом сдвига.
         const nextSlot = i > currentIndex ? currentIndex + 1 : currentIndex;
@@ -84,14 +130,14 @@ function QueueList({
                 </div>
               )}
               highlighted={isCurrent}
-              dropdownPortal
+              hideMenu
+              disableContentVisibility
               isAuthenticated={isAuthenticated}
-              onAddToPlaylist={actions.openAddTrackToPlaylist}
-              onCopyTrackLink={actions.copyTrackLink}
+              onAddToPlaylist={noop}
+              onCopyTrackLink={noopAsync}
               onOpenArtist={(artistId) => router.push(`/pulse/artist/${encodeURIComponent(artistId)}`)}
               onPlayTrack={() => onPlayTrack(i)}
-              onQueueTrackNext={(trackId) => actions.playNextTrack(trackId)}
-              onReportTrack={actions.reportTrack}
+              onQueueTrackNext={noopAsync}
               swipeLeft={{ icon: 'IC-trash', onTrigger: () => onRemoveTrack(i), tone: 'rose' }}
               swipeRight={{ icon: 'IC-chart-hor', onTrigger: () => { if (canMoveUp) onMoveTrack(i, nextSlot); }, tone: 'purple' }}
               track={track}
@@ -102,7 +148,8 @@ function QueueList({
           </div>
         );
       })}
-      {actions.modals}
+      </div>
+      {bottomSpacer > 0 ? <div style={{ height: bottomSpacer }} aria-hidden="true" /> : null}
     </div>
   );
 }
@@ -130,12 +177,8 @@ export function PulseQueueModal({
       // Играющий трек — вверху списка, сразу под шапкой окна (её высота = верхний отступ области прокрутки).
       scroller.scrollTop += rowRect.top - scrollerRect.top - (parseFloat(getComputedStyle(scroller).paddingTop) || 0);
     };
-    // Строки списка — те же, что в плейлистах (content-visibility: auto): высота дальних уточняется по мере отрисовки,
-    // поэтому выравниваем сразу и ещё несколько раз, пока размеры не устоялись (окно при этом ещё выезжает).
     center();
     requestAnimationFrame(center);
-    window.setTimeout(center, 120);
-    window.setTimeout(center, 360);
   }, []);
 
   return (

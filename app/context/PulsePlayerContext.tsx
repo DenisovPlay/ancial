@@ -853,9 +853,12 @@ export function PulsePlayerProvider({
     const nextCurrentTime = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
     const nextDuration = Number.isFinite(audio.duration) ? audio.duration : 0;
 
-    if (modeRef.current === 'full' || forceProgressUpdate) {
+    // Слайдеры и таймеры обновляются напрямую через DOM-рефы в useVisualAudioProgress,
+    // поэтому React-состояние времени/длительности обновляем только при смене длительности
+    // или явном forceProgressUpdate (старт, перемотка, пауза), не перерисовывая провайдер 4 раза в секунду.
+    setDuration((prev) => (prev === nextDuration ? prev : nextDuration));
+    if (forceProgressUpdate) {
       setCurrentTime(nextCurrentTime);
-      setDuration(nextDuration);
 
       if (!seekingSliderRef.current) {
         setSeekValue(nextCurrentTime);

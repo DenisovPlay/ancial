@@ -17,7 +17,7 @@ import { useDialogDraftPreviews } from './lib/use-dialog-draft-previews';
 
 import Modal from '../components/modal';
 import { Dropdown, DropdownItem } from '../components/navigation';
-import YandexRtb from '../components/yandex-rtb';
+import YandexRtb, { YANDEX_RTB_ENABLED } from '../components/yandex-rtb';
 import { useAuth } from '../context/AuthContext';
 import { useAppearanceMotion } from '../lib/use-appearance';
 import { useNotification } from '../context/NotificationContext';
@@ -2666,7 +2666,7 @@ export default function MessagesContent() {
                           <AppImage skeleton={false}
                             width={160}
                             height={160}
-                            src="/img/status/sponge.gif"
+                            src="/img/status/sponge.webp"
                             alt=""
                             className="mb-3 h-40 w-40 object-contain"
                           />
@@ -2730,7 +2730,7 @@ export default function MessagesContent() {
 
                               return (
                                 <React.Fragment key={dialogHash || String(dialog.id)}>
-                                  {(index + 1) % 6 === 0 && (
+                                  {YANDEX_RTB_ENABLED && (index + 1) % 6 === 0 && (
                                     <div className="">
                                       <YandexRtb className="w-full rounded-3xl" />
                                     </div>

@@ -107,6 +107,10 @@ export type PulseTrackRowProps = {
   trailing?: React.ReactNode;
   /** Телефон: не показывать сердечко (плейлист «Избранное»). На ПК оно видно всегда. */
   hideLike?: boolean;
+  /** Скрыть меню «три точки» у строки (например, в модалке очереди). */
+  hideMenu?: boolean;
+  /** Отключить content-visibility: auto (внутри модальных скроллов на iOS вызывает пропадание и лаги). */
+  disableContentVisibility?: boolean;
   /** Выделить строку (трек очереди), даже если он на паузе. */
   highlighted?: boolean;
   /** Рендерить меню трека через портал поверх модалок, чтобы оно не растягивало внутренний скролл. */
@@ -611,10 +615,12 @@ export function getPulseBackgroundColorByMood(mood: string | null | undefined): 
   }
 }
 
-export function PulseTrackRow({
+export const PulseTrackRow = React.memo(function PulseTrackRow({
   currentSongId,
   trailing,
   hideLike = false,
+  hideMenu = false,
+  disableContentVisibility = false,
   highlighted = false,
   dropdownPortal = false,
   swipeLeft,
@@ -671,18 +677,19 @@ export function PulseTrackRow({
   const title = decodeHtmlEntities(track.title) || lang?.untitled || 'Без названия';
   const artist = decodeHtmlEntities(track.artist) || lang?.unknown_artist || 'Неизвестный исполнитель';
   const [isTrackMenuOpen, setIsTrackMenuOpen] = useState(false);
-  const [isCached, setIsCached] = useState(false);
+  const syncCached = trackId > 0 ? cache.audio.hasSync(trackId) : false;
+  const [asyncCached, setAsyncCached] = useState(false);
+  const isCached = syncCached ?? asyncCached;
   const [isSavingOffline, setIsSavingOffline] = useState(false);
   const [isDeletingOffline, setIsDeletingOffline] = useState(false);
   const trackMenuZIndex = getPulseTrackDropdownZIndex(trackIndex, isTrackMenuOpen);
 
   useEffect(() => {
+    if (trackId <= 0 || cache.audio.hasSync(trackId) !== null) return;
     let isMounted = true;
-    if (trackId > 0) {
-      cache.audio.has(trackId).then((cached) => {
-        if (isMounted) setIsCached(cached);
-      }).catch(() => { });
-    }
+    cache.audio.has(trackId).then((cached) => {
+      if (isMounted) setAsyncCached(cached);
+    }).catch(() => { });
     return () => { isMounted = false; };
   }, [trackId]);
 
@@ -694,7 +701,7 @@ export function PulseTrackRow({
       setIsDeletingOffline(true);
       try {
         await cache.audio.remove(trackId);
-        setIsCached(false);
+        setAsyncCached(false);
       } catch (e) {
         console.error('Failed to delete offline track:', e);
       } finally {
@@ -714,7 +721,7 @@ export function PulseTrackRow({
           undefined,
           true
         );
-        if (success) setIsCached(true);
+        if (success) setAsyncCached(true);
       }
     } catch (e) {
       console.error('Failed to save offline:', e);
@@ -794,7 +801,7 @@ export function PulseTrackRow({
     // --cv-size — высота содержимого (строка h-16) без полей: поля добавляются к ней, как и у отрисованной строки,
     // иначе неотрисованные строки выходили на 12px выше и страница «худела» по мере прокрутки.
     // data-list-row — строка для окна рендера длинных списков (use-list-window.ts).
-    <div data-list-row="" className="cv-auto relative [--cv-size:64px] pointer-events-none -m-1.5 p-1.5">
+    <div data-list-row={disableContentVisibility ? undefined : ''} className={cn(!disableContentVisibility && 'cv-auto', 'relative [--cv-size:64px] pointer-events-none -m-1.5 p-1.5')}>
     {/* Свайп на телефоне: подложки под строкой (вправо — «следующим», влево — в избранное), открываются за пальцем. */}
     <div aria-hidden className="pointer-events-none absolute inset-1.5 overflow-hidden rounded-3xl lg:hidden">
       <div data-swipe-side="queue" className={cn('track-swipe-side duration-200', SWIPE_TONE_CLASSES[swipeRight?.tone ?? 'purple'])}>
@@ -900,6 +907,7 @@ export function PulseTrackRow({
         </button>
       ) : null)}
 
+      {!hideMenu ? (
       <Dropdown
         position="bottom"
         align="end"
@@ -993,6 +1001,7 @@ export function PulseTrackRow({
         ) : null}
         <PulseTrackFooterActions actions={footerActions} />
       </Dropdown>
+      ) : null}
       {/* Монтируем только открытым: окно на каждую строку длинного списка — лишняя работа. */}
       {isArtistsOpen ? (
         <PulseArtistsModal
@@ -1005,7 +1014,7 @@ export function PulseTrackRow({
     </div>
     </div>
   );
-}
+});
 
 export function PulseLegalFooter({ className }: { className?: string }) {
   return (

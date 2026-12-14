@@ -1857,9 +1857,16 @@ html[data-pulse-loading] .pulse-seek-bar {
 }
 
 /* iOS-приложение: центр загрузчика — ровно в центр логотипа сплеша (--splash-y считает MainViewController).
-   Сплеш центрирован в безопасной зоне окна, а не по экрану — прежняя формула через --native-top-inset промахивалась.
-   Оба варианта (screen/page) начинаются у верха WebView, поэтому сдвиг одинаковый: от своего центра к --splash-y. */
+   Задаём высоту fixed-контейнера от верха WebView как 2 * --splash-y — тогда flex items-center ставит
+   логотип ровно на --splash-y без зависимости от dvh, pb-20 и высоты родителя. */
 html[data-ios-app][style*='--splash-y'] .brand-loader-screen,
 html[data-ios-app][style*='--splash-y'] .brand-loader-page {
-  transform: translateY(calc(var(--splash-y) - 50%));
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 0;
+  height: calc(var(--splash-y) * 2);
+  transform: none;
+  pointer-events: none;
 }

@@ -439,7 +439,7 @@ function AppInfoError({ error }: { error: string }) {
   return (
     <div className="min-h-[70vh] flex items-center justify-center w-full h-full">
       <ErrorState
-        image="/img/status/sponge.gif"
+        image="/img/status/sponge.webp"
         title={lang?.connection_lost || 'Связь потеряна!'}
         description={`${lang?.try_refresh_page || 'Попробуйте обновить страницу'} · ${error}`}
       />

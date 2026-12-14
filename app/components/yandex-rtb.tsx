@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import AppImage from './app-image';
 
+export const YANDEX_RTB_ENABLED = false;
+
 type BannerItem = {
   image: string;
   link: string;
@@ -42,7 +44,15 @@ const COMMERCE_BANNERS: BannerItem[] = [
   },
 ];
 
-export default function YandexRtb({
+export default function YandexRtb(props: {
+  blockId?: string;
+  className?: string;
+}) {
+  if (!YANDEX_RTB_ENABLED) return null;
+  return <YandexRtbBanner {...props} />;
+}
+
+function YandexRtbBanner({
   blockId,
   className,
 }: {
