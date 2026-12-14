@@ -6,6 +6,7 @@ import { getAppPlatform, IS_NATIVE_APP, NATIVE_MEDIA_SESSION_READY_EVENT } from 
 
 type ZypoAudioMediaPlugin = {
   setNowPlaying(options: { title: string; artist: string; album: string; artwork: string }): Promise<void>;
+  setPositionState(options: { duration?: number; position?: number; playbackRate?: number }): Promise<void>;
   addListener(
     eventName: 'remoteAction',
     listenerFunc: (data: { action: string; seekTime?: number }) => void,
@@ -103,7 +104,14 @@ export function installNativeMediaSession() {
         if (handler) handlers.set(action, handler);
         else handlers.delete(action);
       },
-      setPositionState() {},
+      setPositionState(state?: MediaPositionState) {
+        if (!state) return;
+        void zypoAudio.setPositionState({
+          duration: Number.isFinite(state.duration) ? state.duration : undefined,
+          playbackRate: state.playbackRate,
+          position: state.position,
+        });
+      },
       setCameraActive() {},
       setMicrophoneActive() {},
     };

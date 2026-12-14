@@ -57,6 +57,8 @@ export class NativeIosAudioElement {
   private _src = '';
   private _currentSrc = '';
   private _currentTime = 0;
+  private _syncAtMs = 0;
+  private _buffering = false;
   private _duration = 0;
   private _paused = true;
   private _ended = false;
@@ -85,6 +87,7 @@ export class NativeIosAudioElement {
   private syncFromPayload(data: AudioEventPayload) {
     if (typeof data.currentTime === 'number' && Number.isFinite(data.currentTime)) {
       this._currentTime = data.currentTime;
+      this._syncAtMs = typeof performance !== 'undefined' ? performance.now() : 0;
     }
     if (typeof data.duration === 'number' && Number.isFinite(data.duration)) {
       this._duration = data.duration;
@@ -92,10 +95,16 @@ export class NativeIosAudioElement {
     if (typeof data.paused === 'boolean') this._paused = data.paused;
     if (typeof data.ended === 'boolean') this._ended = data.ended;
     if (typeof data.volume === 'number' && Number.isFinite(data.volume)) this._volume = data.volume;
+    if (data.type === 'waiting' || data.type === 'loadstart') {
+      this._buffering = true;
+    } else if (data.type === 'playing' || data.type === 'timeupdate' || data.type === 'canplay' || data.type === 'pause' || data.type === 'ended') {
+      this._buffering = false;
+    }
     if (data.type === 'loadedmetadata' || data.type === 'canplay' || data.type === 'playing') {
       this._readyState = 4;
       this._error = null;
     } else if (data.type === 'error') {
+      this._buffering = false;
       this._error = { code: 2, message: 'Native audio error' } as MediaError;
     }
   }
@@ -130,10 +139,18 @@ export class NativeIosAudioElement {
   get readyState() { return this._readyState; }
   get error() { return this._error; }
 
-  get currentTime() { return this._currentTime; }
+  get currentTime() {
+    if (this._paused || this._ended || this._buffering || this._syncAtMs === 0 || typeof performance === 'undefined') {
+      return this._currentTime;
+    }
+    const elapsedSec = ((performance.now() - this._syncAtMs) / 1000) * this._playbackRate;
+    const extrapolated = this._currentTime + Math.max(0, elapsedSec);
+    return this._duration > 0 ? Math.min(this._duration, extrapolated) : extrapolated;
+  }
   set currentTime(value: number) {
     const safe = Number.isFinite(value) && value >= 0 ? value : 0;
     this._currentTime = safe;
+    this._syncAtMs = typeof performance !== 'undefined' ? performance.now() : 0;
     this._ended = false;
     void getPlugin().then(({ plugin }) => plugin.seek({ time: safe }));
   }
@@ -223,6 +240,8 @@ export class NativeIosAudioElement {
   }
 
   pause() {
+    this._currentTime = this.currentTime;
+    this._syncAtMs = 0;
     this._paused = true;
     void getPlugin().then(({ plugin }) => plugin.pause());
   }

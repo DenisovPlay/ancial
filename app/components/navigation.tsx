@@ -11,6 +11,7 @@ import { normalizeAvatarUrl } from '../lib/avatar';
 import { useAppearanceMotion } from '../lib/use-appearance';
 import { cn } from '../lib/cn';
 import { m, AnimatePresence, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
+import { useMotionReady } from './motion-provider';
 import Icon from './svg-icon';
 import { setNavDock } from '../lib/nav-dock';
 import { PulsePlayerRail } from '../pulse/player/pulse-player-rail';
@@ -820,8 +821,14 @@ export const DropdownItem = ({
 };
 
 const MotionNavItem = ({ children, isVisible, id }: { children: React.ReactNode, isVisible: boolean | undefined | null | "", id: string }) => {
+  const motionReady = useMotionReady();
+  // Пока domMax загружается асинхронно, AnimatePresence mode="popLayout" при смене isVisible
+  // (например, isAuthenticated false → true при гидратации) может оставить выходящий элемент в DOM без exit-анимации.
+  if (!motionReady) {
+    return isVisible ? <div key={id}>{children}</div> : null;
+  }
   return (
-    <AnimatePresence mode="popLayout">
+    <AnimatePresence mode="popLayout" initial={false}>
       {isVisible ? (
         <m.div
           layout

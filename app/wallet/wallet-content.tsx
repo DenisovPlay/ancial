@@ -651,7 +651,7 @@ export default function WalletContent() {
 
   if (loading && accounts.length === 0) {
     return (
-      <div className="flex flex-col w-full items-center justify-start min-h-screen pb-3 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
+      <div key="wallet-skeleton" className="flex flex-col w-full items-center justify-start min-h-screen pb-3 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
         <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
           <WalletLogo className="shrink-0 h-6 sm:h-8" />
           <div className="flex flex-grow" />
@@ -784,7 +784,7 @@ export default function WalletContent() {
           </div>
         </div>
       ) : (
-        <div className="flex flex-col w-full items-center justify-start min-h-screen pb-3 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
+        <div key="wallet-loaded" className="flex flex-col w-full items-center justify-start min-h-screen pb-3 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
 
           <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
             <WalletLogo className="shrink-0 h-6 sm:h-8 hover:opacity-80 duration-300 cursor-pointer active:scale-95" />
@@ -854,10 +854,10 @@ export default function WalletContent() {
           </div>
 
           {/* SERVICES */}
-          <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl duration-300 shrink-0">
-            <div className="flex gap-3 items-center w-full duration-300">
-              <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0 duration-300">{strings.payments}</span>
-              <div className="hidden lg:flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 duration-300">
+          <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
+            <div className="flex gap-3 items-center w-full">
+              <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0">{strings.payments}</span>
+              <div className="hidden lg:flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0">
                 <button className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
                   <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> {strings.all}
                 </button>
@@ -894,11 +894,11 @@ export default function WalletContent() {
 
           {/* Pending topups */}
           {topupOrders.length > 0 && (
-            <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl duration-300 shrink-0">
-              <div className="flex gap-3 items-center w-full duration-300">
-                <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0 duration-300">{lang?.topups || 'Пополнения'}</span>
-                <div className="hidden lg:flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 duration-300">
-                  <button className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+            <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
+              <div className="flex gap-3 items-center w-full">
+                <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0">{lang?.topups || 'Пополнения'}</span>
+                <div className="hidden lg:flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0">
+                  <button className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
                     <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> {strings.all}
                   </button>
                 </div>
@@ -935,10 +935,10 @@ export default function WalletContent() {
           )}
 
           {/* HISTORY */}
-          <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl duration-300 shrink-0">
-            <div className="flex gap-3 items-center w-full duration-300">
-              <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0 duration-300">{strings.history}</span>
-              <div className="flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 duration-300">
+          <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
+            <div className="flex gap-3 items-center w-full">
+              <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0">{strings.history}</span>
+              <div className="flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0">
                 <button onClick={() => handleTopage('/wallet/history')} className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
                   <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> <span>{lang?.all || 'Все'}</span>
                 </button>
