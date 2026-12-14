@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 
 import Icon from '../../../components/svg-icon';
 import Modal from '../../../components/modal';
@@ -254,7 +254,7 @@ export default function CommunityManageModal({ communityDescription, communityId
 
   const screen = (
     <AnimatePresence mode="wait" initial={false} custom={direction}>
-      <motion.div
+      <m.div
         key={screenKey}
         custom={direction}
         variants={{
@@ -268,7 +268,7 @@ export default function CommunityManageModal({ communityDescription, communityId
         transition={SCREEN_TRANSITION}
       >
         {showSection ? sectionContent : mainMenu}
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   );
 
@@ -300,7 +300,7 @@ export default function CommunityManageModal({ communityDescription, communityId
                   )}
                 >
                   {active ? (
-                    <motion.span layoutId="community-tab-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} className="absolute inset-0 rounded-full bg-purple-600" />
+                    <m.span layoutId="community-tab-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} className="absolute inset-0 rounded-full bg-purple-600" />
                   ) : null}
                   <span className="relative flex items-center gap-3">
                     <Icon name={TAB_ICONS[tab].icon} className={cn('h-6 w-6 shrink-0 duration-300', active ? 'fill-white' : 'fill-zinc-500')} />

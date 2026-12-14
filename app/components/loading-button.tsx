@@ -1,7 +1,7 @@
 'use client';
 
 import React, { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 
 import { cn } from '../lib/cn';
 import { useAppearanceMotion } from '../lib/use-appearance';
@@ -38,7 +38,7 @@ export function ButtonLoadingContent({
   return (
     <AnimatePresence mode="wait" initial={false}>
       {loading ? (
-        <motion.span
+        <m.span
           key="loading"
           initial={animate ? { opacity: 0, y: 6 } : false}
           animate={{ opacity: 1, y: 0 }}
@@ -48,9 +48,9 @@ export function ButtonLoadingContent({
         >
           <Icon name="IC-loader" className={cn('w-5 h-5 animate-spin fill-current shrink-0', spinnerClassName)} />
           {loadingText ? <span>{loadingText}</span> : null}
-        </motion.span>
+        </m.span>
       ) : success ? (
-        <motion.span
+        <m.span
           key="success"
           initial={animate ? { opacity: 0, y: 6 } : false}
           animate={{ opacity: 1, y: 0 }}
@@ -60,9 +60,9 @@ export function ButtonLoadingContent({
         >
           <Icon name="IC-check" className="w-5 h-5 fill-current shrink-0" />
           {successText ? <span>{successText}</span> : null}
-        </motion.span>
+        </m.span>
       ) : (
-        <motion.span
+        <m.span
           key="idle"
           initial={animate ? { opacity: 0, y: 6 } : false}
           animate={{ opacity: 1, y: 0 }}
@@ -71,7 +71,7 @@ export function ButtonLoadingContent({
           className="inline-flex items-center justify-center gap-3"
         >
           {children}
-        </motion.span>
+        </m.span>
       )}
     </AnimatePresence>
   );

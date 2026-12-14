@@ -9,7 +9,7 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { TypingBubble } from './components/typing-bubble';
 import { useChatWindow } from './lib/use-chat-window';
 import { useDialogDraft } from './lib/use-dialog-draft';
@@ -2559,7 +2559,7 @@ export default function MessagesContent() {
     <>
 
       <AnimatePresence initial={false}>
-        <motion.div
+        <m.div
           key={
             routeHash
               ? wallpaperPreview
@@ -2582,7 +2582,7 @@ export default function MessagesContent() {
             customImageUrl={routeHash ? (wallpaperPreview ? wallpaperPreview.customUrl : dialogBackgroundUrl) : null}
             className="h-full w-full"
           />
-        </motion.div>
+        </m.div>
       </AnimatePresence>
       <div
         aria-hidden="true"
@@ -2863,7 +2863,7 @@ export default function MessagesContent() {
             >
               <AnimatePresence mode="popLayout" initial={false}>
                 {!routeHash ? (
-                  <motion.div
+                  <m.div
                     key="welcome-pane"
                     id="welcome-pane"
                     initial={chatTransitionAnimated && isDesktop ? { opacity: 0 } : false}
@@ -2887,9 +2887,9 @@ export default function MessagesContent() {
                         {lang?.welcometochatsdesc || 'Выберите диалог слева, чтобы начать общение.'}
                       </span>
                     </div>
-                  </motion.div>
+                  </m.div>
                 ) : (
-                  <motion.div
+                  <m.div
                     key={`chat:${normalizeHash(routeHash)}`}
                     id="dialog-bg-old"
                     initial={
@@ -3471,7 +3471,7 @@ export default function MessagesContent() {
                       }}
                     />
                   )}
-                  </motion.div>
+                  </m.div>
                 )}
               </AnimatePresence>
             </div>

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAuth } from './context/AuthContext';
@@ -209,7 +209,7 @@ export default function HomeContent() {
         />
 
         {/* Welcome Notification Card */}
-        <motion.div
+        <m.div
           initial={false}
           animate={{ opacity: queryParam ? 0 : 1, y: queryParam ? -20 : 0 }}
           transition={{ duration: 0.3 }}
@@ -218,22 +218,22 @@ export default function HomeContent() {
           {/* Высота фиксирована: логотип уезжает в шапку выдачи (layoutId), а карточка не схлопывается. */}
           <div className="flex h-8 flex-col items-center justify-center text-center w-full lg:h-10">
             {!queryParam && (
-              <motion.div layoutId="home-logo" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="inline-flex">
+              <m.div layoutId="home-logo" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="inline-flex">
                 <AppImage width={132} height={40} loading="eager" src="/img/zypo/letter.svg" className='h-8 lg:h-10 w-auto inline pointer-events-none select-none' draggable={false} alt="Zypo" />
-              </motion.div>
+              </m.div>
             )}
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Search Input Container */}
         {!queryParam && (
-          <motion.div layoutId="search-bar" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="relative flex w-full max-w-screen-md flex-col z-[99999]">
+          <m.div layoutId="search-bar" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="relative flex w-full max-w-screen-md flex-col z-[99999]">
             <SearchBox onSearch={handleSearch} />
-          </motion.div>
+          </m.div>
         )}
 
         {/* Information Widgets below Search */}
-        <motion.div
+        <m.div
           initial={false}
           animate={{ opacity: queryParam ? 0 : 1, y: queryParam ? 20 : 0 }}
           transition={{ duration: 0.3 }}
@@ -279,7 +279,7 @@ export default function HomeContent() {
               </div>
             </>
           )}
-        </motion.div>
+        </m.div>
       </div>
 
       {/* 2. Выдача (рисуется поверх, пока задан запрос; шапка с логотипом и строкой — общая с главной по layoutId) */}

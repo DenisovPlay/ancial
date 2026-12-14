@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -144,7 +144,7 @@ export default function DialogSwipeRow({
         ? createPortal(
           <AnimatePresence>
             {menu ? (
-              <motion.div
+              <m.div
                 key="dialog-context-menu"
                 role="menu"
                 initial={{ opacity: 0, scale: 0.92, y: -6 }}
@@ -174,7 +174,7 @@ export default function DialogSwipeRow({
                   {muted ? <Icon name="IC-notification" className="h-5 w-5 shrink-0 fill-current" /> : <MutedBell className="h-5 w-5" />}
                   {muteLabel}
                 </button>
-              </motion.div>
+              </m.div>
             ) : null}
           </AnimatePresence>,
           document.body,

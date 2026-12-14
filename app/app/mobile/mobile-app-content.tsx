@@ -1,7 +1,7 @@
 'use client';
 
 import { Fira_Sans_Extra_Condensed } from 'next/font/google';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { m, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import AppImage from '../../components/app-image';
@@ -103,7 +103,7 @@ function InlineChip({ children, tone = 'purple', edge = 'end' }: { children: Rea
 function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const reduce = useReducedMotion();
   return (
-    <motion.div
+    <m.div
       initial={reduce ? false : { opacity: 0, y: 48 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}
@@ -111,7 +111,7 @@ function Reveal({ children, className, delay = 0 }: { children: ReactNode; class
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -161,7 +161,7 @@ function Hero({ lang, onPick }: { lang: Lang; onPick: (platform: Platform) => vo
       {/* Логотип и слоган */}
       <div className="relative z-20 flex flex-col items-center px-3 pt-16 text-center lg:pl-24 lg:pt-20">
         <div className="relative w-full max-w-[1120px]">
-          <motion.h1
+          <m.h1
             initial={{ opacity: 0, scale: 0.94, y: 40 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
@@ -176,7 +176,7 @@ function Hero({ lang, onPick }: { lang: Lang; onPick: (platform: Platform) => vo
               skeleton={false}
               className="mx-auto h-auto w-[92%] select-none drop-shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
             />
-          </motion.h1>
+          </m.h1>
           <Floating className="-left-1 top-[-6%] w-[13%] min-w-14" rotate={-12}><CoinSticker className="h-auto w-full" /></Floating>
           <Floating className="right-[2%] top-[-10%] w-[12%] min-w-12" rotate={10} delay={0.8}><BubbleSticker className="h-auto w-full" /></Floating>
           <Floating className="-left-[3%] bottom-[-6%] w-[9%] min-w-10" rotate={8} delay={1.4}><DiscSticker className="lp-spin h-auto w-full" /></Floating>
@@ -184,32 +184,32 @@ function Hero({ lang, onPick }: { lang: Lang; onPick: (platform: Platform) => vo
           <Floating className="left-[44%] top-[-18%] hidden w-[5%] sm:block" rotate={14} delay={0.4}><BoltSticker className="h-auto w-full" /></Floating>
         </div>
 
-        <motion.p
+        <m.p
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
           className={cn(HEAD, 'mt-10 max-w-4xl text-balance text-[clamp(2.1rem,5.4vw,4.6rem)] text-white')}
         >
           {lang?.mobile_landing_tagline || 'Всё, что вы любите. Теперь в кармане.'}
-        </motion.p>
-        <motion.div
+        </m.p>
+        <m.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
           className="mt-6 w-full sm:w-auto"
         >
           <StoreButtons lang={lang} onPick={onPick} />
-        </motion.div>
+        </m.div>
       </div>
 
       {/* Телефоны, выезжающие из нижней кромки */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[24rem] sm:h-[30rem] lg:left-24 lg:h-[36rem]">
-        <motion.div style={{ y: leftY }} className="absolute bottom-[-18%] left-[2%] h-full sm:left-[10%] lg:left-[16%]">
+        <m.div style={{ y: leftY }} className="absolute bottom-[-18%] left-[2%] h-full sm:left-[10%] lg:left-[16%]">
           <Shot shot={SHOTS.pulse} alt="Zypo Pulse" priority sizes="(max-width: 640px) 45vw, 360px" className="h-full -rotate-3 drop-shadow-[0_30px_60px_rgba(0,0,0,0.85)]" />
-        </motion.div>
-        <motion.div style={{ y: rightY }} className="absolute bottom-[-26%] right-[-18%] h-[105%] sm:right-[2%] lg:right-[10%]">
+        </m.div>
+        <m.div style={{ y: rightY }} className="absolute bottom-[-26%] right-[-18%] h-[105%] sm:right-[2%] lg:right-[10%]">
           <Shot shot={SHOTS.feed} alt="Zypo" priority sizes="(max-width: 640px) 70vw, 560px" className="h-full rotate-2 drop-shadow-[0_30px_60px_rgba(0,0,0,0.85)]" />
-        </motion.div>
+        </m.div>
         <UiChip className="bottom-[34%] left-[8%]" delay={0.6}>
           <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
             <AppImage src="/img/zypo/logo-rounded.webp" alt="" width={44} height={44} skeleton={false} className="h-full w-full object-cover" />

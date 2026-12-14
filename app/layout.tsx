@@ -10,6 +10,7 @@ import IconSprite from './components/icon-sprite';
 import TooltipLayer from './components/tooltip-layer';
 import MainContent from './components/main-content';
 import Navigation from './components/navigation';
+import MotionProvider from './components/motion-provider';
 import RichPresenceReporter from './components/rich-presence-reporter';
 import SWRegister from './components/sw-register';
 import CookieConsentSlot from './components/cookie-consent-slot';
@@ -95,16 +96,18 @@ export default function RootLayout({
         <NotificationProvider>
           <AuthProvider>
             <GlobalWSProvider>
-              <PulsePlayerBoundary>
-                <RichPresenceReporter />
-                {/* Приложение: кнопка «назад», ссылки сайта, системный браузер, фоновая музыка, проверка версии. */}
-                <AppRuntimeSlot />
-                <Navigation />
-                <MainContent>
-                  {children}
-                </MainContent>
-                <CookieConsentSlot />
-              </PulsePlayerBoundary>
+              <MotionProvider>
+                <PulsePlayerBoundary>
+                  <RichPresenceReporter />
+                  {/* Приложение: кнопка «назад», ссылки сайта, системный браузер, фоновая музыка, проверка версии. */}
+                  <AppRuntimeSlot />
+                  <Navigation />
+                  <MainContent>
+                    {children}
+                  </MainContent>
+                  <CookieConsentSlot />
+                </PulsePlayerBoundary>
+              </MotionProvider>
             </GlobalWSProvider>
             <BlockConfirmModal />
           </AuthProvider>

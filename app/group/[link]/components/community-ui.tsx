@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useState, useSyncExternalStore, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 
 import { Dropdown, DropdownItem } from '../../../components/navigation';
@@ -72,7 +72,7 @@ export function ViewTransition({ children, className, forward, viewKey }: { chil
   const slide = useScreenSlide();
   return (
     <AnimatePresence initial={false}>
-      <motion.div
+      <m.div
         key={viewKey}
         initial={{ opacity: 0, x: forward ? slide : -slide }}
         animate={{ opacity: 1, x: 0 }}
@@ -80,7 +80,7 @@ export function ViewTransition({ children, className, forward, viewKey }: { chil
         className={className}
       >
         {children}
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   );
 }

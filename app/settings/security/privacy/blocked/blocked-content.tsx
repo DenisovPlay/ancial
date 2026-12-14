@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 
 import { useAuth } from '../../../../context/AuthContext';
 import AppImage from '../../../../components/app-image';
@@ -98,10 +98,12 @@ export default function BlockedUsersContent() {
           options={(['block', 'ignore'] as BlockKind[]).map((kind) => ({
             value: kind,
             label: (
-              <span className="flex items-center justify-center gap-2">
-                <Icon name={kind === 'block' ? 'IC-block' : 'IC-eye-off'} className="h-5 w-5 fill-current" />
-                {kind === 'block' ? (lang?.blocked_tab || 'Заблокированные') : (lang?.ignored_tab || 'Игнорируемые')}
-                {counts[kind] > 0 ? <span className="text-sm opacity-60">{counts[kind]}</span> : null}
+              <span className="flex min-w-0 max-w-full items-center justify-center gap-1.5 px-2 text-[13px] font-medium sm:gap-2 sm:px-3 sm:text-sm">
+                <Icon name={kind === 'block' ? 'IC-block' : 'IC-eye-off'} className="h-4 w-4 shrink-0 fill-current sm:h-5 sm:w-5" />
+                <span className="truncate">
+                  {kind === 'block' ? (lang?.blocked_tab || 'Заблокированные') : (lang?.ignored_tab || 'Игнорируемые')}
+                </span>
+                {counts[kind] > 0 ? <span className="shrink-0 text-xs opacity-60 sm:text-sm">{counts[kind]}</span> : null}
               </span>
             ),
           }))}
@@ -119,7 +121,7 @@ export default function BlockedUsersContent() {
           <div className="flex flex-col overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-900">
             <AnimatePresence initial={false}>
               {visible.map((person) => (
-                <motion.div
+                <m.div
                   key={person.id}
                   layout
                   initial={{ opacity: 0, height: 0 }}
@@ -153,7 +155,7 @@ export default function BlockedUsersContent() {
                       {tab === 'block' ? (lang?.unblock_user || 'Разблокировать') : (lang?.unignore_user || 'Не игнорировать')}
                     </button>
                   </div>
-                </motion.div>
+                </m.div>
               ))}
             </AnimatePresence>
           </div>

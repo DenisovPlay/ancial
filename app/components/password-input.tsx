@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import {
   useEffect,
   useLayoutEffect,
@@ -46,7 +46,7 @@ export function PasswordEyeButton({
       <span className="relative inline-flex items-center justify-center w-6 h-6">
         <Icon name="IC-auth-eye" className="w-6 h-6 fill-white" />
         <svg viewBox="0 0 48 48" aria-hidden="true" className="pointer-events-none absolute inset-0 w-6 h-6">
-          <motion.line
+          <m.line
             x1="6"
             y1="6"
             x2="42"
@@ -218,7 +218,7 @@ export function PasswordInput({
             {chars.map((ch, idx) => {
               const isCharShown = idx < revealedCount;
               return (
-                <motion.span
+                <m.span
                   key={`${idx}-${isCharShown ? 'c' : 'd'}`}
                   initial={{
                     opacity: 0.45,
@@ -237,7 +237,7 @@ export function PasswordInput({
                   className="inline-block"
                 >
                   {isCharShown ? ch : '•'}
-                </motion.span>
+                </m.span>
               );
             })}
           </div>

@@ -1,16 +1,23 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import dynamic from 'next/dynamic';
+import { useState, useSyncExternalStore } from 'react';
 
 import { useAuth } from '../context/AuthContext';
 import { getBlockConfirm, resolveBlockConfirm, subscribeBlockConfirm } from '../lib/user-blocks';
-import Modal from './modal';
 import Icon from './svg-icon';
+
+const Modal = dynamic(() => import('./modal'), { ssr: false });
 
 /** Подтверждение «В чёрный список» — одна на всё приложение (в layout). */
 export default function BlockConfirmModal() {
   const { lang } = useAuth();
   const request = useSyncExternalStore(subscribeBlockConfirm, getBlockConfirm, () => null);
+  const [mounted, setMounted] = useState(false);
+  if (request && !mounted) {
+    setMounted(true);
+  }
+  if (!mounted) return null;
 
   return (
     <Modal isOpen={Boolean(request)} onClose={() => resolveBlockConfirm(false)} title={lang?.block_confirm_title || 'Добавить в чёрный список?'}>

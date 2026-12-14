@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { setAuthToken } from '../lib/cache-helpers';
@@ -284,7 +284,7 @@ export default function SignupContent() {
 
               <AnimatePresence initial={false}>
                 {error ? (
-                  <motion.div
+                  <m.div
                     key="signup-error"
                     initial={motionCfg.expand ? { opacity: 0, height: 0 } : false}
                     animate={{ opacity: 1, height: 'auto' }}
@@ -298,7 +298,7 @@ export default function SignupContent() {
                         <label className="text-sm lg:text-base w-full break-words">{error}</label>
                       </div>
                     </div>
-                  </motion.div>
+                  </m.div>
                 ) : null}
               </AnimatePresence>
 

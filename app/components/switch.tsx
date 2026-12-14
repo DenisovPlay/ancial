@@ -1,6 +1,6 @@
 'use client';
 
-import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
+import { animate, m, useMotionValue, useTransform } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '../lib/cn';
 import { useAppearanceMotion } from '../lib/use-appearance';
@@ -169,17 +169,17 @@ export function Switch({
       {/* Статичный слой стекла без пересчёта переменных при переключении */}
       <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
         <span className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] absolute inset-0 rounded-full" />
-        <motion.span
+        <m.span
           style={{ opacity: offOpacity }}
           className={cn('absolute inset-0 rounded-full', TONE_BG_CLASSES[offTone])}
         />
-        <motion.span
+        <m.span
           style={{ opacity: onOpacity }}
           className={cn('absolute inset-0 rounded-full', TONE_BG_CLASSES[tone])}
         />
       </span>
 
-      <motion.span
+      <m.span
         style={{ x: thumbX }}
         // Зажатие: капсула раздувается за пределы дорожки и становится стеклом; форма та же (равный scale).
         animate={
@@ -206,7 +206,7 @@ export function Switch({
             isPressed && !disabled ? 'opacity-0' : 'opacity-100',
           )}
         />
-      </motion.span>
+      </m.span>
     </button>
   );
 }

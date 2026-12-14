@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 
 /**
  * TypingDots
@@ -10,7 +10,7 @@ export function TypingDots() {
   return (
     <span className="flex items-center gap-[3px] h-5">
       {[0, 1, 2].map((i) => (
-        <motion.span
+        <m.span
           key={i}
           className="block h-2 w-2 rounded-full bg-zinc-400"
           animate={{ y: [0, -5, 0] }}
@@ -38,7 +38,7 @@ export function TypingBubble({
   typingUsersList?: { id: string; url: string }[];
 }) {
   return (
-    <motion.div
+    <m.div
       key="typing-bubble"
       initial={{ opacity: 0, y: 10, x: -10, scale: 0.8 }}
       animate={{ opacity: 1, y: 0, x: 0, scale: 1 }}
@@ -51,7 +51,7 @@ export function TypingBubble({
         <div className="flex items-center mb-1 shrink-0">
           <AnimatePresence>
             {typingUsersList.map((user, i) => (
-              <motion.div
+              <m.div
                 key={user.id}
                 initial={{ opacity: 0, x: -8, scale: 0.5 }}
                 animate={{ opacity: 1, x: 0, scale: 1 }}
@@ -60,7 +60,7 @@ export function TypingBubble({
                 className={`relative h-7 shrink-0 ${i === 0 ? 'w-7' : 'w-4'}`}
                 style={{ zIndex: typingUsersList.length - i }}
               >
-                <motion.img
+                <m.img
                   src={user.url}
                   alt=""
                   initial={{ x: -20 }}
@@ -70,7 +70,7 @@ export function TypingBubble({
                   className="w-7 h-7 min-w-[28px] max-w-[28px] rounded-full object-cover border border-zinc-600/30 shadow absolute top-0"
                   style={{ left: i === 0 ? 0 : -12 }}
                 />
-              </motion.div>
+              </m.div>
             ))}
           </AnimatePresence>
         </div>
@@ -78,6 +78,6 @@ export function TypingBubble({
       <div className="flex items-center gap-1.5">
         <TypingDots />
       </div>
-    </motion.div>
+    </m.div>
   );
 }

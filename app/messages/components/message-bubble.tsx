@@ -4,7 +4,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { useSanitizedHtml } from '../../lib/use-sanitized-html';
 import { useAppearanceMotion } from '../../lib/use-appearance';
 import { SITE_DOMAIN } from '../../config';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { useCopyToClipboard } from '../../hooks/use-copy-to-clipboard';
 import { useMentionNavigation } from '../../hooks/use-mention-navigation';
 import { useNotification } from '../../context/NotificationContext';
@@ -597,7 +597,7 @@ function MessageBubble({
     <>
       <AnimatePresence>
         {menuOpen ? (
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, pointerEvents: 'none' }}
@@ -964,7 +964,7 @@ function MessageBubble({
                           <div className="flex min-w-max shrink-0">
                             <AnimatePresence initial={false}>
                               {reactions.length > 0 ? (
-                                <motion.div
+                                <m.div
                                   key="reactions-list"
                                   // Без overflow-hidden и анимации высоты: иначе увеличенная при наведении реакция обрезается.
                                   initial={smooth ? { opacity: 0, scale: 0.9 } : false}
@@ -979,7 +979,7 @@ function MessageBubble({
                                         const mine = group.users.includes(String(currentUserId));
                                         const shown = group.users.slice(0, 3);
                                         return (
-                                          <motion.button
+                                          <m.button
                                             key={group.emoji}
                                             layout={smooth ? 'position' : false}
                                             initial={smooth ? { opacity: 0, scale: 0.65 } : false}
@@ -1017,12 +1017,12 @@ function MessageBubble({
                                             {group.users.length > 3 ? (
                                               <span className="pr-1.5 text-xs font-semibold text-zinc-200">{group.users.length}</span>
                                             ) : null}
-                                          </motion.button>
+                                          </m.button>
                                         );
                                       })}
                                     </AnimatePresence>
                                   </div>
-                                </motion.div>
+                                </m.div>
                               ) : null}
                             </AnimatePresence>
                           </div>

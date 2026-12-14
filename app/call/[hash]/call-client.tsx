@@ -10,7 +10,7 @@ import { type DialogMeta, type DialogUser } from '../../messages/lib/messages-sh
 import Modal from '../../components/modal';
 import { Dropdown, DropdownItem } from '../../components/navigation';
 import { useAppearanceMotion } from '../../lib/use-appearance';
-import { motion, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
+import { m, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
 import BrandLoader from '../../components/brand-loader';
@@ -161,7 +161,7 @@ function CallControlButton({
   } ${!responsive ? 'active:scale-95' : ''} ${className}`;
 
   return (
-    <motion.div
+    <m.div
       ref={itemRef}
       onMouseMove={responsive ? handleMouseMove : undefined}
       onMouseLeave={responsive ? handleMouseLeave : undefined}
@@ -191,7 +191,7 @@ function CallControlButton({
         className={baseClassName}
       >
         {responsive && (
-          <motion.div
+          <m.div
             className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80"
             style={{ background: itemSheen }}
           />
@@ -200,7 +200,7 @@ function CallControlButton({
           {children}
         </div>
       </button>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -1036,7 +1036,7 @@ export default function CallClient() {
         {/* Панель управления */}
         <div className="absolute inset-x-0 bottom-3 z-40">
           <div className="max-w-screen-lg mx-auto flex items-center justify-center">
-            <motion.div
+            <m.div
               ref={pillRef}
               data-app-nav="call-pill"
               onMouseMove={responsive ? handlePillMouseMove : undefined}
@@ -1048,7 +1048,7 @@ export default function CallClient() {
               {/* Стекло — слоем под содержимым: у пилюли overflow-visible и движущиеся дети. */}
               <div className="glass-nav rounded-full absolute w-full h-full top-0 left-0 z-[-1]"></div>
               {responsive && (
-                <motion.div
+                <m.div
                   className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80"
                   style={{ background: pillSheen }}
                 />
@@ -1146,7 +1146,7 @@ export default function CallClient() {
               >
                 <Icon name="IC-exit" className="h-7 w-7 fill-current" aria-hidden="true" />
               </CallControlButton>
-            </motion.div>
+            </m.div>
           </div>
         </div>
       </div>

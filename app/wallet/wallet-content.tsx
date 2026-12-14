@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState, useMemo, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -1073,7 +1073,7 @@ export default function WalletContent() {
 
           <AnimatePresence initial={false}>
             {topupError ? (
-              <motion.div
+              <m.div
                 key="topup-error"
                 initial={expandMotion ? { opacity: 0, height: 0 } : false}
                 animate={{ opacity: 1, height: 'auto' }}
@@ -1082,7 +1082,7 @@ export default function WalletContent() {
                 className="overflow-hidden"
               >
                 <p className="text-red-500 text-sm font-semibold px-3">{topupError}</p>
-              </motion.div>
+              </m.div>
             ) : null}
           </AnimatePresence>
 

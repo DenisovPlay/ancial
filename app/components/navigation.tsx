@@ -10,7 +10,7 @@ import { AncialAPI } from '../lib/api-v2';
 import { normalizeAvatarUrl } from '../lib/avatar';
 import { useAppearanceMotion } from '../lib/use-appearance';
 import { cn } from '../lib/cn';
-import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
+import { m, AnimatePresence, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
 import Icon from './svg-icon';
 import { setNavDock } from '../lib/nav-dock';
 import { PulsePlayerRail } from '../pulse/player/pulse-player-rail';
@@ -123,7 +123,7 @@ export const NavItem = ({
     <>
       {/* Specular sheen inside round NavItem in full glass mode */}
       {responsive && (
-        <motion.div
+        <m.div
           className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80"
           style={{ background: itemSheen }}
         />
@@ -152,7 +152,7 @@ export const NavItem = ({
 
   if (href) {
     return (
-      <motion.div
+      <m.div
         ref={itemRef}
         onMouseMove={responsive ? handleMouseMove : undefined}
         onMouseLeave={responsive ? handleMouseLeave : undefined}
@@ -176,12 +176,12 @@ export const NavItem = ({
         <Link href={href} className={className} onClick={onClick} style={style}>
           {innerContent}
         </Link>
-      </motion.div>
+      </m.div>
     );
   }
 
   return (
-    <motion.div
+    <m.div
       ref={itemRef}
       onMouseMove={responsive ? handleMouseMove : undefined}
       onMouseLeave={responsive ? handleMouseLeave : undefined}
@@ -205,7 +205,7 @@ export const NavItem = ({
       <button type="button" onClick={onClick} className={className} style={style}>
         {innerContent}
       </button>
-    </motion.div>
+    </m.div>
   );
 };
 
@@ -303,7 +303,7 @@ export function DropdownMenuPanel({
   };
 
   return (
-    <motion.div
+    <m.div
       ref={menuContainerRef}
       onMouseMove={responsive ? handleMouseMove : undefined}
       onMouseLeave={responsive ? handleMouseLeave : undefined}
@@ -324,7 +324,7 @@ export function DropdownMenuPanel({
     >
       {/* Apple Liquid Glass Specular Sheen (только в режиме "Полное") */}
       {responsive && (
-        <motion.div
+        <m.div
           className="pointer-events-none absolute inset-0 z-0 rounded-3xl opacity-80"
           style={{
             background: sheenBackground,
@@ -332,7 +332,7 @@ export function DropdownMenuPanel({
         />
       )}
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -739,7 +739,7 @@ export const DropdownItem = ({
     <>
       {/* Specular sheen inside item (только в режиме "Полное") */}
       {responsive && (
-        <motion.div
+        <m.div
           className="pointer-events-none absolute inset-0 z-0 rounded-3xl opacity-75"
           style={{ background: itemSheen }}
         />
@@ -760,7 +760,7 @@ export const DropdownItem = ({
 
   if (href) {
     return (
-      <motion.div
+      <m.div
         ref={itemRef}
         onMouseMove={responsive ? handleMouseMove : undefined}
         onMouseLeave={responsive ? handleMouseLeave : undefined}
@@ -785,12 +785,12 @@ export const DropdownItem = ({
         <Link href={href} className={itemClassName} onClick={onClick}>
           {content}
         </Link>
-      </motion.div>
+      </m.div>
     );
   }
 
   return (
-    <motion.div
+    <m.div
       ref={itemRef}
       onMouseMove={responsive ? handleMouseMove : undefined}
       onMouseLeave={responsive ? handleMouseLeave : undefined}
@@ -815,7 +815,7 @@ export const DropdownItem = ({
       <button type="button" onClick={onClick} className={itemClassName}>
         {content}
       </button>
-    </motion.div>
+    </m.div>
   );
 };
 
@@ -823,7 +823,7 @@ const MotionNavItem = ({ children, isVisible, id }: { children: React.ReactNode,
   return (
     <AnimatePresence mode="popLayout">
       {isVisible ? (
-        <motion.div
+        <m.div
           layout
           key={id}
           initial={{ opacity: 0, scale: 0.5 }}
@@ -832,7 +832,7 @@ const MotionNavItem = ({ children, isVisible, id }: { children: React.ReactNode,
           transition={{ duration: 0.25, ease: "easeInOut" }}
         >
           {children}
-        </motion.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
   );
@@ -1031,7 +1031,7 @@ export default function Navigation() {
   return (
     <>
       {!isCinemaContext && (
-        <motion.nav
+        <m.nav
           ref={desktopDockRef}
           onMouseMove={responsive ? handleDesktopMouseMove : undefined}
           onMouseLeave={responsive ? handleDesktopMouseLeave : undefined}
@@ -1048,7 +1048,7 @@ export default function Navigation() {
           {/* Стекло — слоем под содержимым: у пилюли overflow-visible и движущиеся дети. */}
           <div className="glass-nav rounded-full absolute w-full h-full top-0 left-0 z-[-1]"></div>
           {responsive && (
-            <motion.div
+            <m.div
               className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80"
               style={{ background: desktopSheen }}
             />
@@ -1124,7 +1124,7 @@ export default function Navigation() {
           <MotionNavItem id="desktop-settings-unauth" isVisible={!isAuthenticated}>
             <NavItem href="/settings" icon="IC-settings" />
           </MotionNavItem>
-        </motion.nav>
+        </m.nav>
       )}
       {!isCinemaContext ? <PulsePlayerRail top={railTop} active={!isPulseContext && !pathname?.startsWith('/new/pulse')} /> : null}
 
@@ -1132,7 +1132,7 @@ export default function Navigation() {
       {/* Полоса навигации пропускает касания: в промежутке между пилюлями стоит мини-плеер. Пилюли — кликабельны. */}
       {!isCinemaWatchContext && (
         <nav data-app-nav="mobile" className="lg:hidden pointer-events-none fixed bottom-0 left-0 w-full flex items-center p-1 z-[1600] [&>*]:pointer-events-auto">
-          <motion.div
+          <m.div
             ref={mobilePillRef}
             onMouseMove={responsive ? handleMobileMouseMove : undefined}
             onMouseLeave={responsive ? handleMobileMouseLeave : undefined}
@@ -1149,7 +1149,7 @@ export default function Navigation() {
             {/* Стекло — слоем под содержимым: у пилюли overflow-visible и движущиеся дети. */}
             <div className="glass-nav rounded-full absolute w-full h-full top-0 left-0 z-[-1]"></div>
             {responsive && (
-              <motion.div
+              <m.div
                 className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80"
                 style={{ background: mobileSheen }}
               />
@@ -1214,9 +1214,9 @@ export default function Navigation() {
             <MotionNavItem id="groups" isVisible={!isMiniAppContext && isAuthenticated && user ? true : false}>
               <NavItem href="/groups" icon="IC-groups" />
             </MotionNavItem>
-          </motion.div>
+          </m.div>
           <div className="flex-grow"></div>
-          <motion.div
+          <m.div
             ref={mobileRightPillRef}
             onMouseMove={responsive ? handleMobileRightMouseMove : undefined}
             onMouseLeave={responsive ? handleMobileRightMouseLeave : undefined}
@@ -1233,7 +1233,7 @@ export default function Navigation() {
             {/* Стекло — слоем под содержимым: у пилюли overflow-visible и движущиеся дети. */}
             <div className="glass-nav rounded-full absolute w-full h-full top-0 left-0 z-[-1]"></div>
             {responsive && (
-              <motion.div
+              <m.div
                 className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80"
                 style={{ background: mobileRightSheen }}
               />
@@ -1286,7 +1286,7 @@ export default function Navigation() {
                 <NavItem href="/" icon="IC-search" />
               </Dropdown>
             </MotionNavItem>
-          </motion.div>
+          </m.div>
         </nav>
       )}
     </>

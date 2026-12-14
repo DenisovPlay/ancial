@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { setAuthToken } from '../lib/cache-helpers';
@@ -24,7 +24,7 @@ function AuthErrorBanner({ error, expand }: { error: string | null; expand: bool
   return (
     <AnimatePresence initial={false}>
       {error ? (
-        <motion.div
+        <m.div
           key="auth-error"
           initial={expand ? { opacity: 0, height: 0 } : false}
           animate={{ opacity: 1, height: 'auto' }}
@@ -38,7 +38,7 @@ function AuthErrorBanner({ error, expand }: { error: string | null; expand: bool
               <label className="text-sm lg:text-base w-full break-words">{error}</label>
             </div>
           </div>
-        </motion.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
   );

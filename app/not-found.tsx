@@ -42,7 +42,8 @@ export default function NotFound() {
       <style jsx global>{`
         @font-face {
           font-family: 'NauryzRedKedsWeather';
-          src: url('/fonts/NauryzRedKeds.ttf');
+          src: url('/fonts/NauryzRedKeds.woff2') format('woff2');
+          font-display: swap;
         }
 
         .cutetext {

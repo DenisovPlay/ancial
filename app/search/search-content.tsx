@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -250,14 +250,14 @@ export default function SearchContent() {
         {/* Шапка как в классической выдаче: логотип слева, строка поиска правее (на телефоне — друг под другом). */}
         <div className="flex w-full flex-col items-center gap-3 lg:flex-row">
           {/* Логотип и строка «переезжают» сюда с главной (общие layoutId с home-content.tsx). */}
-          <motion.div layoutId="home-logo" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="shrink-0">
+          <m.div layoutId="home-logo" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="shrink-0">
             <Link href="/" className="block cursor-pointer duration-300 hover:opacity-90 active:scale-95" aria-label="Zypo">
               <AppImage width={158} height={48} loading="eager" src="/img/zypo/letter.svg" alt="Zypo" className="h-12 w-auto" />
             </Link>
-          </motion.div>
-          <motion.div layoutId="search-bar" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="relative z-[99999] flex w-full max-w-screen-md flex-col">
+          </m.div>
+          <m.div layoutId="search-bar" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="relative z-[99999] flex w-full max-w-screen-md flex-col">
             <SearchBox key={query} initialValue={query} onSearch={onSearch} />
-          </motion.div>
+          </m.div>
         </div>
         <div ref={tabsRef} role="tablist" aria-label={lang?.search_page_title || 'Поиск'} className="drag-scroll viewport -mx-3 flex w-[calc(100%+1.5rem)] flex-nowrap overflow-x-auto px-3 pb-3 lg:mx-0 lg:w-full lg:px-0">
           <div className="flex flex-shrink-0 flex-row flex-nowrap gap-3">

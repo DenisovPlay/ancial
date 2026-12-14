@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 
 import { useAuth } from '../context/AuthContext';
 import {
@@ -95,7 +95,7 @@ export default function CookieConsent() {
     <AnimatePresence initial={false}>
       {visible ? (
         <div className="cookie-consent-host pointer-events-none fixed bottom-[4.75rem] left-3 right-3 z-[55] lg:bottom-3 lg:left-auto lg:right-3 lg:w-96 lg:max-w-[calc(100vw-7.5rem)]">
-          <motion.aside
+          <m.aside
             key="cookie-consent-banner"
             aria-label={lang?.cookie_banner_more || 'Cookie notice'}
             initial={smooth ? { opacity: 0, y: 12, scale: 0.98 } : false}
@@ -127,7 +127,7 @@ export default function CookieConsent() {
                 {lang?.cookie_banner_accept || 'Принять'}
               </button>
             </div>
-          </motion.aside>
+          </m.aside>
         </div>
       ) : null}
     </AnimatePresence>

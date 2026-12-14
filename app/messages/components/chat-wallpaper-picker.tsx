@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../../components/svg-icon';
 import { useAuth } from '../../context/AuthContext';
@@ -203,7 +203,7 @@ export default function ChatWallpaperPicker({
 
       {/* Живой фон превью с плавным кросс-фейдом при переключении (на ПК рисуется общим слоем на весь экран) */}
       <AnimatePresence initial={false}>
-        <motion.div
+        <m.div
           key={previewKey}
           initial={animated ? { opacity: 0, scale: 1.03 } : false}
           animate={{ opacity: 1, scale: 1 }}
@@ -216,7 +216,7 @@ export default function ChatWallpaperPicker({
             customImageUrl={previewCustomUrl}
             className="h-full w-full"
           />
-        </motion.div>
+        </m.div>
       </AnimatePresence>
 
       {/* Верхняя панель: назад + заголовок + «Готово» */}

@@ -13,7 +13,7 @@ import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import type { DialogMeta, GroupMember } from '../../../messages/lib/messages-shared';
 import { canManageCommunityMember } from '../../../group/[link]/lib/community-types';
 import { useAppearanceMotion } from '../../../lib/use-appearance';
-import { motion, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
+import { m, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
 import GroupCallTile from '../components/group-call-tile';
 import {
   getGroupCallGridClass,
@@ -148,7 +148,7 @@ function CallControlButton({
   const baseClassName = `relative overflow-hidden ${className || 'flex'} h-14 w-14 cursor-pointer items-center justify-center rounded-full border transition-[color,background-color,border-color,transform,opacity] duration-300 ${disabled ? 'cursor-not-allowed text-zinc-500 opacity-40' : ''} ${danger ? 'border-red-500/30 bg-red-600/90 text-white hover:bg-red-500 shadow' : active ? 'border-purple-500/30 bg-purple-600/90 text-white hover:bg-purple-500 shadow' : off ? 'border-transparent text-red-500 hover:border-red-600/30 hover:bg-red-950/50' : 'border-transparent text-zinc-200 hover:border-zinc-600/30 hover:bg-zinc-700/95'} ${!responsive ? 'active:scale-95' : ''}`;
 
   return (
-    <motion.div
+    <m.div
       ref={itemRef}
       onMouseMove={responsive ? handleMouseMove : undefined}
       onMouseLeave={responsive ? handleMouseLeave : undefined}
@@ -178,7 +178,7 @@ function CallControlButton({
         className={baseClassName}
       >
         {responsive && (
-          <motion.div
+          <m.div
             className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80"
             style={{ background: itemSheen }}
           />
@@ -187,7 +187,7 @@ function CallControlButton({
           {children}
         </div>
       </button>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -474,7 +474,7 @@ function GroupCallRoom({ config, hash, returnPath }: { config: GroupCallConfig; 
       </main>
 
       <div className="absolute inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(env(safe-area-inset-bottom,0px),0.75rem)]">
-        <motion.div
+        <m.div
           ref={pillRef}
           data-app-nav="call-pill"
           onMouseMove={responsive ? handlePillMouseMove : undefined}
@@ -486,7 +486,7 @@ function GroupCallRoom({ config, hash, returnPath }: { config: GroupCallConfig; 
           {/* Стекло — слоем под содержимым: у пилюли overflow-visible и движущиеся дети. */}
           <div className="glass-nav rounded-full absolute w-full h-full top-0 left-0 z-[-1]"></div>
           {responsive && (
-            <motion.div
+            <m.div
               className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80"
               style={{ background: pillSheen }}
             />
@@ -580,7 +580,7 @@ function GroupCallRoom({ config, hash, returnPath }: { config: GroupCallConfig; 
           <CallControlButton danger label={lang?.voice_room_leave || 'Выйти'} onClick={handleLeave}>
             <Icon name="IC-exit" className="h-7 w-7 fill-current" aria-hidden="true" />
           </CallControlButton>
-        </motion.div>
+        </m.div>
       </div>
 
       <Modal

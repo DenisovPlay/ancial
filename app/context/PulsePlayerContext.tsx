@@ -12,6 +12,7 @@ import React, {
   type ComponentType,
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 
 import { AncialAPI } from '../lib/api-v2';
@@ -21,7 +22,6 @@ import { useStableCallbacks } from '../lib/use-stable-callbacks';
 import { shouldDisableWebAudioForDevice, useEqualizer } from '../pulse/player/use-equalizer';
 import { usePulseFavorites } from '../pulse/player/use-pulse-favorites';
 import { useAddToPlaylist } from '../pulse/player/use-add-to-playlist';
-import { loadPulseLyrics } from '../pulse/player/lyrics-service';
 import {
   getServerLyricsEnabled,
   readLyricsEnabled,
@@ -33,7 +33,6 @@ import { IS_NATIVE_APP, NATIVE_MEDIA_SESSION_READY_EVENT } from '../lib/platform
 import { useVisualAudioProgress, VISUAL_PROGRESS_STEP_MS } from '../pulse/player/use-visual-audio-progress';
 import type { RepeatMode } from '../pulse/player/pulse-player-full-controls';
 import type { PulsePlayerFullProps } from '../pulse/player/pulse-player-full';
-import { PulsePlayerModals } from '../pulse/player/pulse-player-modals';
 import PulseDislikeHost from '../pulse/dislikes/pulse-dislike-host';
 import { findPlayableIndex, type DislikeTrackLike } from '../pulse/dislikes/dislike-utils';
 import { ensurePulseDislikesStarted, isPulseTrackDisliked } from '../pulse/dislikes/use-pulse-dislikes';
@@ -132,12 +131,6 @@ function findTrackIndex(tracks: PulseTrack[], expectedTrackId: number, fallbackI
 // Длительность переезда мини-плеера снизу в шапку чата (совпадает с duration-500 в pulse-player-mini).
 const MINI_PLAYER_HANDOFF_MS = 500;
 import { shouldRunPulseFullPlayerWork } from '../pulse/player/pulse-player-visibility';
-import {
-  getCachedAudioObjectUrl,
-  getDownloadedAudioTracks,
-  mapDownloadedAudioToTracks,
-  releaseObjectUrl,
-} from '../pulse/player/offline-audio';
 import { useAuth } from './AuthContext';
 import { useNotification } from './NotificationContext';
 import { useUserCountry } from '../lib/user-geo';
@@ -277,6 +270,30 @@ const PRELOAD_PROGRESS_THRESHOLD = 0.5;
 const PLAYER_LISTEN_COUNT_AT_SECONDS = 30;
 const PLAYER_PROGRESS_LOOP_INTERVAL_MS = VISUAL_PROGRESS_STEP_MS;
 /** Свёрнутый полный плеер держим в памяти ещё столько — хватает доиграть анимацию ухода (500 мс). */
+const PulsePlayerModals = dynamic(
+  () => import('../pulse/player/pulse-player-modals').then((mod) => mod.PulsePlayerModals),
+  { ssr: false }
+);
+
+let offlineAudioPromise: Promise<typeof import('../pulse/player/offline-audio')> | null = null;
+const loadOfflineAudio = () => {
+  offlineAudioPromise ??= import('../pulse/player/offline-audio').catch((error: unknown) => {
+    offlineAudioPromise = null;
+    throw error;
+  });
+  return offlineAudioPromise;
+};
+
+function releaseObjectUrl(objectUrl: string | null | undefined) {
+  if (!objectUrl) return null;
+  try {
+    URL.revokeObjectURL(objectUrl);
+  } catch (error) {
+    console.error('Failed to revoke audio object URL', error);
+  }
+  return null;
+}
+
 const FULL_PLAYER_UNMOUNT_DELAY_MS = 1000;
 
 /**
@@ -885,6 +902,7 @@ export function PulsePlayerProvider({
             let resolved = nextSource;
             let isBlobUrl = false;
             if (nextTrackId > 0) {
+              const { getCachedAudioObjectUrl } = await loadOfflineAudio();
               const localBlobUrl = await getCachedAudioObjectUrl(nextTrackId);
               if (localBlobUrl) {
                 resolved = localBlobUrl;
@@ -1204,6 +1222,7 @@ export function PulsePlayerProvider({
 
     if (trackId > 0) {
       try {
+        const { getCachedAudioObjectUrl } = await loadOfflineAudio();
         const localBlobUrl = await getCachedAudioObjectUrl(trackId);
         if (localBlobUrl) {
           activeBlobUrlRef.current = localBlobUrl;
@@ -1316,6 +1335,7 @@ export function PulsePlayerProvider({
     // Виртуальная коллекция «Сохранённые» — целиком из IndexedDB, работает и офлайн
     if (kind === 'downloads') {
       try {
+        const { getDownloadedAudioTracks, mapDownloadedAudioToTracks } = await loadOfflineAudio();
         return mapDownloadedAudioToTracks(await getDownloadedAudioTracks());
       } catch (e) {
         console.error('Failed to read downloaded tracks list', e);
@@ -1368,6 +1388,7 @@ export function PulsePlayerProvider({
           }
 
           // 3. Запасной выбор при офлайне: возвращаем список всех скачанных в IndexedDB треков
+          const { getDownloadedAudioTracks, mapDownloadedAudioToTracks } = await loadOfflineAudio();
           const downloadedTracks = await getDownloadedAudioTracks();
           if (downloadedTracks.length > 0) {
             console.log(`[Pulse] Offline: playing downloaded tracks from IndexedDB (${downloadedTracks.length} tracks)`);
@@ -1379,6 +1400,7 @@ export function PulsePlayerProvider({
       } else if (kind === 'track') {
         // Если это одиночный трек — попробуем проверить метаданные в IndexedDB
         try {
+          const { getDownloadedAudioTracks, mapDownloadedAudioToTracks } = await loadOfflineAudio();
           const downloadedTracks = await getDownloadedAudioTracks();
           const offlineTrack = downloadedTracks.find(t => String(t.id) === resolvedId);
           if (offlineTrack) {
@@ -2371,6 +2393,7 @@ export function PulsePlayerProvider({
 
     void (async () => {
       try {
+        const { loadPulseLyrics } = await import('../pulse/player/lyrics-service');
         const lyricsData = await loadPulseLyrics({ ...capturedTrack, sid: currentSongId }, controller.signal);
         if (cancelled) return;
         setLyricsLines(lyricsData.lines);
@@ -3168,6 +3191,13 @@ export function PulsePlayerProvider({
     );
   };
 
+  const [modalsMounted, setModalsMounted] = useState(false);
+  const anyPlayerModalOpen =
+    isAddToPlaylistOpen || isBlockedTrackModalOpen || isEqualizerOpen || isPlaylistEditorOpen;
+  if (anyPlayerModalOpen && !modalsMounted) {
+    setModalsMounted(true);
+  }
+
   return (
     <PulsePlayerContext.Provider value={contextValue}>
       {children}
@@ -3396,27 +3426,29 @@ export function PulsePlayerProvider({
         </div>
       ) : null}
 
-      <PulsePlayerModals
-        addToPlaylistSongId={addToPlaylistSongId}
-        canUseEqualizer={canUseEqualizer}
-        changeEqGain={changeEqGain}
-        eqGains={eqGains}
-        isAddToPlaylistOpen={isAddToPlaylistOpen}
-        isBlockedTrackModalOpen={isBlockedTrackModalOpen}
-        isEqualizerOpen={isEqualizerOpen}
-        isPlaylistEditorOpen={isPlaylistEditorOpen}
-        lang={lang}
-        notify={notify}
-        onOpenAddToPlaylist={openAddToPlaylist}
-        onResetEqualizer={resetEqGains}
-        playlistOptions={playlistOptions}
-        playlistOptionsLoading={playlistOptionsLoading}
-        setIsAddToPlaylistOpen={setIsAddToPlaylistOpen}
-        setIsBlockedTrackModalOpen={setIsBlockedTrackModalOpen}
-        setIsEqualizerOpen={setIsEqualizerOpen}
-        setIsPlaylistEditorOpen={setIsPlaylistEditorOpen}
-        toggleSongInPlaylist={toggleSongInPlaylist}
-      />
+      {modalsMounted ? (
+        <PulsePlayerModals
+          addToPlaylistSongId={addToPlaylistSongId}
+          canUseEqualizer={canUseEqualizer}
+          changeEqGain={changeEqGain}
+          eqGains={eqGains}
+          isAddToPlaylistOpen={isAddToPlaylistOpen}
+          isBlockedTrackModalOpen={isBlockedTrackModalOpen}
+          isEqualizerOpen={isEqualizerOpen}
+          isPlaylistEditorOpen={isPlaylistEditorOpen}
+          lang={lang}
+          notify={notify}
+          onOpenAddToPlaylist={openAddToPlaylist}
+          onResetEqualizer={resetEqGains}
+          playlistOptions={playlistOptions}
+          playlistOptionsLoading={playlistOptionsLoading}
+          setIsAddToPlaylistOpen={setIsAddToPlaylistOpen}
+          setIsBlockedTrackModalOpen={setIsBlockedTrackModalOpen}
+          setIsEqualizerOpen={setIsEqualizerOpen}
+          setIsPlaylistEditorOpen={setIsPlaylistEditorOpen}
+          toggleSongInPlaylist={toggleSongInPlaylist}
+        />
+      ) : null}
       <PulseDislikeHost />
     </PulsePlayerContext.Provider>
   );

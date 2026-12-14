@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { motion, useMotionTemplate, useMotionValue, useSpring } from 'framer-motion';
+import { m, useMotionTemplate, useMotionValue, useSpring } from 'framer-motion';
 
 import { cn } from '../lib/cn';
 import { useAppearanceMotion } from '../lib/use-appearance';
@@ -64,7 +64,7 @@ export default function MenuButton({
   };
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       data-index={dataIndex}
       onMouseMove={responsive ? onMove : undefined}
@@ -81,10 +81,10 @@ export default function MenuButton({
     >
       <button type="button" {...props} className={cn('relative overflow-hidden', className)}>
         {responsive ? (
-          <motion.span className="pointer-events-none absolute inset-0 z-0 rounded-3xl opacity-75" style={{ background: sheen }} />
+          <m.span className="pointer-events-none absolute inset-0 z-0 rounded-3xl opacity-75" style={{ background: sheen }} />
         ) : null}
         <span className={cn('relative z-10 flex h-full w-full items-center gap-2', contentClassName)}>{children}</span>
       </button>
-    </motion.div>
+    </m.div>
   );
 }

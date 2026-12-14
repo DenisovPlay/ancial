@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 
 import Icon from "../../components/svg-icon";
 import { LiquidSegmented } from "../../components/liquid-segmented";
@@ -90,7 +90,7 @@ export default function LegalContent() {
       <div className="relative w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-3 px-3 lg:px-0">
         <AnimatePresence mode="popLayout" initial={false}>
           {docs.map((doc) => (
-            <motion.div
+            <m.div
               key={doc.slug}
               layout={smooth ? "position" : false}
               initial={smooth ? { opacity: 0, scale: 0.96 } : false}
@@ -108,7 +108,7 @@ export default function LegalContent() {
                   <AnimatePresence initial={false}>
                     {filter === "all" ? (
                       // Флаг языка документа — круглым бейджем в углу иконки.
-                      <motion.span
+                      <m.span
                         key="lang-badge"
                         role="img"
                         aria-label={doc.lang === "ru" ? "Русский" : "English"}
@@ -119,7 +119,7 @@ export default function LegalContent() {
                         className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full overflow-hidden border border-zinc-600/30 ring-2 ring-zinc-900 shadow bg-zinc-900"
                       >
                         <LegalLangFlag code={doc.lang} />
-                      </motion.span>
+                      </m.span>
                     ) : null}
                   </AnimatePresence>
                 </span>
@@ -128,7 +128,7 @@ export default function LegalContent() {
                   <span className="text-sm text-zinc-400">{doc.summary}</span>
                 </span>
               </Link>
-            </motion.div>
+            </m.div>
           ))}
         </AnimatePresence>
       </div>

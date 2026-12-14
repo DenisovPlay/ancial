@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { motion, useMotionTemplate, useMotionValue } from 'framer-motion';
+import { m, useMotionTemplate, useMotionValue } from 'framer-motion';
 
 import Icon from '../../components/svg-icon';
 import { NavItem } from '../../components/navigation';
@@ -106,7 +106,7 @@ export function PulsePlayerRail({ top, active }: { top: number; active: boolean 
     >
       <div className="glass-nav absolute inset-0 z-[-1] rounded-full" />
       <span className="pointer-events-none absolute inset-0 z-[-1] rounded-full opacity-50 duration-500" style={{ backgroundColor: tint ?? 'transparent' }} />
-      {responsive ? <motion.div className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80" style={{ background: sheen }} /> : null}
+      {responsive ? <m.div className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80" style={{ background: sheen }} /> : null}
 
       <NavItem
         onClick={() => setMode?.('full')}

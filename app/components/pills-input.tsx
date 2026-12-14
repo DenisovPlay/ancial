@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 
 import { cn } from '../lib/cn';
 import { useNeedsScroll } from '../hooks/use-needs-scroll';
@@ -112,7 +112,7 @@ export default function PillsInput({
           const option = byKey.get(key);
           if (!option) return null;
           return (
-            <motion.span
+            <m.span
               key={key}
               layout
               initial={{ opacity: 0, scale: 0.6, filter: 'blur(4px)' }}
@@ -134,12 +134,12 @@ export default function PillsInput({
               >
                 <Icon name="IC-times" className="h-3.5 w-3.5 fill-zinc-300" />
               </button>
-            </motion.span>
+            </m.span>
           );
         })}
         </AnimatePresence>
         {!full ? (
-          <motion.input
+          <m.input
             layout
             ref={inputRef}
             id={id}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import AppImage from '../../components/app-image';
 import { getDropdownMotionProps } from '../../components/navigation';
 import Icon from '../../components/svg-icon';
@@ -290,7 +290,7 @@ export function PulseArtistLinkPicker({
 
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <m.div
             {...getDropdownMotionProps(menuMotion)}
             className="absolute left-0 right-0 top-full z-50 mt-3 flex origin-top flex-col overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-900 shadow-2xl"
           >
@@ -383,7 +383,7 @@ export function PulseArtistLinkPicker({
                 })
               )}
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

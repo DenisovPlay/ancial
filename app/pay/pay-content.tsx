@@ -27,7 +27,7 @@ const montserrat = Montserrat({
 });
 
 const nauryzFont = localFont({
-  src: '../../public/fonts/NauryzRedKeds.ttf',
+  src: '../../public/fonts/NauryzRedKeds.woff2',
   display: 'swap',
 });
 

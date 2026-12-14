@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { cache, PERSISTENT_KEYS, resolveKeyInfo, DEFAULT_CACHE_TTL, SETTING_KEY_CACHE_TTL, type AudioAutoSaveMode } from '../../lib/cache';
 import { clearAllDrafts } from '../../lib/drafts';
-import { motion, AnimatePresence, animate } from 'framer-motion';
+import { m, AnimatePresence, animate } from 'framer-motion';
 import { cn } from '../../lib/cn';
 import { useAppearanceMotion } from '../../lib/use-appearance';
 import Modal from '../../components/modal';
@@ -749,7 +749,7 @@ export default function CacheSettingsPage() {
                 <span>{lang?.clear || 'Очистить'}</span>
                 <AnimatePresence initial={false}>
                   {selectedSize > 0 && (
-                    <motion.span
+                    <m.span
                       key="selected-size"
                       initial={expandMotion ? { width: 0, opacity: 0, marginLeft: 0 } : false}
                       animate={{ width: 'auto', opacity: 1, marginLeft: 6 }}
@@ -758,7 +758,7 @@ export default function CacheSettingsPage() {
                       className="font-mono tabular-nums text-purple-200 text-sm whitespace-nowrap overflow-hidden"
                     >
                       (<AnimatedSize bytes={selectedSize} smooth={expandMotion} ignoreZero />)
-                    </motion.span>
+                    </m.span>
                   )}
                 </AnimatePresence>
               </button>
@@ -790,7 +790,7 @@ export default function CacheSettingsPage() {
                   )}
                 >
                   <AnimatePresence mode="wait" initial={false}>
-                    <motion.span
+                    <m.span
                       key={areAllSelected ? 'deselect' : 'select'}
                       initial={expandMotion ? { opacity: 0, y: 6 } : false}
                       animate={{ opacity: 1, y: 0 }}
@@ -800,7 +800,7 @@ export default function CacheSettingsPage() {
                       {areAllSelected
                         ? (lang?.cache_deselect_all || 'Снять')
                         : (lang?.cache_select_all || 'Всё')}
-                    </motion.span>
+                    </m.span>
                   </AnimatePresence>
                 </button>
               )}
@@ -869,7 +869,7 @@ export default function CacheSettingsPage() {
                   {/* Subcategories Accordion Panel */}
                   <AnimatePresence initial={false}>
                     {isExpanded && subKeys.length > 0 && (
-                      <motion.div
+                      <m.div
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
@@ -950,7 +950,7 @@ export default function CacheSettingsPage() {
                             </div>
                           );
                         })}
-                      </motion.div>
+                      </m.div>
                     )}
                   </AnimatePresence>
                 </div>

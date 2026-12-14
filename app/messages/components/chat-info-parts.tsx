@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import AppImage from '../../components/app-image';
@@ -68,7 +68,7 @@ export function ChatInfoSubpage({
   return (
     <AnimatePresence>
       {isOpen ? (
-        <motion.div
+        <m.div
           initial={animated ? { opacity: 0, x: 24 } : false}
           animate={{ opacity: 1, x: 0 }}
           exit={animated ? { opacity: 0, x: 24 } : { opacity: 0 }}
@@ -76,7 +76,7 @@ export function ChatInfoSubpage({
           className="absolute inset-0 z-[35] flex h-full w-full flex-col overflow-hidden bg-zinc-950 lg:bg-transparent text-white"
         >
           <AnimatePresence mode="popLayout" custom={direction} initial={false}>
-            <motion.div
+            <m.div
               key={viewKey}
               custom={direction}
               variants={animated ? SUBPAGE_VIEW_VARIANTS : undefined}
@@ -104,9 +104,9 @@ export function ChatInfoSubpage({
                   <div className={cn('mx-auto w-full', wide ? 'max-w-none' : 'max-w-2xl')}>{children}</div>
                 </div>
               )}
-            </motion.div>
+            </m.div>
           </AnimatePresence>
-        </motion.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
   );

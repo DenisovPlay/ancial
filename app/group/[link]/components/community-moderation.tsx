@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 
 import ConfirmDeleteModal from '../../../components/confirm-delete-modal';
 import { Dropdown, DropdownItem } from '../../../components/navigation';
@@ -75,7 +75,7 @@ function SwapSize({ children, forward, swapKey }: { children: ReactNode; forward
 
   return (
     <div ref={boxRef}>
-      <motion.div
+      <m.div
         key={swapKey}
         initial={{ opacity: 0, x: forward ? 12 : -12 }}
         animate={{ opacity: 1, x: 0 }}
@@ -83,7 +83,7 @@ function SwapSize({ children, forward, swapKey }: { children: ReactNode; forward
         className="flex w-full flex-col gap-1"
       >
         {children}
-      </motion.div>
+      </m.div>
     </div>
   );
 }
@@ -240,9 +240,9 @@ export default function CommunityModeration({ actorIsOwner, actorPosition, commu
               <p className="min-w-0 truncate font-semibold text-zinc-100">{displayName}</p>
               <AnimatePresence initial={false}>
                 {member.is_owner ? (
-                  <motion.span key="owner" {...PILL_MOTION} className="inline-flex shrink-0 rounded-3xl border border-purple-400/30 bg-purple-500/20 px-2 py-1 text-xs text-purple-300">{lang?.community_owner}</motion.span>
+                  <m.span key="owner" {...PILL_MOTION} className="inline-flex shrink-0 rounded-3xl border border-purple-400/30 bg-purple-500/20 px-2 py-1 text-xs text-purple-300">{lang?.community_owner}</m.span>
                 ) : displayRole ? (
-                  <motion.span key={displayRole.id} {...PILL_MOTION} className="inline-flex shrink-0 whitespace-nowrap rounded-3xl border px-2 py-1 text-xs" style={communityRoleBadgeStyle(displayRole.color)}>{communityRoleLabel(displayRole, lang)}</motion.span>
+                  <m.span key={displayRole.id} {...PILL_MOTION} className="inline-flex shrink-0 whitespace-nowrap rounded-3xl border px-2 py-1 text-xs" style={communityRoleBadgeStyle(displayRole.color)}>{communityRoleLabel(displayRole, lang)}</m.span>
                 ) : null}
               </AnimatePresence>
             </div>

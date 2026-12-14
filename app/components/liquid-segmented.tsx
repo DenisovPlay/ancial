@@ -1,6 +1,6 @@
 'use client';
 
-import { animate, motion, useMotionValue } from 'framer-motion';
+import { animate, m, useMotionValue } from 'framer-motion';
 import {
   useCallback,
   useEffect,
@@ -54,6 +54,7 @@ export function LiquidSegmented<T extends string>({
 }: LiquidSegmentedProps<T>) {
   const responsive = useAppearanceMotion().nav;
   const containerRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLDivElement>(null);
   const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [rects, setRects] = useState<SegmentRect[]>([]);
   const [isPressed, setIsPressed] = useState(false);
@@ -114,6 +115,10 @@ export function LiquidSegmented<T extends string>({
       if (immediate || !responsive) {
         thumbX.set(target.left);
         thumbW.set(target.width);
+        if (thumbRef.current) {
+          thumbRef.current.style.transform = `translateX(${target.left}px)`;
+          thumbRef.current.style.width = `${target.width}px`;
+        }
         return;
       }
 
@@ -264,7 +269,8 @@ export function LiquidSegmented<T extends string>({
     >
       {/* Плавающая подложка: в покое под текстом, при нажатии/перетаскивании — стеклянная над текстом с лёгким блюром */}
       {hasMeasured && (
-        <motion.div
+        <m.div
+          ref={thumbRef}
           aria-hidden="true"
           style={{ x: thumbX, width: thumbW, left: 0 }}
           animate={
