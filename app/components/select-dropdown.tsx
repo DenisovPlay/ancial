@@ -72,19 +72,21 @@ export default function SelectDropdown({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const place = useFloatingPlace(triggerRef, open, {
-    getPanel: () => panelRef.current?.parentElement ?? null,
-    minWidth: tiny ? 176 : undefined,
-  });
   const withSearch = searchable ?? options.length > 12;
-  const needsScroll = useNeedsScroll(listRef, [open, Boolean(place), query, options.length]);
-
   const current = options.find((o) => o.value === value);
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
     return q || !allowEmpty ? list : [{ value: '', label: placeholder ?? '' }, ...list];
   }, [options, placeholder, query, allowEmpty]);
+
+  const estimatedRoom = Math.min(320, items.length * (tiny || narrowMenu ? 32 : 44) + 16);
+  const place = useFloatingPlace(triggerRef, open, {
+    getPanel: () => panelRef.current?.parentElement ?? null,
+    minWidth: tiny ? 176 : undefined,
+    room: estimatedRoom,
+  });
+  const needsScroll = useNeedsScroll(listRef, [open, Boolean(place), query, options.length]);
 
   const close = () => {
     setOpen(false);
