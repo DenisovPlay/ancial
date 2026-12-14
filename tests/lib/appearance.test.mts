@@ -11,7 +11,12 @@ test('по умолчанию на ПК — полное стекло как в 
   const r = applyAppearance(DEFAULT_APPEARANCE, false, DESKTOP);
   assert.equal(r.preset, 'full');
   assert.deepEqual(r.factors.nav, { blur: 1, sat: 1, clarity: 1 });
-  assert.deepEqual(r.motion, { nav: true, menu: true, tooltips: 'smooth', lyrics: 'words', expand: true, scrollHide: false, pulseColor: 'cover' });
+  assert.deepEqual(r.motion, { snow: true, nav: true, menu: true, tooltips: 'smooth', lyrics: 'words', expand: true, scrollHide: false, pulseColor: 'cover' });
+});
+
+test('Снег включён в старых профилях и запоминает отключение', () => {
+  assert.equal(applyAppearance({ motion: {} }, false, DESKTOP).motion.snow, true);
+  assert.equal(applyAppearance({ motion: { snow: false } }, false, ANDROID).motion.snow, false);
 });
 
 test('«Прятать панели при прокрутке» — только по желанию и не при «уменьшить движение»', () => {

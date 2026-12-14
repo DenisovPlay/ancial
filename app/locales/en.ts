@@ -2454,6 +2454,7 @@ export const en: Record<string, string> = {
   "glass_role_input": "Inputs",
   "glass_role_panel": "Panels and dialogs",
   "glass_role_overlay": "Dimming",
+  "motion_snow": "Snow",
   "motion_title": "Animations",
   "motion_desc": "Hover effects, tooltips and text animation.",
   "motion_auto": "Auto",

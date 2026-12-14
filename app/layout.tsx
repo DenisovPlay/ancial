@@ -7,6 +7,7 @@ import AppearanceSync from './components/appearance-sync';
 import BootScript from './components/boot-script';
 import AppRuntimeSlot from './components/app-runtime-slot';
 import IconSprite from './components/icon-sprite';
+import Snowfall from './components/snowfall';
 import TooltipLayer from './components/tooltip-layer';
 import MainContent from './components/main-content';
 import Navigation from './components/navigation';
@@ -81,6 +82,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-black text-white">
         <AppearanceSync />
+        <Snowfall />
         {/*<Script
           id="google-adsense"
           async

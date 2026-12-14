@@ -5,6 +5,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { APPEARANCE_CHANGE_EVENT, type LyricsMotion, type PulseColorSetting } from './appearance';
 
 export type AppearanceMotion = {
+  snow: boolean;
   /** Отзывчивое меню: магнит, блик и «желе» нав-пиллов и панелей звонка. */
   nav: boolean;
   /** Отзывчивые дропдауны: те же эффекты у пунктов меню. */
@@ -20,7 +21,7 @@ export type AppearanceMotion = {
 };
 
 // SSR не знает настроек устройства: рендерим как «по умолчанию на ПК», клиент уточнит после гидратации.
-const SERVER_SNAPSHOT = 'on|on|smooth|words|on|off|cover';
+const SERVER_SNAPSHOT = 'on|on|smooth|words|on|off|cover|off';
 
 function subscribe(onChange: () => void) {
   window.addEventListener(APPEARANCE_CHANGE_EVENT, onChange);
@@ -38,6 +39,7 @@ function getSnapshot() {
     root.getAttribute('data-motion-expand') ?? 'on',
     root.getAttribute('data-motion-scrollhide') ?? 'off',
     root.getAttribute('data-pulse-color') ?? 'cover',
+    root.getAttribute('data-motion-snow') ?? 'off',
   ].join('|');
 }
 
@@ -45,8 +47,9 @@ function getSnapshot() {
 export function useAppearanceMotion(): AppearanceMotion {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT);
   return useMemo(() => {
-    const [nav, menu, tooltips, lyrics, expand, scrollHide, pulseColor] = snapshot.split('|');
+    const [nav, menu, tooltips, lyrics, expand, scrollHide, pulseColor, snow] = snapshot.split('|');
     return {
+      snow: snow === 'on',
       nav: nav === 'on',
       menu: menu === 'on',
       tooltips: tooltips === 'instant' ? 'instant' : 'smooth',

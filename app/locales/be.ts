@@ -2454,6 +2454,7 @@ export const be: Record<string, string> = {
     "glass_role_input": "Палі ўводу",
     "glass_role_panel": "Панэлі і мадалкі",
     "glass_role_overlay": "Зацямненне",
+    "motion_snow": "Снег",
     "motion_title": "Анімацыі",
     "motion_desc": "Эфекты пры навядзенні, падказкі і анімацыя тэксту.",
     "motion_auto": "Аўта",

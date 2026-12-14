@@ -36,6 +36,7 @@ export type AppearanceSettings = {
     roles: Record<GlassRole, GlassRoleSetting>;
   };
   motion: {
+    snow: boolean;
     nav: MotionToggle;
     menu: MotionToggle;
     tooltips: TooltipMotion;
@@ -55,7 +56,7 @@ export type ResolvedAppearance = {
   /** Общие множители, которые сейчас действуют (для ползунков в настройках). */
   global: { blur: number; clarity: number; saturate: number };
   factors: Record<GlassRole, { blur: number; sat: number; clarity: number }>;
-  motion: { nav: boolean; menu: boolean; tooltips: 'smooth' | 'instant'; lyrics: LyricsMotion; expand: boolean; scrollHide: boolean; pulseColor: PulseColorSetting };
+  motion: { snow: boolean; nav: boolean; menu: boolean; tooltips: 'smooth' | 'instant'; lyrics: LyricsMotion; expand: boolean; scrollHide: boolean; pulseColor: PulseColorSetting };
   device: { android: boolean; weak: boolean; reducedMotion: boolean };
 };
 
@@ -78,7 +79,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
       overlay: { on: true, level: 1 },
     },
   },
-  motion: { nav: 'auto', menu: 'auto', tooltips: 'auto', lyrics: 'auto', expand: 'auto', scrollHide: 'off', pulseColor: 'cover' },
+  motion: { snow: true, nav: 'auto', menu: 'auto', tooltips: 'auto', lyrics: 'auto', expand: 'auto', scrollHide: 'off', pulseColor: 'cover' },
 };
 
 type DeviceHints = {
@@ -182,6 +183,7 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
     global: global,
     factors: factors,
     motion: {
+      snow: motionRaw.snow !== false,
       nav: toggle(motionRaw.nav),
       menu: toggle(motionRaw.menu),
       tooltips: tooltips === 'auto' ? (reducedMotion ? 'instant' : 'smooth') : tooltips,
@@ -204,6 +206,7 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
       root.style.setProperty('--glass-' + ROLES[j] + '-clarity-k', String(Math.round(f.clarity * 1000) / 1000));
     }
     root.setAttribute('data-glass', resolved.preset);
+    root.setAttribute('data-motion-snow', resolved.motion.snow ? 'on' : 'off');
     root.setAttribute('data-motion-nav', resolved.motion.nav ? 'on' : 'off');
     root.setAttribute('data-motion-menu', resolved.motion.menu ? 'on' : 'off');
     root.setAttribute('data-motion-tooltips', resolved.motion.tooltips);

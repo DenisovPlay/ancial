@@ -1,0 +1,23 @@
+.snow span {
+  top: -6px;
+  animation: fall linear infinite;
+}
+
+.snow span:nth-child(even) {
+  --drift: -1;
+}
+
+@keyframes fall {
+  0% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(calc(14px * var(--drift, 1)), 31dvh, 0); }
+  65% { transform: translate3d(calc(-9px * var(--drift, 1)), 67dvh, 0); }
+  100% { transform: translate3d(calc(18px * var(--drift, 1)), 103dvh, 0); }
+}
+
+@media (max-width: 767px) {
+  .snow span:nth-child(n + 19) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  .snow { display: none; }
+}

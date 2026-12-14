@@ -403,6 +403,14 @@ export default function UiSettingsContent() {
             </div>
           </div>
 
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-white">{lang?.motion_snow}</span>
+            <Switch
+              label={lang?.motion_snow || ''}
+              checked={settings.motion.snow}
+              onChange={(checked) => update((draft) => { draft.motion.snow = checked; })}
+            />
+          </div>
           <SettingSelect
             selectClassName="w-40 shrink-0"
             label={lang?.motion_nav || 'Отзывчивое меню'}
