@@ -109,8 +109,10 @@ class MainViewController: CAPBridgeViewController {
     private func publishSplashCenter() {
         guard let web = webView, let window = view.window else { return }
         let insets = window.safeAreaInsets
+        // Считаем от topConstraint.constant (а не от текущего frame webView, который до layoutIfNeeded ещё 0),
+        // иначе на первом проходе y завышается на высоту статус-бара и логотип уезжает вниз.
         let safeCenter = (insets.top + window.bounds.height - insets.bottom) / 2
-        let y = (safeCenter - web.convert(CGPoint.zero, to: window).y).rounded()
+        let y = (safeCenter - topConstraint.constant).rounded()
         guard y > 0, y != publishedSplashY else { return }
         publishedSplashY = y
         let js = "document.documentElement.style.setProperty('--splash-y','\(y)px')"

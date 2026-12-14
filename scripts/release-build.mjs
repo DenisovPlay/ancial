@@ -59,6 +59,10 @@ function buildIos() {
   buildWeb();
   run('npx', ['cap', 'sync', 'ios']);
   const derived = '/tmp/zypo-ios-release';
+  const spmCheckout = join(derived, 'SourcePackages/checkouts/capacitor-swift-pm');
+  if (existsSync(spmCheckout) && !existsSync(join(spmCheckout, 'Package.swift'))) {
+    rmSync(join(derived, 'SourcePackages'), { force: true, recursive: true });
+  }
   run('xcodebuild', [
     '-project', 'App.xcodeproj', '-scheme', 'App', '-configuration', 'Release', '-destination', 'generic/platform=iOS',
     '-derivedDataPath', derived, '-quiet',
