@@ -9,7 +9,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        configureAudioSession()
+        // Категорию задаём без setActive(true), чтобы открытие приложения не ставило на паузу музыку из других приложений.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleAudioInterruption(_:)),
@@ -63,7 +64,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        configureAudioSession()
+        // Не вызываем setActive(true) при возврате в приложение, чтобы не прерывать воспроизведение других приложений.
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
@@ -146,6 +147,10 @@ class MainViewController: CAPBridgeViewController {
             // с клавиатурой — поднимается над ней.
             web.bottomAnchor.constraint(equalTo: container.keyboardLayoutGuide.topAnchor),
         ])
+    }
+
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(ZypoAudioPlugin())
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }

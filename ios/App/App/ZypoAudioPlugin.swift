@@ -1,0 +1,721 @@
+import Foundation
+import AVFoundation
+import MediaPlayer
+import MediaToolbox
+import UIKit
+import Capacitor
+
+/// Частоты 5-полосного эквалайзера (совпадают с Web Audio в use-equalizer.ts).
+private let eqFrequencies: [Double] = [60, 230, 910, 3600, 14000]
+
+private enum EqFilterKind {
+    case lowShelf
+    case peaking
+    case highShelf
+}
+
+/// Биквадратный IIR-фильтр (Direct Form II Transposed, формулы W3C Web Audio EQ Cookbook).
+private struct BiquadState {
+    var b0: Double = 1
+    var b1: Double = 0
+    var b2: Double = 0
+    var a1: Double = 0
+    var a2: Double = 0
+    // Состояния задержки для 2 каналов (stereo).
+    var z1L: Double = 0
+    var z2L: Double = 0
+    var z1R: Double = 0
+    var z2R: Double = 0
+
+    mutating func reset() {
+        z1L = 0
+        z2L = 0
+        z1R = 0
+        z2R = 0
+    }
+
+    mutating func configure(kind: EqFilterKind, frequency: Double, sampleRate: Double, gainDb: Double, q: Double = 1.0) {
+        let clampedRate = max(8000, sampleRate)
+        let w0 = 2.0 * Double.pi * min(frequency, clampedRate * 0.45) / clampedRate
+        let cosW0 = cos(w0)
+        let sinW0 = sin(w0)
+        let a = pow(10.0, gainDb / 40.0)
+
+        var cB0 = 1.0, cB1 = 0.0, cB2 = 0.0, cA0 = 1.0, cA1 = 0.0, cA2 = 0.0
+
+        switch kind {
+        case .peaking:
+            let alpha = sinW0 / (2.0 * q)
+            cB0 = 1.0 + alpha * a
+            cB1 = -2.0 * cosW0
+            cB2 = 1.0 - alpha * a
+            cA0 = 1.0 + alpha / a
+            cA1 = -2.0 * cosW0
+            cA2 = 1.0 - alpha / a
+
+        case .lowShelf:
+            let alpha = sinW0 / 2.0 * sqrt((a + 1.0 / a) * (1.0 / 0.7071 - 1.0) + 2.0)
+            let twoSqrtAAlpha = 2.0 * sqrt(a) * alpha
+            cB0 = a * ((a + 1.0) - (a - 1.0) * cosW0 + twoSqrtAAlpha)
+            cB1 = 2.0 * a * ((a - 1.0) - (a + 1.0) * cosW0)
+            cB2 = a * ((a + 1.0) - (a - 1.0) * cosW0 - twoSqrtAAlpha)
+            cA0 = (a + 1.0) + (a - 1.0) * cosW0 + twoSqrtAAlpha
+            cA1 = -2.0 * ((a - 1.0) + (a + 1.0) * cosW0)
+            cA2 = (a + 1.0) + (a - 1.0) * cosW0 - twoSqrtAAlpha
+
+        case .highShelf:
+            let alpha = sinW0 / 2.0 * sqrt((a + 1.0 / a) * (1.0 / 0.7071 - 1.0) + 2.0)
+            let twoSqrtAAlpha = 2.0 * sqrt(a) * alpha
+            cB0 = a * ((a + 1.0) + (a - 1.0) * cosW0 + twoSqrtAAlpha)
+            cB1 = -2.0 * a * ((a - 1.0) + (a + 1.0) * cosW0)
+            cB2 = a * ((a + 1.0) + (a - 1.0) * cosW0 - twoSqrtAAlpha)
+            cA0 = (a + 1.0) - (a - 1.0) * cosW0 + twoSqrtAAlpha
+            cA1 = 2.0 * ((a - 1.0) - (a + 1.0) * cosW0)
+            cA2 = (a + 1.0) - (a - 1.0) * cosW0 - twoSqrtAAlpha
+        }
+
+        b0 = cB0 / cA0
+        b1 = cB1 / cA0
+        b2 = cB2 / cA0
+        a1 = cA1 / cA0
+        a2 = cA2 / cA0
+    }
+
+    mutating func processLeft(_ x: Double) -> Double {
+        let y = b0 * x + z1L
+        z1L = b1 * x - a1 * y + z2L
+        z2L = b2 * x - a2 * y
+        return y
+    }
+
+    mutating func processRight(_ x: Double) -> Double {
+        let y = b0 * x + z1R
+        z1R = b1 * x - a1 * y + z2R
+        z2R = b2 * x - a2 * y
+        return y
+    }
+}
+
+/// Общее состояние эквалайзера: безопасно читается из аудиопотока CoreAudio и обновляется из главного потока.
+private final class EqProcessor {
+    private let lock = NSLock()
+    private var gains: [Double] = [0, 0, 0, 0, 0]
+    private var sampleRate: Double = 44100
+    private var bands: [BiquadState] = Array(repeating: BiquadState(), count: 5)
+    private var isFlat: Bool = true
+
+    var isFlatNow: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return isFlat
+    }
+
+    func setGains(_ nextGains: [Double]) {
+        lock.lock()
+        defer { lock.unlock() }
+        for i in 0..<5 {
+            gains[i] = i < nextGains.count ? nextGains[i] : 0
+        }
+        isFlat = gains.allSatisfy { abs($0) < 0.05 }
+        recomputeLocked()
+    }
+
+    func setSampleRate(_ rate: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard rate > 0, abs(rate - sampleRate) > 1 else { return }
+        sampleRate = rate
+        for i in 0..<5 { bands[i].reset() }
+        recomputeLocked()
+    }
+
+    private func recomputeLocked() {
+        for i in 0..<5 {
+            let kind: EqFilterKind = i == 0 ? .lowShelf : (i == 4 ? .highShelf : .peaking)
+            bands[i].configure(kind: kind, frequency: eqFrequencies[i], sampleRate: sampleRate, gainDb: gains[i], q: 1.0)
+        }
+    }
+
+    func process(bufferList: UnsafeMutablePointer<AudioBufferList>, frameCount: Int) {
+        lock.lock()
+        let flat = isFlat
+        var localBands = bands
+        lock.unlock()
+        if flat || frameCount <= 0 { return }
+
+        let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
+        if buffers.count == 1, buffers[0].mNumberChannels >= 2 {
+            // Interleaved stereo Float32.
+            guard let raw = buffers[0].mData else { return }
+            let ptr = raw.assumingMemoryBound(to: Float.self)
+            let channels = Int(buffers[0].mNumberChannels)
+            for f in 0..<frameCount {
+                var l = Double(ptr[f * channels])
+                var r = Double(ptr[f * channels + 1])
+                for b in 0..<5 {
+                    l = localBands[b].processLeft(l)
+                    r = localBands[b].processRight(r)
+                }
+                ptr[f * channels] = Float(max(-1.0, min(1.0, l)))
+                ptr[f * channels + 1] = Float(max(-1.0, min(1.0, r)))
+            }
+        } else {
+            // Non-interleaved (отдельный буфер на канал).
+            for (chIdx, buf) in buffers.enumerated() {
+                guard let raw = buf.mData else { continue }
+                let ptr = raw.assumingMemoryBound(to: Float.self)
+                let isRight = chIdx == 1
+                for f in 0..<frameCount {
+                    var s = Double(ptr[f])
+                    for b in 0..<5 {
+                        s = isRight ? localBands[b].processRight(s) : localBands[b].processLeft(s)
+                    }
+                    ptr[f] = Float(max(-1.0, min(1.0, s)))
+                }
+            }
+        }
+
+        lock.lock()
+        for b in 0..<5 {
+            bands[b].z1L = localBands[b].z1L
+            bands[b].z2L = localBands[b].z2L
+            bands[b].z1R = localBands[b].z1R
+            bands[b].z2R = localBands[b].z2R
+        }
+        lock.unlock()
+    }
+}
+
+private final class TapContext {
+    let eq: EqProcessor
+    init(eq: EqProcessor) {
+        self.eq = eq
+    }
+}
+
+private func tapInit(tap: MTAudioProcessingTap, clientInfo: UnsafeMutableRawPointer?, tapStorageOut: UnsafeMutablePointer<UnsafeMutableRawPointer?>) {
+    tapStorageOut.pointee = clientInfo
+}
+
+private func tapFinalize(tap: MTAudioProcessingTap) {
+    let storage = MTAudioProcessingTapGetStorage(tap)
+    Unmanaged<TapContext>.fromOpaque(storage).release()
+}
+
+private func tapPrepare(
+    tap: MTAudioProcessingTap,
+    maxFrames: CMItemCount,
+    processingFormat: UnsafePointer<AudioStreamBasicDescription>
+) {
+    let storage = MTAudioProcessingTapGetStorage(tap)
+    let ctx = Unmanaged<TapContext>.fromOpaque(storage).takeUnretainedValue()
+    ctx.eq.setSampleRate(processingFormat.pointee.mSampleRate)
+}
+
+private func tapUnprepare(tap: MTAudioProcessingTap) {}
+
+private func tapProcess(
+    tap: MTAudioProcessingTap,
+    numberFrames: CMItemCount,
+    flags: MTAudioProcessingTapFlags,
+    bufferListInOut: UnsafeMutablePointer<AudioBufferList>,
+    numberFramesOut: UnsafeMutablePointer<CMItemCount>,
+    flagsOut: UnsafeMutablePointer<MTAudioProcessingTapFlags>
+) {
+    var sourceFrames: CMItemCount = 0
+    let status = MTAudioProcessingTapGetSourceAudio(tap, numberFrames, bufferListInOut, flagsOut, nil, &sourceFrames)
+    guard status == noErr else { return }
+    numberFramesOut.pointee = sourceFrames
+
+    let storage = MTAudioProcessingTapGetStorage(tap)
+    let ctx = Unmanaged<TapContext>.fromOpaque(storage).takeUnretainedValue()
+    ctx.eq.process(bufferList: bufferListInOut, frameCount: Int(sourceFrames))
+}
+
+@objc(ZypoAudioPlugin)
+public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "ZypoAudioPlugin"
+    public let jsName = "ZypoAudio"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "loadTrack", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pause", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "seek", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setVolume", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setRate", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setEqBands", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "writeTempAudio", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setNowPlaying", returnType: CAPPluginReturnPromise),
+    ]
+
+    private let eq = EqProcessor()
+    private var player: AVPlayer?
+    private var timeObserver: Any?
+    private var statusObservation: NSKeyValueObservation?
+    private var timeControlObservation: NSKeyValueObservation?
+    private var endObserver: NSObjectProtocol?
+    private var failObserver: NSObjectProtocol?
+    private var currentSrc: String = ""
+    private var desiredVolume: Float = 0.7
+    private var desiredRate: Float = 1.0
+    private var shouldPlayWhenReady: Bool = false
+    private var tapAttached: Bool = false
+    private var remoteCommandsInstalled: Bool = false
+    private var nowPlayingTitle: String = ""
+    private var nowPlayingArtist: String = ""
+    private var nowPlayingAlbum: String = ""
+    private var nowPlayingArtworkUrl: String = ""
+    private var nowPlayingArtwork: MPMediaItemArtwork?
+    private var cachedFallbackArtwork: MPMediaItemArtwork?
+    private var artworkTask: URLSessionDataTask?
+
+    private func loadFallbackArtwork() -> MPMediaItemArtwork? {
+        if let existing = cachedFallbackArtwork { return existing }
+        if let path = Bundle.main.path(forResource: "track", ofType: "png", inDirectory: "public/img/pulse"),
+           let image = UIImage(contentsOfFile: path) {
+            let art = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+            cachedFallbackArtwork = art
+            return art
+        }
+        return nil
+    }
+
+    private func installRemoteCommandsIfNeeded() {
+        guard !remoteCommandsInstalled else { return }
+        remoteCommandsInstalled = true
+        let cc = MPRemoteCommandCenter.shared()
+
+        cc.playCommand.isEnabled = true
+        cc.playCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            self.notifyListeners("remoteAction", data: ["action": "play"])
+            return .success
+        }
+
+        cc.pauseCommand.isEnabled = true
+        cc.pauseCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            self.notifyListeners("remoteAction", data: ["action": "pause"])
+            return .success
+        }
+
+        cc.togglePlayPauseCommand.isEnabled = true
+        cc.togglePlayPauseCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            let action = self.shouldPlayWhenReady ? "pause" : "play"
+            self.notifyListeners("remoteAction", data: ["action": action])
+            return .success
+        }
+
+        cc.nextTrackCommand.isEnabled = true
+        cc.nextTrackCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            self.notifyListeners("remoteAction", data: ["action": "nexttrack"])
+            return .success
+        }
+
+        cc.previousTrackCommand.isEnabled = true
+        cc.previousTrackCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            self.notifyListeners("remoteAction", data: ["action": "previoustrack"])
+            return .success
+        }
+
+        cc.changePlaybackPositionCommand.isEnabled = true
+        cc.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let self, let posEvent = event as? MPChangePlaybackPositionCommandEvent else {
+                return .commandFailed
+            }
+            let targetTime = max(0, posEvent.positionTime)
+            let cmTime = CMTime(seconds: targetTime, preferredTimescale: 600)
+            self.player?.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+                self?.syncNowPlayingInfo()
+            }
+            self.notifyListeners("remoteAction", data: ["action": "seekto", "seekTime": targetTime])
+            return .success
+        }
+
+        cc.skipForwardCommand.isEnabled = false
+        cc.skipBackwardCommand.isEnabled = false
+    }
+
+    private func syncNowPlayingInfo() {
+        var info: [String: Any] = [:]
+        if !nowPlayingTitle.isEmpty { info[MPMediaItemPropertyTitle] = nowPlayingTitle }
+        if !nowPlayingArtist.isEmpty { info[MPMediaItemPropertyArtist] = nowPlayingArtist }
+        if !nowPlayingAlbum.isEmpty { info[MPMediaItemPropertyAlbumTitle] = nowPlayingAlbum }
+        if let artwork = nowPlayingArtwork { info[MPMediaItemPropertyArtwork] = artwork }
+
+        if let p = player {
+            let currentSec = p.currentTime().seconds
+            let durationSec = p.currentItem?.duration.seconds ?? 0
+            if currentSec.isFinite && currentSec >= 0 {
+                info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentSec
+            }
+            if durationSec.isFinite && durationSec > 0 {
+                info[MPMediaItemPropertyPlaybackDuration] = durationSec
+            }
+            info[MPNowPlayingInfoPropertyPlaybackRate] = shouldPlayWhenReady ? Double(desiredRate) : 0.0
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    private func ensurePlayer() -> AVPlayer {
+        installRemoteCommandsIfNeeded()
+        if let existing = player { return existing }
+        let avPlayer = AVPlayer()
+        avPlayer.automaticallyWaitsToMinimizeStalling = true
+        avPlayer.volume = desiredVolume
+
+        let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
+        timeObserver = avPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] _ in
+            self?.emitEvent("timeupdate")
+        }
+
+        timeControlObservation = avPlayer.observe(\.timeControlStatus, options: [.old, .new]) { [weak self] p, _ in
+            guard let self else { return }
+            switch p.timeControlStatus {
+            case .playing:
+                self.emitEvent("playing")
+            case .waitingToPlayAtSpecifiedRate:
+                if self.shouldPlayWhenReady {
+                    self.emitEvent("waiting")
+                }
+            case .paused:
+                break
+            @unknown default:
+                break
+            }
+        }
+
+        player = avPlayer
+        return avPlayer
+    }
+
+    private func cleanupItemObservers() {
+        statusObservation?.invalidate()
+        statusObservation = nil
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
+        if let failObserver {
+            NotificationCenter.default.removeObserver(failObserver)
+            self.failObserver = nil
+        }
+        tapAttached = false
+    }
+
+    private func attachAudioMixIfPossible(to item: AVPlayerItem) {
+        guard !tapAttached else { return }
+        guard let audioTrack = item.tracks.compactMap({ $0.assetTrack }).first(where: { $0.mediaType == .audio }) else {
+            return
+        }
+
+        let contextPtr = Unmanaged.passRetained(TapContext(eq: eq)).toOpaque()
+        var callbacks = MTAudioProcessingTapCallbacks(
+            version: kMTAudioProcessingTapCallbacksVersion_0,
+            clientInfo: contextPtr,
+            init: tapInit,
+            finalize: tapFinalize,
+            prepare: tapPrepare,
+            unprepare: tapUnprepare,
+            process: tapProcess
+        )
+
+        var tap: MTAudioProcessingTap?
+        let status = MTAudioProcessingTapCreate(kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &tap)
+        guard status == noErr, let createdTap = tap else {
+            Unmanaged<TapContext>.fromOpaque(contextPtr).release()
+            return
+        }
+
+        let params = AVMutableAudioMixInputParameters(track: audioTrack)
+        params.audioTapProcessor = createdTap
+        let mix = AVMutableAudioMix()
+        mix.inputParameters = [params]
+        item.audioMix = mix
+        tapAttached = true
+    }
+
+    private func snapshot() -> [String: Any] {
+        guard let p = player else {
+            return [
+                "src": currentSrc,
+                "currentTime": 0.0,
+                "duration": 0.0,
+                "paused": true,
+                "ended": false,
+                "volume": Double(desiredVolume),
+                "rate": Double(desiredRate),
+            ]
+        }
+        let currentSec = p.currentTime().seconds
+        let durationSec = p.currentItem?.duration.seconds ?? 0
+        let safeCurrent = currentSec.isFinite && currentSec >= 0 ? currentSec : 0
+        let safeDuration = durationSec.isFinite && durationSec > 0 ? durationSec : 0
+        let isPaused = p.rate == 0 && p.timeControlStatus != .waitingToPlayAtSpecifiedRate
+        return [
+            "src": currentSrc,
+            "currentTime": safeCurrent,
+            "duration": safeDuration,
+            "paused": isPaused && !shouldPlayWhenReady,
+            "ended": false,
+            "volume": Double(p.volume),
+            "rate": Double(desiredRate),
+        ]
+    }
+
+    private func emitEvent(_ type: String) {
+        var payload = snapshot()
+        payload["type"] = type
+        notifyListeners("audioEvent", data: payload)
+    }
+
+    private func activateAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default, options: [])
+        try? session.setActive(true)
+    }
+
+    @objc func loadTrack(_ call: CAPPluginCall) {
+        let rawUrl = call.getString("url") ?? ""
+        NSLog("[ZypoAudio] load called url=%@", rawUrl)
+        DispatchQueue.main.async {
+            self.cleanupItemObservers()
+            self.currentSrc = rawUrl
+
+            let avPlayer = self.ensurePlayer()
+            guard !rawUrl.isEmpty, let url = URL(string: rawUrl) ?? rawUrl.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed).flatMap({ URL(string: $0) }) else {
+                self.shouldPlayWhenReady = false
+                avPlayer.pause()
+                avPlayer.replaceCurrentItem(with: nil)
+                if !rawUrl.isEmpty {
+                    NSLog("[ZypoAudio] Invalid audio URL: %@", rawUrl)
+                    self.emitEvent("error")
+                }
+                call.resolve(self.snapshot())
+                return
+            }
+
+            self.emitEvent("loadstart")
+            let asset = AVURLAsset(url: url)
+            let item = AVPlayerItem(asset: asset)
+
+            self.statusObservation = item.observe(\.status, options: [.new]) { [weak self] observedItem, _ in
+                guard let self else { return }
+                switch observedItem.status {
+                case .readyToPlay:
+                    NSLog("[ZypoAudio] readyToPlay duration=%.2f shouldPlay=%d", observedItem.duration.seconds, self.shouldPlayWhenReady ? 1 : 0)
+                    if !self.eq.isFlatNow {
+                        self.attachAudioMixIfPossible(to: observedItem)
+                    }
+                    self.emitEvent("loadedmetadata")
+                    self.emitEvent("canplay")
+                    self.syncNowPlayingInfo()
+                    if self.shouldPlayWhenReady {
+                        self.activateAudioSession()
+                        self.player?.playImmediately(atRate: self.desiredRate)
+                        self.emitEvent("play")
+                        self.syncNowPlayingInfo()
+                    }
+                case .failed:
+                    NSLog("[ZypoAudio] AVPlayerItem failed: %@", observedItem.error?.localizedDescription ?? "unknown")
+                    self.shouldPlayWhenReady = false
+                    self.emitEvent("error")
+                default:
+                    break
+                }
+            }
+
+            self.endObserver = NotificationCenter.default.addObserver(
+                forName: .AVPlayerItemDidPlayToEndTime,
+                object: item,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self else { return }
+                self.shouldPlayWhenReady = false
+                var payload = self.snapshot()
+                payload["type"] = "ended"
+                payload["ended"] = true
+                payload["paused"] = true
+                self.notifyListeners("audioEvent", data: payload)
+            }
+
+            self.failObserver = NotificationCenter.default.addObserver(
+                forName: .AVPlayerItemFailedToPlayToEndTime,
+                object: item,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self else { return }
+                self.shouldPlayWhenReady = false
+                self.emitEvent("error")
+            }
+
+            avPlayer.replaceCurrentItem(with: item)
+            call.resolve(self.snapshot())
+        }
+    }
+
+    @objc func play(_ call: CAPPluginCall) {
+        NSLog("[ZypoAudio] play called src=%@ status=%ld", currentSrc, player?.currentItem?.status.rawValue ?? -1)
+        DispatchQueue.main.async {
+            self.activateAudioSession()
+            let avPlayer = self.ensurePlayer()
+            self.shouldPlayWhenReady = true
+            if avPlayer.currentItem?.status == .readyToPlay {
+                if !self.eq.isFlatNow {
+                    self.attachAudioMixIfPossible(to: avPlayer.currentItem!)
+                }
+                avPlayer.playImmediately(atRate: self.desiredRate)
+            } else {
+                avPlayer.play()
+                avPlayer.rate = self.desiredRate
+            }
+            self.emitEvent("play")
+            self.syncNowPlayingInfo()
+            call.resolve(self.snapshot())
+        }
+    }
+
+    @objc func pause(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.shouldPlayWhenReady = false
+            self.player?.pause()
+            self.emitEvent("pause")
+            self.syncNowPlayingInfo()
+            call.resolve(self.snapshot())
+        }
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.shouldPlayWhenReady = false
+            self.cleanupItemObservers()
+            self.currentSrc = ""
+            self.player?.pause()
+            self.player?.replaceCurrentItem(with: nil)
+            call.resolve(self.snapshot())
+        }
+    }
+
+    @objc func seek(_ call: CAPPluginCall) {
+        let seconds = max(0, call.getDouble("time") ?? 0)
+        DispatchQueue.main.async {
+            let cmTime = CMTime(seconds: seconds, preferredTimescale: 600)
+            self.player?.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
+                guard let self, finished else { return }
+                self.emitEvent("seeked")
+                self.emitEvent("timeupdate")
+                self.syncNowPlayingInfo()
+            }
+            call.resolve(self.snapshot())
+        }
+    }
+
+    @objc func setVolume(_ call: CAPPluginCall) {
+        let volume = Float(max(0, min(1, call.getDouble("volume") ?? 1)))
+        DispatchQueue.main.async {
+            self.desiredVolume = volume
+            self.player?.volume = volume
+            call.resolve()
+        }
+    }
+
+    @objc func setRate(_ call: CAPPluginCall) {
+        let rate = Float(max(0.25, min(4.0, call.getDouble("rate") ?? 1.0)))
+        DispatchQueue.main.async {
+            self.desiredRate = rate
+            if let avPlayer = self.player, self.shouldPlayWhenReady {
+                avPlayer.rate = rate
+            }
+            call.resolve()
+        }
+    }
+
+    @objc func setEqBands(_ call: CAPPluginCall) {
+        let raw = call.getArray("gains", Double.self) ?? [0, 0, 0, 0, 0]
+        eq.setGains(raw)
+        if !eq.isFlatNow {
+            DispatchQueue.main.async {
+                if let item = self.player?.currentItem, item.status == .readyToPlay {
+                    self.attachAudioMixIfPossible(to: item)
+                }
+            }
+        }
+        call.resolve()
+    }
+
+    @objc func writeTempAudio(_ call: CAPPluginCall) {
+        let id = (call.getString("id") ?? "offline").replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
+        let base64 = call.getString("base64") ?? ""
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard !base64.isEmpty, let data = Data(base64Encoded: base64) else {
+                call.reject("Invalid base64 audio payload")
+                return
+            }
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("zypo-offline-audio", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let fileUrl = dir.appendingPathComponent("\(id).mp3")
+            do {
+                try data.write(to: fileUrl, options: .atomic)
+                call.resolve(["url": fileUrl.absoluteString])
+            } catch {
+                call.reject("Failed to write temp audio file: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    @objc func getState(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(self.snapshot())
+        }
+    }
+
+    @objc func setNowPlaying(_ call: CAPPluginCall) {
+        let title = call.getString("title") ?? ""
+        let artist = call.getString("artist") ?? ""
+        let album = call.getString("album") ?? ""
+        let artworkUrl = call.getString("artwork") ?? ""
+
+        DispatchQueue.main.async {
+            self.installRemoteCommandsIfNeeded()
+            self.nowPlayingTitle = title
+            self.nowPlayingArtist = artist
+            self.nowPlayingAlbum = album
+
+            if artworkUrl != self.nowPlayingArtworkUrl {
+                self.nowPlayingArtworkUrl = artworkUrl
+                self.artworkTask?.cancel()
+                self.artworkTask = nil
+                self.nowPlayingArtwork = self.loadFallbackArtwork()
+                if !artworkUrl.isEmpty && !artworkUrl.hasSuffix("/img/pulse/track.png"), let url = URL(string: artworkUrl) {
+                    let task = URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+                        guard let self, let data, let image = UIImage(data: data) else { return }
+                        let art = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                        DispatchQueue.main.async {
+                            if self.nowPlayingArtworkUrl == artworkUrl {
+                                self.nowPlayingArtwork = art
+                                self.syncNowPlayingInfo()
+                            }
+                        }
+                    }
+                    self.artworkTask = task
+                    task.resume()
+                }
+            }
+
+            self.syncNowPlayingInfo()
+            call.resolve()
+        }
+    }
+
+    deinit {
+        cleanupItemObservers()
+        if let timeObserver, let player {
+            player.removeTimeObserver(timeObserver)
+        }
+    }
+}

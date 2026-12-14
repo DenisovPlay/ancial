@@ -19,7 +19,7 @@ import { AncialAPI } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
 import { isPlayerSuspendedPath } from '../lib/player-routes';
 import { useStableCallbacks } from '../lib/use-stable-callbacks';
-import { shouldDisableWebAudioForDevice, useEqualizer } from '../pulse/player/use-equalizer';
+import { isNativeIosEqualizer, shouldDisableWebAudioForDevice, useEqualizer } from '../pulse/player/use-equalizer';
 import { usePulseFavorites } from '../pulse/player/use-pulse-favorites';
 import { useAddToPlaylist } from '../pulse/player/use-add-to-playlist';
 import {
@@ -347,6 +347,7 @@ export function PulsePlayerProvider({
   const { showNote } = useNotification();
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [nativeAudioReady, setNativeAudioReady] = useState(false);
   const preloadAudioRef = useRef<HTMLAudioElement | null>(null);
   const progressLoopRef = useRef<number | null>(null);
   const lastMediaPositionUpdateRef = useRef(0);
@@ -382,6 +383,20 @@ export function PulsePlayerProvider({
   } = useVisualAudioProgress(audioRef, seekingSliderRef);
 
   const { changeEqGain, eqGains, hasActiveEq, initWebAudio, resetEqGains, resumeWebAudio } = useEqualizer(audioRef);
+
+  useEffect(() => {
+    if (!isNativeIosEqualizer()) return;
+    let active = true;
+    void import('../pulse/player/native-ios-audio').then(({ getSharedNativeIosAudio }) => {
+      if (!active) return;
+      audioRef.current = getSharedNativeIosAudio() as unknown as HTMLAudioElement;
+      initWebAudio();
+      setNativeAudioReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [initWebAudio]);
   const likedSongIdsRef = useRef<number[]>([]);
   /** Лайкнут ли играющий трек (по рефам — безопасно из обработчиков, привязанных при монтировании). */
   const isCurrentTrackLiked = () => {
@@ -2081,7 +2096,7 @@ export function PulsePlayerProvider({
     if (!audio) return;
 
     audio.volume = clamp(volume, 0, 1);
-  }, [volume]);
+  }, [nativeAudioReady, volume]);
 
   useEffect(() => {
     preloadAudioRef.current = new Audio();
@@ -2316,7 +2331,7 @@ export function PulsePlayerProvider({
     // We intentionally keep this subscription stable and read live player state from refs/events,
     // otherwise adding every helper here would re-bind audio listeners on frequent progress updates.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [nativeAudioReady]);
 
   // Приложение: мост к нативной медиасессии ставится после запуска плеера — если трек уже выбран,
   // отдаём его метаданные заново (иначе уведомление остаётся без названия и обложки до смены трека).
@@ -2527,7 +2542,7 @@ export function PulsePlayerProvider({
     };
     // Global bridge methods are installed once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [nativeAudioReady]);
 
   /** «Перенести сюда»: звук уходит с другого устройства на это, с той же секунды. */
   const transferPlaybackHere = useCallback(() => {

@@ -31,6 +31,18 @@ type LoaderOptions = {
 };
 
 const subscribeNothing = () => () => {};
+const LOADED_IMAGE_CACHE_LIMIT = 600;
+const loadedImageUrls = new Set<string>();
+
+function rememberLoadedImage(src: string | null | undefined) {
+  if (!src || src === TRANSPARENT_PIXEL) return;
+  if (loadedImageUrls.has(src)) return;
+  loadedImageUrls.add(src);
+  if (loadedImageUrls.size > LOADED_IMAGE_CACHE_LIMIT) {
+    const first = loadedImageUrls.values().next().value;
+    if (first !== undefined) loadedImageUrls.delete(first);
+  }
+}
 
 /**
  * Состояние загрузки картинки: скелетон → (из кэша сразу | из сети с проявлением) → ошибка/фолбэк.
@@ -51,19 +63,20 @@ function useImageLoader({
   const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
   const primary = src || fallbackSrc || '';
+  const initialStatus: LoadStatus = primary && loadedImageUrls.has(primary) ? 'loaded' : 'loading';
   // direct — оптимизатор не отдал картинку (403/504/недоступный хост): грузим оригинал браузером.
   const [state, setState] = useState<{ primary: string; fallback: boolean; direct: boolean; status: LoadStatus }>({
     primary,
     fallback: false,
     direct: false,
-    status: 'loading',
+    status: initialStatus,
   });
   let { fallback, direct, status } = state;
   if (state.primary !== primary) {
-    setState({ primary, fallback: false, direct: false, status: 'loading' });
+    setState({ primary, fallback: false, direct: false, status: initialStatus });
     fallback = false;
     direct = false;
-    status = 'loading';
+    status = initialStatus;
   }
 
   let currentSrc = fallback && fallbackSrc ? fallbackSrc : primary;
@@ -76,9 +89,10 @@ function useImageLoader({
   // показываем её до первой отрисовки, без скелетона и анимации.
   const ref = useCallback((img: HTMLImageElement | null) => {
     if (img?.complete && img.naturalWidth > 0 && img.src !== TRANSPARENT_PIXEL) {
+      rememberLoadedImage(primary);
       setState((prev) => (prev.status === 'loading' ? { ...prev, status: 'loaded' } : prev));
     }
-  }, []);
+  }, [primary]);
 
   // Скелетон за экраном — на паузе (перелив невидимых ленивых картинок постоянно грузил CPU).
   const watchSkeleton = status === 'loading' && withSkeleton;
@@ -90,6 +104,8 @@ function useImageLoader({
 
   const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
     if (event.currentTarget.src === TRANSPARENT_PIXEL) return;
+    rememberLoadedImage(primary);
+    rememberLoadedImage(currentSrc);
     const slow = withSkeleton && wasSlowNetworkLoad(event.currentTarget.currentSrc);
     setState((prev) => (prev.status === 'loading' ? { ...prev, status: slow ? 'revealed' : 'loaded' } : prev));
     onLoad?.(event);
@@ -216,11 +232,15 @@ export default function AppImage({
     ? { ...loader.props.style, aspectRatio: `${rest.width} / ${rest.height}` }
     : loader.props.style;
 
+  const isAlreadyLoaded = loader.status === 'loaded';
+
   return (
     <NextImage
       key={loader.key}
       {...rest}
       {...loader.props}
+      loading={rest.loading ?? (isAlreadyLoaded ? 'eager' : undefined)}
+      decoding={rest.decoding ?? (isAlreadyLoaded ? 'sync' : undefined)}
       style={errorStyle}
       ref={mergedRef}
       alt={alt}

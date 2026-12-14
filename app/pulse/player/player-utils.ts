@@ -16,7 +16,7 @@ export type PlayerTrack = {
 
 export type PlayerLang = Record<string, string> | null;
 
-const FALLBACK_TRACK_IMAGE = '/img/pulse/track.png';
+export const FALLBACK_TRACK_IMAGE = '/img/pulse/track.png';
 
 export { cn } from '../../lib/cn';
 

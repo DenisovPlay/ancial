@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cache } from '../../lib/cache.ts';
+import { getAppPlatform, IS_NATIVE_APP } from '../../lib/platform';
+
+export function isNativeIosEqualizer() {
+  return IS_NATIVE_APP && getAppPlatform() === 'ios';
+}
+
+type NativeEqTarget = { setEqBands?: (gains: number[]) => void };
 
 const EQ_BANDS = [60, 230, 910, 3600, 14000];
 
@@ -21,6 +28,7 @@ function hasCoarsePointer() {
 }
 
 export function shouldDisableWebAudioForDevice() {
+  if (isNativeIosEqualizer()) return false;
   if (typeof navigator === 'undefined') return false;
 
   const userAgent = navigator.userAgent || '';
@@ -69,7 +77,12 @@ export function useEqualizer(audioRef: React.RefObject<HTMLAudioElement | null>)
   }, [eqGains]);
 
   const initWebAudio = useCallback(() => {
-    if (typeof window === 'undefined' || shouldDisableWebAudioForDevice()) return;
+    if (typeof window === 'undefined') return;
+    if (isNativeIosEqualizer()) {
+      (audioRef.current as NativeEqTarget | null)?.setEqBands?.(gainsRef.current);
+      return;
+    }
+    if (shouldDisableWebAudioForDevice()) return;
     if (!audioRef.current || audioContextRef.current) return;
 
     const element = audioRef.current;
@@ -119,17 +132,23 @@ export function useEqualizer(audioRef: React.RefObject<HTMLAudioElement | null>)
       const next = [...previous];
       next[index] = nextGain;
       cache.set('pulse-eq-bands', next, { category: 'pulse' });
+      if (isNativeIosEqualizer()) {
+        (audioRef.current as NativeEqTarget | null)?.setEqBands?.(next);
+      }
       return next;
     });
     if (filtersRef.current[index]) filtersRef.current[index].gain.value = nextGain;
-  }, []);
+  }, [audioRef]);
 
   const resetEqGains = useCallback(() => {
     const next = EQ_BANDS.map(() => 0);
     setEqGains(next);
     cache.set('pulse-eq-bands', next, { category: 'pulse' });
+    if (isNativeIosEqualizer()) {
+      (audioRef.current as NativeEqTarget | null)?.setEqBands?.(next);
+    }
     filtersRef.current.forEach((filter) => { filter.gain.value = 0; });
-  }, []);
+  }, [audioRef]);
 
   // Граф намеренно не разбирается при размонтировании: он принадлежит аудио-элементу,
   // а не хуку. Disconnect или close() здесь сделали бы элемент немым навсегда — отключить

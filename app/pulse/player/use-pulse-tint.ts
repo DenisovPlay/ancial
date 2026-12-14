@@ -6,7 +6,7 @@ import { useAppearanceMotion } from '../../lib/use-appearance';
 import { getPulseMoodColor } from '../mood-color';
 import { getPulseBackgroundColorByMood } from '../pulse-components';
 import { useCoverColorState } from './cover-color';
-import { getPlayerTrackArtwork } from './player-utils';
+import { FALLBACK_TRACK_IMAGE, getPlayerTrackArtwork } from './player-utils';
 import type { PulseTrack } from '../../context/PulsePlayerContext';
 
 /**
@@ -16,8 +16,10 @@ import type { PulseTrack } from '../../context/PulsePlayerContext';
 export function usePulseTint(artwork: string | null | undefined, mood: string | null | undefined): string | null {
   const { pulseColor } = useAppearanceMotion();
   const { color, failed } = useCoverColorState(artwork, pulseColor === 'cover');
-  // Цвет обложки достать нельзя (чужой хост без CORS) — подкрашиваем настроением, чтобы интерфейс не оставался без цвета.
-  if (pulseColor === 'cover') return color ?? (failed ? getPulseMoodColor(mood) : null);
+  const needFallbackCover = pulseColor === 'cover' && failed && !color && artwork !== FALLBACK_TRACK_IMAGE;
+  const fallbackCover = useCoverColorState(FALLBACK_TRACK_IMAGE, needFallbackCover);
+  // Обложка не загрузилась (или её нет) — берём цвет фоллбэк-обложки, чтобы плеер совпадал с тем, что на экране.
+  if (pulseColor === 'cover') return color ?? (failed ? (fallbackCover.color ?? (fallbackCover.failed ? getPulseMoodColor(mood) : null)) : null);
   if (pulseColor === 'mood') return getPulseMoodColor(mood);
   return null;
 }
@@ -37,11 +39,16 @@ export interface PulseLayerTint {
 export function usePulseLayerTint(artwork: string | null | undefined, mood: string | null | undefined, hasTrack: boolean): PulseLayerTint {
   const { pulseColor } = useAppearanceMotion();
   const { color, failed } = useCoverColorState(hasTrack ? artwork : null, pulseColor === 'cover' && hasTrack);
+  const needFallbackCover = pulseColor === 'cover' && hasTrack && failed && !color && artwork !== FALLBACK_TRACK_IMAGE;
+  const fallbackCover = useCoverColorState(FALLBACK_TRACK_IMAGE, needFallbackCover);
   if (pulseColor === 'off') return { className: '', color: null, mode: 'off', style: undefined };
   if (pulseColor === 'cover' && hasTrack) {
-    // Не достали цвет обложки — настроение (прежний вид), пока цвет считается — без слоя.
-    if (failed && !color) return { className: getPulseBackgroundColorByMood(mood), color: null, mode: 'mood', style: undefined };
-    return { className: '', color, mode: 'cover', style: color ? { backgroundColor: `color-mix(in srgb, ${color} 35%, transparent)` } : undefined };
+    const effectiveColor = color ?? (failed ? fallbackCover.color : null);
+    // Не достали цвет ни обложки, ни фоллбэк-обложки — настроение (прежний вид).
+    if (failed && !effectiveColor && (!needFallbackCover || fallbackCover.failed)) {
+      return { className: getPulseBackgroundColorByMood(mood), color: null, mode: 'mood', style: undefined };
+    }
+    return { className: '', color: effectiveColor, mode: 'cover', style: effectiveColor ? { backgroundColor: `color-mix(in srgb, ${effectiveColor} 35%, transparent)` } : undefined };
   }
   return { className: getPulseBackgroundColorByMood(mood), color: null, mode: 'mood', style: undefined };
 }

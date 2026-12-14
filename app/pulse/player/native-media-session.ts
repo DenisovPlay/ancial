@@ -1,8 +1,16 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 import { SITE_URL } from '../../config';
 import { isBackendPath, toBackendUrl } from '../../lib/api-url';
 import { getAppPlatform, IS_NATIVE_APP, NATIVE_MEDIA_SESSION_READY_EVENT } from '../../lib/platform';
+
+type ZypoAudioMediaPlugin = {
+  setNowPlaying(options: { title: string; artist: string; album: string; artwork: string }): Promise<void>;
+  addListener(
+    eventName: 'remoteAction',
+    listenerFunc: (data: { action: string; seekTime?: number }) => void,
+  ): Promise<PluginListenerHandle>;
+};
 
 type NativeMediaSessionPlugin = typeof import('@capgo/capacitor-media-session')['MediaSession'];
 type NativeAction = Parameters<NativeMediaSessionPlugin['setActionHandler']>[0]['action'];
@@ -35,7 +43,8 @@ function toNativeArtwork(artwork: readonly MediaImage[] | undefined) {
     .filter((item): item is { size: number; src: string; type: string | undefined } => item !== null);
   // Плагину достаточно одной картинки — самая крупная до 512px (уведомлению больше не нужно).
   const best = candidates.filter((item) => item.size <= 512).sort((a, b) => b.size - a.size)[0] ?? candidates[0];
-  return best ? [{ src: best.src, type: best.type }] : [];
+  if (best) return [{ src: best.src, type: best.type }];
+  return [{ src: `${SITE_URL}/img/pulse/track.png`, type: 'image/png' }];
 }
 
 /**
@@ -49,10 +58,67 @@ export function installNativeMediaSession() {
   // Только на устройстве: веб-реализация плагина сама пишет в navigator.mediaSession —
   // подмена в браузере замкнулась бы сама на себя.
   if (!Capacitor.isNativePlatform()) return;
-  // iOS: WKWebView сам умеет Media Session (обложка, название, перемотка и следующий трек на экране блокировки) —
-  // подмена плагином ломала нативную медиасессию (показывалось название страницы и «±10 секунд»).
-  if (getAppPlatform() === 'ios') return;
   installed = true;
+
+  // iOS: нативный звук играет наш ZypoAudioPlugin (AVPlayer + EQ), поэтому системный плеер
+  // (MPNowPlayingInfoCenter + MPRemoteCommandCenter) тоже ведём напрямую через ZypoAudio —
+  // у @capgo/capacitor-media-session на iOS JS-обёртка уходит в web-заглушку и кнопки не срабатывают.
+  if (getAppPlatform() === 'ios') {
+    const zypoAudio = registerPlugin<ZypoAudioMediaPlugin>('ZypoAudio');
+    const handlers = new Map<string, MediaSessionActionHandler>();
+    let iosMetadata: MediaMetadata | null = null;
+    let iosPlaybackState: MediaSessionPlaybackState = 'none';
+
+    void zypoAudio.addListener('remoteAction', (data) => {
+      const action = data?.action;
+      if (!action) return;
+      const fn = handlers.get(action);
+      if (fn) {
+        fn({ action, seekTime: typeof data.seekTime === 'number' ? data.seekTime : undefined } as MediaSessionActionDetails);
+      }
+    });
+
+    const iosShim = {
+      get metadata() {
+        return iosMetadata;
+      },
+      set metadata(value: MediaMetadata | null) {
+        iosMetadata = value;
+        const art = toNativeArtwork(value?.artwork)[0]?.src ?? '';
+        void zypoAudio.setNowPlaying({
+          title: value?.title ?? '',
+          artist: value?.artist ?? '',
+          album: value?.album ?? '',
+          artwork: art,
+        });
+      },
+      get playbackState() {
+        return iosPlaybackState;
+      },
+      set playbackState(value: MediaSessionPlaybackState) {
+        iosPlaybackState = value;
+      },
+      setActionHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
+        if (!NATIVE_ACTIONS.includes(action)) return;
+        if (handler) handlers.set(action, handler);
+        else handlers.delete(action);
+      },
+      setPositionState() {},
+      setCameraActive() {},
+      setMicrophoneActive() {},
+    };
+
+    const previousIos = navigator.mediaSession;
+    try {
+      Object.defineProperty(navigator, 'mediaSession', { configurable: true, get: () => iosShim });
+    } catch (error) {
+      console.error('[MediaSession] failed to install iOS ZypoAudio bridge', error);
+      return;
+    }
+    if (previousIos?.metadata) iosShim.metadata = previousIos.metadata;
+    window.dispatchEvent(new Event(NATIVE_MEDIA_SESSION_READY_EVENT));
+    return;
+  }
 
   // В Android WebView нет Media Session API: ни navigator.mediaSession (его подставляет мост ниже),
   // ни конструктора MediaMetadata. Плеер пишет метаданные только при наличии MediaMetadata — без
