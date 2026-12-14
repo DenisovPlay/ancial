@@ -2,6 +2,7 @@
 import { coerceToFinite as toNumber } from '../lib/convert';
 
 import { usePathname, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useCopyToClipboard } from '../hooks/use-copy-to-clipboard';
 import { cn } from '../lib/cn';
@@ -10,7 +11,7 @@ import { useSanitizedHtml } from '../lib/use-sanitized-html';
 import { getOriginalImageSrc } from '../lib/optimized-image-src';
 import { ensureCarouselScrollDelegation, scrollCarousel } from './carousel-delegation';
 
-import ImageViewerModal, { type ImageViewerSlide } from './image-viewer-modal';
+import { type ImageViewerSlide } from './image-viewer-modal';
 import { Dropdown, DropdownItem } from './navigation';
 import { useIsUserHidden, useUserBlockAction } from '../lib/user-blocks';
 import { useAuth } from '../context/AuthContext';
@@ -18,12 +19,14 @@ import { topicKey, topicLabel } from '../lib/post-topics';
 import { useNotification } from '../context/NotificationContext';
 import YandexRtb, { YANDEX_RTB_ENABLED } from './yandex-rtb';
 import Link from 'next/link';
-import { DonateModal } from '../wallet/components/donate-modal';
 import TrackPreview from '../messages/components/track-preview';
 import PostWidgetPoll, { type PollWidgetData } from './post-widget-poll';
 import PostWidgetQuote, { type QuoteWidgetData } from './post-widget-quote';
-import ShareModal from './share-modal';
 import { parsePostContentToHtml } from './post-parser';
+
+const ImageViewerModal = dynamic(() => import('./image-viewer-modal'), { ssr: false });
+const DonateModal = dynamic(() => import('../wallet/components/donate-modal').then((mod) => mod.DonateModal), { ssr: false });
+const ShareModal = dynamic(() => import('./share-modal'), { ssr: false });
 import { SITE_URL } from '../config';
 import { formatRelativeTime } from '../lib/time';
 import { detectTextLanguage, htmlToPlainText, translatePostText, translateToLang } from '../lib/translate';
@@ -390,6 +393,8 @@ const PostCardInner = memo(function PostCardInner({
   const [closingImageIndex, setClosingImageIndex] = useState<number | null>(null);
   const closingImageTimerRef = useRef<number | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [shareMounted, setShareMounted] = useState(false);
+  if (isShareOpen && !shareMounted) setShareMounted(true);
   const [customImages, setCustomImages] = useState<ImageViewerSlide[]>([]);
   // Миниатюры вложений, уже загруженные в ленте: просмотрщик показывает их, пока грузится оригинал.
   const [attachmentPreviews, setAttachmentPreviews] = useState<string[]>([]);
@@ -1162,20 +1167,22 @@ const PostCardInner = memo(function PostCardInner({
         />
       )}
 
-      <ShareModal
-        isOpen={isShareOpen}
-        onClose={() => setIsShareOpen(false)}
-        shareUrl={shareUrl}
-        title={lang?.share || strings.share}
-        copyLabel={lang?.share || strings.share}
-        replyPostId={Number(post.id)}
-        replyPostPreview={{
-          authorName: post.author.name,
-          authorImg: post.author.img,
-          contentSnippet: htmlToPlainText(post.content).slice(0, 120),
-          firstImage: images[0]?.url,
-        }}
-      />
+      {shareMounted ? (
+        <ShareModal
+          isOpen={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+          shareUrl={shareUrl}
+          title={lang?.share || strings.share}
+          copyLabel={lang?.share || strings.share}
+          replyPostId={Number(post.id)}
+          replyPostPreview={{
+            authorName: post.author.name,
+            authorImg: post.author.img,
+            contentSnippet: htmlToPlainText(post.content).slice(0, 120),
+            firstImage: images[0]?.url,
+          }}
+        />
+      ) : null}
     </>
   );
 });
@@ -1199,6 +1206,8 @@ export default function PostsRenderer({
   shareBaseUrl,
 }: PostsRendererProps) {
   const [donatePost, setDonatePost] = useState<PostData | null>(null);
+  const [donateMounted, setDonateMounted] = useState(false);
+  if (donatePost && !donateMounted) setDonateMounted(true);
 
   if (!posts.length) return null;
 
@@ -1230,13 +1239,15 @@ export default function PostsRenderer({
         ))}
       </div>
 
-      <DonateModal
-        isOpen={!!donatePost}
-        onClose={() => setDonatePost(null)}
-        recipientUsername={donatePost?.author.username || undefined}
-        recipientName={donatePost?.author.name}
-        recipientImg={donatePost?.author.img}
-      />
+      {donateMounted ? (
+        <DonateModal
+          isOpen={!!donatePost}
+          onClose={() => setDonatePost(null)}
+          recipientUsername={donatePost?.author.username || undefined}
+          recipientName={donatePost?.author.name}
+          recipientImg={donatePost?.author.img}
+        />
+      ) : null}
     </>
   );
 }

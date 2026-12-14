@@ -9,6 +9,7 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { AnimatePresence, m } from 'framer-motion';
 import { TypingBubble } from './components/typing-bubble';
 import { useChatWindow } from './lib/use-chat-window';
@@ -26,7 +27,6 @@ import { setMiniPlayerSlot } from '../pulse/player/mini-player-slot';
 import AccountName from '../components/account-name';
 import MarqueeText from '../components/marquee-text';
 import { PresenceCoverBadge } from '../components/presence-activity';
-import ImageViewerModal from '../components/image-viewer-modal';
 import { useUserBlockAction } from '../lib/user-blocks';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { deleteUploadedImage, uploadImage, uploadImageDetailed } from '../lib/upload';
@@ -35,10 +35,7 @@ import { cache } from '../lib/cache.ts';
 import { globalWS } from '../lib/global-ws';
 import { formatRelativeTime } from '../lib/time';
 import { getPresenceText, isPresenceOnline, usePresence, usePresences } from '../lib/presence';
-import CreateGroupModal from './components/create-group-modal';
 import DialogSwipeRow, { MutedBell } from './components/dialog-swipe-row';
-import DirectChatInfoModal from './components/direct-chat-info-modal';
-import GroupInfoModal from './components/group-info-modal';
 import type { ChatWallpaperPreview } from './components/chat-wallpaper-picker';
 import {
   ChatWallpaperLayer,
@@ -50,7 +47,6 @@ import {
 import { CALL_MESSAGE_TYPE, parseCallToken } from '../lib/call-message';
 import CallRecordBubble from './components/call-record-bubble';
 import MessageBubble from './components/message-bubble';
-import StickerPickerDropdownContent from './components/sticker-picker-dropdown-content';
 import { useStickers } from '../hooks/use-stickers';
 import { isSingleSticker } from '../lib/stickers-service';
 import { resolveCommunityChatAccess, resolveSlowModeRemaining } from './lib/community-chat-access';
@@ -119,6 +115,12 @@ import BrandLoader from '../components/brand-loader';
 import { SkeletonBubbles } from '../components/skeletons';
 import ErrorState from '../components/error-state';
 import { getBackSwipeOffset } from '../lib/app-back';
+
+const ImageViewerModal = dynamic(() => import('../components/image-viewer-modal'), { ssr: false });
+const CreateGroupModal = dynamic(() => import('./components/create-group-modal'), { ssr: false });
+const DirectChatInfoModal = dynamic(() => import('./components/direct-chat-info-modal'), { ssr: false });
+const GroupInfoModal = dynamic(() => import('./components/group-info-modal'), { ssr: false });
+const StickerPickerDropdownContent = dynamic(() => import('./components/sticker-picker-dropdown-content'), { ssr: false });
 
 /** Обёртка ответа API: сервер может вернуть объект напрямую или в поле data. */
 type ApiEnvelope<T> = T & { data?: T | null };
@@ -219,6 +221,12 @@ export default function MessagesContent() {
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [createGroupModalOpen, setCreateGroupModalOpen] = useState(false);
   const [groupInfoModalOpen, setGroupInfoModalOpen] = useState(false);
+  const [directInfoMounted, setDirectInfoMounted] = useState(false);
+  const [groupInfoMounted, setGroupInfoMounted] = useState(false);
+  const [createGroupMounted, setCreateGroupMounted] = useState(false);
+  if (settingsModalOpen && !directInfoMounted) setDirectInfoMounted(true);
+  if (groupInfoModalOpen && !groupInfoMounted) setGroupInfoMounted(true);
+  if (createGroupModalOpen && !createGroupMounted) setCreateGroupMounted(true);
   const isChatInfoOpen = settingsModalOpen || groupInfoModalOpen;
   const [voiceRoomParticipantCount, setVoiceRoomParticipantCount] = useState(0);
   const [deleteDialogModalOpen, setDeleteDialogModalOpen] = useState(false);
@@ -3358,16 +3366,18 @@ export default function MessagesContent() {
                               triggerClassName="group relative z-[1] h-10 w-10 rounded-full hover:bg-zinc-700 mb-[1px]"
                               triggerNode={<Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 duration-300" />}
                             >
-                              <StickerPickerDropdownContent
-                                isOpen={stickerDropdownOpen}
-                                isSending={sendingMessage}
-                                onSendNativeSticker={(stickerName) => {
-                                  void handleStickerSend(stickerName);
-                                }}
-                                onSendSevenTvSticker={(sticker) => {
-                                  void handleSevenTvStickerSend(sticker);
-                                }}
-                              />
+                              {stickerDropdownOpen ? (
+                                <StickerPickerDropdownContent
+                                  isOpen={stickerDropdownOpen}
+                                  isSending={sendingMessage}
+                                  onSendNativeSticker={(stickerName) => {
+                                    void handleStickerSend(stickerName);
+                                  }}
+                                  onSendSevenTvSticker={(sticker) => {
+                                    void handleSevenTvStickerSend(sticker);
+                                  }}
+                                />
+                              ) : null}
                             </Dropdown>
                           )}
 
@@ -3384,7 +3394,7 @@ export default function MessagesContent() {
                   )}
                   </div>
 
-                  {!isGroupDialog && (selectedDialog || dialogListItem || settingsModalOpen) ? (
+                  {!isGroupDialog && directInfoMounted && (selectedDialog || dialogListItem || settingsModalOpen) ? (
                     <DirectChatInfoModal
                       about={foreignUser?.desk}
                       avatar={dialogAvatarUrl}
@@ -3416,7 +3426,7 @@ export default function MessagesContent() {
                     />
                   ) : null}
 
-                  {(selectedDialog?.type === 'group' || (isGroupDialog && (dialogListItem || groupInfoModalOpen))) && (
+                  {groupInfoMounted && (selectedDialog?.type === 'group' || (isGroupDialog && (dialogListItem || groupInfoModalOpen))) && (
                     <GroupInfoModal
                       isOpen={groupInfoModalOpen}
                       onClose={() => setGroupInfoModalOpen(false)}
@@ -3562,15 +3572,17 @@ export default function MessagesContent() {
         </div>
       </Modal>
 
-      <CreateGroupModal
-        isOpen={createGroupModalOpen}
-        onClose={() => setCreateGroupModalOpen(false)}
-        onGroupCreated={(groupData) => {
-          setRouteHash(groupData.hash);
-          router.push(`/messages/${groupData.hash}`);
-          void loadDialogs({ force: true });
-        }}
-      />
+      {createGroupMounted ? (
+        <CreateGroupModal
+          isOpen={createGroupModalOpen}
+          onClose={() => setCreateGroupModalOpen(false)}
+          onGroupCreated={(groupData) => {
+            setRouteHash(groupData.hash);
+            router.push(`/messages/${groupData.hash}`);
+            void loadDialogs({ force: true });
+          }}
+        />
+      ) : null}
     </>
   );
 }
