@@ -27,6 +27,7 @@ export default function CommentSortSelect({
     <SelectDropdown
       compact
       fit
+      narrowMenu
       allowEmpty={false}
       searchable={false}
       options={options}
