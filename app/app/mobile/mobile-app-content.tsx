@@ -26,10 +26,10 @@ const display = Fira_Sans_Extra_Condensed({ display: 'swap', style: ['normal', '
 
 /** Мокапы — прозрачные PNG в 3D-изометрии */
 const SHOTS = {
-  feed: { src: '/img/apps/zypo/feed.png', width: 2946, height: 3614 },
-  messages: { src: '/img/apps/zypo/messages.png', width: 1852, height: 3614 },
-  pulse: { src: '/img/apps/zypo/pulse-home.png', width: 1800, height: 3615 },
-  lyrics: { src: '/img/apps/zypo/pulse-lyrics.png', width: 2922, height: 3614 },
+  feed: { src: '/img/apps/zypo/feed.webp', width: 1141, height: 1400 },
+  messages: { src: '/img/apps/zypo/messages.webp', width: 717, height: 1400 },
+  pulse: { src: '/img/apps/zypo/pulse-home.webp', width: 697, height: 1400 },
+  lyrics: { src: '/img/apps/zypo/pulse-lyrics.webp', width: 1132, height: 1400 },
 } as const;
 
 const HEAD = 'font-black uppercase leading-[0.84] tracking-[-0.005em]';

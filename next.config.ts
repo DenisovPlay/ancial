@@ -25,6 +25,7 @@ export default function nextConfig(phase: string): NextConfig {
     },
     experimental: {
       agentUpgrade: 'security',
+      optimizePackageImports: ['framer-motion'],
     },
     // Дев-сервер по умолчанию отдаёт свои ресурсы (HMR и прочее) только своему хосту.
     // Разрешаем локальную сеть, чтобы открывать сборку с телефона и второго компьютера.
