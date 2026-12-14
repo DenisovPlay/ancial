@@ -103,6 +103,8 @@ class MainViewController: CAPBridgeViewController {
     }
 
     private var publishedSplashY: CGFloat = -1
+    private var publishedTopInset: CGFloat = -1
+    private var webLoadingObserver: NSKeyValueObservation?
 
     /// Сплеш (LaunchScreen.storyboard) центрирует логотип в безопасной зоне окна, а не по центру экрана.
     /// Отдаём странице точную координату этого центра относительно верха WebView (--splash-y): загрузчик
@@ -114,25 +116,41 @@ class MainViewController: CAPBridgeViewController {
         // иначе на первом проходе y завышается на высоту статус-бара и логотип уезжает вниз.
         let safeCenter = (insets.top + window.bounds.height - insets.bottom) / 2
         let y = (safeCenter - topConstraint.constant).rounded()
-        guard y > 0, y != publishedSplashY else { return }
-        publishedSplashY = y
-        let js = "document.documentElement.style.setProperty('--splash-y','\(y)px')"
-        web.configuration.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        web.evaluateJavaScript(js, completionHandler: nil)
+        guard y > 0 else { return }
+        if y != publishedSplashY {
+            publishedSplashY = y
+            let js = "document.documentElement.style.setProperty('--splash-y','\(y)px')"
+            web.configuration.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        web.evaluateJavaScript("document.documentElement.style.setProperty('--splash-y','\(publishedSplashY)px')", completionHandler: nil)
     }
 
     /// WebView начинается под статус-баром, а нативный сплеш центрируется по всему экрану: страница сдвигает свой
     /// загрузчик на половину этого отступа (--native-top-inset, см. .brand-loader-screen), и логотип не «съезжает» вниз.
     private func publishTopInset(_ top: CGFloat) {
         guard let web = webView else { return }
-        let js = "document.documentElement.setAttribute('data-ios-app','');document.documentElement.style.setProperty('--native-top-inset','\(top)px')"
-        web.configuration.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        web.evaluateJavaScript(js, completionHandler: nil)
+        if top != publishedTopInset {
+            publishedTopInset = top
+            let js = "document.documentElement.setAttribute('data-ios-app','');document.documentElement.style.setProperty('--native-top-inset','\(top)px')"
+            web.configuration.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        web.evaluateJavaScript("document.documentElement.setAttribute('data-ios-app','');document.documentElement.style.setProperty('--native-top-inset','\(publishedTopInset)px')", completionHandler: nil)
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         guard let web = webView else { return }
+        // viewDidLayoutSubviews часто отрабатывает до коммита первого документа, а после загрузки y уже не меняется —
+        // из-за этого evaluateJavaScript уходил в пустой документ, а userScript не успевал к первому старту.
+        webLoadingObserver = web.observe(\.isLoading, options: [.new]) { [weak self] _, _ in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                if self.publishedTopInset >= 0 {
+                    self.publishTopInset(self.publishedTopInset)
+                }
+                self.publishSplashCenter()
+            }
+        }
         let container = UIView()
         container.backgroundColor = .black
         web.translatesAutoresizingMaskIntoConstraints = false
