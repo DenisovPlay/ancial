@@ -202,13 +202,14 @@ final class ZypoLaunchPlugin: CAPPlugin, CAPBridgedPlugin {
             guard !UIAccessibility.isReduceMotionEnabled,
                   let logo = self?.bridge?.viewController?.view.viewWithTag(7319) as? UIImageView,
                   logo.transform.isIdentity else {
-                call.resolve(["animated": false])
+                call.resolve()
                 return
             }
-            UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseIn) {
-                logo.transform = CGAffineTransform(scaleX: 4, y: 4)
+            let duration = Double(call.getInt("duration") ?? 140) / 1000
+            UIView.animate(withDuration: duration, delay: 0, options: .curveLinear) {
+                logo.transform = CGAffineTransform(scaleX: 7, y: 7)
             }
-            call.resolve(["animated": true])
+            call.resolve()
         }
     }
 }

@@ -65,12 +65,14 @@ export default function AppRuntime() {
   useEffect(() => {
     void import('@capacitor/splash-screen')
       .then(async ({ SplashScreen }) => {
-        let fadeOutDuration = 200;
-        if (getAppPlatform() === 'ios' && !document.querySelector('.brand-loader-splash')) {
+        const ios = getAppPlatform() === 'ios';
+        const fadeOutDuration = ios ? 140 : 200;
+        if (ios && !document.querySelector('.brand-loader-splash')) {
           try {
             const { registerPlugin } = await import('@capacitor/core');
-            const launch = registerPlugin<{ zoom(): Promise<{ animated: boolean }> }>('ZypoLaunch');
-            if ((await launch.zoom()).animated) fadeOutDuration = 300;
+            const launch = registerPlugin<{ zoom(options: { duration: number }): Promise<void> }>('ZypoLaunch');
+            // Не ждём обратного вызова из Swift перед снятием заставки.
+            void launch.zoom({ duration: fadeOutDuration }).catch((error: unknown) => console.error('Failed to zoom logo', error));
           } catch (error: unknown) {
             console.error('Failed to animate launch logo', error);
           }

@@ -54,10 +54,11 @@ function AnimatedSize({
       return;
     }
 
-    // Фиксируем единицу измерения и число знаков после запятой по целевому значению,
-    // чтобы при анимации не скакали единицы и не обнулялись .x0 → .x (без тряски ширины).
-    const unitIndex = bytes <= 0 ? 0 : Math.min(SIZE_UNITS.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-    const targetScaled = bytes / Math.pow(1024, unitIndex);
+    // Фиксируем единицу измерения и число знаков после запятой по большему из двух значений
+    // (при очистке 50 МБ → 0 Б не показываем «50000000 Б», а плавно идём 50.0 МБ → 0.0 МБ → 0 Б).
+    const unitSource = bytes > 0 ? bytes : currentRef.current;
+    const unitIndex = unitSource <= 0 ? 0 : Math.min(SIZE_UNITS.length - 1, Math.floor(Math.log(unitSource) / Math.log(1024)));
+    const targetScaled = unitSource / Math.pow(1024, unitIndex);
     const targetRounded = parseFloat(targetScaled.toFixed(2));
     const targetDecimals = (String(targetRounded).split('.')[1] || '').length;
     const tweenDecimals = unitIndex > 0 && targetScaled < 10 && targetDecimals === 0 ? 1 : targetDecimals;
