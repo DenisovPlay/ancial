@@ -1,4 +1,6 @@
-/** Строка настройки как в «Приватности»: название с подсказкой слева, select справа. */
+import SelectDropdown from './select-dropdown';
+
+/** Строка настройки как в «Приватности»: название с подсказкой слева, наш дропдаун справа. */
 export default function SettingSelect<T extends string | number>({
   label,
   hint,
@@ -13,31 +15,33 @@ export default function SettingSelect<T extends string | number>({
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
-  /** Например, одинаковая ширина у соседних селектов: иначе нативный select подстраивается под самый длинный вариант. */
+  /** Например, одинаковая ширина у соседних селектов. */
   selectClassName?: string;
   disabled?: boolean;
 }) {
   return (
-    <label className="flex gap-3 text-zinc-300 items-center justify-between">
+    <div className="flex gap-3 text-zinc-300 items-center justify-between">
       <span className="flex min-w-0 flex-grow flex-col">
         <span>{label}</span>
         {hint ? <span className="text-xs text-zinc-500">{hint}</span> : null}
       </span>
-      <select
-        value={String(value)}
+      <SelectDropdown
+        compact
+        narrowMenu
+        allowEmpty={false}
+        searchable={false}
         disabled={disabled}
-        onChange={(event) => {
-          const picked = options.find((option) => String(option.value) === event.target.value);
+        className={selectClassName ?? 'w-40 max-w-[50vw] shrink-0'}
+        value={String(value)}
+        onChange={(nextValue) => {
+          const picked = options.find((option) => String(option.value) === nextValue);
           if (picked) onChange(picked.value);
         }}
-        className={`h-10 cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-800 px-3 text-white outline-none disabled:cursor-not-allowed disabled:opacity-50 ${selectClassName ?? ''}`}
-      >
-        {options.map((option) => (
-          <option key={String(option.value)} value={String(option.value)}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        options={options.map((option) => ({
+          value: String(option.value),
+          label: option.label,
+        }))}
+      />
+    </div>
   );
 }

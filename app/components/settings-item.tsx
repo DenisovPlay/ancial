@@ -24,10 +24,10 @@ export function SettingsItem({
       className={`p-1.5 flex items-center active:rounded-3xl gap-1.5 w-full duration-300 ${href || onClick ? 'hover:bg-zinc-800/60 active:scale-95 cursor-pointer group' : ''
         }`}
     >
-      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${iconBgClass}`}>
+      <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${iconBgClass}`}>
         {icon}
       </div>
-      <span className="text-lg flex-grow">{title}</span>
+      <span className="text-lg flex-grow min-w-0 truncate">{title}</span>
       {rightContent ? (
         rightContent
       ) : (href || onClick) ? (

@@ -6,6 +6,7 @@ import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { SettingsItem } from '../../components/settings-item';
 import SettingSelect from '../../components/setting-select';
+import SelectDropdown from '../../components/select-dropdown';
 import { Switch as LiquidSwitch } from '../../components/switch';
 import AppImage from '../../components/app-image';
 import { AncialAPI } from '../../lib/api-v2';
@@ -225,8 +226,8 @@ export default function UiSettingsContent() {
 
   const heavyGlass = Boolean(resolved?.device.android && resolved.global.blur > 1);
 
-  const selectLanguage = async (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const selectedLang = e.target.value as SupportedLang;
+  const selectLanguage = async (nextValue: string) => {
+    const selectedLang = nextValue as SupportedLang;
     // Словарь выбранного языка нужен до показа тоста: setLanguage() применяет язык асинхронно,
     // поэтому lang из замыкания здесь ещё прежний и сообщение вышло бы на старом языке.
     const nextDict = await loadLocaleDict(selectedLang);
@@ -269,17 +270,20 @@ export default function UiSettingsContent() {
               <Icon name="IC-globe" className="w-6 h-6 fill-red-500" />
             }
             rightContent={
-              <select
-                onChange={selectLanguage}
+              <SelectDropdown
+                compact
+                narrowMenu
+                allowEmpty={false}
+                searchable={false}
+                className="w-44 sm:w-52 max-w-[55vw] shrink-0"
                 value={langCode}
-                className="h-10 cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-800 px-3 text-white outline-none"
-              >
-                {availableLocales.map((loc) => (
-                  <option key={loc.code} value={loc.code}>
-                    {loc.title}
-                  </option>
-                ))}
-              </select>
+                onChange={selectLanguage}
+                options={availableLocales.map((loc) => ({
+                  value: loc.code,
+                  label: loc.title,
+                  prefix: loc.flag,
+                }))}
+              />
             }
           />
         </div>

@@ -21,13 +21,14 @@ export type SupportedLang = keyof typeof LOCALE_LOADERS;
 export interface LocaleMeta {
   code: string;
   title: string;
+  flag: string;
 }
 
 /** Названия языков для селекта — без загрузки самих словарей. */
 export const availableLocales: LocaleMeta[] = [
-  { code: 'ru', title: 'Русский (Россия)' },
-  { code: 'en', title: 'English (US)' },
-  { code: 'be', title: 'Беларуская (Беларусь)' },
+  { code: 'ru', title: 'Русский (Россия)', flag: '🇷🇺' },
+  { code: 'en', title: 'English (US)', flag: '🇺🇸' },
+  { code: 'be', title: 'Беларуская (Беларусь)', flag: '🇧🇾' },
 ];
 
 /** Словарь по умолчанию: доступен сразу, без загрузки. */

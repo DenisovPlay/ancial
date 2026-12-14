@@ -17,6 +17,8 @@ export interface SelectOption {
   label: string;
   /** Имя иконки из icons.svg. */
   icon?: string;
+  /** Текстовый префикс (например, флаг языка). */
+  prefix?: string;
 }
 
 /**
@@ -31,6 +33,7 @@ export default function SelectDropdown({
   fit = false,
   id,
   tiny = false,
+  narrowMenu = false,
   label,
   onChange,
   options,
@@ -49,6 +52,8 @@ export default function SelectDropdown({
   id?: string;
   /** Совсем маленькое поле-пилюля (h-7, мелкий шрифт) — для строк инструментов, например в редакторе поста. */
   tiny?: boolean;
+  /** Узкие строки в выпадающем списке (как в редакторе поста) при обычной высоте триггера. */
+  narrowMenu?: boolean;
   label?: string;
   onChange: (value: string) => void;
   options: SelectOption[];
@@ -191,6 +196,7 @@ export default function SelectDropdown({
         ) : (
           <span className={cn('flex min-w-0 flex-grow items-center gap-2 truncate', current ? 'text-white' : 'text-zinc-500')}>
             {current?.icon ? <Icon name={current.icon} className="h-5 w-5 shrink-0 fill-white" /> : null}
+            {current?.prefix ? <span className="shrink-0 leading-none">{current.prefix}</span> : null}
             <span className="truncate">{current?.label || placeholder}</span>
           </span>
         )}
@@ -202,7 +208,7 @@ export default function SelectDropdown({
           {open && place ? (
             <DropdownMenuPanel
               responsive={responsive}
-              style={{ left: place.left, top: place.top, bottom: place.bottom, width: tiny ? Math.max(place.width, 176) : place.width }}
+              style={{ left: place.left, top: place.top, bottom: place.bottom, width: tiny ? Math.max(place.width, 176) : narrowMenu ? Math.max(place.width, 192) : place.width }}
               className={cn(
                 'glass-menu fixed z-[10005] flex flex-col overflow-hidden rounded-3xl border border-zinc-600/30 shadow-2xl shadow-black/60',
                 place.top !== undefined ? 'origin-top' : 'origin-bottom',
@@ -216,7 +222,7 @@ export default function SelectDropdown({
                 data-lenis-prevent
                 onWheel={(event) => event.stopPropagation()}
                 onTouchMove={(event) => event.stopPropagation()}
-                className={cn('relative z-10 flex w-full flex-col overflow-x-hidden overscroll-contain', tiny ? 'gap-0.5 p-1' : 'gap-1 p-1.5', needsScroll ? 'overflow-y-auto' : 'overflow-y-hidden')}
+                className={cn('relative z-10 flex w-full flex-col overflow-x-hidden overscroll-contain', (tiny || narrowMenu) ? 'gap-0.5 p-1' : 'gap-1 p-1.5', needsScroll ? 'overflow-y-auto' : 'overflow-y-hidden')}
                 style={{ maxHeight: Math.min(320, place.maxHeight) }}
               >
                 {items.length === 0 ? (
@@ -229,7 +235,7 @@ export default function SelectDropdown({
                     onClick={() => pick(option.value)}
                     className={cn(
                       'w-full shrink-0 cursor-pointer border text-left font-medium duration-150 hover:shadow active:scale-95',
-                      tiny ? 'rounded-2xl px-2 py-1 text-sm' : 'rounded-3xl p-2',
+                      (tiny || narrowMenu) ? 'rounded-full px-2.5 py-1 text-sm' : 'rounded-3xl p-2',
                       // Выбранный — фиолетовый фон вместо галочки; клавиатура и наведение — серый.
                       option.value === value && option.value
                         ? cn('border-purple-500/30 bg-purple-600/30 shadow hover:bg-purple-600/40', index === active && 'bg-purple-600/40')
@@ -240,6 +246,7 @@ export default function SelectDropdown({
                     )}
                   >
                     {option.icon ? <Icon name={option.icon} className={cn('shrink-0 fill-white', tiny ? 'h-5 w-5' : 'h-6 w-6')} /> : null}
+                    {option.prefix ? <span className="shrink-0 leading-none">{option.prefix}</span> : null}
                     <span className="flex-grow truncate">{option.label}</span>
                   </MenuButton>
                 ))}
