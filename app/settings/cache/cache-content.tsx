@@ -646,12 +646,6 @@ export default function CacheSettingsPage() {
       }
     }
 
-    showNote({
-      content: lang?.cache_cleared_success || 'Кэш успешно очищен',
-      type: 'success',
-      time: 5,
-    });
-
     setSelectedCats(new Set());
     setSelectedSubs(new Set());
     void loadCacheData();

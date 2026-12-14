@@ -72,7 +72,10 @@ export default function SelectDropdown({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const place = useFloatingPlace(triggerRef, open, undefined);
+  const place = useFloatingPlace(triggerRef, open, {
+    getPanel: () => panelRef.current?.parentElement ?? null,
+    minWidth: tiny ? 176 : undefined,
+  });
   const withSearch = searchable ?? options.length > 12;
   const needsScroll = useNeedsScroll(listRef, [open, Boolean(place), query, options.length]);
 
@@ -101,16 +104,25 @@ export default function SelectDropdown({
 
   useEffect(() => {
     if (!open) return undefined;
+    const openedAt = performance.now();
     const onDown = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node;
       if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return;
       close();
     };
+    const onScroll = (event: Event) => {
+      if (performance.now() - openedAt < 80) return;
+      const target = event.target;
+      if (target instanceof Node && (panelRef.current?.contains(target) || rootRef.current?.contains(target))) return;
+      close();
+    };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('touchstart', onDown);
+    window.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('touchstart', onDown);
+      window.removeEventListener('scroll', onScroll, true);
     };
   }, [open]);
 
@@ -208,7 +220,7 @@ export default function SelectDropdown({
           {open && place ? (
             <DropdownMenuPanel
               responsive={responsive}
-              style={{ left: place.left, top: place.top, bottom: place.bottom, width: tiny ? Math.max(place.width, 176) : narrowMenu ? Math.max(place.width, 192) : place.width }}
+              style={{ left: place.left, top: place.top, bottom: place.bottom, width: place.width }}
               className={cn(
                 'glass-menu fixed z-[10005] flex flex-col overflow-hidden rounded-3xl border border-zinc-600/30 shadow-2xl shadow-black/60',
                 place.top !== undefined ? 'origin-top' : 'origin-bottom',

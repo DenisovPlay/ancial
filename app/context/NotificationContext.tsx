@@ -27,7 +27,7 @@ const NOTE_TONES: Record<NoteType, { icon: string; badge: string }> = {
   success: { icon: 'IC-check-bold', badge: 'bg-emerald-500' },
   error: { icon: 'IC-error-circle', badge: 'bg-red-500' },
   warning: { icon: 'IC-warning-triangle', badge: 'bg-amber-500' },
-  info: { icon: 'IC-info-outline', badge: 'bg-zinc-600' },
+  info: { icon: 'IC-info-i', badge: 'bg-zinc-600' },
 };
 
 interface Note {

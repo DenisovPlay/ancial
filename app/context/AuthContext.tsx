@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   defaultLocaleDict,
@@ -10,6 +10,7 @@ import {
   loadLocaleDict,
   type SupportedLang,
 } from '../lib/lang';
+import { readCachedLocaleDict, writeCachedLocaleDict } from '../locales';
 import { restoreLegacyAuthSessionDetailed, type RestoreSessionStatus } from '../lib/auth-fetch';
 import { AncialAPI, AncialAPIError } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
@@ -195,8 +196,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
 
         const userLang = (nextUser.language || nextUser.lang) as string | undefined;
-        if (userLang && (userLang === 'ru' || userLang === 'en')) {
-          setLanguage(userLang as SupportedLang);
+        if (userLang && isSupportedLang(userLang)) {
+          setLanguage(userLang);
         }
       }
     };
@@ -379,16 +380,30 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [publishAuthState, setLanguage]);
 
+  // Синхронно подставляем закэшированный словарь до отрисовки кадра, чтобы не мелькал русский при выбранном en/be.
+  useLayoutEffect(() => {
+    const initialCode = getStoredLangCode();
+    if (initialCode === 'ru') return;
+    const cachedDict = readCachedLocaleDict(initialCode);
+    if (cachedDict) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLangCode(initialCode);
+      setLang(cachedDict);
+      publishLangState(cachedDict);
+    }
+  }, [publishLangState]);
+
   // Проверяем авторизацию при первой загрузке приложения
   useEffect(() => {
     // Сеттлеры лоадера внутри checkAuth синхронны по отношению к эффекту — источник правды там,
     // альтернативы без каскада нет (проверка должна стартовать сразу при монтировании).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     checkAuth();
-    // Раньше весь словарь (~140 КБ) лежал копией в localStorage — больше не нужен.
+    // Старый ключ больше не используется; кэш актуального словаря лежит в ancial:locale_dict:<code>.
     cache.remove('lang_cache', { category: 'profile' });
     const initialCode = getStoredLangCode();
-    // Инициализация языка из localStorage на клиенте — сеттлер здесь источник правды (SSR не знает язык).
+    if (initialCode === 'ru') writeCachedLocaleDict('ru', defaultLocaleDict);
+    // Подгружаем свежий чанк словаря (и обновляем кэш, если переводы поменялись в новом билде).
     setLanguage(initialCode);
   }, [checkAuth, setLanguage]);
 

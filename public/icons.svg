@@ -677,6 +677,10 @@
     <symbol id="IC-info-outline" viewBox="0 0 24 24">
         <path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" />
     </symbol>
+    <symbol id="IC-info-i" viewBox="0 0 24 24">
+        <rect x="10.75" y="5.5" width="2.5" height="2.5" rx="1.25" />
+        <rect x="10.75" y="10" width="2.5" height="8.5" rx="1.25" />
+    </symbol>
     <symbol id="IC-voiceover" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" />
     </symbol>

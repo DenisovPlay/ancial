@@ -222,22 +222,17 @@ export default function UiSettingsContent() {
     { value: 'on', label: lang?.motion_on || 'Включено' },
     { value: 'off', label: lang?.motion_off || 'Выключено' },
   ];
-  const autoHint = (enabled: boolean | undefined) => `${lang?.motion_auto_hint || 'Авто'}${enabled === undefined ? '' : ` · ${enabled ? (lang?.motion_now_on || 'сейчас включено') : (lang?.motion_now_off || 'сейчас выключено')}`}`;
-
   const heavyGlass = Boolean(resolved?.device.android && resolved.global.blur > 1);
 
   const selectLanguage = async (nextValue: string) => {
     const selectedLang = nextValue as SupportedLang;
-    // Словарь выбранного языка нужен до показа тоста: setLanguage() применяет язык асинхронно,
-    // поэтому lang из замыкания здесь ещё прежний и сообщение вышло бы на старом языке.
-    const nextDict = await loadLocaleDict(selectedLang);
     setLanguage(selectedLang);
     try {
       if (isAuthenticated) {
         await AncialAPI.updateProfile<{ lang?: string }>({ lang: selectedLang });
       }
-      showNote({ content: nextDict?.language_updated || 'Язык успешно изменён!', type: 'success' });
     } catch {
+      const nextDict = await loadLocaleDict(selectedLang);
       showNote({ content: nextDict?.language_update_error || 'Ошибка при смене языка', type: 'error' });
     }
   };
@@ -418,7 +413,6 @@ export default function UiSettingsContent() {
           <SettingSelect
             selectClassName="w-40 shrink-0"
             label={lang?.motion_nav || 'Отзывчивое меню'}
-            hint={autoHint(settings.motion.nav === 'auto' ? resolved?.motion.nav : undefined)}
             options={toggleOptions}
             value={settings.motion.nav}
             onChange={(value) => update((draft) => { draft.motion.nav = value; })}
@@ -426,7 +420,6 @@ export default function UiSettingsContent() {
           <SettingSelect
             selectClassName="w-40 shrink-0"
             label={lang?.motion_menu || 'Отзывчивые дропдауны'}
-            hint={autoHint(settings.motion.menu === 'auto' ? resolved?.motion.menu : undefined)}
             options={toggleOptions}
             value={settings.motion.menu}
             onChange={(value) => update((draft) => { draft.motion.menu = value; })}
@@ -434,7 +427,6 @@ export default function UiSettingsContent() {
           <SettingSelect<TooltipMotion>
             selectClassName="w-40 shrink-0"
             label={lang?.motion_tooltips || 'Подсказки'}
-            hint={lang?.motion_tooltips_hint || 'Как появляются подсказки у бейджей и стикеров'}
             options={[
               { value: 'auto', label: lang?.motion_auto || 'Авто' },
               { value: 'smooth', label: lang?.motion_smooth || 'Плавно' },
@@ -446,7 +438,6 @@ export default function UiSettingsContent() {
           <SettingSelect
             selectClassName="w-40 shrink-0"
             label={lang?.motion_expand || 'Плавное раскрытие'}
-            hint={lang?.motion_expand_hint || 'Длинные посты и разделы настроек'}
             options={toggleOptions}
             value={settings.motion.expand}
             onChange={(value) => update((draft) => { draft.motion.expand = value; })}
@@ -454,7 +445,6 @@ export default function UiSettingsContent() {
           <SettingSelect<PulseColorSetting>
             selectClassName="w-40 shrink-0"
             label={lang?.pulse_color || 'Цвет Pulse'}
-            hint={lang?.pulse_color_hint || 'Подкраска плееров и страниц Pulse'}
             options={[
               { value: 'cover', label: lang?.pulse_color_cover || 'По обложке' },
               { value: 'mood', label: lang?.pulse_color_mood || 'По настроению' },
@@ -466,7 +456,6 @@ export default function UiSettingsContent() {
           <SettingSelect<ScrollHideSetting>
             selectClassName="w-40 shrink-0"
             label={lang?.motion_scrollhide || 'Прятать панели при прокрутке'}
-            hint={lang?.motion_scrollhide_hint || 'Только на телефоне'}
             options={[
               { value: 'off', label: lang?.motion_off || 'Выключено' },
               { value: 'on', label: lang?.motion_on || 'Включено' },
@@ -477,7 +466,6 @@ export default function UiSettingsContent() {
           <SettingSelect<LyricsSetting>
             selectClassName="w-40 shrink-0"
             label={lang?.motion_lyrics || 'Анимация текста'}
-            hint={lang?.motion_lyrics_hint || 'Текст песен в Pulse'}
             options={[
               { value: 'auto', label: lang?.motion_auto || 'Авто' },
               { value: 'words', label: lang?.motion_lyrics_words || 'По словам' },

@@ -216,9 +216,9 @@ export const NavItem = ({
  */
 export function getDropdownMotionProps(responsive: boolean) {
   return {
-    initial: { opacity: 0, scale: 0.94, filter: responsive ? 'blur(4px)' : 'none' },
-    animate: { opacity: 1, scale: 1, filter: 'blur(0px)' },
-    exit: { opacity: 0, scale: 0.94, filter: responsive ? 'blur(4px)' : 'none' },
+    initial: { opacity: 0, scale: 0.94 },
+    animate: { opacity: 1, scale: 1 },
+    exit: { opacity: 0, scale: 0.94 },
     transition: responsive
       ? { type: 'spring' as const, stiffness: 420, damping: 28, mass: 0.8 }
       : { duration: 0.18, ease: 'easeOut' as const },

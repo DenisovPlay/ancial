@@ -38,9 +38,47 @@ export function isSupportedLang(code: unknown): code is SupportedLang {
   return typeof code === 'string' && Object.prototype.hasOwnProperty.call(LOCALE_LOADERS, code);
 }
 
+const LOCALE_CACHE_PREFIX = 'ancial:locale_dict:';
+
+/** Синхронно читает закэшированный словарь (для мгновенной подстановки в useLayoutEffect без мигания русского). */
+export function readCachedLocaleDict(code: SupportedLang): Record<string, string> | null {
+  if (code === 'ru') return ru;
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(`${LOCALE_CACHE_PREFIX}${code}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, string>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedLocaleDict(code: SupportedLang, dict: Record<string, string>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (code === 'ru') {
+      // На русском словарь уже вшит в бандл — чистим кэш других языков, чтобы не занимать место.
+      for (const loc of availableLocales) {
+        if (loc.code !== 'ru') window.localStorage.removeItem(`${LOCALE_CACHE_PREFIX}${loc.code}`);
+      }
+      return;
+    }
+    window.localStorage.setItem(`${LOCALE_CACHE_PREFIX}${code}`, JSON.stringify(dict));
+  } catch {
+    // quota / private mode
+  }
+}
+
 /** Словарь языка; неизвестный код — русский. */
 export function loadLocaleDict(code?: unknown): Promise<Record<string, string>> {
-  return isSupportedLang(code) ? LOCALE_LOADERS[code]() : Promise.resolve(ru);
+  if (!isSupportedLang(code)) return Promise.resolve(ru);
+  return LOCALE_LOADERS[code]().then((dict) => {
+    writeCachedLocaleDict(code, dict);
+    return dict;
+  });
 }
 
 export function getStoredLangCode(): SupportedLang {
