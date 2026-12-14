@@ -1010,7 +1010,7 @@ export default function UserProfileContent({ login }: { login: string }) {
             </div>
 
             <div className="p-3 flex flex-col md:flex-row gap-3">
-              <div className="flex gap-1.5 items-center md:items-start flex-grow min-w-0">
+              <div className="flex gap-3 items-center md:items-start flex-grow min-w-0">
                 <div className="group relative shrink-0 md:-mt-12">
                   {flag(userData.is_owner) ? (
                     <ProfileMediaButton

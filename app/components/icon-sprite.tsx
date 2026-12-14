@@ -42,6 +42,10 @@ const CORE_ICON_IDS = new Set([
   'IC-auth-eye-off',
   'IC-eye',
   'IC-eye-off',
+  'IC-check-bold',
+  'IC-error-bang',
+  'IC-warning-triangle',
+  'IC-info-i',
 ]);
 
 let coreSpriteMarkup: string | null = null;

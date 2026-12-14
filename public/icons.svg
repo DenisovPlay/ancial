@@ -593,6 +593,10 @@
     <symbol id="IC-error-circle" viewBox="0 0 24 24">
         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
     </symbol>
+    <symbol id="IC-error-bang" viewBox="0 0 24 24">
+        <rect x="10.75" y="5.5" width="2.5" height="8.5" rx="1.25" />
+        <rect x="10.75" y="16" width="2.5" height="2.5" rx="1.25" />
+    </symbol>
     <symbol id="IC-spinner-ring" viewBox="0 0 48 48">
         <path d="M24 4a20 20 0 1 0 20 20h-6a14 14 0 1 1-14-14V4z" />
     </symbol>

@@ -965,7 +965,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
             </div>
 
             <div className="p-3 flex flex-col md:flex-row gap-3">
-              <div className="flex gap-1.5 items-center md:-mt-12 md:items-end flex-grow">
+              <div className="flex gap-3 items-center md:-mt-12 md:items-end flex-grow">
                 <div className="group relative shrink-0">
                   {flag(groupData.is_creator) ? (
                     <ProfileMediaButton

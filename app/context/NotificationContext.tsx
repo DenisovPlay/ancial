@@ -23,11 +23,11 @@ const SWIPE_DISMISS_PX = 80;
 const SWIPE_FLING_PX_MS = 0.6;
 
 /** Значок типа уведомления: иконка и цвет круга. */
-const NOTE_TONES: Record<NoteType, { icon: string; badge: string }> = {
-  success: { icon: 'IC-check-bold', badge: 'bg-emerald-500' },
-  error: { icon: 'IC-error-circle', badge: 'bg-red-500' },
-  warning: { icon: 'IC-warning-triangle', badge: 'bg-amber-500' },
-  info: { icon: 'IC-info-i', badge: 'bg-zinc-600' },
+const NOTE_TONES: Record<NoteType, { icon: string; badge: string; iconColor: string }> = {
+  success: { icon: 'IC-check-bold', badge: 'bg-emerald-500/20', iconColor: 'fill-emerald-400' },
+  error: { icon: 'IC-error-bang', badge: 'bg-red-500/20', iconColor: 'fill-red-400' },
+  warning: { icon: 'IC-warning-triangle', badge: 'bg-amber-500/20', iconColor: 'fill-amber-400' },
+  info: { icon: 'IC-info-i', badge: 'bg-zinc-500/20', iconColor: 'fill-zinc-300' },
 };
 
 interface Note {
@@ -164,18 +164,18 @@ const NotificationToast = ({ note, layout, onClose, onExpand, onHeight }: Notifi
         ? `translate3d(calc(100vw + 40px), ${layout.y}px, 0) scale(${layout.scale})`
         : `translate3d(0, ${layout.y}px, 0) scale(${layout.scale})`,
     // Закрывающаяся карточка улетает за правый край целиком и не гаснет по дороге; исчезает уже вне экрана.
-    opacity: hidden ? 0 : layout.closing && swiped ? 0 : layout.opacity,
+    // Важно: не задаём opacity: 1 и willChange: opacity в покое — в Chromium/WebKit это создаёт Backdrop Root и ломает backdrop-filter у glass-menu.
+    opacity: hidden ? 0 : layout.closing && swiped ? 0 : (layout.opacity < 1 ? layout.opacity : undefined),
     zIndex: 100 - layout.index,
     height: layout.clipHeight !== undefined ? `${layout.clipHeight}px` : undefined,
     overflow: layout.clipHeight !== undefined ? 'hidden' : undefined,
-    // Карточки позади в стопке темнее — читается глубина.
-    filter: layout.collapsed && layout.index > 0 ? `brightness(${1 - layout.index * 0.18})` : undefined,
+    // Карточки позади в стопке темнее (через внутренний оверлей, а не filter на родителе — иначе filter на время анимации создаёт Backdrop Root и размытие включается рывком в конце).
     transformOrigin: '50% 0',
     transition: layout.closing
       ? `transform ${CLOSE_MS}ms cubic-bezier(0.5, 0, 0.9, 0.5), opacity 120ms ease ${swiped ? 200 : CLOSE_MS}ms`
-      : `transform ${CLOSE_MS}ms ${EASE}, opacity 320ms ${EASE}, filter 320ms ${EASE}`,
+      : `transform ${CLOSE_MS}ms ${EASE}, opacity 320ms ${EASE}`,
     pointerEvents: layout.closing ? 'none' : 'auto',
-    willChange: 'transform, opacity',
+    willChange: 'transform',
     paddingBottom: layout.clipHeight !== undefined ? undefined : `${GAP_PX}px`,
   };
 
@@ -198,12 +198,18 @@ const NotificationToast = ({ note, layout, onClose, onExpand, onHeight }: Notifi
       <div ref={swipeRef} className="touch-pan-y select-none" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>
         <div
           ref={cardRef}
-          className={`pointer-events-auto flex w-full min-w-0 items-center gap-3 rounded-3xl border border-zinc-600/30 p-3 text-zinc-100 shadow-xl duration-300 glass-panel [--glass-tint:var(--color-zinc-900)] [--glass-blur:0px] [--glass-alpha:1] ${layout.collapsed && layout.index > 0 ? '[&>*]:invisible' : ''}`}
+          className={`relative pointer-events-auto flex w-full min-w-0 items-center gap-3 rounded-3xl border border-zinc-600/30 p-3 text-zinc-100 shadow-xl duration-300 glass-menu ${layout.collapsed && layout.index > 0 ? '[&>*:not([data-stack-dim])]:invisible' : ''}`}
           role="status"
         >
+          <span
+            data-stack-dim
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-3xl bg-black transition-opacity duration-300"
+            style={{ opacity: layout.collapsed && layout.index > 0 ? Math.min(0.45, layout.index * 0.18) : 0 }}
+          />
           {showBadge ? (
             <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tone.badge}`}>
-              <Icon name={tone.icon} className="h-5 w-5 fill-white" />
+              <Icon name={tone.icon} className={`h-5 w-5 ${tone.iconColor}`} />
             </span>
           ) : null}
           {note.html && typeof note.content === 'string' ? (
