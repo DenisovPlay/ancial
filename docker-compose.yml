@@ -11,3 +11,5 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
+      - NODE_OPTIONS=--max-old-space-size=768
+      - MALLOC_ARENA_MAX=2

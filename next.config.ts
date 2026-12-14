@@ -30,7 +30,6 @@ export default function nextConfig(phase: string): NextConfig {
     // Дев-сервер по умолчанию отдаёт свои ресурсы (HMR и прочее) только своему хосту.
     // Разрешаем локальную сеть, чтобы открывать сборку с телефона и второго компьютера.
     allowedDevOrigins: ['192.168.1.18', '192.168.1.*', '*.local'],
-    transpilePackages: ['gradualblur'],
     images: {
       localPatterns: [
         {
@@ -174,7 +173,6 @@ export default function nextConfig(phase: string): NextConfig {
       NEXT_PUBLIC_BUILD_ID: buildId,
     },
     experimental: webConfig.experimental,
-    transpilePackages: webConfig.transpilePackages,
     images: {
       loader: 'custom',
       loaderFile: './app/lib/app-image-loader.ts',

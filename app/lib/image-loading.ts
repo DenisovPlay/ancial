@@ -21,8 +21,8 @@ export function isSvgSrc(src: string | null | undefined): boolean {
 
 if (typeof performance !== 'undefined' && typeof performance.setResourceTimingBufferSize === 'function') {
   // ponytail: буфер Resource Timing по умолчанию 250 записей — в длинной ленте он кончается,
-  // и новые картинки просто показываются без проявления. 1500 хватает на сессию; дальше то же поведение.
-  performance.setResourceTimingBufferSize(1500);
+  // и новые картинки просто показываются без проявления. 600 хватает на сессию; дальше то же поведение.
+  performance.setResourceTimingBufferSize(600);
 }
 
 /**

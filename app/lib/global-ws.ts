@@ -64,6 +64,7 @@ const HEARTBEAT_INTERVAL_MS = 120_000;
 const PING_INTERVAL_MS = 15_000;
 const WATCHDOG_INTERVAL_MS = 5_000;
 const PONG_TIMEOUT_MS = 45_000;
+const MAX_PRESENCE_PAYLOADS = 1000;
 
 let ws: WebSocket | null = null;
 let token = '';
@@ -300,7 +301,12 @@ function handlePresenceEvent(payload: WsPayload) {
   const userId = getPresenceUserId(payload);
   if (!userId) return;
 
+  presencePayloads.delete(userId);
   presencePayloads.set(userId, payload);
+  if (presencePayloads.size > MAX_PRESENCE_PAYLOADS) {
+    const oldest = presencePayloads.keys().next().value;
+    if (oldest !== undefined) presencePayloads.delete(oldest);
+  }
   emitPresenceStoreUpdate();
 
   presenceListeners.get(userId)?.forEach((listener) => {

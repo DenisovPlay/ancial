@@ -37,6 +37,31 @@ export default function PostBlockMediaModal({
   const [images, setImages] = useState<DraftMediaImage[]>([]);
   const [mode, setMode] = useState<MediaMode>(initialMode);
   const [isUploading, setIsUploading] = useState(false);
+  const imagesRef = useRef<DraftMediaImage[]>([]);
+
+  React.useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
+
+  React.useEffect(() => {
+    return () => {
+      imagesRef.current.forEach((img) => {
+        if (img.previewUrl.startsWith('blob:')) {
+          safeRevokeObjectUrl(img.previewUrl);
+        }
+      });
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!isOpen && imagesRef.current.length > 0) {
+      imagesRef.current.forEach((img) => {
+        if (img.previewUrl.startsWith('blob:')) {
+          safeRevokeObjectUrl(img.previewUrl);
+        }
+      });
+    }
+  }, [isOpen]);
 
   React.useEffect(() => {
     if (isOpen) {
