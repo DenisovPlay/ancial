@@ -109,6 +109,8 @@ export type PulseTrackRowProps = {
   hideLike?: boolean;
   /** Выделить строку (трек очереди), даже если он на паузе. */
   highlighted?: boolean;
+  /** Рендерить меню трека через портал поверх модалок, чтобы оно не растягивало внутренний скролл. */
+  dropdownPortal?: boolean;
   swipeLeft?: PulseTrackSwipe;
   swipeRight?: PulseTrackSwipe;
   isAuthenticated: boolean;
@@ -614,6 +616,7 @@ export function PulseTrackRow({
   trailing,
   hideLike = false,
   highlighted = false,
+  dropdownPortal = false,
   swipeLeft,
   swipeRight,
   isAuthenticated,
@@ -900,6 +903,7 @@ export function PulseTrackRow({
       <Dropdown
         position="bottom"
         align="end"
+        portal={dropdownPortal}
         triggerSize="sm"
         menuClassName="min-w-[12rem] !gap-1.5"
         onOpenChange={setIsTrackMenuOpen}

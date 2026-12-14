@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import AppImage from './app-image';
 import React, { useCallback, useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useLivePathname as usePathname } from '../lib/use-live-pathname';
 import { useAuth } from '../context/AuthContext';
 import { AncialAPI } from '../lib/api-v2';
@@ -350,6 +351,7 @@ type DropdownProps = {
   menuClassName?: string;
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
+  portal?: boolean;
   position?: 'left' | 'right' | 'top' | 'bottom';
   renderTrigger?: boolean;
   triggerAriaLabel?: string;
@@ -382,6 +384,7 @@ export const Dropdown = ({
   closeOnChildClick = true,
   onOpenChange,
   open,
+  portal = false,
   renderTrigger = true,
   triggerDisabled = false,
   wrapperClassName,
@@ -395,6 +398,8 @@ export const Dropdown = ({
     ? (requestedPosition === 'top' ? 'bottom' : 'top')
     : requestedPosition;
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const portalContainerRef = useRef<HTMLDivElement>(null);
+  const [portalStyle, setPortalStyle] = useState<React.CSSProperties | null>(null);
   const isControlled = typeof open === 'boolean';
   const isOpen = isControlled ? open : internalOpen;
 
@@ -411,7 +416,12 @@ export const Dropdown = ({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(target) &&
+        !(portalContainerRef.current && portalContainerRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
@@ -426,6 +436,56 @@ export const Dropdown = ({
       document.removeEventListener('touchstart', handleClickOutside);
     };
   }, [isOpen, setOpen]);
+
+  const computePortalStyle = useCallback((resolvedPos: 'left' | 'right' | 'top' | 'bottom'): React.CSSProperties | null => {
+    const el = dropdownRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    const gap = 12;
+    if (resolvedPos === 'top') {
+      return {
+        bottom: window.innerHeight - rect.top + gap,
+        ...(align === 'end'
+          ? { right: Math.max(12, window.innerWidth - rect.right) }
+          : align === 'center'
+            ? { left: rect.left + rect.width / 2, transform: 'translateX(-50%)' }
+            : { left: Math.max(12, rect.left) }),
+      };
+    }
+    if (resolvedPos === 'bottom') {
+      return {
+        top: rect.bottom + gap,
+        ...(align === 'end'
+          ? { right: Math.max(12, window.innerWidth - rect.right) }
+          : align === 'center'
+            ? { left: rect.left + rect.width / 2, transform: 'translateX(-50%)' }
+            : { left: Math.max(12, rect.left) }),
+      };
+    }
+    if (resolvedPos === 'left') {
+      return {
+        right: Math.max(12, window.innerWidth - rect.left + gap),
+        ...(align === 'end' ? { bottom: window.innerHeight - rect.bottom } : { top: rect.top }),
+      };
+    }
+    return {
+      left: rect.right + gap,
+      ...(align === 'end' ? { bottom: window.innerHeight - rect.bottom } : { top: rect.top }),
+    };
+  }, [align]);
+
+  useEffect(() => {
+    if (!portal || !isOpen) return;
+    const sync = () => setPortalStyle(computePortalStyle(position));
+    const raf = requestAnimationFrame(sync);
+    window.addEventListener('resize', sync);
+    document.addEventListener('scroll', sync, { capture: true, passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', sync);
+      document.removeEventListener('scroll', sync, { capture: true });
+    };
+  }, [computePortalStyle, isOpen, portal, position]);
 
   // Вычисляем позицию дропдауна относительно кнопки (сверху, снизу, слева, справа)
   const getPositionClasses = () => {
@@ -481,15 +541,51 @@ export const Dropdown = ({
     if (triggerDisabled) {
       return;
     }
+    let nextPos = requestedPosition;
     if (!isOpen && dropdownRef.current && (requestedPosition === 'top' || requestedPosition === 'bottom')) {
       const rect = dropdownRef.current.getBoundingClientRect();
       const below = window.innerHeight - rect.bottom;
       const above = rect.top;
       // Типичное меню — до ~340px: не помещается в нужную сторону, а в противоположной места больше — разворачиваем.
-      setFlipped(requestedPosition === 'bottom' ? below < DROPDOWN_ROOM_PX && above > below : above < DROPDOWN_ROOM_PX && below > above);
+      const shouldFlip = requestedPosition === 'bottom' ? below < DROPDOWN_ROOM_PX && above > below : above < DROPDOWN_ROOM_PX && below > above;
+      setFlipped(shouldFlip);
+      if (shouldFlip) nextPos = requestedPosition === 'top' ? 'bottom' : 'top';
+    }
+    if (!isOpen && portal) {
+      setPortalStyle(computePortalStyle(nextPos));
     }
     setOpen(!isOpen);
   };
+
+  const menuContent = (
+    <AnimatePresence>
+      {isOpen && (!portal || portalStyle) && (
+        <DropdownMenuPanel
+          className={cn(
+            portal ? 'fixed z-[10050]' : 'absolute z-50',
+            direction === 'col' ? 'overflow-hidden' : 'overflow-visible',
+            !portal && getPositionClasses(),
+            getOriginClass(),
+            'p-1',
+            direction === 'col' ? 'flex-col rounded-3xl' : 'flex-row rounded-full',
+            widthClasses,
+            'glass-menu border border-zinc-600/30 shadow-2xl shadow-black/60 flex gap-1',
+            menuClassName,
+          )}
+          responsive={responsive}
+          style={portal ? (portalStyle ?? undefined) : undefined}
+        >
+          {direction === 'col' ? (
+            <div className="relative z-10 flex flex-col gap-1 w-full">
+              {wrappedChildren}
+            </div>
+          ) : (
+            <>{wrappedChildren}</>
+          )}
+        </DropdownMenuPanel>
+      )}
+    </AnimatePresence>
+  );
 
   return (
     <div
@@ -527,32 +623,9 @@ export const Dropdown = ({
           isActive={isActive}
         />
       ) : null}
-      <AnimatePresence>
-        {isOpen && (
-          <DropdownMenuPanel
-            className={cn(
-              'absolute',
-              direction === 'col' ? 'overflow-hidden' : 'overflow-visible',
-              getPositionClasses(),
-              getOriginClass(),
-              'p-1',
-              direction === 'col' ? 'flex-col rounded-3xl' : 'flex-row rounded-full',
-              widthClasses,
-              'glass-menu border border-zinc-600/30 shadow-2xl shadow-black/60 flex gap-1 z-50',
-              menuClassName,
-            )}
-            responsive={responsive}
-          >
-            {direction === 'col' ? (
-              <div className="relative z-10 flex flex-col gap-1 w-full">
-                {wrappedChildren}
-              </div>
-            ) : (
-              <>{wrappedChildren}</>
-            )}
-          </DropdownMenuPanel>
-        )}
-      </AnimatePresence>
+      {portal && typeof document !== 'undefined'
+        ? createPortal(<div ref={portalContainerRef}>{menuContent}</div>, document.body)
+        : menuContent}
     </div>
   );
 };
@@ -859,6 +932,9 @@ export default function Navigation() {
     const GUTTER = 6;
     const measure = () => {
       if (window.innerWidth >= 1024) return setNavDock(null);
+      // Пока панели скрыты сдвигом transform: translateY(...), getBoundingClientRect() возвращает
+      // уже сдвинутые за экран координаты — не портим сохранённую позицию дока.
+      if (document.documentElement.hasAttribute('data-bars-hidden')) return;
       const l = left.getBoundingClientRect();
       const r = right.getBoundingClientRect();
       const width = r.left - l.right - GUTTER * 2;

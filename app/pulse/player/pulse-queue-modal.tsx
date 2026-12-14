@@ -84,6 +84,7 @@ function QueueList({
                 </div>
               )}
               highlighted={isCurrent}
+              dropdownPortal
               isAuthenticated={isAuthenticated}
               onAddToPlaylist={actions.openAddTrackToPlaylist}
               onCopyTrackLink={actions.copyTrackLink}

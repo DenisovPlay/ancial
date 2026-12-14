@@ -451,7 +451,9 @@ export function PulsePlayerMini({
   // стили всех div страницы при каждом изменении DOM (тик таймкода — раз в секунду).
   return (
     <div
- data-bottom-bar=""      className={cn(
+      data-bottom-bar=""
+      data-nav-docked={navDock ? '' : undefined}
+      className={cn(
         // fixed, а не absolute внутри fixed-оверлея: на Android при скролле панель браузера меняет
         // высоту вьюпорта, и вложенный absolute догонял её рывком, а fixed у низа ведёт композитор.
         // starting: — выезд снизу и при монтировании уже видимым (выход из чата, где плеер был в шапке).
@@ -476,7 +478,7 @@ export function PulsePlayerMini({
         padding: 0,
         alignItems: 'center',
         zIndex: navDock ? 1601 : 60,
-        transition: ['translate 500ms', 'left 450ms', 'width 450ms', 'bottom 450ms', 'height 450ms']
+        transition: ['transform 400ms', 'translate 500ms', 'left 450ms', 'width 450ms', 'bottom 450ms', 'height 450ms']
           .map((item) => `${item} cubic-bezier(0.32,0.72,0,1)`).join(', '),
       } : undefined}
     >

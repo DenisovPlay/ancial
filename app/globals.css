@@ -197,8 +197,13 @@ body.pulse-player-full [data-app-nav="mobile"] {
   }
 
   /* 4rem — высота подъёма над панелью (bottom-16), ещё 0.25rem — разница pb-2.5 и px-1.5: снизу отступ такой же, как по бокам. */
-  html[data-motion-scrollhide='on'][data-bars-hidden] .pulse-player-mini-host {
+  html[data-motion-scrollhide='on'][data-bars-hidden] .pulse-player-mini-host:not([data-nav-docked]) {
     transform: translateY(4.25rem);
+  }
+
+  /* Встроенный в навигацию мини-плеер (landscape / свободное место между пилюлями) уезжает ровно вместе с нижней панелью. */
+  html[data-motion-scrollhide='on'][data-bars-hidden] .pulse-player-mini-host[data-nav-docked] {
+    transform: translateY(calc(100% + 1rem));
   }
 }
 
