@@ -776,16 +776,23 @@ html[data-motion-lyrics='lines'] .pulse-lyric-line.is-active .pulse-lyric-word {
   animation: brand-loader-show 1ms linear 150ms forwards;
 }
 
-/* iOS-приложение: WebView начинается под статус-баром, нативный сплеш — по центру экрана; подгоняем центр загрузчика под него.
-   screen — на всю высоту окна (поднимаем на полотступа); page — высота окна минус 5rem нижнего отступа (опускаем на 2.5rem и поднимаем на полотступа). */
-html[data-ios-app] .brand-loader-screen {
-  transform: translateY(calc(var(--native-top-inset, 0px) / -2));
+/* iOS-приложение: загрузчик вынесен порталом в body (brand-loader.tsx) и стоит центром ровно на логотипе
+   нативного сплеша. top — координата от MainViewController (window.__zypoSplashY); запасной вариант — центр
+   безопасной зоны: WebView начинается под статус-баром и тянется до низа экрана. */
+.brand-loader-splash {
+  position: fixed;
+  left: 50%;
+  top: calc((100dvh - env(safe-area-inset-bottom, 0px)) / 2);
+  z-index: 0;
+  display: flex;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
-@media (max-width: 1023px) {
-  html[data-ios-app] .brand-loader-page {
-    transform: translateY(calc(2.5rem - var(--native-top-inset, 0px) / 2));
-  }
+/* Сплеш уже показывает логотип — без задержки появления, иначе на перекрёстном исчезновении мигнёт пустота. */
+.brand-loader-splash .brand-loader {
+  opacity: 1;
+  animation: none;
 }
 
 .brand-loader::before {
@@ -1856,17 +1863,3 @@ html[data-pulse-loading] .pulse-seek-bar {
   }
 }
 
-/* iOS-приложение: центр загрузчика — ровно в центр логотипа сплеша (--splash-y считает MainViewController).
-   Задаём высоту fixed-контейнера от верха WebView как 2 * --splash-y — тогда flex items-center ставит
-   логотип ровно на --splash-y без зависимости от dvh, pb-20 и высоты родителя. */
-html[data-ios-app][style*='--splash-y'] .brand-loader-screen,
-html[data-ios-app][style*='--splash-y'] .brand-loader-page {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  min-height: 0;
-  height: calc(var(--splash-y) * 2);
-  transform: none;
-  pointer-events: none;
-}

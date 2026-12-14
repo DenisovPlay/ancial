@@ -119,10 +119,11 @@ class MainViewController: CAPBridgeViewController {
         guard y > 0 else { return }
         if y != publishedSplashY {
             publishedSplashY = y
-            let js = "document.documentElement.style.setProperty('--splash-y','\(y)px')"
+            // В window, а не только в атрибуты <html>: их React может сбросить при гидратации.
+            let js = "window.__zypoSplashY=\(y);"
             web.configuration.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
-        web.evaluateJavaScript("document.documentElement.style.setProperty('--splash-y','\(publishedSplashY)px')", completionHandler: nil)
+        web.evaluateJavaScript("window.__zypoSplashY=\(publishedSplashY);window.dispatchEvent(new Event('zypo:splash-y'))", completionHandler: nil)
     }
 
     /// WebView начинается под статус-баром, а нативный сплеш центрируется по всему экрану: страница сдвигает свой
@@ -135,6 +136,33 @@ class MainViewController: CAPBridgeViewController {
             web.configuration.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         web.evaluateJavaScript("document.documentElement.setAttribute('data-ios-app','');document.documentElement.style.setProperty('--native-top-inset','\(publishedTopInset)px')", completionHandler: nil)
+    }
+
+    // CAPBridgeViewController.loadView() назначает view = webView и сразу загружает плагины.
+    // SplashScreen запоминает эту view и рисует в ней заставку размером с окно. В viewDidLoad
+    // менять родителя уже поздно: вместе с WebView заставка опустится на высоту статус-бара.
+    override var view: UIView! {
+        get { super.view }
+        set {
+            guard let web = webView, newValue === web else {
+                super.view = newValue
+                return
+            }
+            let container = UIView()
+            container.backgroundColor = .black
+            web.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(web)
+            if #available(iOS 17.0, *) { container.keyboardLayoutGuide.usesBottomSafeArea = false }
+            super.view = container
+            NSLayoutConstraint.activate([
+                web.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+                web.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+                topConstraint,
+                // Без клавиатуры — низ экрана (под индикатором «домой» страница сама держит отступ через env(safe-area-inset-bottom));
+                // с клавиатурой — поднимается над ней.
+                web.bottomAnchor.constraint(equalTo: container.keyboardLayoutGuide.topAnchor),
+            ])
+        }
     }
 
     override func viewDidLoad() {
@@ -151,25 +179,36 @@ class MainViewController: CAPBridgeViewController {
                 self.publishSplashCenter()
             }
         }
-        let container = UIView()
-        container.backgroundColor = .black
-        web.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(web)
-        if #available(iOS 17.0, *) { container.keyboardLayoutGuide.usesBottomSafeArea = false }
-        view = container
-        NSLayoutConstraint.activate([
-            web.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            web.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            topConstraint,
-            // Без клавиатуры — низ экрана (под индикатором «домой» страница сама держит отступ через env(safe-area-inset-bottom));
-            // с клавиатурой — поднимается над ней.
-            web.bottomAnchor.constraint(equalTo: container.keyboardLayoutGuide.topAnchor),
-        ])
     }
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ZypoAudioPlugin())
+        bridge?.registerPluginInstance(ZypoLaunchPlugin())
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+}
+
+/// Увеличиваем сам знак из LaunchScreen.storyboard вокруг центра его safe area.
+/// Фон и завершение показа остаются за SplashScreen.hide().
+@objc(ZypoLaunchPlugin)
+final class ZypoLaunchPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "ZypoLaunchPlugin"
+    let jsName = "ZypoLaunch"
+    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "zoom", returnType: CAPPluginReturnPromise)]
+
+    @objc func zoom(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard !UIAccessibility.isReduceMotionEnabled,
+                  let logo = self?.bridge?.viewController?.view.viewWithTag(7319) as? UIImageView,
+                  logo.transform.isIdentity else {
+                call.resolve(["animated": false])
+                return
+            }
+            UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseIn) {
+                logo.transform = CGAffineTransform(scaleX: 4, y: 4)
+            }
+            call.resolve(["animated": true])
+        }
+    }
 }

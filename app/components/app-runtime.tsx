@@ -61,10 +61,22 @@ export default function AppRuntime() {
     pathnameRef.current = pathname;
   }, [pathname]);
 
-  // Нативный сплеш снимаем, когда страница гидрирована: логотип не «прыгает» между сплешем и загрузчиком сайта.
+  // При холодном старте масштабируем нативный логотип одновременно с исчезновением фона.
   useEffect(() => {
     void import('@capacitor/splash-screen')
-      .then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 200 }))
+      .then(async ({ SplashScreen }) => {
+        let fadeOutDuration = 200;
+        if (getAppPlatform() === 'ios' && !document.querySelector('.brand-loader-splash')) {
+          try {
+            const { registerPlugin } = await import('@capacitor/core');
+            const launch = registerPlugin<{ zoom(): Promise<{ animated: boolean }> }>('ZypoLaunch');
+            if ((await launch.zoom()).animated) fadeOutDuration = 300;
+          } catch (error: unknown) {
+            console.error('Failed to animate launch logo', error);
+          }
+        }
+        await SplashScreen.hide({ fadeOutDuration });
+      })
       .catch((error: unknown) => console.error('Failed to hide splash screen', error));
   }, []);
 
