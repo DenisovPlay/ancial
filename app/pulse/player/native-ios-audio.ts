@@ -23,6 +23,7 @@ type AudioEventPayload = PlaybackID & {
   currentTime?: number;
   duration?: number;
   paused?: boolean;
+  advancing?: boolean;
   ended?: boolean;
   volume?: number;
   rate?: number;
@@ -73,7 +74,7 @@ export class NativeIosAudioElement {
   private _currentSrc = '';
   private _currentTime = 0;
   private _syncAtMs = 0;
-  private _buffering = false;
+  private _buffering = true;
   private _duration = 0;
   private _paused = true;
   private _ended = false;
@@ -168,6 +169,7 @@ export class NativeIosAudioElement {
   }
 
   private syncFromPayload(data: AudioEventPayload) {
+    const previousTime = this._currentTime;
     if (!this.seeking && typeof data.currentTime === 'number' && Number.isFinite(data.currentTime)) {
       this._currentTime = data.currentTime;
       this._syncAtMs = typeof performance !== 'undefined' ? performance.now() : 0;
@@ -178,16 +180,18 @@ export class NativeIosAudioElement {
     if (typeof data.paused === 'boolean') this._paused = data.paused;
     if (!this.seeking && typeof data.ended === 'boolean') this._ended = data.ended;
     if (typeof data.volume === 'number' && Number.isFinite(data.volume)) this._volume = data.volume;
-    if (data.type === 'waiting' || data.type === 'loadstart') {
+    // canplay, play и нулевой timeupdate приходят ещё до первого звука.
+    // Интерполируем слова только между реальными тиками AVPlayer.
+    if (data.advancing === false || data.paused || data.type === 'waiting' || data.type === 'loadstart' || data.type === 'ended') {
       this._buffering = true;
-    } else if (data.type === 'playing' || data.type === 'timeupdate' || data.type === 'canplay' || data.type === 'pause' || data.type === 'ended') {
-      this._buffering = false;
+    } else if (data.type === 'timeupdate' && !this.seeking) {
+      this._buffering = this._currentTime <= previousTime;
     }
     if (data.type === 'loadedmetadata' || data.type === 'canplay' || data.type === 'playing') {
       this._readyState = 4;
       this._error = null;
     } else if (data.type === 'error') {
-      this._buffering = false;
+      this._buffering = true;
       this._error = { code: 2, message: 'Native audio error' } as MediaError;
     }
   }
@@ -226,7 +230,8 @@ export class NativeIosAudioElement {
     if (this.seeking || this._paused || this._ended || this._buffering || this._syncAtMs === 0 || typeof performance === 'undefined') {
       return this._currentTime;
     }
-    const elapsedSec = ((performance.now() - this._syncAtMs) / 1000) * this._playbackRate;
+    // Без следующего события часы не должны убегать на секунды при потере сети.
+    const elapsedSec = Math.min(0.25, (performance.now() - this._syncAtMs) / 1000) * this._playbackRate;
     const extrapolated = this._currentTime + Math.max(0, elapsedSec);
     return this._duration > 0 ? Math.min(this._duration, extrapolated) : extrapolated;
   }
@@ -237,6 +242,7 @@ export class NativeIosAudioElement {
     this._ended = false;
     const request = ++this.seekSeq;
     this.seeking = true;
+    this._buffering = true;
     void this.bridge.then(async ({ plugin }) => {
       await this.pendingLoad;
       if (request !== this.seekSeq) return;
@@ -321,6 +327,7 @@ export class NativeIosAudioElement {
     this._currentTime = this.currentTime;
     this._syncAtMs = 0;
     this._paused = true;
+    this._buffering = true;
     void this.bridge.then(({ plugin }) => plugin.pause());
   }
 

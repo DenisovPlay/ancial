@@ -132,3 +132,40 @@ test('Pulse iOS: переход назад с 180 на 15 секунд не ст
   emit({ type: 'timeupdate', seekID: 1, currentTime: 16 });
   assert.equal(audio.currentTime, 16);
 });
+
+test('Pulse iOS: часы текста ждут движения аудио, даже если получены play, canplay и длительность', async (t) => {
+  let now = 100;
+  t.mock.method(performance, 'now', () => now);
+  const { audio, emit } = player();
+  await audio.play();
+  for (const type of ['loadstart', 'canplay', 'play', 'timeupdate', 'loadedmetadata', 'playing', 'timeupdate']) {
+    emit({ type, currentTime: 0, duration: 230, paused: false, advancing: type === 'playing' });
+    now += 2000;
+    assert.equal(audio.currentTime, 0);
+  }
+  emit({ type: 'timeupdate', currentTime: 0.25, advancing: true });
+  now += 100;
+  assert.equal(audio.currentTime, 0.35);
+  now += 5000;
+  assert.equal(audio.currentTime, 0.5);
+  emit({ type: 'waiting', currentTime: 0.5, advancing: false });
+  emit({ type: 'timeupdate', currentTime: 0.5, advancing: false });
+  now += 3000;
+  assert.equal(audio.currentTime, 0.5);
+});
+
+test('Pulse iOS: поздняя длительность и подмена потока файлом не сбрасывают перемотку и очередь', async () => {
+  const { audio, calls, emit, seeks } = player();
+  await audio.play();
+  emit({ type: 'timeupdate', currentTime: 70, duration: 0, advancing: true });
+  emit({ type: 'loadedmetadata', currentTime: 70, duration: 190 });
+  audio.currentTime = 12;
+  await tick();
+  emit({ type: 'loadedmetadata', currentTime: 0, duration: 190, advancing: false });
+  assert.equal(audio.currentTime, 12);
+  seeks[0]();
+  await tick();
+  assert.equal(audio.currentTime, 12);
+  assert.equal(audio.duration, 190);
+  assert.deepEqual(calls, [['load', 'first.mp3'], ['play']]);
+});
