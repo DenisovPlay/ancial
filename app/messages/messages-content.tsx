@@ -1095,8 +1095,17 @@ export default function MessagesContent() {
     const targetId = `msg-${replyToId}`;
     const highlight = (el: HTMLElement) => {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.classList.add('bg-purple-500/30', 'transition-colors', 'duration-500');
-      setTimeout(() => el.classList.remove('bg-purple-500/30'), 1500);
+      const blocks = Array.from(el.querySelectorAll<HTMLElement>(':scope > div'));
+      const targets = blocks.length > 0 ? blocks : [el];
+      const highlightClasses = ['ring-2', 'ring-purple-400/80', 'brightness-125', 'transition-all', 'duration-300'];
+      for (const target of targets) {
+        target.classList.add(...highlightClasses);
+      }
+      setTimeout(() => {
+        for (const target of targets) {
+          target.classList.remove('ring-2', 'ring-purple-400/80', 'brightness-125');
+        }
+      }, 1500);
     };
     const el = document.getElementById(targetId);
     if (el) {
