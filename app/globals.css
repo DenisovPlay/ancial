@@ -1852,6 +1852,17 @@ html[data-pulse-loading] .pulse-seek-bar {
 
 /* Мини-плеер стоит между пилюлями навигации (data-player-in-nav, lib/nav-dock.ts): места над навигацией он
    не занимает — запас снизу у страниц и сдвиг баннера cookie такие же, как без плеера. */
+@media (max-width: 1023px) {
+  /* В приложении пульт может открыться при восстановлении сессии до появления локального трека. */
+  body.pulse-player-visible:not(.pulse-player-full) .chat-create-button {
+    bottom: calc(8rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  html[data-player-in-nav] body.pulse-player-visible:not(.pulse-player-full) .chat-create-button {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
 @media (max-width: 767px) {
   html[data-player-in-nav] body.pulse-player-visible:not(.pulse-player-full) #main-content {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)) !important;
