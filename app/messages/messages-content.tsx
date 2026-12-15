@@ -21,6 +21,7 @@ import Modal from '../components/modal';
 import { Dropdown, DropdownItem } from '../components/navigation';
 import YandexRtb, { YANDEX_RTB_ENABLED } from '../components/yandex-rtb';
 import { useAuth } from '../context/AuthContext';
+import { useDragScroll } from '../hooks/useDragScroll';
 import { useAppearanceMotion } from '../lib/use-appearance';
 import { useNotification } from '../context/NotificationContext';
 import { usePulsePlayer } from '../context/PulsePlayerContext';
@@ -269,6 +270,8 @@ export default function MessagesContent() {
   const activeCallTimeoutRef = useRef<number | null>(null);
 
   const [dialogSearchQuery, setDialogSearchQuery] = useState('');
+  const [dialogFilter, setDialogFilter] = useState<'all' | 'unread' | 'direct' | 'group'>('all');
+  const filterTabsRef = useDragScroll({ speed: 2 });
 
   // Закреплённые — наверх (свежее закрепление выше), остальные в прежнем порядке. Порядок считаем здесь, а не только на сервере:
   // новые сообщения и обновления по сокету двигают диалоги в состоянии, и закреплённые не должны от этого уезжать вниз.
@@ -279,17 +282,35 @@ export default function MessagesContent() {
     return [...pinned, ...dialogs.filter((dialog) => !dialog.pinned_at)];
   }, [dialogs]);
 
+  const unreadDialogsCount = useMemo(
+    () => orderedDialogs.filter((dialog) => Number(dialog.unread_count ?? dialog.unread ?? 0) > 0).length,
+    [orderedDialogs],
+  );
+
   const filteredDialogs = useMemo(() => {
-    if (!dialogSearchQuery.trim()) return orderedDialogs;
+    const byTab = orderedDialogs.filter((dialog) => {
+      if (dialogFilter === 'unread') {
+        return Number(dialog.unread_count ?? dialog.unread ?? 0) > 0;
+      }
+      if (dialogFilter === 'direct') {
+        return dialog.type !== 'group';
+      }
+      if (dialogFilter === 'group') {
+        return dialog.type === 'group';
+      }
+      return true;
+    });
+
+    if (!dialogSearchQuery.trim()) return byTab;
     const q = dialogSearchQuery.toLowerCase().trim();
-    return orderedDialogs.filter((dialog) => {
+    return byTab.filter((dialog) => {
       const dialogName = (decodeText(dialog.Uname) || '').toLowerCase();
       const username = (dialog.username || '').toLowerCase();
       const title = (dialog.title || '').toLowerCase();
       const msg = (dialog.Mmessage || '').toLowerCase();
       return dialogName.includes(q) || username.includes(q) || title.includes(q) || msg.includes(q);
     });
-  }, [orderedDialogs, dialogSearchQuery]);
+  }, [orderedDialogs, dialogFilter, dialogSearchQuery]);
 
   // Собеседник личного диалога — тот из creator/recipient, кто не текущий пользователь.
   const getDialogCounterpartId = (dialog: DialogListItem, myId: number) => {
@@ -2650,6 +2671,41 @@ export default function MessagesContent() {
                         <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
                       </button>
                     </div>
+                    <div
+                      ref={filterTabsRef}
+                      className="drag-scroll no-scrollbar -mx-3 mt-3 flex items-center gap-3 overflow-x-auto px-3"
+                    >
+                      {(
+                        [
+                          { id: 'all', label: lang?.chats_filter_all || 'Все', count: 0 },
+                          { id: 'unread', label: lang?.chats_filter_unread || 'Непрочитанные', count: unreadDialogsCount },
+                          { id: 'direct', label: lang?.chats_filter_direct || 'Личные', count: 0 },
+                          { id: 'group', label: lang?.chats_filter_groups || 'Группы', count: 0 },
+                        ] as const
+                      ).map((tabItem) => {
+                        const isActive = dialogFilter === tabItem.id;
+                        return (
+                          <button
+                            key={tabItem.id}
+                            type="button"
+                            onClick={() => setDialogFilter(tabItem.id)}
+                            className={cn(
+                              'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 px-3 py-1.5 text-sm duration-300 active:scale-95',
+                              isActive
+                                ? 'bg-zinc-800 text-white'
+                                : 'bg-zinc-900/60 text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-200',
+                            )}
+                          >
+                            <span>{tabItem.label}</span>
+                            {tabItem.count > 0 ? (
+                              <span className="rounded-full bg-purple-500 px-1.5 py-0.5 text-xs font-medium leading-none text-white">
+                                {tabItem.count}
+                              </span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="md:bg-zinc-900 md:rounded-3xl md:border md:border-zinc-600/30 md:overflow-hidden lg:overflow-visible lg:bg-transparent lg:rounded-none lg:border-0 lg:border-transparent relative flex min-h-full flex-col flex-1">
@@ -2711,14 +2767,18 @@ export default function MessagesContent() {
                       ) : (
                         <>
                           {filteredDialogs.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center p-8 text-center text-zinc-400 h-full">
-                              <Icon name="IC-search" className="w-14 h-14 fill-zinc-600 mb-2" />
+                            <div className="flex flex-col items-center justify-center p-6 text-center text-zinc-400 h-full">
+                              <Icon name="IC-search" className="w-14 h-14 fill-zinc-600 mb-3" />
                               <span className="text-lg font-semibold text-zinc-200">
-                                {lang?.search_not_found || 'Ничего не найдено'}
+                                {dialogSearchQuery.trim()
+                                  ? (lang?.search_not_found || 'Ничего не найдено')
+                                  : (lang?.chats_filter_empty || 'В этой категории пока пусто')}
                               </span>
-                              <span className="text-sm text-zinc-400 mt-1">
-                                {lang?.try_another_search || 'Попробуйте изменить поисковый запрос'}
-                              </span>
+                              {dialogSearchQuery.trim() ? (
+                                <span className="text-sm text-zinc-400 mt-3">
+                                  {lang?.try_another_search || 'Попробуйте изменить поисковый запрос'}
+                                </span>
+                              ) : null}
                             </div>
                           ) : (
                             filteredDialogs.map((dialog, index) => {
