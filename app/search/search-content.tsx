@@ -9,6 +9,7 @@ import AppImage from '../components/app-image';
 import ErrorState from '../components/error-state';
 import ImageViewerModal from '../components/image-viewer-modal';
 import SearchBox from '../components/search-box';
+import { SearchInstantCard } from '../components/search-instant-card';
 import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
 import { useDragScroll } from '../hooks/useDragScroll';
@@ -17,7 +18,9 @@ import { AncialAPI } from '../lib/api-v2';
 import { cn } from '../lib/cn';
 import { openExternalUrl } from '../lib/native-browser';
 import { IS_NATIVE_APP } from '../lib/platform';
+import { evaluateSearchInstant } from '../lib/search-instant';
 import { classifySearchInput, isWeatherQuery, parseSearchTab, searchHref, SEARCH_TABS, type SearchTab } from '../lib/search-query';
+import { useCurrencyRates } from '../lib/use-currency-rates';
 import type { SearchApp, SearchGroup, SearchImageResult, SearchInfobox, SearchUser, SearchWebResult } from '../lib/search-types';
 import SearchMusic, { type MusicBundle } from './search-music';
 import SearchWeather from './search-weather';
@@ -67,6 +70,8 @@ export default function SearchContent() {
   const query = (searchParams.get('q') || '').trim();
   const tab = parseSearchTab(searchParams.get('tab'));
   const key = `${tab}|${query}`;
+  const currencies = useCurrencyRates();
+  const instant = tab === 'web' && query ? evaluateSearchInstant(query, currencies, langCode || 'ru') : null;
 
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [music, setMusic] = useState<(MusicBundle & { query: string }) | null>(null);
@@ -214,9 +219,10 @@ export default function SearchContent() {
   } else if (current.failed) {
     body = <ErrorState variant="block" onRetry={() => setRetry((value) => value + 1)} />;
   } else if (tab === 'web') {
-    const hasAnything = current.web.length > 0 || current.users.length > 0 || current.groups.length > 0 || current.apps.length > 0 || (musicReady?.tracks.length ?? 0) > 0;
+    const hasAnything = Boolean(instant) || current.web.length > 0 || current.users.length > 0 || current.groups.length > 0 || current.apps.length > 0 || (musicReady?.tracks.length ?? 0) > 0;
     body = (
       <>
+        {instant ? <SearchInstantCard key={query} item={instant} lang={lang} langCode={langCode || 'ru'} variant="card" /> : null}
         {widgets}
         {/* Под выдачей на ПК карточка живёт справа (aside ниже); на телефоне — над сайтами. */}
         {current.infobox ? <div className="lg:hidden"><InfoboxCard box={current.infobox} /></div> : null}

@@ -95,14 +95,39 @@ export function GroupRow({ group }: { group: SearchGroup }) {
   );
 }
 
+/** Фавиконка сайта в выдаче с фоллбэком на иконку глобуса. */
+function SiteFavicon({ host }: { host: string }) {
+  const [failed, setFailed] = useState(false);
+  const cleanHost = host.trim();
+
+  return (
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-800">
+      {cleanHost && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(cleanHost)}&sz=32`}
+          alt=""
+          width={16}
+          height={16}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="h-4 w-4 rounded-full object-contain"
+        />
+      ) : (
+        <Icon name="IC-globe" className="h-4 w-4 fill-zinc-300" />
+      )}
+    </span>
+  );
+}
+
 /** Сайт в выдаче: адрес, заголовок-ссылка, описание. */
 export function WebResult({ result }: { result: SearchWebResult }) {
   return (
     <a href={result.url} target="_blank" rel="noopener noreferrer" className="group flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-3xl p-0 transition-[padding,margin,background-color] duration-300 [overflow-wrap:anywhere] hover:-my-3 hover:bg-zinc-900 hover:p-3">
       <span className="flex min-w-0 items-center gap-3 text-sm text-zinc-400">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-800">
-          <Icon name="IC-globe" className="h-4 w-4 fill-zinc-300" />
-        </span>
+        <SiteFavicon host={result.host} />
         <span className="truncate">{result.host}</span>
       </span>
       <span className="text-lg font-medium text-purple-300 group-hover:underline lg:text-xl">{result.title}</span>
