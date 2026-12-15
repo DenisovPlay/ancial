@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { setImmediate as tick } from 'node:timers/promises';
+import { NativeIosAudioElement } from '../../../app/pulse/player/native-ios-audio.ts';
+
+function player() {
+  let send;
+  const calls = [];
+  const seeks = [];
+  let state = { loadID: 0, step: 0, seekID: 0 };
+  const plugin = {
+    addListener: async (_, listener) => { send = listener; return { remove() {} }; },
+    loadTrack: async ({ loadID, url }) => {
+      calls.push(['load', url]);
+      state = { loadID, step: 0, seekID: 0 };
+      return state;
+    },
+    play: async () => { calls.push(['play']); return state; },
+    pause: async () => { calls.push(['pause']); return state; },
+    seek: ({ time }) => new Promise(resolve => {
+      const seekID = seeks.length + 1;
+      seeks.push(() => resolve({ ...state, seekID, currentTime: time, paused: true }));
+    }),
+    setQueue: async options => calls.push(['queue', options]),
+    getState: async () => state,
+  };
+  const audio = new NativeIosAudioElement(Promise.resolve({ plugin }));
+  audio.src = 'first.mp3';
+  audio.load();
+  return { audio, calls, seeks, emit: event => send({ ...state, ...event }) };
+}
+
+test('Pulse iOS: поздние позиции до и после подтверждения перемотки не возвращают бегунок', async () => {
+  const { audio, seeks, emit } = player();
+  await tick();
+  audio.currentTime = 45;
+  await tick();
+  audio.currentTime = 110;
+  await tick();
+  emit({ type: 'timeupdate', currentTime: 9 });
+  assert.equal(audio.currentTime, 110);
+  seeks[1]();
+  await tick();
+  seeks[0]();
+  await tick();
+  emit({ type: 'timeupdate', seekID: 1, currentTime: 45 });
+  assert.equal(audio.currentTime, 110);
+  emit({ type: 'timeupdate', seekID: 2, currentTime: 111 });
+  assert.equal(audio.currentTime, 111);
+});
+
+test('Pulse iOS: переход в фоне принимается один раз, старый ended и старые секунды игнорируются', async () => {
+  const { audio, calls, emit } = player();
+  const events = [];
+  for (const type of ['advance', 'ended']) audio.addEventListener(type, () => events.push(type));
+  await audio.play();
+  const track = { index: 1, sid: '2', url: 'second.mp3' };
+  await audio.prepareQueue([track]);
+  const advance = { type: 'advance', track, step: 1, duration: 123, currentTime: 0 };
+  emit(advance);
+  emit(advance);
+  emit({ type: 'timeupdate', currentTime: 250, duration: 250 });
+  emit({ type: 'ended', ended: true });
+  assert.equal(audio.src, track.url);
+  assert.equal(audio.duration, 123);
+  assert.deepEqual(events, ['advance']);
+  assert.deepEqual(calls.map(([name]) => name), ['load', 'play', 'queue']);
+  emit({ type: 'ended', step: 1, ended: true, paused: true });
+  emit({ type: 'ended', step: 1, ended: true, paused: true });
+  assert.deepEqual(events, ['advance', 'ended']);
+});
+
+test('Pulse iOS: быстрый выбор нового трека отменяет предыдущий запуск, даже с тем же URL', async () => {
+  const { audio, calls, emit } = player();
+  const first = audio.play();
+  audio.load();
+  await Promise.all([first, audio.play()]);
+  emit({ type: 'ended', loadID: 1, ended: true, duration: 245 });
+  assert.deepEqual(calls, [['load', 'first.mp3'], ['play']]);
+  assert.equal(audio.ended, false);
+  assert.equal(audio.duration, 0);
+});
+
+test('Pulse iOS: пауза до завершения загрузки не позволяет отложенному play запустить звук', async () => {
+  const { audio, calls } = player();
+  const pending = audio.play();
+  audio.pause();
+  await pending;
+  assert.equal(audio.paused, true);
+  assert.ok(!calls.some(([name]) => name === 'play'));
+});
+
+test('Pulse iOS: после разблокировки восстанавливается трек из AVPlayer, даже если advance пропущен', async (t) => {
+  const page = new EventTarget();
+  globalThis.document = page;
+  t.after(() => { delete globalThis.document; });
+  const track = { index: 3, url: 'third.mp3', sid: '3' };
+  const plugin = {
+    addListener: async () => ({ remove() {} }),
+    loadTrack: async () => ({}),
+    getState: async () => ({ loadID: 1, step: 2, track, duration: 220, currentTime: 50, paused: true }),
+  };
+  const audio = new NativeIosAudioElement(Promise.resolve({ plugin }));
+  const events = [];
+  audio.addEventListener('advance', () => events.push(audio.advancedTrack.index));
+  audio.src = 'first.mp3';
+  audio.load();
+  await tick();
+  page.dispatchEvent(new Event('visibilitychange'));
+  await tick();
+  page.dispatchEvent(new Event('visibilitychange'));
+  await tick();
+  assert.deepEqual(events, [3]);
+  assert.equal(audio.duration, 220);
+  assert.equal(audio.currentTime, 50);
+  assert.equal(audio.currentSrc, track.url);
+  audio.destroy();
+});
+
+test('Pulse iOS: переход назад с 180 на 15 секунд не стирается поздним событием из конца трека', async () => {
+  const { audio, seeks, emit } = player();
+  await tick();
+  emit({ type: 'timeupdate', seekID: 0, currentTime: 180, duration: 200, paused: true });
+  audio.currentTime = 15;
+  await tick();
+  emit({ type: 'timeupdate', seekID: 0, currentTime: 181 });
+  assert.equal(audio.currentTime, 15);
+  seeks[0]();
+  await tick();
+  emit({ type: 'timeupdate', seekID: 0, currentTime: 182 });
+  assert.equal(audio.currentTime, 15);
+  emit({ type: 'timeupdate', seekID: 1, currentTime: 16 });
+  assert.equal(audio.currentTime, 16);
+});

@@ -339,7 +339,7 @@ export function PulsePlayerMini({
           onPointerUp={onDesktopSeekSubmit}
           onPointerCancel={onDesktopSeekCancel}
           onLostPointerCapture={onDesktopSeekCancel}
-          onChange={(event) => onDesktopSeekChange(Number(event.target.value))}
+          onValueChange={onDesktopSeekChange}
           onCommit={onDesktopSeekCommit}
         />
         <div className="w-10 shrink-0 text-xs tabular-nums text-zinc-400">{formatPlaybackTime(duration)}</div>
@@ -381,7 +381,7 @@ export function PulsePlayerMini({
             value={volume}
             inputRef={volumeSliderRef}
             progressPercent={volume * 100}
-            onChange={(event) => onChangeVolume(event.target.value)}
+            onValueChange={onChangeVolume}
           />
         </div>
 

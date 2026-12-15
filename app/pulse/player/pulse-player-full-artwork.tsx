@@ -49,7 +49,7 @@ export function PulsePlayerFullArtwork({
         onPointerUp={onSeekSubmit}
         onPointerCancel={onSeekCancel}
         onLostPointerCapture={onSeekCancel}
-        onChange={(event) => onSeekChange(Number(event.target.value))}
+        onValueChange={onSeekChange}
         onCommit={onSeekCommit}
       />
 

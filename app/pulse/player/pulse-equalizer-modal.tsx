@@ -1,5 +1,6 @@
 'use client';
 
+import { PulseRangeTrack } from './pulse-range-track';
 import { PulseModal } from '../pulse-modal';
 
 const EQ_BANDS = [60, 230, 910, 3600, 14000];
@@ -44,19 +45,21 @@ export function PulseEqualizerModal({
                 {gain > 0 ? '+' : ''}{gain}
               </span>
 
-              {/* Вертикальный слайдер: обёртка фиксированной высоты, вход повёрнут
-                  и по ширине ровно равен ей — иначе ползунок вылезает за колонку. */}
+              {/* Поворот и длина заданы обёрткой. w-full у PulseRangeTrack берёт
+                  высоту шкалы, независимо от ширины одной из пяти колонок. */}
               <div className="relative flex h-40 w-full items-center justify-center">
-                <input
-                  type="range"
-                  min="-12"
-                  max="12"
-                  step="1"
-                  aria-label={`${formatBandLabel(frequency)} Hz`}
-                  value={gain}
-                  onChange={(event) => onGainChange(index, Number(event.target.value))}
-                  className="absolute h-1.5 w-40 origin-center -rotate-90 cursor-pointer appearance-none rounded-full bg-zinc-700 accent-purple-500"
-                />
+                <div className="absolute w-40 origin-center -rotate-90">
+                  <PulseRangeTrack
+                    vertical
+                    progressPercent={((gain + 12) / 24) * 100}
+                    min="-12"
+                    max="12"
+                    step="1"
+                    aria-label={`${formatBandLabel(frequency)} Hz`}
+                    value={gain}
+                    onValueChange={(value) => onGainChange(index, value)}
+                  />
+                </div>
               </div>
 
               <span className="text-xs font-medium tabular-nums text-zinc-400">

@@ -235,7 +235,7 @@ export default function PulseWaveSettingsModal({
                 value={WAVE_CHARACTERS.indexOf(draft.character)}
                 progressPercent={(WAVE_CHARACTERS.indexOf(draft.character) / (WAVE_CHARACTERS.length - 1)) * 100}
                 aria-label={lang?.pulse_wave_character || 'Характер'}
-                onChange={(event) => setDraft((d) => ({ ...d, character: WAVE_CHARACTERS[Number(event.target.value)] ?? d.character }))}
+                onValueChange={(value) => setDraft((d) => ({ ...d, character: WAVE_CHARACTERS[value] ?? d.character }))}
               />
               <div className="flex justify-between">
                 {WAVE_CHARACTERS.map((id) => (

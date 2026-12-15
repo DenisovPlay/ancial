@@ -1,9 +1,23 @@
 'use client';
 
 import type { PluginListenerHandle } from '@capacitor/core';
-import { apiUrl } from '../../lib/api-url';
+import { apiUrl } from '../../lib/api-url.ts';
 
-type AudioEventPayload = {
+export type QueueTrack = {
+  index: number;
+  sid: string;
+  url: string;
+  title: string;
+  artist: string;
+  album: string;
+  artwork: string;
+};
+
+type PlaybackID = { loadID: number; step: number };
+
+type AudioEventPayload = PlaybackID & {
+  track?: QueueTrack;
+  seekID?: number;
   type: string;
   src?: string;
   currentTime?: number;
@@ -15,11 +29,12 @@ type AudioEventPayload = {
 };
 
 type ZypoAudioPluginInterface = {
-  loadTrack(options: { url: string }): Promise<AudioEventPayload>;
+  setQueue(options: PlaybackID & { tracks: QueueTrack[] }): Promise<void>;
+  loadTrack(options: { url: string; loadID: number }): Promise<AudioEventPayload>;
   play(): Promise<AudioEventPayload>;
   pause(): Promise<AudioEventPayload>;
-  stop(): Promise<AudioEventPayload>;
-  seek(options: { time: number }): Promise<AudioEventPayload>;
+  stop(options: { loadID: number }): Promise<AudioEventPayload>;
+  seek(options: PlaybackID & { time: number }): Promise<AudioEventPayload>;
   setVolume(options: { volume: number }): Promise<void>;
   setRate(options: { rate: number }): Promise<void>;
   setEqBands(options: { gains: number[] }): Promise<void>;
@@ -70,22 +85,90 @@ export class NativeIosAudioElement {
   private pendingEqGains: number[] | null = null;
   private pendingLoad: Promise<void> | null = null;
   private loadSeq = 0;
-  private tempBlobUrls = new Map<string, string>();
+  private step = 0;
+  private seekSeq = 0;
+  private seeking = false;
+  private playSeq = 0;
+  private queueSeq = 0;
+  private cachedFile: { src: string; url: Promise<string> } | null = null;
+  private activeTrack?: QueueTrack;
+  get advancedTrack() { return this.activeTrack; }
 
-  constructor() {
-    void getPlugin().then(async ({ plugin }) => {
-      this.listenerHandle = await plugin.addListener('audioEvent', (data) => {
-        this.syncFromPayload(data);
-        this.dispatch(data.type);
-      });
-      if (this.pendingEqGains) {
-        void plugin.setEqBands({ gains: this.pendingEqGains });
-      }
+  private readonly bridge: ReturnType<typeof getPlugin>;
+  private confirmedSeek = 0;
+
+  constructor(bridge = getPlugin()) {
+    this.bridge = bridge;
+    void this.bridge.then(async ({ plugin }) => {
+      this.listenerHandle = await plugin.addListener('audioEvent', (data) => this.receive(data));
+      if (this.pendingEqGains) void plugin.setEqBands({ gains: this.pendingEqGains });
     });
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.refresh);
+  }
+
+  private refresh = () => {
+    if (document.hidden || !this._src) return;
+    void this.bridge.then(({ plugin }) => plugin.getState()).then(state => {
+      const wasPaused = this._paused;
+      this.receive({ ...state, type: state.ended ? 'ended' : 'timeupdate' });
+      if (this._paused !== wasPaused && !this._ended) this.dispatch(this._paused ? 'pause' : 'play');
+    }).catch((error: unknown) => console.error('Pulse state refresh failed', error));
+  };
+
+  private receive(data: AudioEventPayload) {
+    if (data.loadID !== this.loadSeq || data.step < this.step) return;
+    if (data.seekID !== undefined && data.seekID < this.confirmedSeek) return;
+    if (data.step > this.step) {
+      if (!data.track) return;
+      this.step = data.step;
+      this.queueSeq++;
+      this.seekSeq++;
+      this.seeking = false;
+      this.activeTrack = data.track;
+      this.src = data.src ?? data.track.url;
+      this._buffering = true;
+      this.syncFromPayload(data);
+      this.dispatch('advance');
+      if (data.type !== 'advance') {
+        this.dispatch('loadstart');
+        if (this._duration > 0) this.dispatch('canplay');
+      }
+    }
+    if (data.type === 'advance') return;
+    if (data.seekID !== undefined && !this.seeking) this.confirmedSeek = data.seekID;
+    if (data.type === 'ended' && (this.seeking || this._ended)) return;
+    this.syncFromPayload(data);
+    this.dispatch(data.type);
+  }
+
+  private fileUrl(src: string) {
+    if (!src.startsWith('blob:')) return Promise.resolve(apiUrl(src));
+    if (this.cachedFile?.src === src) return this.cachedFile.url;
+    const url = (async () => {
+      const buffer = await (await fetch(src)).arrayBuffer();
+      const { plugin } = await this.bridge;
+      const id = src.replace(/[^a-zA-Z0-9]/g, '').slice(-16);
+      return (await plugin.writeTempAudio({ id, base64: arrayBufferToBase64(buffer) })).url;
+    })();
+    this.cachedFile = { src, url };
+    return url;
+  }
+
+  async prepareQueue(tracks: QueueTrack[]) {
+    const revision = ++this.queueSeq;
+    const { plugin } = await this.bridge;
+    await this.pendingLoad;
+    if (revision !== this.queueSeq || !this._src) return;
+    const id = { loadID: this.loadSeq, step: this.step };
+    const resolved = tracks.map(track => ({ ...track, url: apiUrl(track.url) }));
+    if (resolved[0]?.url.startsWith('blob:')) {
+      resolved[0].url = await this.fileUrl(resolved[0].url);
+    }
+    if (revision === this.queueSeq) await plugin.setQueue({ ...id, tracks: resolved });
   }
 
   private syncFromPayload(data: AudioEventPayload) {
-    if (typeof data.currentTime === 'number' && Number.isFinite(data.currentTime)) {
+    if (!this.seeking && typeof data.currentTime === 'number' && Number.isFinite(data.currentTime)) {
       this._currentTime = data.currentTime;
       this._syncAtMs = typeof performance !== 'undefined' ? performance.now() : 0;
     }
@@ -93,7 +176,7 @@ export class NativeIosAudioElement {
       this._duration = data.duration;
     }
     if (typeof data.paused === 'boolean') this._paused = data.paused;
-    if (typeof data.ended === 'boolean') this._ended = data.ended;
+    if (!this.seeking && typeof data.ended === 'boolean') this._ended = data.ended;
     if (typeof data.volume === 'number' && Number.isFinite(data.volume)) this._volume = data.volume;
     if (data.type === 'waiting' || data.type === 'loadstart') {
       this._buffering = true;
@@ -140,7 +223,7 @@ export class NativeIosAudioElement {
   get error() { return this._error; }
 
   get currentTime() {
-    if (this._paused || this._ended || this._buffering || this._syncAtMs === 0 || typeof performance === 'undefined') {
+    if (this.seeking || this._paused || this._ended || this._buffering || this._syncAtMs === 0 || typeof performance === 'undefined') {
       return this._currentTime;
     }
     const elapsedSec = ((performance.now() - this._syncAtMs) / 1000) * this._playbackRate;
@@ -152,21 +235,33 @@ export class NativeIosAudioElement {
     this._currentTime = safe;
     this._syncAtMs = typeof performance !== 'undefined' ? performance.now() : 0;
     this._ended = false;
-    void getPlugin().then(({ plugin }) => plugin.seek({ time: safe }));
+    const request = ++this.seekSeq;
+    this.seeking = true;
+    void this.bridge.then(async ({ plugin }) => {
+      await this.pendingLoad;
+      if (request !== this.seekSeq) return;
+      const state = await plugin.seek({ loadID: this.loadSeq, step: this.step, time: safe });
+      if (request !== this.seekSeq) return;
+      this.seeking = false;
+      this.receive({ ...state, type: 'timeupdate' });
+    }).catch((error: unknown) => {
+      if (request === this.seekSeq) this.seeking = false;
+      console.error('Pulse seek failed', error);
+    });
   }
 
   get volume() { return this._volume; }
   set volume(value: number) {
     const safe = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 1));
     this._volume = safe;
-    void getPlugin().then(({ plugin }) => plugin.setVolume({ volume: safe }));
+    void this.bridge.then(({ plugin }) => plugin.setVolume({ volume: safe }));
   }
 
   get playbackRate() { return this._playbackRate; }
   set playbackRate(value: number) {
     const safe = Math.max(0.25, Math.min(4, Number.isFinite(value) ? value : 1));
     this._playbackRate = safe;
-    void getPlugin().then(({ plugin }) => plugin.setRate({ rate: safe }));
+    void this.bridge.then(({ plugin }) => plugin.setRate({ rate: safe }));
   }
 
   removeAttribute(name: string) {
@@ -177,78 +272,61 @@ export class NativeIosAudioElement {
   }
 
   load() {
-    const seq = ++this.loadSeq;
-    const targetSrc = this._src;
+    const loadID = ++this.loadSeq;
+    this.playSeq++;
+    this.seekSeq++;
+    this.queueSeq++;
+    this.step = 0;
+    this.activeTrack = undefined;
+    this.confirmedSeek = 0;
+    this.seeking = false;
+    this._buffering = true;
+    this._syncAtMs = 0;
     this._currentTime = 0;
     this._duration = 0;
     this._ended = false;
     this._error = null;
     this._readyState = 0;
-
-    if (!targetSrc) {
-      this.pendingLoad = getPlugin().then(({ plugin }) => plugin.stop()).then(() => undefined);
-      return;
-    }
-
-    if (targetSrc.startsWith('blob:')) {
-      const cachedFileUrl = this.tempBlobUrls.get(targetSrc);
-      if (cachedFileUrl) {
-        this.pendingLoad = getPlugin().then(({ plugin }) => {
-          if (this.loadSeq !== seq) return;
-          return plugin.loadTrack({ url: cachedFileUrl }).then(() => undefined);
-        });
+    const src = this._src;
+    this.pendingLoad = this.bridge.then(async ({ plugin }) => {
+      if (loadID !== this.loadSeq) return;
+      if (!src) {
+        await plugin.stop({ loadID });
         return;
       }
-      this.pendingLoad = (async () => {
-        try {
-          const response = await fetch(targetSrc);
-          const buffer = await response.arrayBuffer();
-          const base64 = arrayBufferToBase64(buffer);
-          const { plugin } = await getPlugin();
-          if (this.loadSeq !== seq) return;
-          const id = targetSrc.replace(/[^a-zA-Z0-9]/g, '').slice(-16) || String(seq);
-          const { url } = await plugin.writeTempAudio({ id, base64 });
-          this.tempBlobUrls.set(targetSrc, url);
-          if (this.loadSeq !== seq) return;
-          await plugin.loadTrack({ url });
-        } catch {
-          if (this.loadSeq === seq) {
-            this._error = { code: 2, message: 'Failed to load offline blob' } as MediaError;
-            this.dispatch('error');
-          }
-        }
-      })();
-      return;
-    }
-
-    const resolvedUrl = targetSrc.startsWith('/') ? apiUrl(targetSrc) : targetSrc;
-    this.pendingLoad = getPlugin().then(({ plugin }) => {
-      if (this.loadSeq !== seq) return;
-      return plugin.loadTrack({ url: resolvedUrl }).then(() => undefined);
+      const url = await this.fileUrl(src);
+      if (loadID === this.loadSeq) await plugin.loadTrack({ url, loadID });
+    }).catch((error: unknown) => {
+      if (loadID !== this.loadSeq) return;
+      this.cachedFile = null;
+      console.error('Pulse load failed', error);
+      this.receive({ loadID, step: 0, type: 'error', paused: true });
     });
   }
 
   async play(): Promise<void> {
+    const request = ++this.playSeq;
     this._paused = false;
     this._ended = false;
-    if (this.pendingLoad) {
-      await this.pendingLoad;
-    }
-    const { plugin } = await getPlugin();
+    const { plugin } = await this.bridge;
+    await this.pendingLoad;
+    if (request !== this.playSeq || this._error || !this._src) return;
     const state = await plugin.play();
-    this.syncFromPayload(state);
+    if (request === this.playSeq && state.loadID === this.loadSeq && state.step === this.step &&
+      (state.seekID ?? 0) >= this.confirmedSeek) this.syncFromPayload(state);
   }
 
   pause() {
+    this.playSeq++;
     this._currentTime = this.currentTime;
     this._syncAtMs = 0;
     this._paused = true;
-    void getPlugin().then(({ plugin }) => plugin.pause());
+    void this.bridge.then(({ plugin }) => plugin.pause());
   }
 
   setEqBands(gains: number[]) {
     this.pendingEqGains = [...gains];
-    void getPlugin().then(({ plugin }) => plugin.setEqBands({ gains }));
+    void this.bridge.then(({ plugin }) => plugin.setEqBands({ gains }));
   }
 
   addEventListener(type: string, listener: EventListenerOrEventListenerObject) {
@@ -267,6 +345,7 @@ export class NativeIosAudioElement {
   }
 
   destroy() {
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.refresh);
     void this.listenerHandle?.remove();
     this.listenerHandle = null;
     this.listeners.clear();

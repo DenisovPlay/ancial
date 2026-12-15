@@ -15,6 +15,8 @@ import { createPortal, flushSync } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 
+import type { NativeIosAudioElement, QueueTrack } from '../pulse/player/native-ios-audio';
+import { apiUrl, publicUrl } from '../lib/api-url';
 import { AncialAPI } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
 import { isPlayerSuspendedPath } from '../lib/player-routes';
@@ -347,6 +349,9 @@ export function PulsePlayerProvider({
   const { showNote } = useNotification();
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const sourceRequest = useRef(0);
+  const [nativeLoad, setNativeLoad] = useState<{ sid: string } | null>(null);
+  const preparedRadio = useRef<{ seed: PulseTrack; tracks: PulseTrack[] } | null>(null);
   const [nativeAudioReady, setNativeAudioReady] = useState(false);
   const preloadAudioRef = useRef<HTMLAudioElement | null>(null);
   const progressLoopRef = useRef<number | null>(null);
@@ -453,7 +458,6 @@ export function PulsePlayerProvider({
   );
   const [seekValue, setSeekValue] = useState(0);
   // Последнее отправленное значение перемотки: итоговый change после pointerup не должен слать то же значение второй раз.
-  const lastSeekCommitRef = useRef(-1);
   const updateSeekValue = (value: number) => setSeekValue(value);
   const [activeSeekSlider, setActiveSeekSlider] = useState<'desktop' | 'mobile' | null>(null);
   // Зеркало isPlaying для обработчиков аудио, подписанных один раз: сверяем кнопку с реальным состоянием <audio>.
@@ -733,9 +737,6 @@ export function PulsePlayerProvider({
     sendListenState({ playing, positionMs, trackId: currentSongIdRef.current });
   }, []);
 
-  // Конец жеста: снимаем «перематываю». Сама перемотка делается только по итоговому change ползунка (commitSeekValue):
-  // pointerup/cancel/lostpointercapture приходят до него и в разном порядке, и перемотка по ним то срабатывала,
-  // то откатывала дорожку назад (на iPhone и в эмуляции Chrome — «раз из N»).
   const finishSeek = () => {
     if (!seekingSliderRef.current) return;
     seekingSliderRef.current = null;
@@ -750,13 +751,9 @@ export function PulsePlayerProvider({
     syncVisualProgress();
   };
 
-  // На iPhone тап по дорожке даёт value уже ПОСЛЕ pointerup — событие change приходит последним. Ловим его отдельно
-  // (дорожка зовёт onCommit из нативного change) и перематываем на итоговое значение, даже если жест уже «закрыт».
   const commitSeekValue = (value: number) => {
     if (followingHostIdRef.current > 0 || !Number.isFinite(value)) return;
-    if (Math.abs(lastSeekCommitRef.current - value) < 0.05) return;
     updateSeekValue(value);
-    lastSeekCommitRef.current = value;
     if (isRemotePlayback()) {
       sendDeviceCommand('seek', Math.round(value * 1000));
       return;
@@ -768,11 +765,6 @@ export function PulsePlayerProvider({
     forceUpdateMediaPositionState();
     emitPlaybackState();
     syncVisualProgress();
-  };
-
-  // Конец жеста откладываем: итоговое значение (change) приходит уже после pointerup и lostpointercapture.
-  const finishSeekSoon = () => {
-    window.setTimeout(() => finishSeek(), 160);
   };
 
   const clearMediaSession = () => {
@@ -1003,16 +995,20 @@ export function PulsePlayerProvider({
   });
   useEffect(() => {
     const audio = audioRef.current;
+    const requests = sourceRequest;
     return () => {
+      requests.current++;
       if (followingHostIdRef.current > 0) {
         leaveListenAlong();
       } else if (hasListenersRef.current) {
         closeListenAlongRoom();
       }
-      if (audio) {
-        audio.pause();
-        audio.removeAttribute('src');
-        audio.load();
+      if (preloadedNextRef.current?.isBlobUrl) releaseObjectUrl(preloadedNextRef.current.src);
+      const activeAudio = audioRef.current ?? audio;
+      if (activeAudio) {
+        activeAudio.pause();
+        activeAudio.removeAttribute('src');
+        activeAudio.load();
       }
       if (activeBlobUrlRef.current) {
         try {
@@ -1070,6 +1066,7 @@ export function PulsePlayerProvider({
     } else if (hasListenersRef.current && !isRemotePlayback()) {
       closeListenAlongRoom();
     }
+    sourceRequest.current++;
     // Звука на аккаунте больше нет — пультам показывать нечего.
     releaseActiveDevice();
 
@@ -1187,6 +1184,7 @@ export function PulsePlayerProvider({
   const playLoadedTrack = async (track: PulseTrack | null, retryCount = 0): Promise<void> => {
     // Осознанное локальное воспроизведение — забираем звук на это устройство ДО события play,
     // чтобы гейт в handlePlay не принял его за случайное возобновление на пульте.
+    const request = ++sourceRequest.current;
     if (track) claimActiveDevice();
     const audio = audioRef.current;
     if (!audio || !track) {
@@ -1242,6 +1240,10 @@ export function PulsePlayerProvider({
       try {
         const { getCachedAudioObjectUrl } = await loadOfflineAudio();
         const localBlobUrl = await getCachedAudioObjectUrl(trackId);
+        if (request !== sourceRequest.current) {
+          releaseObjectUrl(localBlobUrl);
+          return;
+        }
         if (localBlobUrl) {
           activeBlobUrlRef.current = localBlobUrl;
           finalSource = localBlobUrl;
@@ -1252,6 +1254,7 @@ export function PulsePlayerProvider({
       }
     }
 
+    if (request !== sourceRequest.current) return;
     if (!finalSource) {
       notify({
         content: lang?.pulse_unknown_song || 'Неизвестная песня...',
@@ -1311,7 +1314,8 @@ export function PulsePlayerProvider({
       void ensureLikedSongsLoaded();
     }
 
-    if (audio.src !== resolvedSource) {
+    if (audio.src !== resolvedSource || audio.ended || (isNewTrack && isNativeIosEqualizer())) {
+      preparedRadio.current = null;
       audio.src = resolvedSource;
       audio.load();
     }
@@ -1334,6 +1338,7 @@ export function PulsePlayerProvider({
 
         if (retryCount < 2 && playlistRef.current[indexRef.current]?.sid === track.sid) {
           window.setTimeout(() => {
+            if (audio.src !== resolvedSource || playlistRef.current[indexRef.current]?.sid !== track.sid) return;
             applyResolvedSource(track, resolvedSource, resolvedFromCache, trackSource, retryCount + 1);
           }, 1500);
           return;
@@ -2098,9 +2103,80 @@ export function PulsePlayerProvider({
     audio.volume = clamp(volume, 0, 1);
   }, [nativeAudioReady, volume]);
 
+  // Готовим очередь до блокировки экрана. В фоне WKWebView может не получить ended
+  // до разблокировки, поэтому за переход и обновление системного плеера отвечает AVPlayer.
   useEffect(() => {
-    preloadAudioRef.current = new Audio();
-    preloadAudioRef.current.preload = 'auto';
+    if (!IS_NATIVE_APP || !nativeAudioReady || !nativeLoad || nativeLoad.sid !== String(currentTrack?.sid)) return;
+    const native = audioRef.current as unknown as NativeIosAudioElement;
+    const tracks: QueueTrack[] = [];
+    const local = !isRemoteDevice && !followingHostId;
+    const addTrack = (track: PulseTrack, i: number) => {
+      const artwork = apiUrl(getPlayerTrackArtwork(track));
+      const url = normalizeTrackSource(track.src);
+      if (!url && tracks.length) return false;
+      tracks.push({
+        index: i, sid: String(track.sid), url,
+        title: getTrackDisplayTitle(track, lang),
+        artist: getTrackArtist(track, lang),
+        album: normalizeText(track.album) || 'Zypo',
+        artwork: artwork.startsWith('/') ? publicUrl(artwork) : artwork,
+      });
+      return true;
+    };
+    if (local && currentTrack && (isPlaylist || repeatMode === 'one')) {
+      const first = repeatMode === 'one' ? index : index + 1;
+      const wrap = repeatMode === 'all' && !isRadioMode;
+      for (let n = 0; n < playlist.length && tracks.length < 32; n++) {
+        const pos = first + n;
+        if (pos >= playlist.length && !wrap) break;
+        const i = pos % playlist.length;
+        const track = playlist[i];
+        if (repeatMode !== 'one' && (isPulseTrackDisliked(track) || !isTrackPlayable(track, userCountry))) continue;
+        if (!addTrack(track, i) || repeatMode === 'one') break;
+      }
+    }
+    let cancelled = false;
+    const prepare = async () => {
+      // Одиночный трек и конец плейлиста запускают радио. Запрос делаем до
+      // окончания звука, сам режим меняем только при фактическом переходе.
+      const seed = toNumber(currentTrack?.sid);
+      if (local && currentTrack && !tracks.length && !isRadioMode && repeatMode === 'none' && seed > 0 && navigator.onLine) {
+        await native.prepareQueue([]);
+        if (cancelled) return;
+        const played = playlist.map(track => playedKeyOf(track.sid)).filter(Boolean);
+        const batch = await AncialAPI.pulseGetRadioWave<PulseTrack[]>(seed, played.slice(-200));
+        if (cancelled || !Array.isArray(batch)) return;
+        const upcoming = batch.filter(track => String(track.sid) !== String(currentTrack.sid) &&
+          !isPulseTrackDisliked(track) && isTrackPlayable(track, userCountry) && normalizeTrackSource(track.src));
+        preparedRadio.current = { seed: currentTrack, tracks: upcoming };
+        upcoming.slice(0, 32).forEach((track, i) => addTrack(track, playlist.length + i));
+      }
+      const next = tracks[0];
+      if (next && toNumber(next.sid) > 0) {
+        const { getCachedAudioObjectUrl } = await loadOfflineAudio();
+        const blob = await getCachedAudioObjectUrl(toNumber(next.sid)).catch((error: unknown) => {
+          console.error('Pulse cache lookup failed', error);
+          return null;
+        });
+        if (cancelled) {
+          releaseObjectUrl(blob);
+          return;
+        }
+        if (preloadedNextRef.current?.isBlobUrl) releaseObjectUrl(preloadedNextRef.current.src);
+        if (blob) next.url = blob;
+        preloadedNextRef.current = next.url ? { trackId: toNumber(next.sid), src: next.url, isBlobUrl: Boolean(blob) } : null;
+      }
+      if (!cancelled) await native.prepareQueue(next && !next.url ? [] : tracks);
+    };
+    void prepare().catch((error: unknown) => console.error('Pulse queue preparation failed', error));
+    return () => { cancelled = true; };
+  }, [nativeAudioReady, nativeLoad, playlist, index, currentTrack, repeatMode, isPlaylist, isRadioMode, followingHostId, isRemoteDevice, userCountry, lang]);
+
+  useEffect(() => {
+    if (!isNativeIosEqualizer()) {
+      preloadAudioRef.current = new Audio();
+      preloadAudioRef.current.preload = 'auto';
+    }
 
     return () => {
       stopProgressLoop();
@@ -2140,7 +2216,55 @@ export function PulsePlayerProvider({
         document.removeEventListener('animationiteration', onIteration, true);
       };
     };
+    const handleAdvance = () => {
+      const next = (audio as unknown as NativeIosAudioElement).advancedTrack;
+      if (!next || followingHostIdRef.current || isRemotePlayback()) return;
+      const previous = playlistRef.current[indexRef.current];
+      const previousCollection = currentCollectionIdRef.current;
+      const radio = preparedRadio.current;
+      if (radio && radio.seed === previous && next.index >= playlistRef.current.length &&
+          String(radio.tracks[next.index - playlistRef.current.length]?.sid) === next.sid) {
+        const name = getTrackDisplayTitle(previous, langRef.current);
+        radioSeedNameRef.current = name;
+        setRadioSeedName(name);
+        radioSeedTrackIdRef.current = toNumber(previous.sid);
+        radioSeedRawRef.current = String(previous.sid);
+        radioPlayedIdsRef.current = new Set(playlistRef.current.map(item => playedKeyOf(item.sid)).filter(Boolean));
+        infiniteKindRef.current = 'radio';
+        setInfiniteKind('radio');
+        isRadioModeRef.current = true;
+        setIsRadioMode(true);
+        queueDirtyRef.current = true;
+        setPlaylistMode(true, `radio_${previous.sid}`);
+        setPlaylistState([...playlistRef.current, ...radio.tracks]);
+      }
+      preparedRadio.current = null;
+      const track = playlistRef.current[next.index];
+      if (!track || String(track.sid) !== next.sid) return;
+      const songId = currentSongIdRef.current;
+      const externalId = songId > 0 ? '' : pulseExternalKeyOf(previous?.sid);
+      if (songId > 0 || externalId) {
+        queuePulseEvent({ ratio: 100, songId, externalId, src: pulseEventSourceOf(previousCollection) });
+      }
+      const played = playedKeyOf(previous?.sid);
+      if (isRadioModeRef.current && played) radioPlayedIdsRef.current.add(played);
+      // Нативный плеер уже выбрал источник. Повторный load/play перезапустил бы трек.
+      activeBlobUrlRef.current = releaseObjectUrl(activeBlobUrlRef.current);
+      if (preloadedNextRef.current?.isBlobUrl) releaseObjectUrl(preloadedNextRef.current.src);
+      preloadedNextRef.current = null;
+      setPlaylistIndex(next.index);
+      currentSongIdRef.current = songIdWith(getResolvedExternalIds(), track.sid);
+      const key = pulseExternalKeyOf(track.sid);
+      if (key) resolveExternalTrack(key);
+      playbackSessionRef.current++;
+      listenReportedSessionRef.current = null;
+      setListenCounted(false);
+      if (next.url.startsWith('http') && cache.audio.getAutoSaveMode() === 'listened') cacheCurrentTrackInBackground(track);
+      syncTrackProgress({ forceProgressUpdate: true });
+      if (isRadioModeRef.current && next.index >= playlistRef.current.length - 3) void prefetchInfiniteQueue();
+    };
     const handleLoadStart = () => {
+      if (nativeAudioReady) setNativeLoad({ sid: String(playlistRef.current[indexRef.current]?.sid) });
       setStatusAudio('Loading');
       setLoading(true);
     };
@@ -2186,7 +2310,9 @@ export function PulsePlayerProvider({
           navigator.mediaSession.playbackState = 'playing';
         } catch { }
       }
-      startProgressLoop();
+      // AVPlayer сам присылает позицию каждые 250 мс. Таймер WebView после
+      // разблокировки может остаться замороженным и подавлять реальные timeupdate.
+      if (!nativeAudioReady) startProgressLoop();
       syncTrackProgress({ forceProgressUpdate: true });
       emitPlaybackState();
 
@@ -2215,6 +2341,7 @@ export function PulsePlayerProvider({
 
     const handleEnded = () => {
       stopProgressLoop();
+      setIsPlaying(false);
 
       if (repeatModeRef.current === 'one') {
         if (audioRef.current) {
@@ -2274,15 +2401,18 @@ export function PulsePlayerProvider({
       // ВАЖНО: регион-блок известен заранее (isTrackPlayable до воспроизведения). Сюда попадают
       // ТОЛЬКО сбои загрузки/сети/декодирования — их НЕ показываем как «недоступен в регионе».
       // Ретраим несколько раз с бэкоффом, перезагружая источник.
+      const session = playbackSessionRef.current;
+      const resumeAt = nativeAudioReady ? audio.currentTime : 0;
       if (loadErrorRetryRef.current < 3) {
         loadErrorRetryRef.current += 1;
         const attempt = loadErrorRetryRef.current;
         window.setTimeout(() => {
           const current = playlistRef.current[indexRef.current] ?? null;
           const el = audioRef.current;
-          if (el && current && String(current.sid) === String(track.sid)) {
+          if (session === playbackSessionRef.current && el && current && String(current.sid) === String(track.sid)) {
             try {
               el.load();
+              if (resumeAt > 0) el.currentTime = resumeAt;
               void el.play().catch(() => {});
             } catch {
               // повторный сбой придёт новым error-событием
@@ -2307,6 +2437,7 @@ export function PulsePlayerProvider({
     audio.addEventListener('canplay', handleCanPlay);
     audio.addEventListener('play', handlePlay);
     audio.addEventListener('pause', handlePause);
+    audio.addEventListener('advance', handleAdvance);
     audio.addEventListener('ended', handleEnded);
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
     audio.addEventListener('timeupdate', handleTimeUpdate);
@@ -2323,6 +2454,7 @@ export function PulsePlayerProvider({
       audio.removeEventListener('canplay', handleCanPlay);
       audio.removeEventListener('play', handlePlay);
       audio.removeEventListener('pause', handlePause);
+      audio.removeEventListener('advance', handleAdvance);
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
       audio.removeEventListener('timeupdate', handleTimeUpdate);
@@ -2386,7 +2518,7 @@ export function PulsePlayerProvider({
         } catch {
           // ignore MediaMetadata errors
         }
-      }, 300);
+      }, nativeAudioReady ? 0 : 300);
     }
 
     let cancelled = false;
@@ -3112,16 +3244,15 @@ export function PulsePlayerProvider({
         lang={lang}
         onChangeVolume={changeVolume}
         onToggleMute={toggleMute}
-        onDesktopSeekCancel={() => finishSeekSoon()}
+        onDesktopSeekCancel={() => finishSeek()}
         onDesktopSeekChange={(value) => updateSeekValue(value)}
         onDesktopSeekCommit={(value) => commitSeekValue(value)}
         onDesktopSeekStart={() => {
           seekingSliderRef.current = 'desktop';
           setActiveSeekSlider('desktop');
-          lastSeekCommitRef.current = -1;
           updateSeekValue(effectiveCurrentTime);
         }}
-        onDesktopSeekSubmit={() => finishSeekSoon()}
+        onDesktopSeekSubmit={() => finishSeek()}
         onNextTrack={() => { void nextTrack(); }} /* eslint-disable-line react-hooks/refs -- обработчик клика: nextTrack/prevTrack/setMode вызываются по событию, а не в рендере; ложное срабатывание react-compiler (finishSeek с тем же телом и этот же вызов ниже по дереву не флагаются) */
         onOpenFull={() => setMode('full')} /* eslint-disable-line react-hooks/refs -- обработчик клика: nextTrack/prevTrack/setMode вызываются по событию, а не в рендере; ложное срабатывание react-compiler (finishSeek с тем же телом и этот же вызов ниже по дереву не флагаются) */
         onPrevTrack={() => { void prevTrack(); }} /* eslint-disable-line react-hooks/refs -- обработчик клика: nextTrack/prevTrack/setMode вызываются по событию, а не в рендере; ложное срабатывание react-compiler (finishSeek с тем же телом и этот же вызов ниже по дереву не флагаются) */
@@ -3365,16 +3496,15 @@ export function PulsePlayerProvider({
               }
             }}
 
-            onSeekCancel={() => finishSeekSoon()}
+            onSeekCancel={() => finishSeek()}
             onSeekChange={(value) => updateSeekValue(value)}
             onSeekCommit={(value) => commitSeekValue(value)}
             onSeekStart={() => {
               seekingSliderRef.current = 'mobile';
               setActiveSeekSlider('mobile');
-              lastSeekCommitRef.current = -1;
               updateSeekValue(effectiveCurrentTime);
             }}
-            onSeekSubmit={() => finishSeekSoon()}
+            onSeekSubmit={() => finishSeek()}
 
             // Виртуальный трек Яндекса (sid ext_…): id в базе нет — отдаём ключ, окно само заведёт трек через GetTrack.php.
             onAddToPlaylist={() => openAddToPlaylist(currentSongId || resolvedExternalIds[pulseExternalKeyOf(currentTrack?.sid)] || pulseExternalKeyOf(currentTrack?.sid))}

@@ -237,6 +237,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ZypoAudioPlugin"
     public let jsName = "ZypoAudio"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "setQueue", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "loadTrack", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pause", returnType: CAPPluginReturnPromise),
@@ -259,6 +260,15 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private var timeControlObservation: NSKeyValueObservation?
     private var endObserver: NSObjectProtocol?
     private var failObserver: NSObjectProtocol?
+    // loadID меняется при ручном выборе, step — при автономном переходе внутри очереди.
+    private var loadID = 0
+    private var step = 0
+    private var queue: [JSObject] = []
+    private var advancedTrack: JSObject?
+    private var prepared: AVURLAsset?
+    private var ended = false
+    private var seeking = false
+    private var seekID = 0
     private var currentSrc: String = ""
     private var desiredVolume: Float = 0.7
     private var desiredRate: Float = 1.0
@@ -374,11 +384,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 return .commandFailed
             }
             let targetTime = max(0, posEvent.positionTime)
-            let cmTime = CMTime(seconds: targetTime, preferredTimescale: 600)
-            self.player?.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
-                self?.syncNowPlayingInfo()
-            }
-            self.notifyListeners("remoteAction", data: ["action": "seekto", "seekTime": targetTime])
+            DispatchQueue.main.async { self.seekTo(targetTime) }
             return .success
         }
 
@@ -390,12 +396,6 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         if let item = player?.currentItem {
             let itemDur = item.duration.seconds
             if itemDur.isFinite && itemDur > 0 { return itemDur }
-            let assetDur = item.asset.duration.seconds
-            if assetDur.isFinite && assetDur > 0 { return assetDur }
-            if let range = item.seekableTimeRanges.last?.timeRangeValue {
-                let endSec = (range.start + range.duration).seconds
-                if endSec.isFinite && endSec > 0 { return endSec }
-            }
         }
         return lastSyncedNowPlayingDuration > 0 ? lastSyncedNowPlayingDuration : 0
     }
@@ -418,7 +418,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         if let p = player {
             let currentSec = p.currentTime().seconds
             info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = NSNumber(value: (currentSec.isFinite && currentSec >= 0) ? currentSec : 0.0)
-            info[MPNowPlayingInfoPropertyPlaybackRate] = NSNumber(value: shouldPlayWhenReady ? Double(desiredRate) : 0.0)
+            info[MPNowPlayingInfoPropertyPlaybackRate] = NSNumber(value: p.timeControlStatus == .playing ? Double(p.rate) : 0.0)
         }
         let center = MPNowPlayingInfoCenter.default()
         center.nowPlayingInfo = info
@@ -436,8 +436,14 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
         timeObserver = avPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] _ in
             guard let self else { return }
-            self.emitEvent("timeupdate")
+            guard !self.seeking, !self.ended, let item = self.player?.currentItem else { return }
+            // Некоторые потоки достигают конца раньше системного уведомления.
             let dur = self.resolvedDurationSeconds()
+            if self.shouldPlayWhenReady, dur > 0, item.currentTime().seconds >= dur {
+                self.finish(item)
+                return
+            }
+            self.emitEvent("timeupdate")
             if dur > 0 && abs(dur - self.lastSyncedNowPlayingDuration) > 0.5 {
                 self.syncNowPlayingInfo()
             }
@@ -452,9 +458,10 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             case .waitingToPlayAtSpecifiedRate:
                 if self.shouldPlayWhenReady {
                     self.emitEvent("waiting")
+                    self.syncNowPlayingInfo()
                 }
             case .paused:
-                break
+                self.syncNowPlayingInfo()
             @unknown default:
                 break
             }
@@ -518,11 +525,11 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private func snapshot() -> [String: Any] {
         guard let p = player else {
             return [
-                "src": currentSrc,
+                "loadID": loadID, "step": step, "seekID": seekID, "src": currentSrc,
                 "currentTime": 0.0,
                 "duration": 0.0,
                 "paused": true,
-                "ended": false,
+                "ended": ended,
                 "volume": Double(desiredVolume),
                 "rate": Double(desiredRate),
             ]
@@ -532,11 +539,11 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let safeDuration = resolvedDurationSeconds()
         let isPaused = p.rate == 0 && p.timeControlStatus != .waitingToPlayAtSpecifiedRate
         return [
-            "src": currentSrc,
+            "loadID": loadID, "step": step, "seekID": seekID, "src": currentSrc,
             "currentTime": safeCurrent,
             "duration": safeDuration,
             "paused": isPaused && !shouldPlayWhenReady,
-            "ended": false,
+            "ended": ended,
             "volume": Double(p.volume),
             "rate": Double(desiredRate),
         ]
@@ -556,127 +563,176 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func loadTrack(_ call: CAPPluginCall) {
         let rawUrl = call.getString("url") ?? ""
-        NSLog("[ZypoAudio] load called url=%@", rawUrl)
         DispatchQueue.main.async {
-            self.cleanupItemObservers()
-            self.currentSrc = rawUrl
-
-            let avPlayer = self.ensurePlayer()
-            guard !rawUrl.isEmpty, let url = URL(string: rawUrl) ?? rawUrl.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed).flatMap({ URL(string: $0) }) else {
-                self.shouldPlayWhenReady = false
-                avPlayer.pause()
-                avPlayer.replaceCurrentItem(with: nil)
-                if !rawUrl.isEmpty {
-                    NSLog("[ZypoAudio] Invalid audio URL: %@", rawUrl)
-                    self.emitEvent("error")
-                }
-                call.resolve(self.snapshot())
-                return
-            }
-
-            self.emitEvent("loadstart")
-            if url.isFileURL {
-                let fileDur = self.exactFileDuration(url: url)
-                if fileDur.isFinite && fileDur > 0 {
-                    self.lastSyncedNowPlayingDuration = fileDur
-                }
-            }
-            let asset = AVURLAsset(url: url)
-            asset.loadValuesAsynchronously(forKeys: ["duration"]) { [weak self] in
-                DispatchQueue.main.async {
-                    guard let self, self.player?.currentItem?.asset === asset else { return }
-                    let dur = asset.duration.seconds
-                    if dur.isFinite && dur > 0 {
-                        self.lastSyncedNowPlayingDuration = dur
-                        self.emitEvent("loadedmetadata")
-                        self.syncNowPlayingInfo()
-                    } else {
-                        self.probeRemoteDurationIfNeeded(url: url, forAsset: asset)
-                    }
-                }
-            }
-            let item = AVPlayerItem(asset: asset)
-
-            self.statusObservation = item.observe(\.status, options: [.new]) { [weak self] observedItem, _ in
-                guard let self else { return }
-                switch observedItem.status {
-                case .readyToPlay:
-                    NSLog("[ZypoAudio] readyToPlay duration=%.2f shouldPlay=%d", observedItem.duration.seconds, self.shouldPlayWhenReady ? 1 : 0)
-                    if !self.eq.isFlatNow {
-                        self.attachAudioMixIfPossible(to: observedItem)
-                    }
-                    self.emitEvent("loadedmetadata")
-                    self.emitEvent("canplay")
-                    self.syncNowPlayingInfo()
-                    if self.shouldPlayWhenReady {
-                        self.activateAudioSession()
-                        self.player?.playImmediately(atRate: self.desiredRate)
-                        self.emitEvent("play")
-                        self.syncNowPlayingInfo()
-                    }
-                case .failed:
-                    NSLog("[ZypoAudio] AVPlayerItem failed: %@", observedItem.error?.localizedDescription ?? "unknown")
-                    self.shouldPlayWhenReady = false
-                    self.emitEvent("error")
-                default:
-                    break
-                }
-            }
-
-            self.durationObservation = item.observe(\.duration, options: [.new]) { [weak self] observedItem, _ in
-                guard let self else { return }
-                let dur = observedItem.duration.seconds
-                if dur.isFinite && dur > 0 {
-                    self.emitEvent("loadedmetadata")
-                    self.syncNowPlayingInfo()
-                }
-            }
-
-            self.endObserver = NotificationCenter.default.addObserver(
-                forName: .AVPlayerItemDidPlayToEndTime,
-                object: item,
-                queue: .main
-            ) { [weak self] _ in
-                guard let self else { return }
-                self.shouldPlayWhenReady = false
-                self.player?.pause()
-                self.syncNowPlayingInfo()
-                var payload = self.snapshot()
-                payload["type"] = "ended"
-                payload["ended"] = true
-                payload["paused"] = true
-                self.notifyListeners("audioEvent", data: payload)
-            }
-
-            self.failObserver = NotificationCenter.default.addObserver(
-                forName: .AVPlayerItemFailedToPlayToEndTime,
-                object: item,
-                queue: .main
-            ) { [weak self] _ in
-                guard let self else { return }
-                self.shouldPlayWhenReady = false
-                self.emitEvent("error")
-            }
-
-            avPlayer.replaceCurrentItem(with: item)
+            self.loadID = call.getInt("loadID") ?? 0
+            self.step = 0
+            self.queue = []
+            self.shouldPlayWhenReady = false
+            self.replaceTrack(rawUrl)
             call.resolve(self.snapshot())
         }
     }
 
+    @objc func setQueue(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            defer { call.resolve() }
+            guard call.getInt("loadID") == self.loadID, call.getInt("step") == self.step else { return }
+            self.queue = call.getArray("tracks", JSObject.self) ?? []
+            self.prepareNext()
+        }
+    }
+
+    private func prepareNext() {
+        guard let raw = queue.first?["url"] as? String, let url = URL(string: raw) else {
+            prepared = nil
+            return
+        }
+        guard prepared?.url != url else { return }
+        let asset = AVURLAsset(url: url)
+        prepared = asset
+        asset.loadValuesAsynchronously(forKeys: ["playable", "duration"]) {}
+    }
+
+    private func finish(_ item: AVPlayerItem) {
+        guard player?.currentItem === item, !ended, !seeking else { return }
+        ended = true
+        if shouldPlayWhenReady, let next = queue.first, let url = next["url"] as? String {
+            queue.removeFirst()
+            step += 1
+            updateMetadata(title: next["title"] as? String ?? "", artist: next["artist"] as? String ?? "",
+                           album: next["album"] as? String ?? "", artworkUrl: next["artwork"] as? String ?? "")
+            replaceTrack(url, advance: next)
+            prepareNext()
+            return
+        }
+        shouldPlayWhenReady = false
+        player?.pause()
+        syncNowPlayingInfo()
+        emitEvent("ended")
+    }
+
+    private func replaceTrack(_ rawUrl: String, advance: JSObject? = nil) {
+        // pause синхронно вызывает KVO старого item. Сбрасываем длительность после него.
+        let avPlayer = ensurePlayer()
+        avPlayer.pause()
+        cleanupItemObservers()
+        advancedTrack = advance
+        currentSrc = rawUrl
+        ended = false
+        seeking = false
+        seekID += 1
+        guard !rawUrl.isEmpty, let url = URL(string: rawUrl) else {
+            avPlayer.replaceCurrentItem(with: nil)
+            emitEvent("error")
+            return
+        }
+        if url.isFileURL {
+            let fileDur = self.exactFileDuration(url: url)
+            if fileDur.isFinite && fileDur > 0 {
+                self.lastSyncedNowPlayingDuration = fileDur
+            }
+        }
+        let asset = prepared.flatMap { $0.url == url ? $0 : nil } ?? AVURLAsset(url: url)
+        prepared = nil
+        asset.loadValuesAsynchronously(forKeys: ["duration"]) { [weak self] in
+            DispatchQueue.main.async {
+                guard let self, self.player?.currentItem?.asset === asset else { return }
+                let dur = asset.duration.seconds
+                if dur.isFinite && dur > 0 {
+                    self.lastSyncedNowPlayingDuration = dur
+                    self.emitEvent("loadedmetadata")
+                    self.syncNowPlayingInfo()
+                } else {
+                    self.probeRemoteDurationIfNeeded(url: url, forAsset: asset)
+                }
+            }
+        }
+        let item = AVPlayerItem(asset: asset)
+
+        self.statusObservation = item.observe(\.status, options: [.new]) { [weak self] observedItem, _ in
+            guard let self, self.player?.currentItem === observedItem else { return }
+            switch observedItem.status {
+            case .readyToPlay:
+                NSLog("[ZypoAudio] readyToPlay duration=%.2f shouldPlay=%d", observedItem.duration.seconds, self.shouldPlayWhenReady ? 1 : 0)
+                if !self.eq.isFlatNow {
+                    self.attachAudioMixIfPossible(to: observedItem)
+                }
+                self.emitEvent("loadedmetadata")
+                self.emitEvent("canplay")
+                self.syncNowPlayingInfo()
+                if self.shouldPlayWhenReady {
+                    self.player?.playImmediately(atRate: self.desiredRate)
+                    self.emitEvent("play")
+                    self.syncNowPlayingInfo()
+                }
+            case .failed:
+                NSLog("[ZypoAudio] AVPlayerItem failed: %@", observedItem.error?.localizedDescription ?? "unknown")
+                self.shouldPlayWhenReady = false
+                self.emitEvent("error")
+            default:
+                break
+            }
+        }
+
+        self.durationObservation = item.observe(\.duration, options: [.new]) { [weak self] observedItem, _ in
+            guard let self, self.player?.currentItem === observedItem else { return }
+            let dur = observedItem.duration.seconds
+            if dur.isFinite && dur > 0 {
+                self.emitEvent("loadedmetadata")
+                self.syncNowPlayingInfo()
+            }
+        }
+
+        self.endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: item,
+            queue: .main
+        ) { [weak self, weak item] _ in
+            if let item { self?.finish(item) }
+        }
+
+        self.failObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemFailedToPlayToEndTime,
+            object: item,
+            queue: .main
+        ) { [weak self, weak item] _ in
+            guard let self, let item, self.player?.currentItem === item else { return }
+            let end = self.resolvedDurationSeconds()
+            // Обрыв последнего пакета не должен перезагружать всю песню с нуля.
+            if end > 0, item.currentTime().seconds >= end - 0.5 {
+                self.finish(item)
+                return
+            }
+            self.shouldPlayWhenReady = false
+            self.emitEvent("error")
+        }
+
+        avPlayer.replaceCurrentItem(with: item)
+        if let advance {
+            var payload = snapshot()
+            payload["type"] = "advance"
+            payload["track"] = advance
+            notifyListeners("audioEvent", data: payload)
+        }
+        emitEvent("loadstart")
+        syncNowPlayingInfo()
+    }
+
     @objc func play(_ call: CAPPluginCall) {
-        NSLog("[ZypoAudio] play called src=%@ status=%ld", currentSrc, player?.currentItem?.status.rawValue ?? -1)
         DispatchQueue.main.async {
             self.activateAudioSession()
             let avPlayer = self.ensurePlayer()
             self.shouldPlayWhenReady = true
+            if self.ended { self.seekTo(0) }
             if avPlayer.currentItem?.status == .readyToPlay {
                 if !self.eq.isFlatNow {
                     self.attachAudioMixIfPossible(to: avPlayer.currentItem!)
                 }
                 avPlayer.playImmediately(atRate: self.desiredRate)
             } else {
-                avPlayer.play()
-                avPlayer.rate = self.desiredRate
+                // readyToPlay запускает трек один раз, когда AVPlayerItem готов.
+                call.resolve(self.snapshot())
+                return
             }
             self.emitEvent("play")
             self.syncNowPlayingInfo()
@@ -697,25 +753,78 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.shouldPlayWhenReady = false
-            self.cleanupItemObservers()
-            self.currentSrc = ""
             self.player?.pause()
+            self.cleanupItemObservers()
+            self.queue = []
+            self.prepared = nil
+            self.loadID = call.getInt("loadID") ?? 0
+            self.step = 0
+            self.advancedTrack = nil
+            self.seekID += 1
+            self.seeking = false
+            self.ended = false
+            self.currentSrc = ""
             self.player?.replaceCurrentItem(with: nil)
             call.resolve(self.snapshot())
         }
     }
 
     @objc func seek(_ call: CAPPluginCall) {
-        let seconds = max(0, call.getDouble("time") ?? 0)
         DispatchQueue.main.async {
-            let cmTime = CMTime(seconds: seconds, preferredTimescale: 600)
-            self.player?.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
-                guard let self, finished else { return }
-                self.emitEvent("seeked")
-                self.emitEvent("timeupdate")
-                self.syncNowPlayingInfo()
+            guard call.getInt("loadID") == self.loadID, call.getInt("step") == self.step else {
+                call.resolve(self.snapshot())
+                return
             }
-            call.resolve(self.snapshot())
+            self.seekTo(max(0, call.getDouble("time") ?? 0), call: call)
+        }
+    }
+
+    private func seekTo(_ seconds: Double, call: CAPPluginCall? = nil) {
+        guard let item = player?.currentItem else { call?.resolve(snapshot()); return }
+        let duration = resolvedDurationSeconds()
+        let target = duration > 0 ? min(seconds, duration) : seconds
+        seekID += 1
+        seeking = true
+        ended = false
+        item.cancelPendingSeeks()
+        performSeek(item, target: target, request: seekID, retry: false, call: call)
+    }
+
+    private func performSeek(_ item: AVPlayerItem, target: Double, request: Int, retry: Bool, call: CAPPluginCall?) {
+        let time = CMTime(seconds: target, preferredTimescale: 600)
+        let tolerance = retry ? CMTime(seconds: 0.1, preferredTimescale: 600) : .zero
+        item.seek(to: time, toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self, weak item] finished in
+            DispatchQueue.main.async {
+                guard let self else { call?.resolve(); return }
+                guard let item, self.player?.currentItem === item, self.seekID == request else {
+                    call?.resolve(self.snapshot())
+                    return
+                }
+
+                // AVPlayer может отменить точный seek или остаться у прежней позиции.
+                // Останавливаем часы и повторяем один раз с допуском на границу аудиокадра.
+                let position = item.currentTime().seconds
+                let reached = finished && position.isFinite && abs(position - target) < 0.75
+                if !reached && !retry && item.status == .readyToPlay {
+                    self.player?.pause()
+                    self.performSeek(item, target: target, request: request, retry: true, call: call)
+                    return
+                }
+
+                self.seeking = false
+                let end = self.resolvedDurationSeconds()
+                if reached && self.shouldPlayWhenReady && end > 0 && position >= end {
+                    self.finish(item)
+                } else {
+                    if self.shouldPlayWhenReady && self.player?.timeControlStatus == .paused {
+                        self.player?.playImmediately(atRate: self.desiredRate)
+                    }
+                    if reached { self.emitEvent("seeked") }
+                    self.emitEvent("timeupdate")
+                    self.syncNowPlayingInfo()
+                }
+                call?.resolve(self.snapshot())
+            }
         }
     }
 
@@ -732,8 +841,9 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let rate = Float(max(0.25, min(4.0, call.getDouble("rate") ?? 1.0)))
         DispatchQueue.main.async {
             self.desiredRate = rate
-            if let avPlayer = self.player, self.shouldPlayWhenReady {
+            if let avPlayer = self.player, self.shouldPlayWhenReady, avPlayer.currentItem?.status == .readyToPlay {
                 avPlayer.rate = rate
+                self.syncNowPlayingInfo()
             }
             call.resolve()
         }
@@ -774,7 +884,9 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func getState(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            call.resolve(self.snapshot())
+            var state = self.snapshot()
+            if let track = self.advancedTrack { state["track"] = track }
+            call.resolve(state)
         }
     }
 
@@ -786,54 +898,43 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
         DispatchQueue.main.async {
             self.installRemoteCommandsIfNeeded()
-            self.nowPlayingTitle = title
-            self.nowPlayingArtist = artist
-            self.nowPlayingAlbum = album
-
-            if artworkUrl != self.nowPlayingArtworkUrl {
-                self.nowPlayingArtworkUrl = artworkUrl
-                self.artworkTask?.cancel()
-                self.artworkTask = nil
-                self.nowPlayingArtwork = self.loadFallbackArtwork()
-                if !artworkUrl.isEmpty && !artworkUrl.hasSuffix("/img/pulse/track.png"), let url = URL(string: artworkUrl) {
-                    let task = URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
-                        guard let self, let data, let image = UIImage(data: data) else { return }
-                        let art = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-                        DispatchQueue.main.async {
-                            if self.nowPlayingArtworkUrl == artworkUrl {
-                                self.nowPlayingArtwork = art
-                                self.syncNowPlayingInfo()
-                            }
-                        }
-                    }
-                    self.artworkTask = task
-                    task.resume()
-                }
-            }
-
+            self.updateMetadata(title: title, artist: artist, album: album, artworkUrl: artworkUrl)
             self.syncNowPlayingInfo()
             call.resolve()
         }
     }
 
-    @objc func setPositionState(_ call: CAPPluginCall) {
-        let duration = call.getDouble("duration")
-        let position = call.getDouble("position")
-        let playbackRate = call.getDouble("playbackRate")
+    private func updateMetadata(title: String, artist: String, album: String, artworkUrl: String) {
+        self.nowPlayingTitle = title
+        self.nowPlayingArtist = artist
+        self.nowPlayingAlbum = album
 
+        if artworkUrl != self.nowPlayingArtworkUrl {
+            self.nowPlayingArtworkUrl = artworkUrl
+            self.artworkTask?.cancel()
+            self.artworkTask = nil
+            self.nowPlayingArtwork = self.loadFallbackArtwork()
+            if !artworkUrl.isEmpty && !artworkUrl.hasSuffix("/img/pulse/track.png"), let url = URL(string: artworkUrl) {
+                let task = URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+                    guard let self, let data, let image = UIImage(data: data) else { return }
+                    let art = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                    DispatchQueue.main.async {
+                        if self.nowPlayingArtworkUrl == artworkUrl {
+                            self.nowPlayingArtwork = art
+                            self.syncNowPlayingInfo()
+                        }
+                    }
+                }
+                self.artworkTask = task
+                task.resume()
+            }
+        }
+    }
+
+    // WebView может прислать устаревшие секунды после разблокировки. Часы ведёт AVPlayer.
+    @objc func setPositionState(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
-            if let duration, duration.isFinite, duration > 0 {
-                info[MPMediaItemPropertyPlaybackDuration] = duration
-                self.lastSyncedNowPlayingDuration = duration
-            }
-            if let position, position.isFinite, position >= 0 {
-                info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = position
-            }
-            if let playbackRate, playbackRate.isFinite {
-                info[MPNowPlayingInfoPropertyPlaybackRate] = self.shouldPlayWhenReady ? playbackRate : 0.0
-            }
-            MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+            self.syncNowPlayingInfo()
             call.resolve()
         }
     }
