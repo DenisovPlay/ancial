@@ -12,7 +12,8 @@ import { FALLBACK_AVATAR, normalizeAssetUrl } from '../lib/messages-shared';
 import { useDialogMedia, type DialogMediaKind } from '../lib/use-dialog-media';
 import { ActionTile, ChatInfoSubpage, DialogMediaPane, InfoSectionList, useMediaSections } from './chat-info-parts';
 import ChatWallpaperPicker, { type ChatWallpaperPreview } from './chat-wallpaper-picker';
-import { MutedBell, PinIcon } from './dialog-swipe-row';
+import { MutedBell } from './dialog-swipe-row';
+import DialogSearch from './dialog-search';
 
 interface DirectChatInfoModalProps {
   about?: string | null;
@@ -30,21 +31,21 @@ interface DirectChatInfoModalProps {
   callActive?: boolean;
   dialogId: number;
   isOpen: boolean;
+  isSaved?: boolean;
   muted: boolean;
   name: string;
   onClose: () => void;
   onDelete: () => void;
   onOpenProfile?: () => void;
+  onSearchSelect: (id: number) => void;
   onStartCall: () => void;
   onToggleMute: () => void;
-  onTogglePin: () => void;
-  pinned: boolean;
   statusLabel: string;
   username?: string | null;
   verify?: number | string | null;
 }
 
-type InfoView = 'background' | 'main' | DialogMediaKind;
+type InfoView = 'background' | 'main' | 'search' | DialogMediaKind;
 
 /**
  * Подстраница «Информация о чате» личного диалога внутри правой панели чата:
@@ -58,15 +59,15 @@ export default function DirectChatInfoModal({
   callActive,
   dialogId,
   isOpen,
+  isSaved = false,
   muted,
   name,
   onClose,
   onDelete,
   onOpenProfile,
+  onSearchSelect,
   onStartCall,
   onToggleMute,
-  onTogglePin,
-  pinned,
   statusLabel,
   username,
   verify,
@@ -82,7 +83,7 @@ export default function DirectChatInfoModal({
     onClose();
   };
 
-  const sectionTitle = view === 'background' ? backgroundLabel : mediaSections.find((section) => section.key === view)?.label ?? '';
+  const sectionTitle = view === 'background' ? backgroundLabel : view === 'search' ? (lang?.chat_search_messages || 'Поиск по сообщениям') : mediaSections.find((section) => section.key === view)?.label ?? '';
 
   return (
     <ChatInfoSubpage
@@ -99,40 +100,46 @@ export default function DirectChatInfoModal({
         <div className="flex flex-col gap-3">
           {/* Собеседник */}
           <div className="flex flex-col items-center gap-1.5 text-center">
-            <AppImage
-              width={112}
-              height={112}
-              fallbackSrc={FALLBACK_AVATAR}
-              src={normalizeAssetUrl(avatar, FALLBACK_AVATAR)}
-              alt={name}
-              className="h-28 w-28 rounded-full object-cover shadow"
-            />
+            {isSaved ? (
+              <span className="flex h-28 w-28 items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500/20 shadow">
+                <Icon name="IC-bookmark-filled" className="h-12 w-12 fill-purple-300" />
+              </span>
+            ) : (
+              <AppImage
+                width={112}
+                height={112}
+                fallbackSrc={FALLBACK_AVATAR}
+                src={normalizeAssetUrl(avatar, FALLBACK_AVATAR)}
+                alt={name}
+                className="h-28 w-28 rounded-full object-cover shadow"
+              />
+            )}
             <AccountName
               as="span"
-              user={{ badges, name, verify }}
+              user={{ badges: isSaved ? undefined : badges, name, verify: isSaved ? 0 : verify }}
               nameClassName="text-2xl font-bold text-white"
               className="flex max-w-full justify-center truncate"
             />
             <span className="text-sm text-zinc-400">{statusLabel}</span>
-            {username ? <span className="text-sm text-purple-300">@{username}</span> : null}
-            {about ? <p className="max-w-md text-sm text-zinc-300">{about}</p> : null}
+            {!isSaved && username ? <span className="text-sm text-purple-300">@{username}</span> : null}
+            {!isSaved && about ? <p className="max-w-md text-sm text-zinc-300">{about}</p> : null}
           </div>
 
           {/* Быстрые действия */}
-          <div className={cn('grid gap-3', onOpenProfile ? 'grid-cols-4' : 'grid-cols-3')}>
+          <div className={cn('grid gap-3', isSaved ? 'grid-cols-1' : onOpenProfile ? 'grid-cols-4' : 'grid-cols-3')}>
             {onOpenProfile ? (
               <ActionTile label={lang?.userpage || 'Страница'} onClick={() => { close(); onOpenProfile(); }}>
                 <Icon name="IC-user" className="h-6 w-6 fill-current" />
               </ActionTile>
             ) : null}
-            <ActionTile active={callActive} label={lang?.chat_info_call || 'Звонок'} onClick={() => { close(); onStartCall(); }}>
+            {!isSaved ? <ActionTile active={callActive} label={lang?.chat_info_call || 'Звонок'} onClick={() => { close(); onStartCall(); }}>
               <Icon name="IC-call" className="h-6 w-6 fill-current" />
-            </ActionTile>
-            <ActionTile active={muted} label={muted ? (lang?.dialog_unmute || 'Включить звук') : (lang?.dialog_mute || 'Без звука')} onClick={onToggleMute}>
+            </ActionTile> : null}
+            {!isSaved ? <ActionTile active={muted} label={muted ? (lang?.dialog_unmute || 'Включить звук') : (lang?.dialog_mute || 'Без звука')} onClick={onToggleMute}>
               {muted ? <Icon name="IC-notification" className="h-6 w-6 fill-current" /> : <MutedBell className="h-6 w-6" />}
-            </ActionTile>
-            <ActionTile active={pinned} label={pinned ? (lang?.dialog_unpin || 'Открепить') : (lang?.dialog_pin || 'Закрепить')} onClick={onTogglePin}>
-              <PinIcon off={pinned} className="h-6 w-6" />
+            </ActionTile> : null}
+            <ActionTile label={lang?.chat_search_action || 'Поиск'} onClick={() => setView('search')}>
+              <Icon name="IC-search" className="h-6 w-6 fill-current" />
             </ActionTile>
           </div>
 
@@ -142,16 +149,20 @@ export default function DirectChatInfoModal({
             sections={[...mediaSections, { bg: 'bg-purple-500/15', fill: 'fill-purple-400', icon: 'IC-image', key: 'background', label: backgroundLabel }]}
           />
 
-          {/* Удаление диалога */}
-          <button
-            type="button"
-            onClick={() => { close(); onDelete(); }}
-            className="glass-panel [--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2.5 text-red-300 duration-300 active:scale-95"
-          >
-            <Icon name="IC-trash" className="h-5 w-5 fill-current" />
-            {lang?.dialogdelete || 'Удалить диалог'}
-          </button>
+          {/* Удаление диалога (скрыто для «Избранного») */}
+          {!isSaved ? (
+            <button
+              type="button"
+              onClick={() => { close(); onDelete(); }}
+              className="glass-panel [--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2.5 text-red-300 duration-300 active:scale-95"
+            >
+              <Icon name="IC-trash" className="h-5 w-5 fill-current" />
+              {lang?.dialogdelete || 'Удалить диалог'}
+            </button>
+          ) : null}
         </div>
+      ) : view === 'search' ? (
+        <DialogSearch dialogId={dialogId} onSelect={(id) => { close(); onSearchSelect(id); }} />
       ) : view === 'background' ? (
         <ChatWallpaperPicker
           currentPresetId={background.presetId}

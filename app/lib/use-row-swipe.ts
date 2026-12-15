@@ -104,7 +104,11 @@ export function useRowSwipe({
     const sides = sidesOf(row);
     const side = sign > 0 ? sides.queue : sides.favorite;
     const otherSide = sign > 0 ? sides.favorite : sides.queue;
-    if (!side) return;
+    if (!side) {
+      current.armed = false;
+      reset(row, false);
+      return;
+    }
 
     row.style.transition = 'none';
     if (!row.style.backgroundColor) row.style.backgroundColor = surfaceColor(row);
@@ -126,7 +130,7 @@ export function useRowSwipe({
         side.removeAttribute('data-armed');
       }
     }
-  }, []);
+  }, [reset]);
 
   const onTouchEnd = useCallback((event: TouchEvent) => {
     const current = state.current;

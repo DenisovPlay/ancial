@@ -886,15 +886,17 @@ export class AncialAPI {
     sticker?: string | number;
     reply_to?: number | null;
     media_ids?: number[];
+    forward_id?: number;
   }): Promise<T> {
     const body = new FormData();
     const query = new URLSearchParams();
 
-    const { di_id, message, img, sticker, reply_to, media_ids } = params;
+    const { di_id, message, img, sticker, reply_to, media_ids, forward_id } = params;
 
     body.set('di_id', String(di_id));
     if (message !== undefined) body.set('message', message);
     if (reply_to) body.set('reply_to', String(reply_to));
+    if (forward_id) body.set('forward_id', String(forward_id));
 
     // img и sticker — legacy-параметры, идут в query string
     if (img !== undefined) query.set('img', String(img));
@@ -944,6 +946,12 @@ export class AncialAPI {
     const query = new URLSearchParams({ di_id: String(dialogId), kind, limit: String(limit) });
     if (beforeId > 0) query.set('before_id', String(beforeId));
     return this.request<T>(`/messages/DialogMedia.php?${query.toString()}`);
+  }
+
+  static async searchDialog<T = unknown>(dialogId: number, queryText: string, beforeId = 0): Promise<T> {
+    const query = new URLSearchParams({ di_id: String(dialogId), q: queryText });
+    if (beforeId > 0) query.set('before_id', String(beforeId));
+    return this.request<T>(`/messages/SearchMessages.php?${query}`);
   }
 
   static async createDialog<T = unknown>(userId: string | number): Promise<T> {

@@ -140,6 +140,7 @@ export type DialogMessage = {
   reply_msg?: string | null;
   reply_type?: number | string | null;
   reply_author?: number | string | null;
+  forward_from?: string | null;
   time?: string | null;
   timeFull?: string | null;
   time_full?: string | null;

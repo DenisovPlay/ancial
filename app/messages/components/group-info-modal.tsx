@@ -27,6 +27,7 @@ import { useDialogMedia, type DialogMediaKind } from '../lib/use-dialog-media';
 import { ActionTile, ChatInfoSubpage, DialogMediaPane, InfoSectionList, useMediaSections } from './chat-info-parts';
 import ChatWallpaperPicker, { type ChatWallpaperPreview } from './chat-wallpaper-picker';
 import { MutedBell } from './dialog-swipe-row';
+import DialogSearch from './dialog-search';
 
 interface GroupMember {
   id: number;
@@ -43,6 +44,7 @@ interface GroupMember {
 interface GroupInfoModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSearchSelect: (id: number) => void;
   dialogId: number;
   title: string;
   avatar: string;
@@ -67,7 +69,7 @@ interface GroupInfoModalProps {
   onToggleMute: () => void;
 }
 
-type ModalView = 'main' | 'add_members' | 'edit_title' | 'community_settings' | 'members' | 'background' | DialogMediaKind;
+type ModalView = 'main' | 'add_members' | 'edit_title' | 'community_settings' | 'members' | 'background' | 'search' | DialogMediaKind;
 
 interface ManagedCommunity {
   id: number;
@@ -87,6 +89,7 @@ interface ChatJoinRequest {
 export default function GroupInfoModal({
   isOpen,
   onClose,
+  onSearchSelect,
   dialogId,
   title,
   avatar,
@@ -166,6 +169,7 @@ export default function GroupInfoModal({
     canManageChannel, canManageInvites, canManageJoinRequests, isChatAdmin,
   });
   const infoSections = [
+    { bg: 'bg-purple-500/15', fill: 'fill-purple-400', icon: 'IC-search', key: 'search', label: lang?.chat_search_messages || 'Поиск по сообщениям' },
     ...(!showMembersTile ? [{ bg: 'bg-purple-500/15', count: members.length, fill: 'fill-purple-400', icon: 'IC-user', key: 'members', label: lang?.members || 'Участники' }] : []),
     ...mediaSections,
     ...(canManageChannel ? [{ bg: 'bg-purple-500/15', fill: 'fill-purple-400', icon: 'IC-image', key: 'background', label: lang?.chat_info_background || 'Фон чата' }] : []),
@@ -560,7 +564,7 @@ export default function GroupInfoModal({
                   ? (lang?.chat_settings || 'Настройки доступа')
                   : view === 'members'
                     ? `${lang?.members || 'Участники'} (${members.length})`
-                    : mediaSections.find((section) => section.key === view)?.label ?? ''
+                    : view === 'search' ? (lang?.chat_search_messages || 'Поиск по сообщениям') : mediaSections.find((section) => section.key === view)?.label ?? ''
       }
       onBack={view !== 'main' ? () => setView('main') : undefined}
       backLabel={lang?.back || 'Назад'}
@@ -764,6 +768,7 @@ export default function GroupInfoModal({
         {(view === 'media' || view === 'links' || view === 'tracks') && (
           <DialogMediaPane isOpen={isOpen} kind={view} media={media} />
         )}
+        {view === 'search' && isOpen && <DialogSearch dialogId={dialogId} onSelect={(id) => { onClose(); onSearchSelect(id); }} />}
 
         {/* --- VIEW 2: ИЗМЕНЕНИЕ НАЗВАНИЯ --- */}
         {view === 'edit_title' && (

@@ -122,6 +122,7 @@ const ImageViewerModal = dynamic(() => import('../components/image-viewer-modal'
 const CreateGroupModal = dynamic(() => import('./components/create-group-modal'), { ssr: false });
 const DirectChatInfoModal = dynamic(() => import('./components/direct-chat-info-modal'), { ssr: false });
 const GroupInfoModal = dynamic(() => import('./components/group-info-modal'), { ssr: false });
+const ForwardMessageModal = dynamic(() => import('./components/forward-message-modal'), { ssr: false });
 const StickerPickerDropdownContent = dynamic(() => import('./components/sticker-picker-dropdown-content'), { ssr: false });
 
 /** Обёртка ответа API: сервер может вернуть объект напрямую или в поле data. */
@@ -235,6 +236,8 @@ export default function MessagesContent() {
   const [editMessageModalOpen, setEditMessageModalOpen] = useState(false);
   const [editingMessage, setEditingMessage] = useState<DialogMessage | null>(null);
   const [editingValue, setEditingValue] = useState('');
+  const [forwardingMessage, setForwardingMessage] = useState<DialogMessage | null>(null);
+  const savedDialogEnsuredRef = useRef(false);
   const [uploadingMessageImage, setUploadingMessageImage] = useState(false);
   const [attachedImages, setAttachedImages] = useState<AttachedChatImage[]>([]);
   const [isDraggingOverChat, setIsDraggingOverChat] = useState(false);
@@ -304,13 +307,14 @@ export default function MessagesContent() {
     if (!dialogSearchQuery.trim()) return byTab;
     const q = dialogSearchQuery.toLowerCase().trim();
     return byTab.filter((dialog) => {
-      const dialogName = (decodeText(dialog.Uname) || '').toLowerCase();
+      const saved = currentUserId > 0 && Number(dialog.creator_id) === currentUserId && Number(dialog.recipient_id) === currentUserId;
+      const dialogName = (saved ? (lang?.saved_messages || 'Избранное') : decodeText(dialog.Uname) || '').toLowerCase();
       const username = (dialog.username || '').toLowerCase();
       const title = (dialog.title || '').toLowerCase();
       const msg = (dialog.Mmessage || '').toLowerCase();
       return dialogName.includes(q) || username.includes(q) || title.includes(q) || msg.includes(q);
     });
-  }, [orderedDialogs, dialogFilter, dialogSearchQuery]);
+  }, [orderedDialogs, dialogFilter, dialogSearchQuery, currentUserId, lang]);
 
   // Собеседник личного диалога — тот из creator/recipient, кто не текущий пользователь.
   const getDialogCounterpartId = (dialog: DialogListItem, myId: number) => {
@@ -486,7 +490,8 @@ export default function MessagesContent() {
   }, [setVoiceRoomParticipantCount]);
   const groupMembersCount = selectedDialog?.members?.length || Number(selectedDialog?.members_count) || Number(dialogListItem?.members_count) || 0;
 
-  const dialogTitle = isGroupDialog
+  const isSavedDialog = !isGroupDialog && currentUserId > 0 && Number(effectiveForeignUser?.id) === currentUserId;
+  const dialogTitle = isSavedDialog ? (lang?.saved_messages || 'Избранное') : isGroupDialog
     ? (selectedDialog?.title || dialogListItem?.title || (lang?.group_chat || 'Групповой чат'))
     : getDialogTitle(effectiveForeignUser);
 
@@ -566,7 +571,7 @@ export default function MessagesContent() {
     }
   }
 
-  const dialogStatusLabel = isGroupDialog
+  const dialogStatusLabel = isSavedDialog ? (lang?.saved_messages_description || 'Заметки и файлы для себя') : isGroupDialog
     ? (groupMembersCount > 0 ? getGroupMembersCountText(groupMembersCount) : (lang?.group_chat || 'Групповой чат'))
     : blockedDialog
       ? (lang?.unknown || 'неизвестно')
@@ -774,7 +779,20 @@ export default function MessagesContent() {
       const result = await AncialAPI.getDialogList<ApiEnvelope<DialogsPayload>>();
       const rawData = result as ApiEnvelope<DialogsPayload>;
       const payload = rawData?.data ?? rawData;
-      const rawNext = Array.isArray(payload?.dialogs) ? payload.dialogs : (Array.isArray(payload) ? payload : []);
+      let rawNext = Array.isArray(payload?.dialogs) ? payload.dialogs : (Array.isArray(payload) ? payload : []);
+      const hasSaved = rawNext.some((dialog: DialogListItem) => Number(dialog.creator_id) === currentUserId && Number(dialog.recipient_id) === currentUserId);
+      if (hasSaved) {
+        savedDialogEnsuredRef.current = true;
+      } else if (currentUserId && !savedDialogEnsuredRef.current) {
+        savedDialogEnsuredRef.current = true;
+        try {
+          await AncialAPI.createDialog(currentUserId);
+          const refreshed = await AncialAPI.getDialogList<DialogsPayload>();
+          rawNext = Array.isArray(refreshed.dialogs) ? refreshed.dialogs : rawNext;
+        } catch (error) {
+          console.error('Failed to create saved messages', error);
+        }
+      }
       const activeId = currentDialogIdRef.current;
       const activeHash = currentDialogHashRef.current;
 
@@ -1106,8 +1124,9 @@ export default function MessagesContent() {
     let currentMessages = messages;
     let newForeignUser: DialogUser | null = null;
 
-    // Пытаемся подгрузить до 3 раз по 200 сообщений
-    for (let i = 0; i < 3; i++) {
+    const session = dialogSessionRef.current;
+    try {
+    for (let batch = 0; batch < 10 && session === dialogSessionRef.current; batch++) {
       if (!currentEarliestId || currentEarliestId <= 1) break;
 
       const result = await AncialAPI.getDialog<DialogMessagesResponse>(
@@ -1118,6 +1137,8 @@ export default function MessagesContent() {
         currentEarliestId
       );
 
+      if (session !== dialogSessionRef.current) return;
+
       const nextMessages = Array.isArray(result) ? result : Array.isArray(result.messages) ? result.messages : [];
       if (result && !Array.isArray(result) && result.foreignUser) {
         newForeignUser = result.foreignUser as DialogUser;
@@ -1127,7 +1148,9 @@ export default function MessagesContent() {
 
       const olderMessages = sortMessages(nextMessages);
       currentMessages = mergeMessages(currentMessages, olderMessages);
-      currentEarliestId = getEarliestMessageId(currentMessages);
+      const nextEarliestId = getEarliestMessageId(currentMessages);
+      if (nextEarliestId >= currentEarliestId) break;
+      currentEarliestId = nextEarliestId;
 
       if (currentMessages.some(m => getMessageId(m) == replyToId)) {
         found = true;
@@ -1159,12 +1182,16 @@ export default function MessagesContent() {
       setHasMoreMessages(currentEarliestId > 1);
     }
 
-    setLoadingOlder(false);
-
     if (found) {
       setTimeout(() => {
         scrollToLoadedMessage(replyToId);
       }, 100);
+    }
+    } catch (error) {
+      console.error('Failed to find message', error);
+      showNote({ content: lang?.failed_to_load_dialog || 'Не удалось загрузить диалог', type: 'error', time: 5 });
+    } finally {
+      if (session === dialogSessionRef.current) setLoadingOlder(false);
     }
   };
 
@@ -1828,6 +1855,9 @@ export default function MessagesContent() {
     setReplyingTo(message);
     messageInputRef.current?.focus();
   }, [setReplyingTo]);
+  const handleBubbleForward = useCallback((message: DialogMessage) => {
+    setForwardingMessage(message);
+  }, []);
   const handleBubbleDelete = useCallback((message: DialogMessage) => {
     void bubbleHandlersRef.current.handleMessageDelete(message);
   }, []);
@@ -2785,7 +2815,8 @@ export default function MessagesContent() {
                               const dialogHash = normalizeHash(dialog.hash);
                               const active = dialogHash === routeHash;
                               const preview = formatDialogPreview(dialog.Mmessage, lang);
-                              const dialogName = decodeText(dialog.Uname);
+                              const isSaved = currentUserId > 0 && Number(dialog.creator_id) === currentUserId && Number(dialog.recipient_id) === currentUserId;
+                              const dialogName = isSaved ? (lang?.saved_messages || 'Избранное') : decodeText(dialog.Uname);
                               const previewStatusIcon = getDialogPreviewStatusIconName(dialog.Mstatus);
                               const isMyLastMessage = Boolean(
                                 dialog.Mmessage?.startsWith(lang?.you || 'Вы:') ||
@@ -2793,7 +2824,7 @@ export default function MessagesContent() {
                                 dialog.Mmessage?.startsWith('You:')
                               );
                               const unreadCount = Number(dialog.unread_count || 0);
-                              const counterpartPresence = dialog.type === 'group'
+                              const counterpartPresence = dialog.type === 'group' || isSaved
                                 ? undefined
                                 : dialogPresences[getDialogCounterpartId(dialog, currentUserId)];
 
@@ -2812,7 +2843,7 @@ export default function MessagesContent() {
                                       unpin: lang?.dialog_unpin || 'Открепить',
                                     }}
                                     muted={Boolean(dialog.muted)}
-                                    onMute={() => { void updateDialogPref(dialog, dialog.muted ? 'unmute' : 'mute'); }}
+                                    onMute={isSaved ? undefined : () => { void updateDialogPref(dialog, dialog.muted ? 'unmute' : 'mute'); }}
                                     onPin={() => { void updateDialogPref(dialog, dialog.pinned_at ? 'unpin' : 'pin'); }}
                                     pinned={Boolean(dialog.pinned_at)}
                                   >
@@ -2825,17 +2856,23 @@ export default function MessagesContent() {
                                     )}
                                   >
                                     <div className="relative shrink-0">
-                                      <AppImage
-                                        width={64}
-                                        height={64}
-                                        fallbackSrc={FALLBACK_AVATAR}
-                                        className={cn(
-                                          'h-16 w-16 rounded-full object-cover shadow',
-                                          (isPresenceOnline(counterpartPresence) || isOnline(dialog.Ulastonline)) && 'ring-2 ring-lime-500',
-                                        )}
-                                        src={normalizeAssetUrl(dialog.Uimg, FALLBACK_AVATAR)}
-                                        alt={dialogName || 'Dialog avatar'}
-                                      />
+                                      {isSaved ? (
+                                        <span className="flex h-16 w-16 items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500/20 shadow">
+                                          <Icon name="IC-bookmark-filled" className="h-7 w-7 fill-purple-300" />
+                                        </span>
+                                      ) : (
+                                        <AppImage
+                                          width={64}
+                                          height={64}
+                                          fallbackSrc={FALLBACK_AVATAR}
+                                          className={cn(
+                                            'h-16 w-16 rounded-full object-cover shadow',
+                                            (isPresenceOnline(counterpartPresence) || isOnline(dialog.Ulastonline)) && 'ring-2 ring-lime-500',
+                                          )}
+                                          src={normalizeAssetUrl(dialog.Uimg, FALLBACK_AVATAR)}
+                                          alt={dialogName || 'Dialog avatar'}
+                                        />
+                                      )}
                                       <PresenceCoverBadge presence={counterpartPresence} className="absolute bottom-0 left-0" />
                                       {dialog.type === 'group' && dialog.community_img ? (
                                         <AppImage
@@ -2854,8 +2891,8 @@ export default function MessagesContent() {
                                         as="span"
                                         user={{
                                           name: dialogName,
-                                          verify: dialog.Uverify,
-                                          badges: dialog.Ubadges,
+                                          verify: isSaved ? 0 : dialog.Uverify,
+                                          badges: isSaved ? undefined : dialog.Ubadges,
                                         }}
                                         nameClassName="text-base font-medium text-zinc-100 lg:text-lg"
                                         className="truncate flex"
@@ -2867,14 +2904,14 @@ export default function MessagesContent() {
                                             {dialogDraftPreviews[String(dialog.id)]}
                                           </>
                                         ) : (
-                                          preview || (lang?.write_message || 'Напишите сообщение')
+                                          preview || (isSaved ? (lang?.saved_messages_empty || 'Сохраните на память') : (lang?.write_message || 'Напишите сообщение'))
                                         )}
                                       </span>
                                     </div>
 
                                     <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-zinc-400 lg:text-sm">
                                       <span className="flex items-center gap-1.5">
-                                        {dialog.muted ? <MutedBell className="h-4 w-4" /> : null}
+                                          {dialog.muted && !isSaved ? <MutedBell className="h-4 w-4" /> : null}
                                         {dialog.pinned_at ? <Icon name="IC-pin" className="h-4 w-4 fill-zinc-400" /> : null}
                                         {formatRelativeTime(dialog.Mtime, lang, normalizeText(dialog.Mtime))}
                                       </span>
@@ -3102,14 +3139,20 @@ export default function MessagesContent() {
                             (isGroupDialog || !blockedDialog) && 'cursor-pointer active:scale-95 hover:opacity-85',
                           )}
                         >
-                          <AppImage
-                            width={40}
-                            height={40}
-                            id="dialog-avatar"
-                            src={dialogAvatarUrl}
-                            alt={dialogTitle || 'Dialog avatar'}
-                            className="lg:shadow h-10 w-10 rounded-full object-cover"
-                          />
+                          {isSavedDialog ? (
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500/20">
+                              <Icon name="IC-bookmark-filled" className="h-5 w-5 fill-purple-300" />
+                            </span>
+                          ) : (
+                            <AppImage
+                              width={40}
+                              height={40}
+                              id="dialog-avatar"
+                              src={dialogAvatarUrl}
+                              alt={dialogTitle || 'Dialog avatar'}
+                              className="lg:shadow h-10 w-10 rounded-full object-cover"
+                            />
+                          )}
                         </button>
                       </div>
                     </div>
@@ -3225,6 +3268,7 @@ export default function MessagesContent() {
                                     members={selectedDialog?.members}
                                     onAddReaction={handleBubbleAddReaction}
                                     onReply={handleBubbleReply}
+                                    onForward={handleBubbleForward}
                                     onDeleteMessage={handleBubbleDelete}
                                     onDeleteReaction={handleBubbleDeleteReaction}
                                     onEditMessage={handleBubbleEdit}
@@ -3474,15 +3518,15 @@ export default function MessagesContent() {
                       callActive={hasActiveCall}
                       dialogId={toNumber(selectedDialog?.id ?? dialogListItem?.id)}
                       isOpen={settingsModalOpen}
+                      isSaved={isSavedDialog}
                       muted={Boolean(dialogListItem?.muted)}
                       name={dialogTitle}
                       onClose={() => setSettingsModalOpen(false)}
                       onDelete={() => setDeleteDialogModalOpen(true)}
-                      onOpenProfile={normalizeText(effectiveForeignUser?.username) ? () => router.push(`/@${normalizeText(effectiveForeignUser?.username)}`) : undefined}
+                      onOpenProfile={!isSavedDialog && normalizeText(effectiveForeignUser?.username) ? () => router.push(`/@${normalizeText(effectiveForeignUser?.username)}`) : undefined}
+                      onSearchSelect={(id) => { void seekToMessage(id); }}
                       onStartCall={handleStartCall}
                       onToggleMute={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.muted ? 'unmute' : 'mute'); }}
-                      onTogglePin={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.pinned_at ? 'unpin' : 'pin'); }}
-                      pinned={Boolean(dialogListItem?.pinned_at)}
                       statusLabel={dialogStatusLabel}
                       username={effectiveForeignUser?.username}
                       verify={effectiveForeignUser?.verify}
@@ -3493,6 +3537,7 @@ export default function MessagesContent() {
                     <GroupInfoModal
                       isOpen={groupInfoModalOpen}
                       onClose={() => setGroupInfoModalOpen(false)}
+                      onSearchSelect={(id) => { void seekToMessage(id); }}
                       dialogId={toNumber(selectedDialog?.id ?? dialogListItem?.id)}
                       muted={Boolean(dialogListItem?.muted)}
                       onToggleMute={() => { if (dialogListItem) void updateDialogPref(dialogListItem, dialogListItem.muted ? 'unmute' : 'mute'); }}
@@ -3579,6 +3624,27 @@ export default function MessagesContent() {
           }}
         />
       )}
+
+      <ForwardMessageModal
+        isOpen={Boolean(forwardingMessage)}
+        dialogs={orderedDialogs}
+        currentUserId={currentUserId}
+        onClose={() => setForwardingMessage(null)}
+        onForwardTo={async (targetId) => {
+          const messageId = getMessageId(forwardingMessage ?? {});
+          if (!messageId || !targetId) return;
+          try {
+            await AncialAPI.sendMessage({ di_id: targetId, forward_id: Number(messageId) });
+            setForwardingMessage(null);
+            showNote({ content: lang?.forward_sent || 'Сообщение переслано', type: 'success', time: 3 });
+            void loadDialogs({ force: true });
+            if (targetId === currentDialogIdRef.current) void loadMessagesNewer();
+          } catch (error: unknown) {
+            console.error('Failed to forward message', error);
+            showNote({ content: getApiMessage(error instanceof Error ? error.message : null, lang, lang?.somethingwrong || 'Произошла ошибка'), type: 'error', time: 5 });
+          }
+        }}
+      />
 
       <Modal
         isOpen={deleteDialogModalOpen}

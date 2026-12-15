@@ -192,6 +192,7 @@ function MessageBubble({
   canDeleteAnyMessage,
   onAddReaction,
   onReply,
+  onForward,
   onDeleteMessage,
   onDeleteReaction,
   onEditMessage,
@@ -215,6 +216,7 @@ function MessageBubble({
   canDeleteAnyMessage: boolean;
   onAddReaction: (messageId: number, reaction: string) => void;
   onReply: (message: DialogMessage) => void;
+  onForward?: (message: DialogMessage) => void;
   onDeleteMessage: (message: DialogMessage) => void;
   onDeleteReaction: (messageId: number, reaction: string) => void;
   onEditMessage: (message: DialogMessage) => void;
@@ -766,6 +768,12 @@ function MessageBubble({
                   </DropdownItem>
                 )}
 
+                {!message.isSending && onForward ? (
+                  <DropdownItem icon="IC-forward" className="h-8" onClick={() => { setMenuOpen(false); onForward(message); }}>
+                    {lang?.forward_message || 'Переслать'}
+                  </DropdownItem>
+                ) : null}
+
                 {!message.isSending && hasMessageText ? (
                   <DropdownItem
                     icon="IC-copy-file"
@@ -814,6 +822,7 @@ function MessageBubble({
               </Dropdown>
 
               <div id={`msg-${messageId}`} data-message-bubble className={cn("flex w-full min-w-0 flex-col gap-1", isOwn ? "items-end" : "items-start")}>
+                {message.forward_from ? <span className="max-w-full truncate text-xs text-purple-300">{lang?.forward_from || 'Переслано от'} {message.forward_from}</span> : null}
                 {blocks.map((block, index) => {
                   const isLast = index === blocks.length - 1;
 

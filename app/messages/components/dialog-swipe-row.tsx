@@ -58,11 +58,11 @@ export default function DialogSwipeRow({
   children: ReactNode;
   labels: { mute: string; pin: string; unmute: string; unpin: string };
   muted: boolean;
-  onMute: () => void;
+  onMute?: () => void;
   onPin: () => void;
   pinned: boolean;
 }) {
-  const swipe = useRowSwipe({ enabled: true, onFavorite: onMute, onQueue: onPin });
+  const swipe = useRowSwipe({ enabled: true, onFavorite: () => onMute?.(), onQueue: onPin });
   const pinLabel = pinned ? labels.unpin : labels.pin;
   const muteLabel = muted ? labels.unmute : labels.mute;
   const menuId = useId();
@@ -120,11 +120,11 @@ export default function DialogSwipeRow({
             <span className="text-white"><PinIcon off={pinned} className="h-7 w-7" /></span>
           </span>
         </div>
-        <div data-swipe-side="favorite" className="track-swipe-side bg-sky-500/25 duration-200 data-[armed]:bg-sky-500/50">
+        {onMute ? <div data-swipe-side="favorite" className="track-swipe-side bg-sky-500/25 duration-200 data-[armed]:bg-sky-500/50">
           <span className="track-swipe-icon absolute inset-y-0 right-0 flex w-20 items-center justify-center text-white">
             {muted ? <Icon name="IC-notification" className="h-7 w-7 fill-white" /> : <MutedBell className="h-7 w-7" />}
           </span>
-        </div>
+        </div> : null}
       </div>
 
       <div
@@ -165,7 +165,7 @@ export default function DialogSwipeRow({
                   <PinIcon off={pinned} className="h-5 w-5" />
                   {pinLabel}
                 </button>
-                <button
+                {onMute ? <button
                   type="button"
                   role="menuitem"
                   onClick={() => { setMenu(null); onMute(); }}
@@ -173,7 +173,7 @@ export default function DialogSwipeRow({
                 >
                   {muted ? <Icon name="IC-notification" className="h-5 w-5 shrink-0 fill-current" /> : <MutedBell className="h-5 w-5" />}
                   {muteLabel}
-                </button>
+                </button> : null}
               </m.div>
             ) : null}
           </AnimatePresence>,
