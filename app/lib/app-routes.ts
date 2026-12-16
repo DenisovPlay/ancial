@@ -24,6 +24,7 @@ export const APP_DYNAMIC_ROUTES: readonly AppRouteDefinition[] = [
   { pattern: '/apps/category/[category]' },
   { pattern: '/apps/game/[id]' },
   { pattern: '/apps/overlay/[game]' },
+  { pattern: '/apps/play/[id]' },
   { pattern: '/call/[hash]' },
   { pattern: '/call/group/[hash]' },
   { pattern: '/call/invite/[code]' },

@@ -79,6 +79,14 @@ export interface AuthService {
   scope: string;
   authorized_at: string;
   last_used_at: string;
+  service_type?: 'oauth' | 'game';
+}
+
+export type GameAccessScope = 'player_id' | 'saves' | 'achievements';
+
+export interface GameAccessStatus {
+  scopes: GameAccessScope[];
+  authorized_at: string | null;
 }
 
 export interface AncialV2Response<T> {
@@ -508,23 +516,37 @@ export class AncialAPI {
     });
   }
 
-  // --- CONNECTED SERVICES (Zypo SSO) ---
+  // --- CONNECTED SERVICES (Zypo OAuth + game grants) ---
 
   static authServices(): Promise<{ services: AuthService[] }> {
-    return this.request<{ services: AuthService[] }>('/auth/Services.php?action=list');
+    return this.request('/auth/Services.php?action=list', { cache: 'no-store' });
   }
 
-  static revokeAuthService(clientId: string): Promise<{ services: AuthService[] }> {
-    return this.request<{ services: AuthService[] }>('/auth/Services.php', {
+  static revokeAuthService(clientId: string, serviceType: 'oauth' | 'game' = 'oauth'): Promise<{ services: AuthService[] }> {
+    return this.request('/auth/Services.php', {
       method: 'POST',
-      body: new URLSearchParams({ action: 'revoke', client_id: clientId }),
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ action: 'revoke', client_id: clientId, service_type: serviceType }),
     });
   }
 
   static revokeAllAuthServices(): Promise<{ revoked: number; services: AuthService[] }> {
-    return this.request<{ revoked: number; services: AuthService[] }>('/auth/Services.php', {
+    return this.request('/auth/Services.php', {
       method: 'POST',
-      body: new URLSearchParams({ action: 'revoke_all' }),
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ action: 'revoke_all' }),
+    });
+  }
+
+  static gameAccess(appId: number): Promise<GameAccessStatus> {
+    return this.request('/apps/GameAccess.php?' + new URLSearchParams({ app_id: String(appId) }), { cache: 'no-store' });
+  }
+
+  static authorizeGameAccess(appId: number, launchUrl: string, scopes: GameAccessScope[]): Promise<GameAccessStatus> {
+    return this.request('/apps/GameAccess.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ app_id: appId, launch_url: launchUrl, scopes }),
     });
   }
 

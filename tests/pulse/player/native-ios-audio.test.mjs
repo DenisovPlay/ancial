@@ -7,6 +7,7 @@ function player() {
   let send;
   const calls = [];
   const seeks = [];
+  const playCommands = [];
   let state = { loadID: 0, step: 0, seekID: 0 };
   const plugin = {
     addListener: async (_, listener) => { send = listener; return { remove() {} }; },
@@ -15,7 +16,7 @@ function player() {
       state = { loadID, step: 0, seekID: 0 };
       return state;
     },
-    play: async () => { calls.push(['play']); return state; },
+    play: async options => { playCommands.push(options); calls.push(['play']); return state; },
     pause: async () => { calls.push(['pause']); return state; },
     seek: ({ time }) => new Promise(resolve => {
       const seekID = seeks.length + 1;
@@ -27,7 +28,7 @@ function player() {
   const audio = new NativeIosAudioElement(Promise.resolve({ plugin }));
   audio.src = 'first.mp3';
   audio.load();
-  return { audio, calls, seeks, emit: event => send({ ...state, ...event }) };
+  return { audio, calls, seeks, playCommands, emit: event => send({ ...state, ...event }) };
 }
 
 test('Pulse iOS: поздние позиции до и после подтверждения перемотки не возвращают бегунок', async () => {
@@ -68,6 +69,44 @@ test('Pulse iOS: переход в фоне принимается один ра
   emit({ type: 'ended', step: 1, ended: true, paused: true });
   emit({ type: 'ended', step: 1, ended: true, paused: true });
   assert.deepEqual(events, ['advance', 'ended']);
+});
+
+test('Pulse iOS: когда следующий источник ещё ищется, запоздалый play не перезапускает закончившийся трек', async () => {
+  const { audio, calls, playCommands, emit } = player();
+  await audio.play();
+
+  // Play was scheduled while the old item was current, but native ended arrives first.
+  const delayedPlay = audio.play();
+  emit({ type: 'ended', ended: true, paused: true, currentTime: 123, duration: 123 });
+  await delayedPlay;
+  await audio.play();
+  assert.equal(audio.ended, true);
+  assert.equal(audio.paused, true);
+  assert.equal(audio.currentTime, 123);
+  assert.deepEqual(calls, [['load', 'first.mp3'], ['play']]);
+
+  audio.src = 'second.mp3';
+  audio.load();
+  await audio.play();
+  assert.deepEqual(calls, [['load', 'first.mp3'], ['play'], ['load', 'second.mp3'], ['play']]);
+  assert.deepEqual(playCommands, [
+    { loadID: 1, step: 0, restartEnded: false },
+    { loadID: 2, step: 0, restartEnded: false },
+  ]);
+});
+
+test('Pulse iOS: явный повтор разрешён, а отложенный play не переезжает между шагами нативной очереди', async () => {
+  const { audio, calls, playCommands, emit } = player();
+  await audio.play();
+  emit({ type: 'ended', ended: true, paused: true });
+  await audio.play(true);
+  assert.deepEqual(playCommands.at(-1), { loadID: 1, step: 0, restartEnded: true });
+
+  const retry = audio.play(true);
+  emit({ type: 'advance', track: { index: 1, sid: '2', url: 'second.mp3' }, step: 1, ended: false });
+  await retry;
+  assert.equal(calls.filter(([kind]) => kind === 'play').length, 2);
+  assert.equal(audio.src, 'second.mp3');
 });
 
 test('Pulse iOS: быстрый выбор нового трека отменяет предыдущий запуск, даже с тем же URL', async () => {

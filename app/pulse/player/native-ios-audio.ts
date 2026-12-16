@@ -32,7 +32,7 @@ type AudioEventPayload = PlaybackID & {
 type ZypoAudioPluginInterface = {
   setQueue(options: PlaybackID & { tracks: QueueTrack[] }): Promise<void>;
   loadTrack(options: { url: string; loadID: number }): Promise<AudioEventPayload>;
-  play(): Promise<AudioEventPayload>;
+  play(options: PlaybackID & { restartEnded: boolean }): Promise<AudioEventPayload>;
   pause(): Promise<AudioEventPayload>;
   stop(options: { loadID: number }): Promise<AudioEventPayload>;
   seek(options: PlaybackID & { time: number }): Promise<AudioEventPayload>;
@@ -310,14 +310,17 @@ export class NativeIosAudioElement {
     });
   }
 
-  async play(): Promise<void> {
+  async play(restartEnded = false): Promise<void> {
+    // Background resume/late play must not rewind the item that just finished.
+    if (this._ended && !restartEnded) return;
     const request = ++this.playSeq;
+    const id = { loadID: this.loadSeq, step: this.step };
     this._paused = false;
-    this._ended = false;
     const { plugin } = await this.bridge;
     await this.pendingLoad;
-    if (request !== this.playSeq || this._error || !this._src) return;
-    const state = await plugin.play();
+    if (request !== this.playSeq || id.loadID !== this.loadSeq || id.step !== this.step ||
+      (this._ended && !restartEnded) || this._error || !this._src) return;
+    const state = await plugin.play({ ...id, restartEnded });
     if (request === this.playSeq && state.loadID === this.loadSeq && state.step === this.step &&
       (state.seekID ?? 0) >= this.confirmedSeek) this.syncFromPayload(state);
   }

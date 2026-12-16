@@ -1482,7 +1482,12 @@ export function PulsePlayerProvider({
       if (!shouldForceReload) {
         if (audioRef.current?.paused) {
           try {
-            await audioRef.current.play();
+            const audio = audioRef.current;
+            if (isNativeIosEqualizer() && audio.ended) {
+              await (audio as unknown as NativeIosAudioElement).play(true);
+            } else {
+              await audio.play();
+            }
           } catch {
             // ignore blocked autoplay
           }
@@ -1860,7 +1865,10 @@ export function PulsePlayerProvider({
       void playLoadedTrack(track);
       return;
     }
-    void audio.play().catch(() => {
+    const playback = isNativeIosEqualizer() && audio.ended
+      ? (audio as unknown as NativeIosAudioElement).play(true)
+      : audio.play();
+    void playback.catch(() => {
       // автозапуск заблокирован — человек нажмёт плей на самом устройстве
     });
   };

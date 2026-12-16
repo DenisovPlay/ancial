@@ -25,7 +25,8 @@
          включая декор окна, и картинка сплэша оставалась видна в полосе под статусбаром. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@android:color/black</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <!-- The iOS launch wordmark, centered in a 288dp canvas inside the system’s 192dp mask. -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_wordmark</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
         <item name="android:windowBackground">@drawable/splash</item>
         <!-- Шапки окна нет и в стартовой теме: если окно создастся раньше смены темы, ActionBar не появится. -->

@@ -642,6 +642,8 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private func finish(_ item: AVPlayerItem) {
         guard player?.currentItem === item, !ended, !seeking else { return }
         ended = true
+        // Do not leave a playable tail while the native queue or JS resolves the next item.
+        player?.pause()
         if shouldPlayWhenReady, let next = queue.first, let url = next["url"] as? String {
             queue.removeFirst()
             step += 1
@@ -652,7 +654,6 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         shouldPlayWhenReady = false
-        player?.pause()
         syncNowPlayingInfo()
         emitEvent("ended")
     }
@@ -780,6 +781,11 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func play(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            guard call.getInt("loadID") == self.loadID, call.getInt("step") == self.step,
+                  !self.ended || call.getBool("restartEnded") == true else {
+                call.resolve(self.snapshot())
+                return
+            }
             self.activateAudioSession()
             let avPlayer = self.ensurePlayer()
             self.shouldPlayWhenReady = true
@@ -914,7 +920,8 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func startPlayback() {
-        guard let player, !seeking else { return }
+        guard let player, !seeking, !ended, shouldPlayWhenReady,
+              player.currentItem?.status == .readyToPlay else { return }
         if (player.currentItem?.asset as? AVURLAsset)?.url.isFileURL == true {
             player.playImmediately(atRate: desiredRate)
         } else {
@@ -942,7 +949,8 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let rate = Float(max(0.25, min(4.0, call.getDouble("rate") ?? 1.0)))
         DispatchQueue.main.async {
             self.desiredRate = rate
-            if let avPlayer = self.player, self.shouldPlayWhenReady, !self.seeking, avPlayer.currentItem?.status == .readyToPlay {
+            if let avPlayer = self.player, self.shouldPlayWhenReady, !self.seeking, !self.ended,
+               avPlayer.currentItem?.status == .readyToPlay {
                 avPlayer.rate = rate
                 self.syncNowPlayingInfo()
             }

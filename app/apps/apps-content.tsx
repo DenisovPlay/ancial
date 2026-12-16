@@ -256,6 +256,15 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
       </div>
 
       {showHomeDiscovery ? <AppsHomeRecent apps={homeApps} onOpen={openApp} /> : null}
+      {mode === 'home' && !invalidCategory ? (
+        <div className="w-full max-w-screen-2xl px-3 lg:px-0">
+          <Link href="/creators" className="inline-flex items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-900 px-4 py-2 text-sm text-zinc-100 hover:bg-zinc-800">
+            {lang?.creator_hub_title || 'Центр авторов'}
+            <Icon name="IC-chevron-right" className="h-5 w-5 fill-current" />
+          </Link>
+        </div>
+      ) : null}
+
 
       <span className="text-2xl lg:text-3xl xl:text-4xl w-full max-w-screen-2xl font-black px-3 lg:px-0">
         {heading}
