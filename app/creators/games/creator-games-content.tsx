@@ -57,6 +57,9 @@ function CreatorGamesDashboard() {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [mine, setMine] = useState<CreatorGameSubmission[] | null>(null);
+  const [cursorHistory, setCursorHistory] = useState<number[]>([]);
+  const before = cursorHistory.at(-1);
+  const [nextBefore, setNextBefore] = useState<number | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [phase, setPhase] = useState<'upload' | 'submit' | null>(null);
   const pending = phase !== null;
@@ -68,16 +71,18 @@ function CreatorGamesDashboard() {
 
   useEffect(() => {
     let current = true;
-    void creatorGamesApi.list().then((result) => {
+    void (before ? creatorGamesApi.list(before) : creatorGamesApi.list()).then((result) => {
       if (!current) return;
       setMine(result.submissions);
+      setNextBefore(result.next_before ?? null);
     }).catch((error: unknown) => {
       if (!current) return;
       setMine((value) => value ?? []);
+      setNextBefore(null);
       setFailure(error instanceof Error ? error.message : 'errorhappend');
     });
     return () => { current = false; };
-  }, [refresh]);
+  }, [before, refresh]);
 
   const resetDraft = () => {
     setDraft(emptyDraft);
@@ -113,6 +118,9 @@ function CreatorGamesDashboard() {
         });
         resetDraft();
         setSuccess(true);
+        setCursorHistory([]);
+        setNextBefore(null);
+        setMine(null);
         setRefresh((value) => value + 1);
       } catch (error) {
         showError(error);
@@ -129,7 +137,6 @@ function CreatorGamesDashboard() {
     rejected: lang?.creator_games_rejected || 'Отклонено',
   })[status];
   const pendingAppIds = new Set(mine?.filter((item) => item.status === 'pending').map((item) => item.app_id));
-  const lastApproved = new Set<number>();
 
   return (
     <>
@@ -178,8 +185,8 @@ function CreatorGamesDashboard() {
         <h2 className="text-xl font-semibold">{lang?.creator_games_my || 'Мои заявки'}</h2>
         {mine === null ? <BrandLoader size="sm" /> : mine.length === 0 ? <p className={mutedClass}>{lang?.creator_games_no_submissions || 'Заявок пока нет'}</p> : null}
         {mine?.map((row) => {
-          const canRevise = row.status === 'approved' && row.app_id !== null && !pendingAppIds.has(row.app_id) && !lastApproved.has(row.app_id);
-          if (row.status === 'approved' && row.app_id !== null) lastApproved.add(row.app_id);
+          const canRevise = row.can_revise === true;
+          const canRetry = row.status === 'rejected' && (row.app_id === null || !pendingAppIds.has(row.app_id));
           return (
             <article key={row.id} className="flex flex-wrap items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3">
               <AppImage src={row.cover} alt="" width={56} height={72} className="h-auto w-14 shrink-0 rounded-3xl" />
@@ -188,13 +195,25 @@ function CreatorGamesDashboard() {
                 <p className={mutedClass}>{statusLabel(row.status)}</p>
                 {row.review_note ? <p className={mutedClass}>{row.review_note}</p> : null}
               </div>
-              {canRevise || row.status === 'rejected' ? (
+              {canRevise || canRetry ? (
                 <button type="button" className={actionClass} disabled={pending} onClick={() => startRevision(row)}>{lang?.creator_games_edit || 'Изменить заявку'}</button>
               ) : null}
               {canRevise && row.app_id ? <Link className={actionClass} href={`/apps/game/${row.app_id}`}>{lang?.apps_game_details || 'Об игре'}</Link> : null}
             </article>
           );
         })}
+        {mine !== null && (before || nextBefore) ? (
+          <div className="flex flex-wrap gap-3">
+            {before ? <button className={actionClass} type="button" disabled={pending} onClick={() => {
+              setMine(null);
+              setCursorHistory((stack) => stack.slice(0, -1));
+            }}>{lang?.creator_games_newer_page}</button> : null}
+            {nextBefore ? <button className={actionClass} type="button" disabled={pending} onClick={() => {
+              setMine(null);
+              setCursorHistory((stack) => [...stack, nextBefore]);
+            }}>{lang?.creator_games_older_page}</button> : null}
+          </div>
+        ) : null}
       </section>
     </>
   );

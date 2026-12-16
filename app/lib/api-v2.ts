@@ -519,11 +519,11 @@ export class AncialAPI {
   // --- CONNECTED SERVICES (Zypo OAuth + game grants) ---
 
   static authServices(): Promise<{ services: AuthService[] }> {
-    return this.request('/auth/Services.php?action=list', { cache: 'no-store' });
+    return this.request('/auth/Services.php?action=list&include_games=1', { cache: 'no-store' });
   }
 
   static revokeAuthService(clientId: string, serviceType: 'oauth' | 'game' = 'oauth'): Promise<{ services: AuthService[] }> {
-    return this.request('/auth/Services.php', {
+    return this.request('/auth/Services.php?include_games=1', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       body: JSON.stringify({ action: 'revoke', client_id: clientId, service_type: serviceType }),
@@ -531,7 +531,7 @@ export class AncialAPI {
   }
 
   static revokeAllAuthServices(): Promise<{ revoked: number; services: AuthService[] }> {
-    return this.request('/auth/Services.php', {
+    return this.request('/auth/Services.php?include_games=1', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       body: JSON.stringify({ action: 'revoke_all' }),
@@ -694,20 +694,20 @@ export class AncialAPI {
 
   // --- APPS ---
 
-  static async getAppsHomePage<T = unknown>(): Promise<T> {
-    return this.request<T>('/apps/GetHomePage.php');
+  static async getAppsHomePage<T = unknown>(signal?: AbortSignal): Promise<T> {
+    return this.request<T>('/apps/GetHomePage.php', { signal });
   }
 
   static async getAppInfo<T = unknown>(id: string | number): Promise<T> {
     return this.request<T>(`/apps/GetAppInfo.php?id=${id}`);
   }
 
-  static async getAppsCategory<T = unknown>(category: string): Promise<T> {
-    return this.request<T>(`/apps/GetCategory.php?q=${encodeURIComponent(category)}`);
+  static async getAppsCategory<T = unknown>(category: string, signal?: AbortSignal): Promise<T> {
+    return this.request<T>(`/apps/GetCategory.php?q=${encodeURIComponent(category)}`, { signal });
   }
 
-  static async searchApps<T = unknown>(query: string): Promise<T> {
-    return this.request<T>(`/apps/Search.php?q=${encodeURIComponent(query)}`);
+  static async searchApps<T = unknown>(query: string, signal?: AbortSignal): Promise<T> {
+    return this.request<T>(`/apps/Search.php?q=${encodeURIComponent(query)}`, { signal });
   }
 
   static async trackAppLaunch<T = unknown>(appId: string | number): Promise<T> {

@@ -191,6 +191,8 @@ export const en: Record<string, string> = {
   "creator_achievement_name": "Name",
   "creator_achievement_description": "Description (optional)",
   "creator_achievement_sent": "Sent for review",
+  "creator_games_older_page": "Older submissions",
+  "creator_games_newer_page": "Newer submissions",
   "creator_games_title": "Publish games",
   "creator_games_intro": "Submit a browser game to the ZYNT catalogue.",
   "creator_publish_track": "Upload a track",

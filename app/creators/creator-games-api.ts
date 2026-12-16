@@ -13,9 +13,10 @@ export type CreatorGameSubmission = {
   status: 'pending' | 'approved' | 'rejected';
   review_note: string;
   created_at: string;
+  can_revise?: boolean;
 };
 
-type CreatorGamesList = { submissions: CreatorGameSubmission[] };
+type CreatorGamesList = { submissions: CreatorGameSubmission[]; next_before?: number | null };
 type Submission = {
   app_id: number | null;
   title: string;
@@ -38,8 +39,8 @@ export interface PublishedGameData {
 }
 
 export const creatorGamesApi = {
-  list: () => AncialAPI.request<CreatorGamesList>(
-    '/apps/CreatorGames.php',
+  list: (before?: number) => AncialAPI.request<CreatorGamesList>(
+    before ? `/apps/CreatorGames.php?before=${before}` : '/apps/CreatorGames.php',
     { cache: 'no-store' },
   ),
   change: (action: { action: 'submit' } & Submission) => AncialAPI.request<unknown>('/apps/CreatorGames.php', {

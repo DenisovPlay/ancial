@@ -191,6 +191,8 @@ export const be: Record<string, string> = {
     "creator_achievement_name": "Назва",
     "creator_achievement_description": "Апісанне (неабавязкова)",
     "creator_achievement_sent": "Адпраўлена на праверку",
+    "creator_games_older_page": "Старэйшыя заяўкі",
+    "creator_games_newer_page": "Навейшыя заяўкі",
     "creator_games_title": "Публікацыя гульняў",
     "creator_games_intro": "Прапануйце браўзерную гульню для каталога ZYNT.",
     "creator_publish_track": "Запампаваць трэк",

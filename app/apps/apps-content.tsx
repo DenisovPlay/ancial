@@ -1,7 +1,7 @@
 'use client';
 
 
-import { FormEvent, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -64,7 +64,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
   };
   const showHomeDiscovery = mode === 'home' && !invalidCategory && homeApps.length > 0;
 
-  const loadApps = useCallback(async () => {
+  const loadApps = useCallback(async (signal: AbortSignal) => {
     if (invalidCategory) return;
     // Формируем ключ кэша в зависимости от режима
     const cacheKey =
@@ -93,13 +93,15 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
     try {
       let data: { apps?: LegacyAppSummary[] };
       if (mode === 'search') {
-        data = await AncialAPI.searchApps<{ apps?: LegacyAppSummary[] }>(initialQuery);
+        data = await AncialAPI.searchApps<{ apps?: LegacyAppSummary[] }>(initialQuery, signal);
       } else if (mode === 'category' && category) {
-        data = await AncialAPI.getAppsCategory<{ apps?: LegacyAppSummary[] }>(category.apiValue);
+        data = await AncialAPI.getAppsCategory<{ apps?: LegacyAppSummary[] }>(category.apiValue, signal);
       } else {
-        data = await AncialAPI.getAppsHomePage<{ apps?: LegacyAppSummary[] }>();
+        data = await AncialAPI.getAppsHomePage<{ apps?: LegacyAppSummary[] }>(signal);
       }
 
+      // Each catalog entry has its own signal, even if the same query is revisited.
+      if (signal.aborted) return;
       const freshApps = data.apps ?? [];
       setApps(freshApps);
       if (mode === 'home') setHomeApps(freshApps);
@@ -109,20 +111,24 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
         cache.set(cacheKey, data, { category: 'apps', subcategory: subcategoryId });
       }
     } catch (caughtError) {
+      if (signal.aborted) return;
       // Если кэш уже показан — не обнуляем список, просто убираем спиннер
       if (!cachedApps?.apps?.length) {
         setError(getApiMessage(caughtError instanceof Error ? caughtError.message : null, lang, lang?.loading_error || 'Ошибка загрузки'));
         setApps([]);
       }
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [category, initialQuery, invalidCategory, lang, mode]);
 
-  useEffect(() => {
-    // Первичная загрузка: сеттлеры внутри loadApps после await.
+  useLayoutEffect(() => {
+    // Invalidate the previous route at commit, before stale promise callbacks can
+    // update the new view. Cached content and its loading state switch before paint.
+    const request = new AbortController();
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadApps();
+    void loadApps(request.signal);
+    return () => request.abort();
   }, [loadApps]);
 
   useEffect(() => {
@@ -290,7 +296,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
         </div>
       )}
 
-      {!loading && error && (
+      {!invalidCategory && !loading && error && (
         <div className="w-full max-w-screen-2xl px-3 py-12">
           <ErrorState
             image="/img/status/sponge.webp"
@@ -301,7 +307,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
         </div>
       )}
 
-      {!loading && !error && apps.length === 0 && (
+      {!invalidCategory && !loading && !error && apps.length === 0 && (
         <div className="text-center w-full max-w-screen-2xl flex flex-col gap-0.5 justify-center items-center py-20 px-3">
           <AppImage skeleton={false} width={224} height={224} alt="" className="h-56 w-auto" src="/img/load-placeholders/nothingfound.webp" />
           <span className="text-base text-zinc-100 w-full text-center font-black">
@@ -313,7 +319,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
         </div>
       )}
 
-      {!loading && !error && apps.length > 0 && (
+      {!invalidCategory && !loading && !error && apps.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 w-full px-3 lg:px-0 max-w-screen-2xl">
           {apps.map((app) => (
             <button
