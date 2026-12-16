@@ -360,6 +360,7 @@ export default function ShareModal({
               )}
               <button
                 type="button"
+                aria-label={copyLabel}
                 onClick={() => void handleCopyShareLink()}
                 className={cn(
                   "w-16 h-16 shrink-0 rounded-3xl cursor-pointer active:scale-95 duration-300 flex items-center justify-center shadow border border-zinc-600/30",

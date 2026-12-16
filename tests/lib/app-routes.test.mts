@@ -11,6 +11,10 @@ test('dynamic routes map to their shell pages', () => {
   assert.equal(matchAppRoute('/pulse/track/')?.pattern, undefined);
   assert.equal(matchAppRoute('/pulse/track/1/extra/'), null);
   assert.deepEqual(matchAppRoute('/call/group/abc/')?.params, { hash: 'abc' });
+  assert.deepEqual(matchAppRoute('/apps/category/adventures/')?.params, { category: 'adventures' });
+  assert.equal(getShellPath('/apps/category/[category]'), '/apps/category/_/');
+  assert.deepEqual(matchAppRoute('/apps/game/42/')?.params, { id: '42' });
+  assert.equal(getShellPath('/apps/game/[id]'), '/apps/game/_/');
   assert.equal(matchAppRoute('/messages/invite/XYZ/')?.pattern, '/messages/invite/[code]');
 });
 
@@ -32,7 +36,6 @@ test('pretty and legacy site urls resolve to real routes', () => {
   assert.equal(resolveAppAlias('/$zypo'), '/group/zypo/');
   assert.equal(resolveAppAlias('/%24zypo/'), '/group/zypo/');
   assert.equal(resolveAppAlias('/invite/abc'), '/messages/invite/abc/');
-  assert.equal(resolveAppAlias('/apps/category/Игры'), '/apps/?category=Игры');
   assert.equal(resolveAppAlias('/legal'), '/about/legal/');
   assert.equal(resolveAppAlias('/security/sessions', '?a=1'), '/settings/security/sessions/?a=1');
   assert.equal(resolveAppAlias('/pulse/track/1/'), null);
@@ -60,6 +63,10 @@ test('boot script sends cold starts on deep pages to the shell and back', () => 
   assert.deepEqual(runBoot('https://localhost/@durov').replaced, ['replace:/profile/_/#__app_route=%2Fprofile%2Fdurov%2F']);
   assert.deepEqual(runBoot('https://localhost/feed/').replaced, []);
   assert.deepEqual(runBoot('https://localhost/messages/').replaced, []);
+  assert.deepEqual(runBoot('https://localhost/apps/category/adventures/?sort=popular').replaced, ['replace:/apps/category/_/#__app_route=%2Fapps%2Fcategory%2Fadventures%2F%3Fsort%3Dpopular']);
+  assert.deepEqual(runBoot('https://localhost/apps/category/_/#__app_route=%2Fapps%2Fcategory%2Fadventures%2F').replaced, ['replaceState:/apps/category/adventures/']);
+  assert.deepEqual(runBoot('https://localhost/apps/game/42/?q=snake').replaced, ['replace:/apps/game/_/#__app_route=%2Fapps%2Fgame%2F42%2F%3Fq%3Dsnake']);
+  assert.deepEqual(runBoot('https://localhost/apps/game/_/#__app_route=%2Fapps%2Fgame%2F42%2F%3Fq%3Dsnake').replaced, ['replaceState:/apps/game/42/?q=snake']);
 });
 
 test('boot script rewrites route data requests to the shell', () => {

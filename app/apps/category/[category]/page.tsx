@@ -1,37 +1,40 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 
-import { createPageMetadata } from '../../../seo';
-import { redirect } from 'next/navigation';
-import { AppAliasRedirect } from '../../../components/app-route-shell';
+import { AppRouteShell } from '../../../components/app-route-shell';
 import { appShellStaticParams } from '../../../lib/app-shell-params';
 import { IS_NATIVE_APP } from '../../../lib/platform';
+import { createPageMetadata } from '../../../seo';
+import AppsContent from '../../apps-content';
+import { appCategoryHref, getAppCategory } from '../../app-categories';
 
-// Приложение: заготовка-редирект, категория берётся из адреса на клиенте.
 export const generateStaticParams = appShellStaticParams({ category: 'param' });
 
 type AppsCategoryPageProps = {
   params: Promise<{ category: string }>;
 };
 
-export async function generateMetadata({
-  params,
-}: AppsCategoryPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: AppsCategoryPageProps): Promise<Metadata> {
   if (IS_NATIVE_APP) return {};
-  const { category } = await params;
-  const decodedCategory = decodeURIComponent(category);
-
+  const category = getAppCategory((await params).category);
+  if (!category) return {};
   return createPageMetadata({
-    canonical: `/apps/category/${encodeURIComponent(decodedCategory)}`,
-    description: `Игры в категории ${decodedCategory}.`,
-    title: decodedCategory,
+    canonical: appCategoryHref(category.slug),
+    title: 'ZYNT',
   });
 }
 
-export default async function AppsCategoryPage({
-  params,
-}: AppsCategoryPageProps) {
-  if (IS_NATIVE_APP) return <AppAliasRedirect />;
+export default async function AppsCategoryPage({ params }: AppsCategoryPageProps) {
   const { category } = await params;
-  
-  redirect(`/apps?category=${category}`);
+  if (IS_NATIVE_APP) {
+    return (
+      <AppRouteShell param="category" prop="categorySlug">
+        <AppsContent categorySlug={category} />
+      </AppRouteShell>
+    );
+  }
+  if (!getAppCategory(category)) notFound();
+  await connection();
+  return <AppsContent categorySlug={category} />;
 }

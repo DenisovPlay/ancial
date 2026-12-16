@@ -3,115 +3,75 @@
 
 import { FormEvent, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { useAuth } from '../context/AuthContext';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
+import { APP_CATEGORIES, appCategoryHref, appCategoryLabel, getAppCategory } from './app-categories';
 import {
   type LegacyAppSummary,
   type LegacyAppsResponse,
-  toAppId,
   toBooleanFlag,
 } from './apps-model';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
-import AppInfoModal from './app-info-modal';
+import { AppsHomeFeatured, AppsHomeRecent } from './apps-home-discovery';
+import { gameDetailsCloseTarget, gameDetailsIdFromPath, gameDetailsNavigation } from './game-details-route';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import { SkeletonGrid, SkeletonPage } from '../components/skeletons';
 import ErrorState from '../components/error-state';
 
 
-type CategoryItem = {
-  animationClass?: string;
-  href: string;
-  icon: string;
-  key: string;
-  labelFallback: string;
-  langKey: string;
-};
+const AppInfoModal = dynamic(() => import('./app-info-modal'), { ssr: false });
 
-const categories: CategoryItem[] = [
-  {
-    animationClass: 'mancard',
-    href: 'Приключения',
-    icon: 'adventure',
-    key: 'adventure',
-    labelFallback: 'Приключения',
-    langKey: 'adventure',
-  },
-  {
-    animationClass: 'shovelcard',
-    href: 'Песочницы',
-    icon: 'sandbox',
-    key: 'sandbox',
-    labelFallback: 'Песочницы',
-    langKey: 'sandbox',
-  },
-  {
-    animationClass: 'carcard',
-    href: 'Гонки',
-    icon: 'racing',
-    key: 'racing',
-    labelFallback: 'Гонки',
-    langKey: 'racing',
-  },
-  {
-    animationClass: 'retrocard',
-    href: 'Аркады',
-    icon: 'arcade',
-    key: 'arcade',
-    labelFallback: 'Аркады',
-    langKey: 'arcade',
-  },
-  {
-    href: 'Ролевые',
-    icon: 'roleplay',
-    key: 'roleplay',
-    labelFallback: 'Ролевые',
-    langKey: 'roleplay',
-  },
-  {
-    href: 'Классика',
-    icon: 'classic',
-    key: 'classic',
-    labelFallback: 'Классика',
-    langKey: 'classic',
-  },
-  {
-    href: 'Социальные',
-    icon: 'social',
-    key: 'social',
-    labelFallback: 'Социальные',
-    langKey: 'social',
-  },
-];
-
-function AppsContentInner() {
+function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
   const router = useRouter();
   const { lang } = useAuth();
   const searchParams = useSearchParams();
-  
-  const category = searchParams.get('category') ?? undefined;
+  const pathname = usePathname();
+  const modalAppId = gameDetailsIdFromPath(pathname);
+
+  const category = getAppCategory(categorySlug);
   const initialQuery = searchParams.get('q') ?? '';
+  const invalidCategory = categorySlug !== undefined && category === null;
   const mode = initialQuery ? 'search' : category ? 'category' : 'home';
 
   const categoryScrollRef = useDragScroll({ speed: 1.4 });
   const [apps, setApps] = useState<LegacyAppSummary[]>([]);
+  const [homeApps, setHomeApps] = useState<LegacyAppSummary[]>([]);
   const [error, setError] = useState('');
   const [focused, setFocused] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [modalAppId, setModalAppId] = useState<number | string | null>(null);
+  const [modalMounted, setModalMounted] = useState(modalAppId !== null);
   const [query, setQuery] = useState(initialQuery);
+  const openApp = (id: number | string) => {
+    const next = gameDetailsNavigation(id, window.location);
+    if (!next) return;
+    setModalMounted(true);
+    // Next synchronizes usePathname with pushState, retaining the mounted catalog,
+    // selected category, scroll position and Back/Forward entries.
+    window.history.pushState(next.state, '', next.href);
+  };
+  const closeApp = () => {
+    const { pathname: currentPath, search, hash } = window.location;
+    if (gameDetailsIdFromPath(currentPath) === null) return;
+    const target = gameDetailsCloseTarget(window.history.state, search, hash);
+    if (target.back) window.history.back();
+    else router.replace(target.href, { scroll: false });
+  };
+  const showHomeDiscovery = mode === 'home' && !invalidCategory && homeApps.length > 0;
 
   const loadApps = useCallback(async () => {
+    if (invalidCategory) return;
     // Формируем ключ кэша в зависимости от режима
     const cacheKey =
       mode === 'search'
         ? `apps_cache_search_${initialQuery}`
         : mode === 'category' && category
-          ? `apps_cache_category_${category}`
+          ? `apps_cache_category_${category.apiValue}`
           : 'apps_cache_home';
 
     const subcategoryId: 'home' | 'category' | 'search' =
@@ -120,7 +80,9 @@ function AppsContentInner() {
     // Немедленно показываем данные из кэша (Stale-While-Revalidate)
     const cachedApps = cache.get<{ apps?: { id: unknown; name?: string; desk?: string; cover?: string; red_chois?: unknown }[] }>(cacheKey, { category: 'apps', subcategory: subcategoryId });
     if (cachedApps?.apps && cachedApps.apps.length > 0) {
-      setApps(cachedApps.apps as typeof apps);
+      const cachedList = cachedApps.apps as typeof apps;
+      setApps(cachedList);
+      if (mode === 'home') setHomeApps(cachedList);
       setLoading(false);
     } else {
       setLoading(true);
@@ -133,13 +95,14 @@ function AppsContentInner() {
       if (mode === 'search') {
         data = await AncialAPI.searchApps<{ apps?: LegacyAppSummary[] }>(initialQuery);
       } else if (mode === 'category' && category) {
-        data = await AncialAPI.getAppsCategory<{ apps?: LegacyAppSummary[] }>(category);
+        data = await AncialAPI.getAppsCategory<{ apps?: LegacyAppSummary[] }>(category.apiValue);
       } else {
         data = await AncialAPI.getAppsHomePage<{ apps?: LegacyAppSummary[] }>();
       }
 
       const freshApps = data.apps ?? [];
       setApps(freshApps);
+      if (mode === 'home') setHomeApps(freshApps);
 
       // Сохраняем свежие данные в кэш
       if (freshApps.length > 0) {
@@ -154,7 +117,7 @@ function AppsContentInner() {
     } finally {
       setLoading(false);
     }
-  }, [category, initialQuery, lang, mode]);
+  }, [category, initialQuery, invalidCategory, lang, mode]);
 
   useEffect(() => {
     // Первичная загрузка: сеттлеры внутри loadApps после await.
@@ -198,7 +161,7 @@ function AppsContentInner() {
 
   const heading = useMemo(() => {
     if (mode === 'category' && category) {
-      return category;
+      return appCategoryLabel(category, lang);
     }
 
     if (mode === 'search') {
@@ -248,20 +211,23 @@ function AppsContentInner() {
         </Link>
       </div>
 
+      {showHomeDiscovery ? <AppsHomeFeatured apps={homeApps} onOpen={openApp} /> : null}
+
       <div ref={categoryScrollRef} className="overflow-auto flex lg:rounded-box viewport dragscroll w-full px-3 lg:px-0 max-w-screen-2xl">
         <div className="flex flex-row flex-nowrap gap-3 accounts-content justify-center items-center">
-          {categories.map((item) => {
-            const isActive = category === item.href;
+          {APP_CATEGORIES.map((item) => {
+            const isActive = category?.slug === item.slug;
             return (
               <Link
                 className={cn(
-                  item.animationClass ?? '',
+                  'animationClass' in item ? item.animationClass : '',
                   "bg-zinc-900/20 border border-zinc-600/30 rounded-3xl p-1.5 flex flex-col gap-0.5 cursor-pointer duration-300 w-36 h-24 overflow-hidden justify-center items-center shadow group active:scale-95 shrink-0",
                   isActive ? "bg-zinc-800/50 shadow-md" : "hover:bg-zinc-800/50"
                 )}
                 data-category-active={isActive ? "true" : "false"}
                 key={item.key}
-                href={`/apps?category=${encodeURIComponent(item.href)}`}
+                href={appCategoryHref(item.slug, searchParams.toString())}
+                aria-current={isActive ? 'page' : undefined}
               >
                 <div className="flex justify-center items-center relative z-0">
                   <div className={cn(
@@ -273,7 +239,7 @@ function AppsContentInner() {
                         `${categoryAnimationIconClass(item.key)} duration-300 group-hover:h-16 group-hover:w-16`,
                         isActive ? "w-16 h-16" : "w-12 h-12"
                       )}
-                      name={appCategoryIcon(item.icon)}
+                      name={`IC-app-category-${item.key}`}
                     />
                   </div>
                 </div>
@@ -281,7 +247,7 @@ function AppsContentInner() {
                   "text-lg font-bold max-w-32 truncate z-10 duration-300",
                   isActive ? "text-white" : "text-content-700 group-hover:text-white"
                 )}>
-                  {lang?.[item.langKey] ?? item.labelFallback}
+                  {appCategoryLabel(item, lang)}
                 </span>
               </Link>
             );
@@ -289,11 +255,19 @@ function AppsContentInner() {
         </div>
       </div>
 
+      {showHomeDiscovery ? <AppsHomeRecent apps={homeApps} onOpen={openApp} /> : null}
+
       <span className="text-2xl lg:text-3xl xl:text-4xl w-full max-w-screen-2xl font-black px-3 lg:px-0">
         {heading}
       </span>
 
-      {loading && (
+      {invalidCategory && (
+        <div className="w-full max-w-screen-2xl px-3 py-12">
+          <ErrorState title={lang?.pagenotfound || 'Страница не найдена'} actionHref="/apps" actionLabel={lang?.back || 'Назад'} />
+        </div>
+      )}
+
+      {!invalidCategory && loading && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 w-full px-3 lg:px-0 max-w-screen-2xl">
           {Array.from({ length: 10 }).map((_, i) => (
             <div
@@ -335,7 +309,7 @@ function AppsContentInner() {
             <button
               className="group border border-zinc-600/30 bg-zinc-900/20 hover:bg-zinc-900 w-full rounded-3xl overflow-hidden hover:-translate-y-1 active:scale-95 duration-300 cursor-pointer relative text-left"
               key={String(app.id)}
-              onClick={() => setModalAppId(toAppId(app.id))}
+              onClick={() => openApp(app.id)}
               type="button"
             >
               <AppImage width={611} height={785} sizes="(max-width: 768px) 50vw, 256px" alt={app.name} className="rounded-3xl w-full" src={app.cover} />
@@ -358,25 +332,23 @@ function AppsContentInner() {
         </div>
       )}
 
-      <AppInfoModal
-        appId={modalAppId}
-        isOpen={modalAppId !== null}
-        onClose={() => setModalAppId(null)}
-      />
+      {modalMounted || modalAppId !== null ? (
+        <AppInfoModal
+          appId={modalAppId}
+          isOpen={modalAppId !== null}
+          onClose={closeApp}
+        />
+      ) : null}
     </div>
   );
 }
 
-/** Иконка категории из спрайта; неизвестная категория — как ролевые. */
-const APP_CATEGORY_ICONS = new Set(['adventure', 'sandbox', 'racing', 'arcade', 'roleplay', 'classic', 'social']);
-const appCategoryIcon = (key: string) => `IC-app-category-${APP_CATEGORY_ICONS.has(key) ? key : 'roleplay'}`;
-
-export default function AppsContent() {
+export default function AppsContent({ categorySlug }: { categorySlug?: string }) {
   return (
     <Suspense fallback={
       <SkeletonPage><SkeletonGrid count={12} /></SkeletonPage>
     }>
-      <AppsContentInner />
+      <AppsContentInner categorySlug={categorySlug} />
     </Suspense>
   );
 }

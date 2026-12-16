@@ -90,7 +90,7 @@ export function AppRouteGate({ children }: { children: ReactNode }) {
 }
 
 /**
- * Приложение: страница-редирект сайта (`/apps/category/x`, `/invite/x`) — на сайте её делает сервер,
+ * Приложение: страница-редирект сайта (`/invite/x`) — на сайте её делает сервер,
  * здесь переводим на настоящий адрес на клиенте (resolveAppAlias).
  */
 export function AppAliasRedirect() {

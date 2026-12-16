@@ -3,19 +3,22 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 
 import ImageViewerModal, { type ImageViewerSlide } from '../components/image-viewer-modal';
 import Modal from '../components/modal';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import {
   type LegacyAppInfo,
-  type LegacyAppInfoResponse,
-  rewriteLegacyPlayUrl,
   splitScreenshots,
   toBooleanFlag,
 } from './apps-model';
+import { appPlayDestination, recentAppStorageKey, recordRecentAppLaunch } from './app-home-model';
+import { cache } from '../lib/cache.ts';
+import { GAME_CATALOG_HISTORY_KEY, gameDetailsShareUrl, parseGameDetailsId } from './game-details-route';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import ErrorState from '../components/error-state';
@@ -26,28 +29,40 @@ type AppInfoModalProps = {
   onClose: () => void;
 };
 
+const APP_INFO_CACHE = { category: 'apps', subcategory: 'info' } as const;
+const GameShareModal = dynamic(() => import('../components/share-modal'), { ssr: false });
+
 export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalProps) {
   const router = useRouter();
-  const { lang } = useAuth();
+  const { lang, user, isLoading: authLoading } = useAuth();
+  const { showNote } = useNotification();
+  const gameId = parseGameDetailsId(appId);
   const [app, setApp] = useState<LegacyAppInfo | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedScreenshotIndex, setSelectedScreenshotIndex] = useState<number | null>(null);
+  const [sharingGameId, setSharingGameId] = useState<number | null>(null);
+  const currentApp = app && gameId !== null && parseGameDetailsId(app.id) === gameId ? app : null;
+  const shareUrl = currentApp ? gameDetailsShareUrl(currentApp.id) : null;
+  const isShareOpen = Boolean(isOpen && shareUrl && sharingGameId === gameId);
 
   useEffect(() => {
-    if (!isOpen || appId === null) {
+    if (!isOpen || gameId === null) {
       return;
     }
 
     let alive = true;
+    const requestedId = gameId;
 
     async function loadApp() {
-      setLoading(true);
-      setApp(null);
+      const cacheKey = String(requestedId);
+      const cached = cache.get<Omit<LegacyAppInfo, 'link_web'>>(cacheKey, APP_INFO_CACHE);
+      setLoading(!cached);
+      setApp(cached ? { ...cached, link_web: '' } : null);
       setError('');
 
       try {
-        const data = await AncialAPI.getAppInfo<{ app?: LegacyAppInfo | LegacyAppInfo[] | null }>(appId!);
+        const data = await AncialAPI.getAppInfo<{ app?: LegacyAppInfo | LegacyAppInfo[] | null }>(requestedId);
 
         if (!alive) {
           return;
@@ -56,9 +71,23 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
         // The API might return an object with an app property that is an array or a single object.
         const appData = Array.isArray(data.app) ? data.app[0] : data.app;
         setApp(appData ?? null);
+        if (appData) {
+          const { id, name, developer, img, cover, screenshots, desk, downloads, red_chois } = appData;
+          cache.set(cacheKey, { id, name, developer, img, cover, screenshots, desk, downloads, red_chois }, APP_INFO_CACHE);
+        } else {
+          cache.remove(cacheKey, APP_INFO_CACHE);
+        }
       } catch (caughtError) {
         if (!alive) return;
-        setError(getApiMessage(caughtError instanceof Error ? caughtError.message : null, lang, lang?.loading_error || 'Ошибка загрузки'));
+        const code = caughtError instanceof Error ? caughtError.message : null;
+        if (code === 'app_banned' || code === 'pagenotfound') {
+          cache.remove(cacheKey, APP_INFO_CACHE);
+          setApp(null);
+        }
+        // При сетевой ошибке публичное превью остаётся доступным, но запуск не включаем.
+        if (code !== 'pagenotfound' && (!cached || code === 'app_banned')) {
+          setError(getApiMessage(code, lang, lang?.loading_error || 'Ошибка загрузки'));
+        }
       } finally {
         if (alive) {
           setLoading(false);
@@ -71,7 +100,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
     return () => {
       alive = false;
     };
-  }, [appId, isOpen, lang?.loading_error]);
+  }, [gameId, isOpen, lang?.loading_error]);
 
   const screenshots = useMemo(() => splitScreenshots(app?.screenshots), [app]);
   const screenshotSlides = useMemo<ImageViewerSlide[]>(
@@ -89,7 +118,9 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
     // Смена приложения/закрытие — терминальный сброс выбора скриншота.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedScreenshotIndex(null);
-  }, [appId, isOpen]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSharingGameId(null);
+  }, [gameId, isOpen]);
 
   useEffect(() => {
     if (
@@ -154,6 +185,10 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
   };
 
   const handleModalClose = () => {
+    if (isShareOpen) {
+      setSharingGameId(null);
+      return;
+    }
     if (selectedScreenshotIndex !== null) {
       closeScreenshot();
       return;
@@ -162,15 +197,17 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
     onClose();
   };
 
+  const playDestination = currentApp ? appPlayDestination(currentApp.link_web) : null;
   const handlePlay = () => {
-    if (!app) {
-      return;
-    }
+    if (!app || !playDestination) return;
 
     void AncialAPI.trackAppLaunch(app.id).catch(() => undefined);
+    recordRecentAppLaunch(recentAppStorageKey(user?.id, authLoading), app.id);
 
-    router.push(rewriteLegacyPlayUrl(app.link_web));
-    onClose();
+    // Replace the in-catalog detail entry with Play so Back returns to the
+    // catalog; a directly opened detail entry remains available via Back.
+    if (window.history.state?.[GAME_CATALOG_HISTORY_KEY] === true) router.replace(playDestination);
+    else router.push(playDestination);
   };
 
   return (
@@ -227,13 +264,27 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                   {app.desk}
                 </span>
 
-                <button
-                  className="mt-3 border border-zinc-600/30 cursor-pointer bg-purple-500 hover:bg-purple-600 text-lg font-bold px-4 py-2 active:scale-95 duration-300 w-full lg:w-fit shadow rounded-full"
-                  onClick={handlePlay}
-                  type="button"
-                >
-                  {lang?.play_in_browser ?? 'Играть в браузере'}
-                </button>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <button
+                    className="border border-zinc-600/30 cursor-pointer bg-purple-500 hover:bg-purple-600 text-lg font-bold px-4 py-2 active:scale-95 duration-300 flex-1 lg:flex-none shadow rounded-full disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={handlePlay}
+                    disabled={!playDestination}
+                    type="button"
+                  >
+                    {lang?.play_in_browser ?? 'Играть в браузере'}
+                  </button>
+                  {shareUrl ? (
+                    <button
+                      aria-haspopup="dialog"
+                      className="inline-flex shrink-0 items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-semibold text-white duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
+                      onClick={() => setSharingGameId(gameId)}
+                      type="button"
+                    >
+                      <Icon name="IC-share" className="h-5 w-5 fill-current" />
+                      {lang?.share || 'Поделиться'}
+                    </button>
+                  ) : null}
+                </div>
               </div>
               <div className="flex items-center justify-center shrink-0">
                 <AppImage
@@ -242,6 +293,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                   alt={app.name}
                   className="border border-zinc-600/30 shadow rounded-3xl w-24 lg:w-64 z-20"
                   src={app.cover}
+                  sizes="(max-width: 1023px) 96px, 256px"
                 />
               </div>
             </div>
@@ -326,6 +378,8 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                         className="h-36 sm:h-48 lg:h-64 object-cover bg-zinc-800 shadow-lg rounded-3xl border border-zinc-600/30 select-none pointer-events-none w-auto"
                         draggable={false}
                         src={image}
+                        loading="lazy"
+                        sizes="(max-width: 639px) 225px, (max-width: 1023px) 300px, 400px"
                       />
                     </button>
                   ))}
@@ -339,6 +393,18 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
           </div>
         )}
       </Modal>
+
+      {isShareOpen && shareUrl ? (
+        <GameShareModal
+          copyLabel={lang?.copylink || 'Скопировать ссылку'}
+          isOpen
+          onClose={() => setSharingGameId(null)}
+          onCopied={() => showNote({ content: lang?.linkcopied || 'Ссылка скопирована', type: 'success', time: 5 })}
+          onCopyFailed={() => showNote({ content: lang?.somethingwrong || 'Не удалось скопировать ссылку', type: 'error', time: 5 })}
+          shareUrl={shareUrl}
+          title={lang?.share || 'Поделиться'}
+        />
+      ) : null}
       {selectedScreenshot && (
         <ImageViewerModal
           activeImageIndex={selectedScreenshotIndex}
@@ -425,7 +491,7 @@ function AppInfoEmpty({ lang }: { lang: ReturnType<typeof useAuth>['lang'] }) {
     <div className="text-center w-full flex flex-col gap-0.5 justify-center items-center pb-3">
       <AppImage skeleton={false} width={224} height={224} alt="" className="h-56 w-auto" src="/img/load-placeholders/nothingfound.webp" />
       <span className="text-base text-zinc-100 w-full text-center font-black">
-        {lang?.emptycomments ?? 'Ничего не найдено'}
+        {lang?.pagenotfound ?? 'Страница не найдена'}
       </span>
       <span className="text-sm text-zinc-300 w-full text-center font-medium">
         {lang?.emptymessagesdesc ?? 'Попробуйте позже'}

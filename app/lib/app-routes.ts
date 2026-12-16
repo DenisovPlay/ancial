@@ -21,6 +21,8 @@ export type AppRouteDefinition = {
 
 /** Все динамические сегменты приложения. Необязательные catch-all обслуживает их базовая страница. */
 export const APP_DYNAMIC_ROUTES: readonly AppRouteDefinition[] = [
+  { pattern: '/apps/category/[category]' },
+  { pattern: '/apps/game/[id]' },
   { pattern: '/apps/overlay/[game]' },
   { pattern: '/call/[hash]' },
   { pattern: '/call/group/[hash]' },
@@ -137,9 +139,6 @@ export function resolveAppAlias(pathname: string, search = ''): string | null {
   const first = parts.length === 1 ? safeDecode(parts[0]) : '';
   if (first.startsWith('$') && first.length > 1) {
     return `/group/${encodeURIComponent(first.slice(1))}/`;
-  }
-  if (parts.length === 3 && parts[0] === 'apps' && parts[1] === 'category') {
-    return `/apps/?category=${parts[2]}`;
   }
   if (parts.length === 2 && parts[0] === 'invite') {
     return `/messages/invite/${parts[1]}/`;

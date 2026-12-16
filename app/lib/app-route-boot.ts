@@ -62,7 +62,6 @@ const BOOT_SOURCE = String.raw`(function (ROUTES, PLACEHOLDER) {
     if (parts.length === 1 && parts[0].charAt(0) === '@' && parts[0].length > 1) return '/profile/' + parts[0].slice(1) + '/';
     var first = parts.length === 1 ? decode(parts[0]) : '';
     if (first.charAt(0) === '$' && first.length > 1) return '/group/' + encodeURIComponent(first.slice(1)) + '/';
-    if (parts.length === 3 && parts[0] === 'apps' && parts[1] === 'category') return '/apps/?category=' + parts[2];
     if (parts.length === 2 && parts[0] === 'invite') return '/messages/invite/' + parts[1] + '/';
     if (parts.length === 1 && parts[0] === 'legal') return '/about/legal/' + search;
     if (parts[0] === 'security') return '/settings/' + parts.join('/') + '/' + search;
