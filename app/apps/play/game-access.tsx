@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { AncialAPI, type GameAccessScope } from '../../lib/api-v2';
@@ -12,74 +12,68 @@ interface GameAccessProps {
   gameId: number;
   gameTitle: string;
   siteUrl: string;
-  /**
-   * Only a verified first-party integration may supply this. Do not populate
-   * from window messages originating in an opaque sandboxed frame.
-   */
-  requestedScopes?: readonly GameAccessScope[];
-  onGranted?: (scopes: GameAccessScope[]) => void;
+  requestedScopes: readonly GameAccessScope[];
+  existingScopes: readonly GameAccessScope[];
+  onDismiss: (scopes?: GameAccessScope[]) => void;
 }
 
-export default function GameAccess({ gameId, gameTitle, siteUrl, requestedScopes, onGranted }: GameAccessProps) {
+export default function GameAccess({ gameId, gameTitle, siteUrl, requestedScopes, existingScopes, onDismiss }: GameAccessProps) {
   const { isAuthenticated, lang } = useAuth();
   const { showNote } = useNotification();
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [accepted, setAccepted] = useState<GameAccessScope[]>([]);
+  const pending = useRef(false);
   const scopeLabels: Record<GameAccessScope, string | undefined> = {
     player_id: lang?.game_access_scope_player_id,
-    saves: lang?.game_access_scope_saves,
+    player_login: lang?.game_access_scope_player_login,
     achievements: lang?.game_access_scope_achievements,
   };
   const host = connectedServiceUrl(siteUrl)?.hostname;
-  const optionalScopes = [...new Set(requestedScopes ?? [])].filter((scope) => scope === 'saves' || scope === 'achievements');
+  const optionalScopes = requestedScopes.filter((scope) => scope !== 'player_id');
 
-  if (!isAuthenticated || !host || !requestedScopes?.length) return null;
+  if (!isAuthenticated || !host || !requestedScopes.length) return null;
 
   async function allow() {
-    if (saving) return;
+    if (pending.current) return;
+    pending.current = true;
     setSaving(true);
     try {
-      const result = await AncialAPI.authorizeGameAccess(gameId, siteUrl, ['player_id', ...accepted]);
-      setDialogOpen(false);
-      onGranted?.(result.scopes);
+      const scopes = [...new Set<GameAccessScope>(['player_id', ...existingScopes, ...accepted])];
+      const result = await AncialAPI.authorizeGameAccess(gameId, siteUrl, scopes);
+      onDismiss(result.scopes);
     } catch {
       showNote({ content: lang?.game_access_save_failed, type: 'error', time: 4 });
     } finally {
+      pending.current = false;
       setSaving(false);
     }
   }
 
-  return <>
-    <button type="button" aria-haspopup="dialog" className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-900 px-4 py-2 text-sm duration-300 hover:bg-zinc-800 active:scale-95"
-      onClick={() => { setAccepted([]); setDialogOpen(true); }}>
-      {lang?.game_access_review}
-    </button>
-    <Modal isOpen={dialogOpen} onClose={() => setDialogOpen(false)} title={lang?.game_access_review} closeLabel={lang?.close}>
-      <div className="flex flex-col gap-3">
-        <p className="font-medium">{gameTitle} · {host}</p>
-        <p className="text-sm text-zinc-400">{lang?.game_access_consent_intro}</p>
-        <label className="flex items-center gap-3 text-sm text-zinc-300">
-          <input type="checkbox" checked disabled /> {scopeLabels.player_id}
-        </label>
-        {optionalScopes.map((scope) => (
-          <label key={scope} className="flex cursor-pointer items-center gap-3 text-sm text-zinc-300">
-            <input type="checkbox" checked={accepted.includes(scope)} onChange={(event) => {
+  return <Modal isOpen onClose={() => { if (!pending.current) onDismiss(); }} title={lang?.game_access_review} closeLabel={lang?.close}>
+    <div className="flex flex-col gap-3">
+      <p className="font-medium">{gameTitle} · {host}</p>
+      <p className="text-sm text-zinc-400">{lang?.game_access_consent_intro}</p>
+      <label className="flex items-center gap-3 text-sm text-zinc-300">
+        <input type="checkbox" checked disabled /> {scopeLabels.player_id}
+      </label>
+      {optionalScopes.map((scope) => (
+        <label key={scope} className="flex cursor-pointer items-center gap-3 text-sm text-zinc-300">
+          <input type="checkbox" disabled={saving || existingScopes.includes(scope)}
+            checked={accepted.includes(scope) || existingScopes.includes(scope)} onChange={(event) => {
               const enabled = event.target.checked;
               setAccepted((previous) => enabled ? [...previous, scope] : previous.filter((item) => item !== scope));
             }} /> {scopeLabels[scope]}
-          </label>
-        ))}
-        <p className="text-sm text-zinc-400">{lang?.game_access_consent_settings}</p>
-        <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" disabled={saving} onClick={() => setDialogOpen(false)}
-            className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-sm">{lang?.cancel}</button>
-          <LoadingButton onClick={() => void allow()} loading={saving}
-            className="cursor-pointer rounded-full border border-zinc-600/30 bg-indigo-600 px-4 py-2 text-sm">
-            {lang?.game_access_allow}
-          </LoadingButton>
-        </div>
+        </label>
+      ))}
+      <p className="text-sm text-zinc-400">{lang?.game_access_consent_settings}</p>
+      <div className="flex flex-wrap justify-end gap-3">
+        <button type="button" disabled={saving} onClick={() => onDismiss()}
+          className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-sm">{lang?.cancel}</button>
+        <LoadingButton onClick={() => void allow()} loading={saving}
+          className="cursor-pointer rounded-full border border-zinc-600/30 bg-indigo-600 px-4 py-2 text-sm">
+          {lang?.game_access_allow}
+        </LoadingButton>
       </div>
-    </Modal>
-  </>;
+    </div>
+  </Modal>;
 }

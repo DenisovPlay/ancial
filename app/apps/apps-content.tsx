@@ -205,7 +205,8 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
         </form>
         <Link
           className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] ml-3 cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 duration-300 rounded-full"
-          href="/settings/account"
+          aria-label={lang?.apps_library || 'Игровой профиль'}
+          href="/apps/library"
         >
           <Icon name="IC-user" className="inline w-8 h-8 fill-white" />
         </Link>

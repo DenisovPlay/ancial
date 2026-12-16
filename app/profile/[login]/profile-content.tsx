@@ -49,11 +49,14 @@ import FeedPostSkeleton from '../../feed/feed-post-skeleton';
 import { usePresence, usePresences, type UserPresence } from '../../lib/presence';
 import PresenceActivity, { PresenceCoverBadge } from '../../components/presence-activity';
 import Icon from '../../components/svg-icon';
+import { DropdownIconActions } from '../../components/dropdown-icon-actions';
 import { Dropdown, DropdownItem } from '../../components/navigation';
 import { setLocalBlockState, useUserBlockAction, type BlockKind } from '../../lib/user-blocks';
 import { apiUrl } from '../../lib/api-url';
 import ErrorState from '../../components/error-state';
 import ProfileQrButton, { PROFILE_SMALL_ACTION_CLASS } from './profile-qr-button';
+import ProfileAchievements from './profile-achievements';
+import { readGameAchievements, type GameAchievement } from '../../apps/game-achievements-model';
 import { htmlToPlainText } from '../../lib/translate';
 import ProfileInfoChips from '../../components/profile-info-chips';
 import type { ProfileInfo } from '../../lib/profile-fields';
@@ -77,6 +80,7 @@ interface UserPageData {
   groups?: GroupPreview[] | null;
   playlists?: Array<{ id: Id; img?: string | null; name?: string | null }> | null;
   playlists_total?: number | null;
+  achievements?: unknown;
   id: Id;
   img?: string | null;
   is_owner?: boolean | number | string | null;
@@ -144,6 +148,14 @@ function getUserProfileCacheKey(
   return `user_profile_cache:${viewer}:${normalizedLogin}`;
 }
 
+function withoutProfileAchievements(data: UserPageData): UserPageData {
+  // Visibility can be revoked; cached/offline profiles must not replay old achievements.
+  if (!Object.hasOwn(data, 'achievements')) return data;
+  const safe = { ...data };
+  delete safe.achievements;
+  return safe;
+}
+
 function readUserProfileCache(key: string): UserProfileCacheEntry | null {
   const parsed = cache.get<UserProfileCacheEntry>(key, { category: 'profile', subcategory: 'profile_data' });
   if (!parsed || !parsed.userData || !Array.isArray(parsed.posts)) return null;
@@ -152,13 +164,13 @@ function readUserProfileCache(key: string): UserProfileCacheEntry | null {
     currentLastId: parsed.currentLastId ?? 0,
     hasMorePages: typeof parsed.hasMorePages === 'boolean' ? parsed.hasMorePages : true,
     posts: parsed.posts,
-    userData: parsed.userData,
+    userData: withoutProfileAchievements(parsed.userData),
   };
 }
 
 // Keep it valid for 5 minutes
 function writeUserProfileCache(key: string, value: UserProfileCacheEntry) {
-  cache.set(key, value, { category: 'profile', subcategory: 'profile_data', ttl: 5 * 60 * 1000 });
+  cache.set(key, { ...value, userData: withoutProfileAchievements(value.userData) }, { category: 'profile', subcategory: 'profile_data', ttl: 5 * 60 * 1000 });
 }
 
 function clearUserProfileCache(key: string) {
@@ -189,6 +201,8 @@ export default function UserProfileContent({ login }: { login: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userData, setUserData] = useState<UserPageData | null>(null);
+  const profileAchievementFetch = useRef(0);
+  const [profileAchievements, setProfileAchievements] = useState<{ cacheKey: string; profileId: Id; values: GameAchievement[] } | null>(null);
   const [posts, setPosts] = useState<PostData[]>([]);
   usePostsRealtime(posts, setPosts);
   const [postsLoading, setPostsLoading] = useState(true);
@@ -399,6 +413,10 @@ export default function UserProfileContent({ login }: { login: string }) {
   const hasGroups = Boolean(mappedGroups?.length);
   const userPlaylists = userData?.playlists ?? [];
   const hasPlaylists = userPlaylists.length > 0;
+  const visibleAchievements = !authLoading && !blockedByUser && blockState !== 'block'
+    && profileAchievements?.cacheKey === profileCacheKey && profileAchievements.profileId === userData?.id
+    ? profileAchievements.values : [];
+  const hasAchievements = visibleAchievements.length > 0;
 
   const navigateToUser = useCallback(
     (username: string | null | undefined) => {
@@ -438,6 +456,8 @@ export default function UserProfileContent({ login }: { login: string }) {
   const loadProfile = useCallback(
     async (options?: { preserveExisting?: boolean }) => {
       const preserveExisting = options?.preserveExisting ?? false;
+      const achievementRequest = ++profileAchievementFetch.current;
+      setProfileAchievements(null);
 
       if (!preserveExisting) {
         setLoading(true);
@@ -473,7 +493,10 @@ export default function UserProfileContent({ login }: { login: string }) {
           return;
         }
 
-        setUserData(response);
+        setUserData(withoutProfileAchievements(response));
+        if (achievementRequest === profileAchievementFetch.current && !response.blocked_by_user && response.block_state !== 'block') {
+          setProfileAchievements({ cacheKey: profileCacheKey, profileId: response.id, values: readGameAchievements(response.achievements) });
+        }
         profileIdRef.current = response.id;
         setError(null);
 
@@ -982,7 +1005,7 @@ export default function UserProfileContent({ login }: { login: string }) {
           <div
             className={cn(
               'border border-zinc-600/30 md:border-b bg-zinc-900 md:rounded-3xl flex flex-col w-full md:shadow duration-300 rounded-t-3xl',
-              hasFriends || hasSubscribers || hasGroups || hasPlaylists
+              hasFriends || hasSubscribers || hasGroups || hasPlaylists || hasAchievements
                 ? 'border-b-0'
                 : 'rounded-b-3xl',
             )}
@@ -1112,17 +1135,15 @@ export default function UserProfileContent({ login }: { login: string }) {
                       {strings.report}
                     </DropdownItem>
                     {/* Это меню только для незаблокированных (заблокированным — «⋯» в плашке). */}
-                    <DropdownItem icon="IC-eye-off" onClick={() => void runBlock(blockState === 'ignore' ? 'remove' : 'ignore')}>
-                      {blockState === 'ignore' ? (lang?.unignore_user || 'Не игнорировать') : (lang?.ignore_user || 'Игнорировать')}
-                    </DropdownItem>
-                    <DropdownItem
-                      icon="IC-block"
-                      iconClassName="fill-rose-400"
-                      className="text-rose-400"
-                      onClick={() => void runBlock('block')}
-                    >
-                      {lang?.block_user || 'В чёрный список'}
-                    </DropdownItem>
+                    <DropdownIconActions actions={[
+                      {
+                        key: 'ignore',
+                        icon: 'IC-eye-off',
+                        label: blockState === 'ignore' ? (lang?.unignore_user || 'Не игнорировать') : (lang?.ignore_user || 'Игнорировать'),
+                        onClick: () => void runBlock(blockState === 'ignore' ? 'remove' : 'ignore'),
+                      },
+                      { key: 'block', icon: 'IC-block', label: lang?.block_user || 'В чёрный список', onClick: () => void runBlock('block') },
+                    ]} />
                   </Dropdown>
                 ) : null}
 
@@ -1253,7 +1274,7 @@ export default function UserProfileContent({ login }: { login: string }) {
               {hasFriends ? (
                 <PeopleSection
                   borderClassName={cn(
-                    hasSubscribers || hasGroups || hasPlaylists ? 'border-x' : 'border-x border-b rounded-b-3xl',
+                    hasSubscribers || hasGroups || hasPlaylists || hasAchievements ? 'border-x' : 'border-x border-b rounded-b-3xl',
                   )}
                   onOpen={() => setIsFriendsModalOpen(true)}
                   title={strings.friends}
@@ -1274,7 +1295,7 @@ export default function UserProfileContent({ login }: { login: string }) {
               {hasSubscribers ? (
                 <PeopleSection
                   borderClassName={cn(
-                    hasGroups || hasPlaylists ? 'border-x' : 'border-x border-b rounded-b-3xl',
+                    hasGroups || hasPlaylists || hasAchievements ? 'border-x' : 'border-x border-b rounded-b-3xl',
                   )}
                   onOpen={() => setIsSubscribersModalOpen(true)}
                   title={strings.subscribers}
@@ -1294,7 +1315,7 @@ export default function UserProfileContent({ login }: { login: string }) {
 
               {hasGroups ? (
                 <PeopleSection
-                  borderClassName={hasPlaylists ? 'border-x' : 'border-x border-b rounded-b-3xl'}
+                  borderClassName={hasPlaylists || hasAchievements ? 'border-x' : 'border-x border-b rounded-b-3xl'}
                   onOpen={() => setIsGroupsModalOpen(true)}
                   title={strings.groups}
                 >
@@ -1311,7 +1332,7 @@ export default function UserProfileContent({ login }: { login: string }) {
 
               {hasPlaylists ? (
                 <PeopleSection
-                  borderClassName="border-x border-b rounded-b-3xl"
+                  borderClassName={hasAchievements ? 'border-x' : 'border-x border-b rounded-b-3xl'}
                   onOpen={() => router.push(`/pulse/user/${encodeURIComponent(userData?.login || login)}`)}
                   title={lang?.pulse_user_playlists || 'Плейлисты'}
                 >
@@ -1325,6 +1346,8 @@ export default function UserProfileContent({ login }: { login: string }) {
                   ))}
                 </PeopleSection>
               ) : null}
+
+              {hasAchievements ? <ProfileAchievements key={profileCacheKey} achievements={visibleAchievements} /> : null}
             </div>
           </div>
 

@@ -27,6 +27,7 @@ export interface CommentEventDetail {
   parent_id?: number | null;
   actor_id?: number;
   likes_count?: number;
+  rating?: number | null;
   deleted_count?: number;
   /** Локальные события карточки (не с сервера). */
   local?: boolean;
@@ -42,6 +43,7 @@ export function emitCommentEvent(detail: CommentEventDetail) {
 
 interface ListComment {
   id: Id;
+  rating?: number | null;
   parent_id?: number | null;
   replies_count?: number | null;
   is_pinned?: boolean | number | string | null;
@@ -337,7 +339,7 @@ export function useComments<T extends ListComment>(onError?: (error: unknown) =>
           return;
         case 'like':
           if (data.parent_id) return;
-          update((current) => current.map((c) => (String(c.id) === String(data.id) ? { ...c, likes_count: data.likes_count ?? 0 } : c)));
+          update((current) => current.map((c) => (String(c.id) === String(data.id) ? { ...c, likes_count: data.likes_count ?? 0, rating: data.rating ?? c.rating } : c)));
           return;
         case 'pin':
           refresh();

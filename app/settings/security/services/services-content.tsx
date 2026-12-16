@@ -106,7 +106,7 @@ function ServicesPanel() {
   const scopes = connectedServiceScopes(selected?.scope ?? '');
   const labels: Record<string, string | undefined> = {
     player_id: lang?.game_access_scope_player_id,
-    saves: lang?.game_access_scope_saves,
+    player_login: lang?.game_access_scope_player_login,
     achievements: lang?.game_access_scope_achievements,
     profile: lang?.services_scope_profile,
   };
@@ -198,7 +198,7 @@ function ServicesPanel() {
               ? <ul className="list-disc ps-6 text-sm text-zinc-300">{scopes.map((scope) => <li key={scope}>{labels[scope] ?? scope}</li>)}</ul>
               : <p className="text-sm text-zinc-400">{lang?.services_permissions_empty}</p>}
           </div>
-          {selected.service_type === 'game' ? <p className="text-sm text-zinc-400">{lang?.game_access_revoke_keeps_saves}</p> : null}
+          {selected.service_type === 'game' ? <p className="text-sm text-zinc-400">{lang?.game_access_external_progress}</p> : null}
           <LoadingButton onClick={() => void revoke(selected)} loading={pendingAction === 'one'} disabled={pendingAction === 'all'}
             className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-red-300 duration-300 hover:bg-red-500/15 active:scale-95">
             {lang?.services_revoke}

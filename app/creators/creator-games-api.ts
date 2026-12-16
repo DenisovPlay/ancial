@@ -1,4 +1,4 @@
-import { AncialAPI } from '../lib/api-v2';
+import { AncialAPI, type GameAccessScope } from '../lib/api-v2';
 import type { AppCategorySlug } from '../apps/app-categories';
 
 export type CreatorGameSubmission = {
@@ -25,6 +25,18 @@ type Submission = {
   cover_media_id: number;
 };
 
+export interface PublishedGameBridge {
+  origin: string;
+  scopes: GameAccessScope[];
+}
+
+export interface PublishedGameData {
+  id: number;
+  name: string;
+  launch_url: string;
+  bridge?: PublishedGameBridge | null;
+}
+
 export const creatorGamesApi = {
   list: () => AncialAPI.request<CreatorGamesList>(
     '/apps/CreatorGames.php',
@@ -35,7 +47,7 @@ export const creatorGamesApi = {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(action),
   }),
-  play: (id: number) => AncialAPI.request<{ id: number; name: string; launch_url: string }>(
+  play: (id: number) => AncialAPI.request<PublishedGameData>(
     `/apps/GetPublishedGame.php?id=${id}`, { cache: 'no-store' },
   ),
 };

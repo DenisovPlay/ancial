@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import ImageViewerModal, { type ImageViewerSlide } from '../components/image-viewer-modal';
@@ -31,6 +32,7 @@ type AppInfoModalProps = {
 
 const APP_INFO_CACHE = { category: 'apps', subcategory: 'info' } as const;
 const GameShareModal = dynamic(() => import('../components/share-modal'), { ssr: false });
+const GameReviews = dynamic(() => import('./game-reviews'), { ssr: false });
 
 export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalProps) {
   const router = useRouter();
@@ -72,8 +74,8 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
         const appData = Array.isArray(data.app) ? data.app[0] : data.app;
         setApp(appData ?? null);
         if (appData) {
-          const { id, name, developer, img, cover, screenshots, desk, downloads, red_chois } = appData;
-          cache.set(cacheKey, { id, name, developer, img, cover, screenshots, desk, downloads, red_chois }, APP_INFO_CACHE);
+          const { id, name, developer, developer_id, img, cover, screenshots, desk, downloads, red_chois } = appData;
+          cache.set(cacheKey, { id, name, developer, developer_id, img, cover, screenshots, desk, downloads, red_chois }, APP_INFO_CACHE);
         } else {
           cache.remove(cacheKey, APP_INFO_CACHE);
         }
@@ -201,7 +203,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
   const handlePlay = () => {
     if (!app || !playDestination) return;
 
-    void AncialAPI.trackAppLaunch(app.id).catch(() => undefined);
+    if (user?.id) void AncialAPI.trackAppLaunch(app.id).catch(() => undefined);
     recordRecentAppLaunch(recentAppStorageKey(user?.id, authLoading), app.id);
 
     // Replace the in-catalog detail entry with Play so Back returns to the
@@ -248,7 +250,11 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                   {app.name}
                 </span>
                 <span id="favDeveloper" className="text-xl text-zinc-300 break-words">
-                  {app.developer}
+                  {parseGameDetailsId(app.developer_id) ? (
+                    <Link href={`/apps/developer/${app.developer_id}`} className="cursor-pointer hover:underline">
+                      {app.developer}
+                    </Link>
+                  ) : app.developer}
                 </span>
 
                 <div className="divide-x divide-zinc-700 w-full my-3 hidden lg:flex">
@@ -390,6 +396,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
             <span id="favDescriptionMB" className="text-zinc-400 lg:hidden px-3 mt-3">
               {app.desk}
             </span>
+            {isOpen && currentApp && gameId !== null && <GameReviews appId={gameId} />}
           </div>
         )}
       </Modal>

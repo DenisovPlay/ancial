@@ -1,5 +1,6 @@
 'use client';
 
+import { DropdownIconActions } from '../components/dropdown-icon-actions';
 import { decodeHtmlEntities, normalizeText } from '../lib/convert';
 import { cn } from '../lib/cn';
 export { cn };
@@ -538,33 +539,8 @@ export function PulseArtistsModal({
   );
 }
 
-export type PulseTrackFooterAction = {
-  icon: string;
-  key: string;
-  label: string;
-  onClick: () => void;
-};
-
-/** Нижняя строка иконок в меню трека (исполнитель / поделиться / пожаловаться) — одна на списки треков и плеер. */
-export function PulseTrackFooterActions({ actions }: { actions: PulseTrackFooterAction[] }) {
-  if (actions.length === 0) return null;
-  return (
-    <div className={cn('grid w-full gap-1.5', actions.length >= 3 ? 'grid-cols-3' : actions.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
-      {actions.map((action) => (
-        <button
-          key={action.key}
-          type="button"
-          aria-label={action.label}
-          data-tip={action.label}
-          onClick={action.onClick}
-          className="flex h-10 w-full cursor-pointer items-center justify-center rounded-3xl border border-transparent bg-zinc-700/0 text-white duration-150 hover:border-zinc-600/30 hover:bg-zinc-700/95 hover:shadow active:scale-95"
-        >
-          <Icon name={action.icon} className="inline fill-current h-6 w-6" />
-        </button>
-      ))}
-    </div>
-  );
-}
+export { DropdownIconActions as PulseTrackFooterActions };
+export type { DropdownIconAction as PulseTrackFooterAction } from '../components/dropdown-icon-actions';
 
 export function TracksPanelSkeleton({ rows = 5 }: { rows?: number }) {
   return (
@@ -999,7 +975,7 @@ export const PulseTrackRow = React.memo(function PulseTrackRow({
                   : (lang?.pulse_save_offline || 'Сохранить офлайн')}
           </DropdownItem>
         ) : null}
-        <PulseTrackFooterActions actions={footerActions} />
+        <DropdownIconActions actions={footerActions} />
       </Dropdown>
       ) : null}
       {/* Монтируем только открытым: окно на каждую строку длинного списка — лишняя работа. */}

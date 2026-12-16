@@ -12,6 +12,7 @@ import { getOriginalImageSrc } from '../lib/optimized-image-src';
 import { ensureCarouselScrollDelegation, scrollCarousel } from './carousel-delegation';
 
 import { type ImageViewerSlide } from './image-viewer-modal';
+import { DropdownIconActions } from './dropdown-icon-actions';
 import { Dropdown, DropdownItem } from './navigation';
 import { useIsUserHidden, useUserBlockAction } from '../lib/user-blocks';
 import { useAuth } from '../context/AuthContext';
@@ -936,14 +937,10 @@ const PostCardInner = memo(function PostCardInner({
               {strings.share}
             </DropdownItem>
             {canBlockAuthor ? (
-              <>
-                <DropdownItem onClick={() => void blockUser('ignore', post.author.id)} icon="IC-eye-off">
-                  {authLang?.ignore_user || 'Игнорировать'}
-                </DropdownItem>
-                <DropdownItem onClick={() => void blockUser('block', post.author.id, post.author.name)} icon="IC-block" iconClassName="fill-rose-400" className="text-rose-400">
-                  {authLang?.block_user || 'В чёрный список'}
-                </DropdownItem>
-              </>
+              <DropdownIconActions actions={[
+                { key: 'ignore', icon: 'IC-eye-off', label: authLang?.ignore_user || 'Игнорировать', onClick: () => void blockUser('ignore', post.author.id) },
+                { key: 'block', icon: 'IC-block', label: authLang?.block_user || 'В чёрный список', onClick: () => void blockUser('block', post.author.id, post.author.name) },
+              ]} />
             ) : null}
           </Dropdown>
         </div>

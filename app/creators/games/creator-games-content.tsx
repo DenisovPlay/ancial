@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { APP_CATEGORIES, appCategoryLabel, type AppCategorySlug } from '../../apps/app-categories';
 import { useAuth } from '../../context/AuthContext';
@@ -9,6 +10,8 @@ import BrandLoader from '../../components/brand-loader';
 import { getApiMessage } from '../../lib/api-v2';
 import { uploadImageDetailed } from '../../lib/upload';
 import { creatorGamesApi, type CreatorGameSubmission } from '../creator-games-api';
+
+const DeveloperEditor = dynamic(() => import('./developer-editor'), { loading: () => <BrandLoader size="sm" /> });
 
 const inputClass = 'w-full rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-white focus-visible:outline-2 focus-visible:outline-purple-400';
 const actionClass = 'cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-purple-400 disabled:cursor-not-allowed disabled:opacity-50';
@@ -48,6 +51,7 @@ export default function CreatorGamesContent() {
 
 function CreatorGamesDashboard() {
   const { lang } = useAuth();
+  const [editingPage, setEditingPage] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [mine, setMine] = useState<CreatorGameSubmission[] | null>(null);
@@ -125,6 +129,12 @@ function CreatorGamesDashboard() {
 
   return (
     <>
+      <section className="rounded-3xl border border-zinc-600/30 p-3">
+        <button type="button" className={actionClass} aria-expanded={editingPage} onClick={() => setEditingPage(!editingPage)}>
+          {lang?.developer_page_title}
+        </button>
+        {editingPage && <DeveloperEditor />}
+      </section>
       {failure ? <p role="alert" className="text-red-300">{getApiMessage(failure, lang, lang?.somethingwrong || 'Не удалось сохранить или загрузить данные')}</p> : null}
       {success ? <p role="status" className="text-emerald-300">{lang?.creator_games_submitted || 'Заявка отправлена на проверку'}</p> : null}
       <section className="rounded-3xl border border-zinc-600/30 bg-zinc-900/50 p-3">

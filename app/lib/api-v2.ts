@@ -82,7 +82,7 @@ export interface AuthService {
   service_type?: 'oauth' | 'game';
 }
 
-export type GameAccessScope = 'player_id' | 'saves' | 'achievements';
+export type GameAccessScope = 'player_id' | 'player_login' | 'achievements';
 
 export interface GameAccessStatus {
   scopes: GameAccessScope[];
@@ -711,7 +711,12 @@ export class AncialAPI {
   }
 
   static async trackAppLaunch<T = unknown>(appId: string | number): Promise<T> {
-    return this.request<T>(`/apps/DownloadCounter.php?appid=${appId}`);
+    return this.request<T>('/apps/DownloadCounter.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ app_id: appId }),
+      keepalive: true,
+    });
   }
 
   // --- POSTS ---
@@ -848,9 +853,10 @@ export class AncialAPI {
   }
 
   /** Лайк комментария (переключатель). */
-  static async likeComment(commentId: string | number): Promise<{ liked: boolean; likes_count: number }> {
+  static async likeComment(commentId: string | number, vote?: number): Promise<{ liked: boolean; likes_count: number; rating?: number | null; my_vote?: number | null }> {
     const body = new URLSearchParams({ id: String(commentId) });
-    return this.request<{ liked: boolean; likes_count: number }>('/posts/LikeComment.php', { method: 'POST', body });
+    if (vote !== undefined) body.set('vote', String(vote));
+    return this.request('/posts/LikeComment.php', { method: 'POST', body });
   }
 
   /** Закрепить / открепить комментарий (автор поста или админ сообщества). */

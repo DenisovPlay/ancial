@@ -11,6 +11,7 @@ export type LegacyAppSummary = {
 
 export type LegacyAppInfo = LegacyAppSummary & {
   developer: string;
+  developer_id?: number;
   img?: string;
   link_web: string;
   screenshots: string;

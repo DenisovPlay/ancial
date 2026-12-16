@@ -11,5 +11,5 @@ test('service detail metadata accepts HTTPS and no credentials', () => {
   for (const value of ['javascript:alert(1)', '//host.example', '/private', 'http://host.example', 'https://user@host.example']) {
     assert.equal(connectedServiceUrl(value), null);
   }
-  assert.deepEqual(connectedServiceScopes('player_id  saves saves'), ['player_id', 'saves']);
+  assert.deepEqual(connectedServiceScopes('player_id  achievements achievements'), ['player_id', 'achievements']);
 });

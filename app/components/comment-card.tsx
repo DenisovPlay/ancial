@@ -8,11 +8,14 @@ import { COMMENT_EVENT, emitCommentEvent, type CommentEventDetail, type CommentR
 import { AncialAPI } from '../lib/api-v2';
 import { useIsUserHidden, useUserBlockAction } from '../lib/user-blocks';
 import { cn } from '../lib/cn';
+import { nextCommentVote } from '../lib/comment-rating';
 import { useSanitizedHtml } from '../lib/use-sanitized-html';
 import { formatRelativeTime } from '../lib/time';
 import AccountName from './account-name';
 import AppImage from './app-image';
+import CommentPhoto from './comment-photo';
 import ImageViewerModal from './image-viewer-modal';
+import { DropdownIconActions } from './dropdown-icon-actions';
 import { Dropdown, DropdownItem } from './navigation';
 import { parsePostContentToHtml } from './post-parser';
 import Icon from './svg-icon';
@@ -31,6 +34,8 @@ export interface CommentCardData {
   replies_count?: number | null;
   reply_to?: { id: number; name: string; preview: string; username: string } | null;
   likes_count?: number | null;
+  rating?: number | null;
+  my_vote?: number | null;
   is_liked?: boolean | number | string | null;
   edited?: boolean | number | string | null;
   is_pinned?: boolean | number | string | null;
@@ -200,7 +205,7 @@ export default function CommentCard<T extends CommentCardData>({
       }
       if (detail.local || String(detail.parent_id) !== String(comment.id)) return;
       if (detail.action === 'like') {
-        setReplies((current) => current.map((r) => (String(r.id) === String(detail.id) ? { ...r, likes_count: detail.likes_count ?? 0 } : r)));
+        setReplies((current) => current.map((r) => (String(r.id) === String(detail.id) ? { ...r, likes_count: detail.likes_count ?? 0, rating: detail.rating ?? r.rating } : r)));
       } else if (detail.action === 'edit') {
         void AncialAPI.getComment<T>(detail.id).then((item) => {
           if (item) setReplies((current) => current.map((r) => (String(r.id) === String(item.id) ? item : r)));
@@ -248,19 +253,26 @@ export default function CommentCard<T extends CommentCardData>({
     if (postId) emitCommentEvent({ action: 'patch', post_id: postId, id: c.id, local: true, patch: next as Record<string, unknown> });
   };
 
-  // ---- Лайк (optimistic)
-  const liked = isTrue(c.is_liked);
-  const likes = Number(c.likes_count) || 0;
-  const toggleLike = async () => {
-    if (!isAuthenticated || c.pending) return;
-    const prev = { is_liked: liked, likes_count: likes } as Partial<T>;
-    setPatch((current) => ({ ...(current ?? {}), is_liked: !liked, likes_count: Math.max(0, likes + (liked ? -1 : 1)) } as Partial<T>));
+  const [optimisticVote, setOptimisticVote] = useState<{ id: T['id']; vote: number; rating: number } | null>(null);
+  const voteLock = useRef(false);
+  const supportsRating = c.rating != null;
+  const previousVote = c.my_vote ?? (isTrue(c.is_liked) ? 1 : 0);
+  const previousRating = c.rating ?? (Number(c.likes_count) || 0);
+  const pendingVote = optimisticVote?.id === c.id ? optimisticVote : null;
+  const voteComment = async (direction: 1 | -1) => {
+    if (!isAuthenticated || c.pending || voteLock.current || (direction < 0 && !supportsRating)) return;
+    const vote = nextCommentVote(previousVote, direction, supportsRating);
+    if (vote === null) return;
+    voteLock.current = true;
+    setOptimisticVote({ id: c.id, vote, rating: previousRating + vote - previousVote });
     try {
-      const result = await AncialAPI.likeComment(c.id);
-      applyPatch({ is_liked: result.liked, likes_count: result.likes_count } as Partial<T>);
+      const result = await AncialAPI.likeComment(c.id, supportsRating ? vote : undefined);
+      applyPatch({ is_liked: result.liked, likes_count: result.likes_count, rating: result.rating, my_vote: result.my_vote } as Partial<T>);
     } catch (error) {
-      console.error('Like comment failed', error);
-      setPatch((current) => ({ ...(current ?? {}), ...prev }));
+      console.error('Comment rating failed', error);
+    } finally {
+      voteLock.current = false;
+      setOptimisticVote(null);
     }
   };
 
@@ -313,7 +325,6 @@ export default function CommentCard<T extends CommentCardData>({
   const canBlockAuthor = isAuthenticated && !isOwn && authorId > 0;
   const pinned = !nested && isTrue(c.is_pinned);
   const actions = c.pending ? [] : [
-    onReply ? { key: 'reply', icon: 'IC-reply', label: replyLabel, onClick: () => onReply(c) } : null,
     isTrue(c.can_edit) ? { key: 'edit', icon: 'IC-edit', label: lang?.comment_edit || 'Изменить', onClick: startEdit } : null,
     !nested && isTrue(c.can_pin)
       ? { key: 'pin', icon: 'IC-pin', label: pinned ? (lang?.comment_unpin || 'Открепить') : (lang?.comment_pin || 'Закрепить'), onClick: () => void togglePin() }
@@ -323,13 +334,15 @@ export default function CommentCard<T extends CommentCardData>({
     canBlockAuthor ? { key: 'ignore', icon: 'IC-eye-off', label: lang?.ignore_user || 'Игнорировать', onClick: () => void blockUser('ignore', authorId) } : null,
     canBlockAuthor ? { key: 'block', icon: 'IC-block', label: lang?.block_user || 'В чёрный список', onClick: () => void blockUser('block', authorId, c.user.name) } : null,
   ].filter((action) => action !== null);
+  const moderation = actions.filter((action) => action.key === 'ignore' || action.key === 'block');
+  const editingActions = actions.filter((action) => action.key === 'edit' || action.key === 'delete');
 
   const card = (
     <div
       id={`comment${c.id}`}
       className={cn(
         'flex w-full flex-col border border-zinc-600/30 duration-300',
-        nested ? 'rounded-2xl bg-zinc-800/30 p-2.5' : 'rounded-3xl bg-zinc-800/50 p-3 shadow',
+        nested ? 'rounded-3xl bg-zinc-800/30 p-3' : 'rounded-3xl bg-zinc-800/50 p-3 shadow',
         c.pending && 'opacity-60',
       )}
     >
@@ -384,11 +397,22 @@ export default function CommentCard<T extends CommentCardData>({
             triggerClassName="hover:bg-zinc-800/50"
             menuClassName="-mt-8 min-w-44 rounded-2xl"
           >
-            {actions.map((action) => (
-              <DropdownItem key={action.key} onClick={action.onClick} icon={action.icon} className="p-1 text-sm" iconClassName="w-5 h-5">
-                {action.label}
-              </DropdownItem>
-            ))}
+            {actions.map((action) => {
+              if (editingActions.length === 2 && editingActions.includes(action)) {
+                return action.key === 'edit' ? (
+                  <DropdownIconActions key="editing" actions={editingActions.map((entry) => ({ ...entry, danger: entry.key === 'delete' }))} />
+                ) : null;
+              }
+              if (moderation.length === 2 && moderation.includes(action)) return null;
+              return (
+                <DropdownItem key={action.key} onClick={action.onClick} icon={action.icon} className="p-1 text-sm" iconClassName="w-5 h-5">
+                  {action.label}
+                </DropdownItem>
+              );
+            })}
+            {moderation.length === 2 ? (
+              <DropdownIconActions actions={moderation} />
+            ) : null}
           </Dropdown>
         ) : null}
       </div>
@@ -467,19 +491,7 @@ export default function CommentCard<T extends CommentCardData>({
 
       {c.img ? (
         <>
-          <button
-            type="button"
-            onClick={() => setViewerOpen(true)}
-            className="mt-2 block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-2xl border border-zinc-600/30"
-          >
-            <AppImage
-              width={c.img_w || 600}
-              height={c.img_h || 400}
-              src={c.img}
-              alt=""
-              className="block h-auto max-h-96 w-auto max-w-full object-cover"
-            />
-          </button>
+          <CommentPhoto src={c.img} width={c.img_w} height={c.img_h} onOpen={() => setViewerOpen(true)} />
           <ImageViewerModal
             activeImageIndex={viewerOpen ? 0 : null}
             images={[{ url: c.img }]}
@@ -492,26 +504,45 @@ export default function CommentCard<T extends CommentCardData>({
       ) : null}
 
       {!c.pending ? (
-        <div className="-mb-1 mt-2 flex items-center gap-3">
-          <button
-            type="button"
-            aria-label={lang?.comment_like || 'Нравится'}
-            aria-pressed={liked}
-            disabled={!isAuthenticated}
-            onClick={() => void toggleLike()}
-            className={cn(
-              'group flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2 text-sm font-semibold duration-300 hover:bg-zinc-700/50 active:scale-95 disabled:cursor-default disabled:hover:bg-transparent',
-              liked ? 'text-pink-400' : 'text-zinc-400',
-            )}
-          >
-            <Icon name={liked ? 'IC-heart-filled' : 'IC-heart'} className={cn('h-5 w-5 duration-300', liked ? 'fill-pink-400' : 'fill-zinc-400 group-hover:fill-zinc-300')} />
-            {likes > 0 ? <span>{likes}</span> : null}
-          </button>
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-zinc-400">
+          <div className="inline-flex items-center gap-1">
+            {([1, 0, -1] as const).map((direction) => {
+              if (direction === 0) return <span key="rating" className="min-w-[2ch] text-center tabular-nums">{pendingVote?.rating ?? previousRating}</span>;
+              if (direction === -1 && !supportsRating) return null;
+              const selected = (pendingVote?.vote ?? previousVote) === direction;
+              return (
+                <button
+                  key={direction}
+                  type="button"
+                  aria-label={direction === 1 ? (lang?.comment_upvote ?? 'Повысить рейтинг') : (lang?.comment_downvote ?? 'Понизить рейтинг')}
+                  aria-pressed={selected}
+                  disabled={!isAuthenticated || Boolean(pendingVote)}
+                  className="inline-flex h-8 w-8 items-center justify-center duration-300 enabled:cursor-pointer active:scale-95"
+                  onClick={() => void voteComment(direction)}
+                >
+                  <Icon
+                    name={direction === 1 ? 'IC-vote-up' : 'IC-chevron-down'}
+                    className={cn('h-6 w-6', direction === 1
+                      ? (selected ? 'fill-green-500' : 'fill-zinc-400 hover:fill-green-500')
+                      : (selected ? 'fill-red-500' : 'fill-zinc-400 hover:fill-red-500'))}
+                  />
+                </button>
+              );
+            })}
+          </div>
+          {onReply ? (
+            <button type="button" aria-label={replyLabel} title={replyLabel} onClick={() => onReply(c)}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full fill-zinc-400 duration-300 hover:fill-zinc-100 active:scale-95">
+              <Icon name="IC-reply" className="h-5 w-5" />
+            </button>
+          ) : null}
 
           {!nested && repliesCount > 0 ? (
             <button
               type="button"
               onClick={() => setRepliesOpen((value) => !value)}
+              aria-expanded={repliesOpen}
+              aria-controls={`comment-replies-${c.id}`}
               className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 duration-300 hover:text-purple-200 active:scale-95"
             >
               <span className="h-px w-6 bg-purple-300/50" />
@@ -530,12 +561,13 @@ export default function CommentCard<T extends CommentCardData>({
   if (authorHidden) return null;
 
   return (
-    <div className="flex w-full flex-col">
+    <div className="isolate flex w-full flex-col">
       {card}
       {repliesOpen ? (
-        <div className="ml-5 mt-2 flex flex-col gap-2 border-l-2 border-zinc-700/60 pl-3">
+        <div id={`comment-replies-${c.id}`} className="relative ml-3 flex min-w-0 flex-col gap-1.5 pl-3.5 pt-1.5">
+          <span aria-hidden="true" className="pointer-events-none absolute -top-3 bottom-0 left-0 -z-10 w-0.5 rounded-b-full bg-current opacity-25" />
           {repliesLoading && replies.length === 0 ? (
-            <div aria-hidden className="h-16 animate-pulse rounded-2xl bg-zinc-800/50" />
+            <div aria-hidden className="h-16 animate-pulse rounded-3xl bg-zinc-800/50" />
           ) : (
             replies.map((reply) => (
               <CommentCard

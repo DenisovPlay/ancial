@@ -4,6 +4,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { useSanitizedHtml } from '../../lib/use-sanitized-html';
 import { useAppearanceMotion } from '../../lib/use-appearance';
 import { SITE_DOMAIN } from '../../config';
+import dynamic from 'next/dynamic';
 import { m, AnimatePresence } from 'framer-motion';
 import { useCopyToClipboard } from '../../hooks/use-copy-to-clipboard';
 import { useMentionNavigation } from '../../hooks/use-mention-navigation';
@@ -41,9 +42,12 @@ import {
 import { isSingleSticker } from '../../lib/stickers-service';
 import PostPreview from './post-preview';
 import TrackPreview from './track-preview';
+import { getMessageGameIds } from '../../apps/game-preview-model';
 import MessageAttachments from './message-attachments';
 import ChatImage from './chat-image';
 import AppImage from '../../components/app-image';
+
+const GamePreview = dynamic(() => import('./game-preview'), { ssr: false });
 
 function SevenTvStickerMessage({
   stickerId,
@@ -294,6 +298,8 @@ function MessageBubble({
     return Array.from(ids);
   }, [messageBodyRaw, domain]);
 
+  const gameIds = useMemo(() => getMessageGameIds(messageBodyRaw), [messageBodyRaw]);
+
   const [loadedPosts, setLoadedPosts] = useState<string[]>([]);
   const [loadedTracks, setLoadedTracks] = useState<string[]>([]);
 
@@ -440,12 +446,13 @@ function MessageBubble({
     }, 500);
   };
 
-  const blocks: Array<{ type: 'reply' | 'post' | 'track' | 'attachments' | 'main'; id: string }> = [];
+  const blocks: Array<{ type: 'reply' | 'post' | 'track' | 'game' | 'attachments' | 'main'; id: string }> = [];
   if (message.reply_to) {
     blocks.push({ type: 'reply', id: 'reply' });
   }
   postIds.forEach((id) => blocks.push({ type: 'post', id }));
   trackIds.forEach((id) => blocks.push({ type: 'track', id }));
+  gameIds.forEach((id) => blocks.push({ type: 'game', id: String(id) }));
   if (hasAnyImages) {
     blocks.push({ type: 'attachments', id: 'attachments' });
   }
@@ -889,6 +896,8 @@ function MessageBubble({
                           }}
                         />
                       )}
+
+                      {block.type === 'game' && <GamePreview gameId={Number(block.id)} />}
 
                       {block.type === 'attachments' && (
                         <div className="flex flex-col">

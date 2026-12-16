@@ -38,7 +38,7 @@ export default function BlockConfirmModal() {
           <button
             type="button"
             onClick={() => resolveBlockConfirm(true)}
-            className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-rose-600 text-white duration-300 hover:bg-rose-500 active:scale-95"
+            className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-zinc-700 text-white duration-300 hover:bg-zinc-700/70 active:scale-95"
           >
             <Icon name="IC-block" className="h-5 w-5 fill-white" />
             {lang?.block_user || 'В чёрный список'}

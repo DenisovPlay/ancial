@@ -22,6 +22,7 @@ export type AppRouteDefinition = {
 /** Все динамические сегменты приложения. Необязательные catch-all обслуживает их базовая страница. */
 export const APP_DYNAMIC_ROUTES: readonly AppRouteDefinition[] = [
   { pattern: '/apps/category/[category]' },
+  { pattern: '/apps/developer/[id]' },
   { pattern: '/apps/game/[id]' },
   { pattern: '/apps/overlay/[game]' },
   { pattern: '/apps/play/[id]' },
