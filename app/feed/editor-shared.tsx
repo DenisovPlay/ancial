@@ -149,12 +149,6 @@ export async function uploadPostImageFiles({
     imagesRef.current = [...imagesRef.current, draftImage];
     setImages((currentImages) => [...currentImages, draftImage]);
 
-    showNote({
-      content: strings.loading,
-      type: 'info',
-      time: 5,
-    });
-
     try {
       const uploadedUrl = await uploadImage(file, { type: 'post', targetType: 'post' });
 
@@ -174,12 +168,6 @@ export async function uploadPostImageFiles({
             : currentImage,
         ),
       );
-
-      showNote({
-        content: strings.uploadedcompl,
-        type: 'success',
-        time: 5,
-      });
     } catch (error) {
       console.error('Image upload failed', error);
 

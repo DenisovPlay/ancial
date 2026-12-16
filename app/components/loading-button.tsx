@@ -18,6 +18,8 @@ export interface ButtonLoadingContentProps {
   successText?: ReactNode;
   /** Дополнительные классы для иконки спиннера. */
   spinnerClassName?: string;
+  /** Скрыть спиннер, если в кнопке есть постоянная иконка. */
+  showLoadingSpinner?: boolean;
   children: ReactNode;
 }
 
@@ -31,6 +33,7 @@ export function ButtonLoadingContent({
   loadingText,
   successText,
   spinnerClassName,
+  showLoadingSpinner = true,
   children,
 }: ButtonLoadingContentProps) {
   const animate = useAppearanceMotion().expand;
@@ -46,7 +49,9 @@ export function ButtonLoadingContent({
           transition={{ duration: 0.18, ease: 'easeOut' }}
           className="inline-flex items-center justify-center gap-3"
         >
-          <Icon name="IC-loader" className={cn('w-5 h-5 animate-spin fill-current shrink-0', spinnerClassName)} />
+          {showLoadingSpinner ? (
+            <Icon name="IC-loader" className={cn('w-5 h-5 animate-spin fill-current shrink-0', spinnerClassName)} />
+          ) : null}
           {loadingText ? <span>{loadingText}</span> : null}
         </m.span>
       ) : success ? (

@@ -238,8 +238,8 @@ export default function MessagesContent() {
   const [editingValue, setEditingValue] = useState('');
   const [forwardingMessage, setForwardingMessage] = useState<DialogMessage | null>(null);
   const savedDialogEnsuredRef = useRef(false);
-  const [uploadingMessageImage, setUploadingMessageImage] = useState(false);
   const [attachedImages, setAttachedImages] = useState<AttachedChatImage[]>([]);
+  const hasUploadingAttachments = attachedImages.some((attachment) => attachment.uploading);
   const [isDraggingOverChat, setIsDraggingOverChat] = useState(false);
   const [uploadingDialogBackground, setUploadingDialogBackground] = useState(false);
   const [wallpaperPreview, setWallpaperPreview] = useState<ChatWallpaperPreview | null>(null);
@@ -2304,15 +2304,7 @@ export default function MessagesContent() {
       return;
     }
 
-    const stillUploading = attachedImages.some((i) => i.uploading);
-    if (stillUploading) {
-      notify({
-        content: lang?.['loading...'] || 'Загрузка изображений...',
-        type: 'info',
-        time: 2,
-      });
-      return;
-    }
+    if (hasUploadingAttachments) return;
 
     const currentAttached = [...attachedImages];
     const currentReplyingTo = replyingTo;
@@ -3450,14 +3442,10 @@ export default function MessagesContent() {
                           <button
                             type="button"
                             onClick={() => imageInputRef.current?.click()}
-                            disabled={!selectedDialog || !canUseComposer || uploadingMessageImage}
+                            disabled={!selectedDialog || !canUseComposer}
                             className="group relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 active:scale-95 mb-[1px]"
                           >
-                            {uploadingMessageImage ? (
-                              <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-zinc-500" />
-                            ) : (
-                              <Icon name="IC-image" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 duration-300" />
-                            )}
+                            <Icon name="IC-image" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 duration-300" />
                           </button>
 
                           {!selectedDialog || !canUseComposer ? (
@@ -3499,10 +3487,15 @@ export default function MessagesContent() {
 
                           <button
                             type="submit"
-                            disabled={!selectedDialog || !canUseComposer}
+                            disabled={!selectedDialog || !canUseComposer || hasUploadingAttachments}
+                            aria-busy={hasUploadingAttachments}
                             className="relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-purple-500 disabled:cursor-not-allowed disabled:bg-zinc-500/50 disabled:opacity-70 active:scale-95 mb-[1px]"
                           >
-                            <Icon name="IC-send" className="h-8 w-8 fill-white" />
+                            {hasUploadingAttachments ? (
+                              <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-white" />
+                            ) : (
+                              <Icon name="IC-send" className="h-8 w-8 fill-white" />
+                            )}
                           </button>
                         </form>
                       </div>

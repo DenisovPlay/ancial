@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Modal from '../../components/modal';
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
+import { LiquidSegmented } from '../../components/liquid-segmented';
 import { MOBILE_APP_DOWNLOAD_URL, SITE_URL } from '../../config';
 import { cn } from '../../lib/cn';
 import { useAppReleases } from '../../lib/use-app-release';
@@ -49,29 +50,6 @@ export function useQrDataUrl(value: string | null) {
 
 type Method = 'file' | 'pwa';
 
-/** Переключатель способов установки (как выбор Email/Телефон/Логин в окне перевода кошелька). */
-function MethodSwitch({ method, onChange, options }: { method: Method; onChange: (next: Method) => void; options: Array<{ id: Method; label: string }> }) {
-  return (
-    <div role="tablist" className="flex rounded-3xl border border-zinc-800 bg-zinc-950/40 p-0.5">
-      {options.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          role="tab"
-          aria-selected={method === option.id}
-          onClick={() => onChange(option.id)}
-          className={cn(
-            'flex-1 cursor-pointer rounded-full py-2 text-center text-sm font-semibold duration-300 active:scale-95',
-            method === option.id ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200',
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** Содержимое выбранной платформы; key по платформе сбрасывает выбор способа при смене. */
 function InstallBody({ lang, platform }: { lang: Lang; platform: Platform }) {
   const releases = useAppReleases();
@@ -111,12 +89,15 @@ function InstallBody({ lang, platform }: { lang: Lang; platform: Platform }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <MethodSwitch
-        method={method}
+      <LiquidSegmented
+        value={method}
         onChange={setMethod}
+        fullWidth
+        size="sm"
+        ariaLabel={isApk ? (lang?.mobile_app_for_android || 'Для Android') : (lang?.mobile_app_for_iphone || 'Для iPhone')}
         options={[
-          { id: 'file', label: isApk ? (lang?.mobile_app_method_apk || 'APK-файл') : (lang?.mobile_app_method_ipa || 'IPA-файл') },
-          { id: 'pwa', label: lang?.mobile_app_method_pwa || 'PWA' },
+          { value: 'file', label: isApk ? (lang?.mobile_app_method_apk || 'APK-файл') : (lang?.mobile_app_method_ipa || 'IPA-файл'), className: 'text-sm font-semibold' },
+          { value: 'pwa', label: lang?.mobile_app_method_pwa || 'PWA', className: 'text-sm font-semibold' },
         ]}
       />
 
@@ -171,6 +152,8 @@ export function InstallModal({
       isOpen={platform !== null}
       onClose={onClose}
       width="sm"
+      // Своя раскладка отключает анимацию высоты тела при смене способа установки.
+      bodyClassName="flex flex-col [scrollbar-gutter:stable]"
       title={platform === 'ios' ? (lang?.mobile_app_for_iphone || 'Для iPhone') : (lang?.mobile_app_for_android || 'Для Android')}
     >
       {platform ? <InstallBody key={platform} lang={lang} platform={platform} /> : null}

@@ -21,6 +21,7 @@ import {
     cn,
 } from './editor-shared';
 import AppImage from '../components/app-image';
+import { ButtonLoadingContent } from '../components/loading-button';
 import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
 import { topicLabel, POST_TOPICS, topicKey } from '../lib/post-topics';
@@ -203,10 +204,17 @@ export function FeedEditorUI({
                             type="button"
                             onClick={() => void handleSubmit()}
                             disabled={isSubmitting || hasUploadingImages || isContentOverLimit}
-                            className="border border-zinc-600/30 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 px-3 py-1 shadow rounded-3xl shrink-0 text-sm cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
+                            aria-busy={hasUploadingImages || undefined}
+                            className="overflow-hidden border border-zinc-600/30 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 px-3 py-1 shadow rounded-3xl shrink-0 text-sm cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
                         >
                             <Icon name="IC-send" className="fill-white w-6 h-6 inline" />
-                            <span>{mode === 'create' ? strings.publicpost : strings.save}</span>
+                            <ButtonLoadingContent
+                                loading={hasUploadingImages}
+                                loadingText={topicLang?.wait_loading || 'Подождите...'}
+                                showLoadingSpinner={false}
+                            >
+                                {mode === 'create' ? strings.publicpost : strings.save}
+                            </ButtonLoadingContent>
                         </button>
                     </div>
                     <div className={cn('flex flex-col w-full max-w-3xl', activeTab !== 'write' && 'hidden')}>
