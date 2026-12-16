@@ -1331,7 +1331,7 @@ export class AncialAPI {
   /** Дневные подборки главной («Для тебя сегодня»); tz — часовой пояс браузера, сутки считаются по нему. */
   static async pulseGetDailyCards<T = unknown>(): Promise<T> {
     const tz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
-    const response = await this.request<{ daily?: T }>(`/pulse/GetHomePage.php?type=daily&tz=${encodeURIComponent(tz || '')}`);
+    const response = await this.request<{ daily?: T }>(`/pulse/GetHomePage.php?type=daily&cover=single&tz=${encodeURIComponent(tz || '')}`);
     return response?.daily as T;
   }
 
@@ -1366,7 +1366,9 @@ export class AncialAPI {
   }
 
   static async pulseGetPlaylistMeta<T = unknown>(id: string | number): Promise<T> {
-    return this.request<T>(`/pulse/GetPlaylist.php?pid=${id}`);
+    const daily = /^-1[123]$/.test(String(id));
+    const tz = daily && typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
+    return this.request<T>(`/pulse/GetPlaylist.php?pid=${id}${daily ? `&cover=single&tz=${encodeURIComponent(tz || '')}` : ''}`);
   }
 
   static async pulseGetPlaylist<T = unknown>(params: { id?: string | number, pid?: string | number, gid?: string, aid?: string | number, tid?: string | number }): Promise<T> {

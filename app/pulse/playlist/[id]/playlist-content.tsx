@@ -58,6 +58,7 @@ import ErrorState from '../../../components/error-state';
 
 type PlaylistPageResponse = {
   is_liked?: boolean;
+  daily_cover?: string | null;
   playlist?: PulsePlaylistMeta | null;
 };
 
@@ -105,6 +106,8 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
     [cachedPlaylist, playlistId],
   );
 
+  const dailyKey = isAuthenticated && user?.id && /^-1[123]$/.test(playlistId) ? `${user.id}:${playlistId}` : '';
+  const [daily, setDaily] = useState<{ key: string; cover: string | null } | null>(null);
   const [playlist, setPlaylist] = useState<PulsePlaylistMeta | null>(cachedPlaylist);
   const [playlistLiked, setPlaylistLiked] = useState(Boolean(cachedPlaylistResponse?.is_liked));
   const [tracks, setTracks] = useState<PulseTrack[]>(cachedTracks);
@@ -125,7 +128,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   const playlistActive = currentCollectionId === playlistPlayTarget.id && isPlaying;
   const playlistTitle = getPlaylistTitle(playlistId, playlist, tracks, lang);
   const playlistArtist = decodeHtmlEntities(playlist?.artist);
-  const playlistCover = getPlaylistCover(playlistId, playlist, tracks);
+  const playlistCover = (dailyKey && daily?.key === dailyKey ? daily.cover : null) || getPlaylistCover(playlistId, playlist, tracks);
   const playlistDescription = decodeHtmlEntities(playlist?.desk);
   const playlistLikes = normalizeText(String(playlist?.likes ?? '0')) || '0';
   const canUploadTrack = canUploadToPulseFavoritesPlaylist(playlistId, playlist);
@@ -175,11 +178,12 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
       .then((result) => {
         if (cancelled) return;
 
+        if (dailyKey) setDaily({ key: dailyKey, cover: result.daily_cover ?? null });
         const nextPlaylist = result.playlist ?? builtinPlaylist;
         setPlaylist(nextPlaylist);
         setPlaylistLiked(Boolean(result.is_liked));
 
-        if (nextPlaylist) {
+        if (nextPlaylist && !dailyKey) {
           writePulseJsonCache(getPulsePlaylistCacheKey(playlistId), {
             ...result,
             playlist: nextPlaylist,
@@ -213,7 +217,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
     return () => {
       cancelled = true;
     };
-  }, [authLoading, builtinPlaylist, cachedPlaylist, isAuthenticated, isBuiltinPlaylist, lang?.somethingwrong, playlistId, router]);
+  }, [authLoading, builtinPlaylist, cachedPlaylist, dailyKey, isAuthenticated, isBuiltinPlaylist, lang?.somethingwrong, playlistId, router]);
 
   useEffect(() => {
     let cancelled = false;

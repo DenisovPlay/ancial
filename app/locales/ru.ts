@@ -690,6 +690,7 @@ export const ru: Record<string, string> = {
     "comment_like": "Нравится",
   "comment_upvote": "Повысить рейтинг комментария",
   "comment_downvote": "Понизить рейтинг комментария",
+  "comment_downvote_unavailable": "Сервер пока не поддерживает голосование против",
     "comment_more_replies": "Показать ещё ответы",
     "comment_show_replies": "Показать ответы",
     "comment_hide_replies": "Скрыть ответы",

@@ -508,23 +508,30 @@ export default function CommentCard<T extends CommentCardData>({
           <div className="inline-flex items-center gap-1">
             {([1, 0, -1] as const).map((direction) => {
               if (direction === 0) return <span key="rating" className="min-w-[2ch] text-center tabular-nums">{pendingVote?.rating ?? previousRating}</span>;
-              if (direction === -1 && !supportsRating) return null;
+              const unavailable = direction === -1 && !supportsRating;
+              const label = direction === 1 ? (lang?.comment_upvote ?? 'Повысить рейтинг') : (lang?.comment_downvote ?? 'Понизить рейтинг');
+              const unavailableReason = unavailable ? (lang?.comment_downvote_unavailable ?? 'Сервер пока не поддерживает голосование против') : undefined;
               const selected = (pendingVote?.vote ?? previousVote) === direction;
               return (
                 <button
                   key={direction}
                   type="button"
-                  aria-label={direction === 1 ? (lang?.comment_upvote ?? 'Повысить рейтинг') : (lang?.comment_downvote ?? 'Понизить рейтинг')}
+                  aria-label={unavailableReason ? `${label}: ${unavailableReason}` : label}
+                  aria-disabled={unavailable || undefined}
+                  title={unavailableReason}
                   aria-pressed={selected}
                   disabled={!isAuthenticated || Boolean(pendingVote)}
-                  className="inline-flex h-8 w-8 items-center justify-center duration-300 enabled:cursor-pointer active:scale-95"
-                  onClick={() => void voteComment(direction)}
+                  className={cn(
+                    'group inline-flex h-8 w-8 items-center justify-center rounded-full duration-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-300',
+                    unavailable ? 'cursor-not-allowed opacity-50' : 'enabled:cursor-pointer enabled:active:scale-95',
+                  )}
+                  onClick={unavailable ? undefined : () => void voteComment(direction)}
                 >
                   <Icon
                     name={direction === 1 ? 'IC-vote-up' : 'IC-chevron-down'}
                     className={cn('h-6 w-6', direction === 1
-                      ? (selected ? 'fill-green-500' : 'fill-zinc-400 hover:fill-green-500')
-                      : (selected ? 'fill-red-500' : 'fill-zinc-400 hover:fill-red-500'))}
+                      ? (selected ? 'fill-green-500' : 'fill-zinc-400 group-enabled:group-hover:fill-green-500')
+                      : (selected ? 'fill-red-500' : unavailable ? 'fill-zinc-400' : 'fill-zinc-400 group-enabled:group-hover:fill-red-500'))}
                   />
                 </button>
               );
@@ -532,8 +539,8 @@ export default function CommentCard<T extends CommentCardData>({
           </div>
           {onReply ? (
             <button type="button" aria-label={replyLabel} title={replyLabel} onClick={() => onReply(c)}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full fill-zinc-400 duration-300 hover:fill-zinc-100 active:scale-95">
-              <Icon name="IC-reply" className="h-5 w-5" />
+              className="group inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700/60 focus-visible:bg-zinc-700/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-300 active:scale-95">
+              <Icon name="IC-reply" className="h-5 w-5 fill-zinc-400 duration-300 group-hover:fill-zinc-100 group-focus-visible:fill-zinc-100" />
             </button>
           ) : null}
 
@@ -565,7 +572,12 @@ export default function CommentCard<T extends CommentCardData>({
       {card}
       {repliesOpen ? (
         <div id={`comment-replies-${c.id}`} className="relative ml-3 flex min-w-0 flex-col gap-1.5 pl-3.5 pt-1.5">
-          <span aria-hidden="true" className="pointer-events-none absolute -top-3 bottom-0 left-0 -z-10 w-0.5 rounded-b-full bg-current opacity-25" />
+          {/* Clip the part behind the translucent parent, including its rounded border. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-3 bottom-0 left-0 -z-10 w-0.5 rounded-b-full bg-current opacity-25"
+            style={{ maskImage: 'radial-gradient(circle calc(var(--radius-3xl) + 1px) at calc(var(--radius-3xl) - var(--spacing) * 3) calc(var(--spacing) * 3 - var(--radius-3xl)), transparent 99%, black 100%)' }}
+          />
           {repliesLoading && replies.length === 0 ? (
             <div aria-hidden className="h-16 animate-pulse rounded-3xl bg-zinc-800/50" />
           ) : (

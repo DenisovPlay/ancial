@@ -690,6 +690,7 @@ export const be: Record<string, string> = {
     "comment_like": "Падабаецца",
   "comment_upvote": "Павысіць рэйтынг каментарыя",
   "comment_downvote": "Панізіць рэйтынг каментарыя",
+  "comment_downvote_unavailable": "Сервер пакуль не падтрымлівае галасаванне супраць",
     "comment_more_replies": "Паказаць яшчэ адказы",
     "comment_show_replies": "Паказаць адказы",
     "comment_hide_replies": "Схаваць адказы",

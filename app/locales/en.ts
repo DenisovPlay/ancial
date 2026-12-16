@@ -661,6 +661,7 @@ export const en: Record<string, string> = {
   "comment_like": "Like",
   "comment_upvote": "Upvote comment",
   "comment_downvote": "Downvote comment",
+  "comment_downvote_unavailable": "This server does not yet support downvoting",
   "comment_more_replies": "Show more replies",
   "comment_show_replies": "Show replies",
   "comment_hide_replies": "Hide replies",
