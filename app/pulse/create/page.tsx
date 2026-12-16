@@ -8,6 +8,7 @@ import { getPulseBackgroundColorByMood, } from '../pulse-components';
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
 import BrandLoader from '../../components/brand-loader';
+import { listCreatorTracks } from './creator-track-page';
 
 type StatsData = {
   total_listens: number;
@@ -35,21 +36,25 @@ export default function PulseCreateOverviewPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let current = true;
     if (isAuthenticated) {
       Promise.all([
         AncialAPI.pulseManagement<StatsData>('stats', 'get', {}),
-        AncialAPI.pulseManagement<RecentTrack[]>('track', 'list', {}),
+        listCreatorTracks<RecentTrack>({ limit: 5 }),
       ])
         .then(([statsRes, tracksRes]) => {
+          if (!current) return;
           if (statsRes) {
             setStats(statsRes);
           }
-          if (Array.isArray(tracksRes)) {
-            setRecentTracks(tracksRes.slice(0, 5));
+          if (Array.isArray(tracksRes.tracks)) {
+            setRecentTracks(tracksRes.tracks);
           }
         })
-        .finally(() => setLoading(false));
+        .catch((error: unknown) => { if (current) console.error(error); })
+        .finally(() => { if (current) setLoading(false); });
     }
+    return () => { current = false; };
   }, [isAuthenticated]);
 
   const formatNumber = (num: number) => {

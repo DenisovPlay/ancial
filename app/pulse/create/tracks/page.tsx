@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { useAuth } from '../../../context/AuthContext';
@@ -12,6 +12,9 @@ import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
 import { publicUrl } from '../../../lib/api-url';
 import BrandLoader from '../../../components/brand-loader';
+import ErrorState from '../../../components/error-state';
+import { LoadingButton } from '../../../components/loading-button';
+import { listCreatorTracks, mergeCreatorTracks } from '../creator-track-page';
 
 interface PulseTrackRow {
   id: number | string;
@@ -26,14 +29,21 @@ interface PulseTrackRow {
 }
 
 export default function PulseCreateTracksPage() {
-  const { lang, isAuthenticated } = useAuth();
+  const { lang, isAuthenticated, user } = useAuth();
   const { showNote } = useNotification();
   const copyToClipboard = useCopyToClipboard();
 
-  const [tracks, setTracks] = useState<PulseTrackRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'public' | 'hidden'>('all');
+  const [revision, refresh] = useState(0);
+  const scope = JSON.stringify([isAuthenticated, user?.id, searchQuery.trim(), statusFilter, revision]);
+  const [snapshot, setSnapshot] = useState<{ scope: string; tracks: PulseTrackRow[]; next: number | null }>();
+  const [loadError, setLoadError] = useState('');
+  const [loadingMore, setLoadingMore] = useState<string | null>(null);
+  const active = useRef<symbol | null>(null);
+  const loadingMoreRequest = useRef<symbol | null>(null);
+  const filteredTracks = snapshot?.scope === scope ? snapshot.tracks : [];
+  const loading = snapshot?.scope !== scope && loadError !== scope;
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [trackToDelete, setTrackToDelete] = useState<number | null>(null);
@@ -42,21 +52,43 @@ export default function PulseCreateTracksPage() {
   const [playingTrackId, setPlayingTrackId] = useState<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const fetchTracks = () => {
-    setLoading(true);
-    AncialAPI.pulseManagement<PulseTrackRow[]>('track', 'list', {})
-      .then((res) => {
-        if (Array.isArray(res)) setTracks(res);
-      })
-      .finally(() => setLoading(false));
-  };
-
   useEffect(() => {
+    const marker = Symbol(scope);
+    active.current = marker;
     if (isAuthenticated) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- mount fetch
-      fetchTracks();
+      const timer = setTimeout(() => {
+        void listCreatorTracks<PulseTrackRow>({ q: searchQuery.trim(), visibility: statusFilter })
+          .then((page) => {
+            if (active.current !== marker) return;
+            setSnapshot({ scope, tracks: page.tracks, next: page.next_before });
+          })
+          .catch(() => { if (active.current === marker) setLoadError(scope); });
+      }, searchQuery.trim() ? 200 : 0);
+      return () => { clearTimeout(timer); if (active.current === marker) active.current = null; };
     }
-  }, [isAuthenticated]);
+    return () => { if (active.current === marker) active.current = null; };
+  }, [scope, isAuthenticated, searchQuery, statusFilter]);
+
+  async function loadMore() {
+    const marker = active.current;
+    if (!marker || loadingMoreRequest.current === marker || snapshot?.scope !== scope || !snapshot.next) return;
+    loadingMoreRequest.current = marker;
+    setLoadingMore(scope);
+    try {
+      const page = await listCreatorTracks<PulseTrackRow>({ q: searchQuery.trim(), visibility: statusFilter, before: snapshot.next });
+      if (active.current !== marker) return;
+      setSnapshot({ scope, next: page.next_before, tracks: mergeCreatorTracks(snapshot.tracks, page.tracks) });
+    } catch (error) {
+      if (active.current === marker) showNote({
+        type: 'error', time: 5, content: getApiMessage(error instanceof Error ? error.message : null, lang, lang?.load_failed),
+      });
+    } finally {
+      if (loadingMoreRequest.current === marker) {
+        loadingMoreRequest.current = null;
+        setLoadingMore(null);
+      }
+    }
+  }
 
   useEffect(() => {
     return () => {
@@ -114,7 +146,7 @@ export default function PulseCreateTracksPage() {
       }
 
       AncialAPI.pulseManagement('track', 'delete', { id: trackToDelete })
-        .then(() => fetchTracks())
+        .then(() => refresh((value) => value + 1))
         .catch((err) =>
           showNote({
             content: getApiMessage(err instanceof Error ? err.message : null, lang, lang?.errorhappend || 'Ошибка удаления'),
@@ -134,21 +166,6 @@ export default function PulseCreateTracksPage() {
     setDeleteModalOpen(true);
   };
 
-  const filteredTracks = useMemo(() => {
-    return tracks.filter((track) => {
-      const isPublic = Number(track.status ?? 0) === 1;
-      if (statusFilter === 'public' && !isPublic) return false;
-      if (statusFilter === 'hidden' && isPublic) return false;
-
-      if (!searchQuery.trim()) return true;
-      const query = searchQuery.toLowerCase().trim();
-      const nameMatch = (track.name || '').toLowerCase().includes(query);
-      const artistMatch = (track.artist || '').toLowerCase().includes(query);
-      const genreMatch = (track.genre || '').toLowerCase().includes(query);
-      return nameMatch || artistMatch || genreMatch;
-    });
-  }, [tracks, searchQuery, statusFilter]);
-
   const formatNumber = (num: number | string | undefined) => {
     const val = typeof num === 'string' ? parseInt(num, 10) : num;
     return new Intl.NumberFormat('ru-RU').format(val || 0);
@@ -165,7 +182,7 @@ export default function PulseCreateTracksPage() {
             {lang?.tracks || 'Треки'}
           </h1>
           <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 border border-zinc-600/30 text-zinc-300">
-            {filteredTracks.length}
+            {filteredTracks.length}{snapshot?.scope === scope && snapshot.next ? '+' : ''}
           </span>
         </div>
 
@@ -183,7 +200,7 @@ export default function PulseCreateTracksPage() {
         <div className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] h-12 flex-1 flex items-center justify-center rounded-full border border-zinc-600/30 p-1">
           <input
             type="text"
-            value={searchQuery}
+            value={searchQuery} maxLength={256}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={lang?.creators_search_placeholder || 'Поиск по названию или артисту...'}
             className="w-full bg-transparent pl-3 text-white placeholder-zinc-600 focus:border-0 focus:outline-0 focus:ring-0 text-sm"
@@ -242,6 +259,8 @@ export default function PulseCreateTracksPage() {
       {/* 3. Tracks List */}
       {loading ? (
         <BrandLoader page />
+      ) : loadError === scope ? (
+        <ErrorState onRetry={() => refresh((value) => value + 1)} />
       ) : filteredTracks.length > 0 ? (
         <div className="flex flex-col gap-3 w-full">
           {filteredTracks.map((track) => {
@@ -382,9 +401,9 @@ export default function PulseCreateTracksPage() {
       ) : (
         <div className="border border-zinc-600/30 p-6 bg-zinc-800/30 rounded-3xl flex flex-col items-center justify-center gap-3 text-center">
           <span className="text-zinc-400 text-sm">
-            {searchQuery ? (lang?.creators_nothing_found || 'Ничего не найдено по вашему запросу') : lang?.creators_no_tracks || 'У вас пока нет загруженных треков'}
+            {searchQuery.trim() || statusFilter !== 'all' ? (lang?.creators_nothing_found || 'Ничего не найдено по вашему запросу') : lang?.creators_no_tracks || 'У вас пока нет загруженных треков'}
           </span>
-          {!searchQuery && (
+          {!searchQuery.trim() && statusFilter === 'all' && (
             <Link
               href="/pulse/create/upload?mode=single"
               className="px-4 py-2 rounded-full bg-white text-black font-semibold text-sm hover:bg-zinc-200 active:scale-95 duration-300 shadow"
@@ -394,6 +413,13 @@ export default function PulseCreateTracksPage() {
           )}
         </div>
       )}
+
+      {snapshot?.scope === scope && snapshot.next ? (
+        <LoadingButton onClick={() => void loadMore()} loading={loadingMore === scope}
+          className="self-center cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 transition duration-300 hover:bg-zinc-700 active:scale-95">
+          {lang?.more}
+        </LoadingButton>
+      ) : null}
 
       <ConfirmDeleteModal
         isOpen={deleteModalOpen}
