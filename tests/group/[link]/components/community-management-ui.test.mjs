@@ -12,9 +12,10 @@ assert.match(moderationSource, /triggerIcon="IC-more"/, 'member actions need one
 assert.match(moderationSource, /community_member_actions/, 'the actions trigger needs a localized accessible label');
 assert.doesNotMatch(moderationSource, /className="flex flex-wrap items-center gap-1\.5"/, 'moderation actions must not stay permanently expanded');
 
-assert.match(managementSource, /useDragScroll\(\{ speed: 2 \}\)/, 'management tabs must use Feed drag scrolling');
-assert.match(managementSource, /ref=\{tabsScrollRef\}/, 'management tabs must attach the drag-scroll ref');
-assert.match(managementSource, /drag-scroll viewport/, 'management tabs must hide platform scrollbars');
+assert.match(managementSource, /visibleManagementTabs\(structure\.permissions\)/, 'navigation must show authorized management sections');
+assert.match(managementSource, /const mainMenu = \([\s\S]*?tabs\.map\(\(tab\) => \(\s*<button[\s\S]*?type="button"[\s\S]*?onClick=\{\(\) => selectTab\(tab\)\}/, 'mobile management must use keyboard-reachable menu buttons');
+assert.match(managementSource, /\{showSection \? sectionContent : mainMenu\}/, 'mobile management must open a section from the menu');
+assert.match(managementSource, /onBack=\{handleBack\}/, 'the modal header must offer back navigation within the menu');
 
 assert.equal(shouldShowUncategorizedHeading(0, 4), false, 'all-uncategorized channel lists need no redundant heading');
 assert.equal(shouldShowUncategorizedHeading(2, 2), true, 'mixed channel lists need an uncategorized heading');
@@ -32,10 +33,9 @@ assert.match(channelShellSource, /result\.status === 'requested'/, 'request-only
 assert.doesNotMatch(channelShellSource, /channel\.channel_type === 'voice'/, 'all channels must open messages');
 assert.doesNotMatch(channelShellSource, /CommunityChannelView/, 'community pages must not duplicate the selected channel in a detail card');
 assert.match(channelShellSource, /onSelect=\{openChannel\}/, 'compact channel rows must perform the existing join-and-open flow directly');
-assert.match(managementSource, /width="xl"/, 'community management needs the shared wide desktop workspace');
+assert.match(managementSource, /width=\{isDesktop \? 'lg' : 'md'\}/, 'desktop management must use a wider shared modal workspace');
 assert.match(managementSource, /import Modal from/, 'community management must use the shared modal shell');
-assert.match(managementSource, /hidden w-56 shrink-0 flex-col[^\"]*lg:flex/, 'desktop management needs a persistent navigation rail');
-assert.match(managementSource, /lg:hidden/, 'mobile management must retain compact horizontal tabs');
+assert.match(managementSource, /\{isDesktop \? \(\s*<>\s*<aside[\s\S]*?onClick=\{\(\) => selectTab\(tab\)\}/, 'desktop management must keep the navigation rail available');
 assert.match(managementSource, /managementView/, 'management tools must open as internal workspaces');
 assert.match(groupPageSource, /initialTab="community"/, 'edit must open unified management on community tab');
 assert.match(groupPageSource, /<CommunityManageModal/, 'page must own unified management modal');

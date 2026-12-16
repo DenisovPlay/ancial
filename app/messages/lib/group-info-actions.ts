@@ -1,3 +1,8 @@
+export function linkedCommunityPath(handle: string | null | undefined): string | null {
+  const link = handle?.trim();
+  return link && link !== '.' && link !== '..' ? `/group/${encodeURIComponent(link)}` : null;
+}
+
 /** Расположение действий зависит от реальных прав, а не только от роли в беседе. */
 export function groupInfoActions({
   canManageChannel,

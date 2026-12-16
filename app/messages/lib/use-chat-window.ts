@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { captureChatReadingAnchor, restoreChatReadingAnchor, type ChatReadingAnchor } from './chat-scroll-anchor';
 
 /** Сколько строк ленты держим отрендеренными вокруг видимой области. */
 export const CHAT_WINDOW_SIZE = 150;
@@ -21,6 +22,10 @@ export function useChatWindow(rowIds: readonly string[], resetKey: string) {
   const anchorId = anchor.key === resetKey ? anchor.id : null;
   const heightsRef = useRef(new Map<string, number>());
   const visibleRef = useRef(new Set<string>());
+  const visibleElementsRef = useRef(new Map<string, HTMLElement>());
+  const observedHeightsRef = useRef(new WeakMap<HTMLElement, number>());
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const readingAnchorRef = useRef<ChatReadingAnchor | null>(null);
   /**
    * Строки, которые хоть раз были на экране. Замер берём только у них: пузырь с content-visibility,
    * ни разу не показанный, имеет оценочную высоту (--cv-size), а не настоящую.
@@ -48,6 +53,9 @@ export function useChatWindow(rowIds: readonly string[], resetKey: string) {
   useEffect(() => {
     heightsRef.current = new Map();
     visibleRef.current = new Set();
+    visibleElementsRef.current.clear();
+    observedHeightsRef.current = new WeakMap();
+    readingAnchorRef.current = null;
     seenRef.current = new Set();
     unloadedRef.current = new Set();
   }, [resetKey]);
@@ -85,6 +93,26 @@ export function useChatWindow(rowIds: readonly string[], resetKey: string) {
     setAnchor({ key: resetKey, id: nextId });
   }, [resetKey]);
 
+  const captureReadingAnchor = useCallback(() => {
+    const scroller = scrollerRef.current;
+    readingAnchorRef.current = scroller
+      ? captureChatReadingAnchor(scroller, visibleElementsRef.current.values())
+      : null;
+  }, []);
+
+  const observeScroller = useCallback((scroller: HTMLDivElement) => {
+    scrollerRef.current = scroller;
+    captureReadingAnchor();
+    scroller.addEventListener('scroll', captureReadingAnchor, { passive: true });
+    return () => {
+      scroller.removeEventListener('scroll', captureReadingAnchor);
+      if (scrollerRef.current === scroller) {
+        scrollerRef.current = null;
+        readingAnchorRef.current = null;
+      }
+    };
+  }, [captureReadingAnchor]);
+
   const observersRef = useRef<{ intersection: IntersectionObserver; resize: ResizeObserver } | null>(null);
 
   const getObservers = useCallback(() => {
@@ -97,6 +125,7 @@ export function useChatWindow(rowIds: readonly string[], resetKey: string) {
         if (!id) return;
         if (entry.isIntersecting) {
           visibleRef.current.add(id);
+          visibleElementsRef.current.set(id, element);
           if (element.dataset.chatPlaceholder !== 'true') {
             seenRef.current.add(id);
             // Дробная высота: offsetHeight округляет, и на сдвиге окна (десятки строк) ошибка копилась в прыжок.
@@ -104,23 +133,34 @@ export function useChatWindow(rowIds: readonly string[], resetKey: string) {
           }
         } else {
           visibleRef.current.delete(id);
+          if (visibleElementsRef.current.get(id) === element) visibleElementsRef.current.delete(id);
         }
       });
+      if (!readingAnchorRef.current || !scrollerRef.current?.contains(readingAnchorRef.current.row)) captureReadingAnchor();
       updateAnchor();
     });
     const resize = new ResizeObserver((entries) => {
+      let rowResized = false;
       entries.forEach((entry) => {
         const element = entry.target as HTMLElement;
         const id = element.dataset.chatRow;
         // Пустышку не перемеряем: её высота и есть сохранённый замер.
-        if (!id || element.dataset.chatPlaceholder === 'true' || !seenRef.current.has(id)) return;
-        const box = entry.borderBoxSize?.[0];
-        heightsRef.current.set(id, box ? box.blockSize : element.getBoundingClientRect().height);
+        if (!id || element.dataset.chatPlaceholder === 'true') return;
+        const height = entry.borderBoxSize?.[0]?.blockSize ?? element.getBoundingClientRect().height;
+        const previousHeight = observedHeightsRef.current.get(element);
+        observedHeightsRef.current.set(element, height);
+        if (previousHeight !== undefined && Math.abs(height - previousHeight) > 0.5) rowResized = true;
+        if (seenRef.current.has(id)) heightsRef.current.set(id, height);
       });
+      const scroller = scrollerRef.current;
+      if (scroller && rowResized) {
+        restoreChatReadingAnchor(scroller, readingAnchorRef.current);
+        captureReadingAnchor();
+      }
     });
     observersRef.current = { intersection, resize };
     return observersRef.current;
-  }, [updateAnchor]);
+  }, [captureReadingAnchor, updateAnchor]);
 
   useEffect(() => () => {
     observersRef.current?.intersection.disconnect();
@@ -141,7 +181,11 @@ export function useChatWindow(rowIds: readonly string[], resetKey: string) {
       observers.intersection.unobserve(element);
       observers.resize.unobserve(element);
       const id = element.dataset.chatRow;
-      if (id) visibleRef.current.delete(id);
+      if (id && visibleElementsRef.current.get(id) === element) {
+        visibleRef.current.delete(id);
+        visibleElementsRef.current.delete(id);
+      }
+      observedHeightsRef.current.delete(element);
     };
   }, [getObservers]);
 
@@ -169,5 +213,5 @@ export function useChatWindow(rowIds: readonly string[], resetKey: string) {
     return true;
   }, [resetKey]);
 
-  return { getKnownHeight, getPlaceholderHeight, observeRow, reveal };
+  return { getKnownHeight, getPlaceholderHeight, observeRow, observeScroller, reveal };
 }

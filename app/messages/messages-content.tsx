@@ -14,6 +14,7 @@ import { IS_NATIVE_APP } from '../lib/platform';
 import { AnimatePresence, m } from 'framer-motion';
 import { TypingBubble } from './components/typing-bubble';
 import { useChatWindow } from './lib/use-chat-window';
+import { linkedCommunityPath } from './lib/group-info-actions';
 import { useDialogDraft } from './lib/use-dialog-draft';
 import { useDialogDraftPreviews } from './lib/use-dialog-draft-previews';
 
@@ -377,7 +378,7 @@ export default function MessagesContent() {
   const dialogSessionRef = useRef(0);
   const messageScrollRef = useRef<HTMLDivElement | null>(null);
   // Лента развёрнута column-reverse: низ с последними сообщениями — это scrollTop 0, вверх — в минус.
-  // Браузер сам держит низ, когда догружаются картинки и стикеры, и позицию при подгрузке истории.
+  // Низ и подгрузку истории держит браузер; позднее изменение высоты строки страхует окно чата.
   const scrollToLatest = (behavior: ScrollBehavior = 'auto') => {
     messageScrollRef.current?.scrollTo({ top: 0, behavior });
   };
@@ -412,6 +413,16 @@ export default function MessagesContent() {
   );
   // Длинная история: в DOM — ~150 строк вокруг видимой области, дальние — пустышки той же высоты.
   const chatWindow = useChatWindow(timelineRowIds, routeHash);
+  const { observeScroller } = chatWindow;
+  const attachMessageScroller = useCallback((element: HTMLDivElement | null) => {
+    if (!element) return;
+    messageScrollRef.current = element;
+    const stopObserving = observeScroller(element);
+    return () => {
+      stopObserving();
+      if (messageScrollRef.current === element) messageScrollRef.current = null;
+    };
+  }, [observeScroller]);
   const dialogImageSlides = useMemo(() => buildDialogImageSlides(messages), [messages]);
   const activeDialogImageIndex = useMemo(() => {
     return activeDialogImageKey
@@ -488,6 +499,7 @@ export default function MessagesContent() {
       setVoiceRoomParticipantCount(Array.isArray(signal.participants) ? signal.participants.length : 0);
     }
   }, [setVoiceRoomParticipantCount]);
+  const communityPath = linkedCommunityPath(selectedDialog ? selectedDialog.community_link : dialogListItem?.community_link);
   const groupMembersCount = selectedDialog?.members?.length || Number(selectedDialog?.members_count) || Number(dialogListItem?.members_count) || 0;
 
   const isSavedDialog = !isGroupDialog && currentUserId > 0 && Number(effectiveForeignUser?.id) === currentUserId;
@@ -3163,7 +3175,7 @@ export default function MessagesContent() {
                   </div>
 
                   <div
-                    ref={messageScrollRef}
+                    ref={attachMessageScroller}
                     id="msg-scroll"
                     onScroll={handleMessagesScroll}
                     onContextMenu={handleChatContextMenu}
@@ -3561,6 +3573,10 @@ export default function MessagesContent() {
                       visibility={selectedDialog?.visibility}
                       joinPolicy={selectedDialog?.join_policy}
                       communityId={selectedDialog?.community_id}
+                      onOpenCommunity={communityPath ? () => {
+                        setGroupInfoModalOpen(false);
+                        router.push(communityPath);
+                      } : undefined}
                       description={selectedDialog?.description}
                       voiceEnabled={selectedDialog?.voice_enabled}
                       communityPermissions={selectedDialog?.community_permissions}

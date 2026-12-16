@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -2838,6 +2839,14 @@ export function PulsePlayerProvider({
     return () => window.clearTimeout(timer);
   }, [followingHostId, isRemoteDevice, lang?.listen_along_failed, listenAlong.state, notify]);
 
+  const playFollowedTrack = useEffectEvent((trackId: string) => {
+    // Это переключение пришло от хоста, а не от человека — из комнаты не выходим.
+    followDrivenPlayRef.current = true;
+    void playTrack(trackId).finally(() => {
+      followDrivenPlayRef.current = false;
+    });
+  });
+
   // Ведомый: включаем тот же трек, что у хоста.
   const followedTrackId = listenAlong.state?.trackId || '';
   useEffect(() => {
@@ -2847,12 +2856,8 @@ export function PulsePlayerProvider({
     if (!isActiveDevice) return;
     if (String(currentSongIdRef.current) === followedTrackId) return;
 
-    // Это переключение пришло от хоста, а не от человека — из комнаты не выходим.
-    followDrivenPlayRef.current = true;
-    void playTrack(followedTrackId).finally(() => {
-      followDrivenPlayRef.current = false;
-    });
-  }, [followedTrackId, followingHostId, isActiveDevice, playTrack]);
+    playFollowedTrack(followedTrackId);
+  }, [followedTrackId, followingHostId, isActiveDevice]);
 
   // Ведомый: держим позицию. Сами звук не включаем — это и политика браузеров про автозапуск,
   // и правило «поставил паузу — стоишь, пока не подключишься обратно».

@@ -59,6 +59,7 @@ interface GroupInfoModalProps {
   visibility?: 'private' | 'unlisted' | 'public' | string | null;
   joinPolicy?: 'invite' | 'open' | 'request' | string | null;
   communityId?: number | string | null;
+  onOpenCommunity?: () => void;
   communityPermissions?: CommunityPermissionMap | null;
   description?: string | null;
   voiceEnabled?: boolean | number | string | null;
@@ -104,6 +105,7 @@ export default function GroupInfoModal({
   visibility: initialVisibility = 'private',
   joinPolicy: initialJoinPolicy = 'invite',
   communityId: initialCommunityId = null,
+  onOpenCommunity,
   communityPermissions = null,
   description: initialDescription = '',
   voiceEnabled: initialVoiceEnabled = true,
@@ -169,8 +171,8 @@ export default function GroupInfoModal({
     canManageChannel, canManageInvites, canManageJoinRequests, isChatAdmin,
   });
   const infoSections = [
-    { bg: 'bg-purple-500/15', fill: 'fill-purple-400', icon: 'IC-search', key: 'search', label: lang?.chat_search_messages || 'Поиск по сообщениям' },
     ...(!showMembersTile ? [{ bg: 'bg-purple-500/15', count: members.length, fill: 'fill-purple-400', icon: 'IC-user', key: 'members', label: lang?.members || 'Участники' }] : []),
+    ...(onOpenCommunity ? [{ bg: 'bg-purple-500/15', fill: 'fill-purple-400', icon: 'IC-groups', key: 'community', label: lang?.open_community || 'Открыть сообщество' }] : []),
     ...mediaSections,
     ...(canManageChannel ? [{ bg: 'bg-purple-500/15', fill: 'fill-purple-400', icon: 'IC-image', key: 'background', label: lang?.chat_info_background || 'Фон чата' }] : []),
   ];
@@ -628,7 +630,7 @@ export default function GroupInfoModal({
             </div>
 
             {/* Быстрые действия */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-4 gap-3">
               {canManageInvites && !showInviteBelow ? (
                 <ActionTile label={lang?.invite || 'Пригласить'} onClick={copyInviteLink}>
                   <Icon name="IC-plus" className="h-6 w-6 fill-current" />
@@ -663,11 +665,17 @@ export default function GroupInfoModal({
                   <Icon name="IC-exit" className="h-6 w-6 fill-current" />
                 </ActionTile>
               ) : null}
+              <ActionTile label={lang?.chat_search_action || 'Поиск'} onClick={() => setView('search')}>
+                <Icon name="IC-search" className="h-6 w-6 fill-current" />
+              </ActionTile>
             </div>
 
             {/* Разделы: каждый — на своём экране. */}
             {infoSections.length > 0 ? (
-              <InfoSectionList onOpen={(key) => setView(key as ModalView)} sections={infoSections} />
+              <InfoSectionList onOpen={(key) => {
+                if (key === 'community') onOpenCommunity?.();
+                else setView(key as ModalView);
+              }} sections={infoSections} />
             ) : null}
 
             {showInviteBelow ? (

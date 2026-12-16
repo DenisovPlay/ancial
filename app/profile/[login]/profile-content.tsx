@@ -53,6 +53,7 @@ import { Dropdown, DropdownItem } from '../../components/navigation';
 import { setLocalBlockState, useUserBlockAction, type BlockKind } from '../../lib/user-blocks';
 import { apiUrl } from '../../lib/api-url';
 import ErrorState from '../../components/error-state';
+import ProfileQrButton, { PROFILE_SMALL_ACTION_CLASS } from './profile-qr-button';
 import { htmlToPlainText } from '../../lib/translate';
 import ProfileInfoChips from '../../components/profile-info-chips';
 import type { ProfileInfo } from '../../lib/profile-fields';
@@ -1092,7 +1093,7 @@ export default function UserProfileContent({ login }: { login: string }) {
                         type="button"
                         aria-label="Profile actions"
                         onClick={() => setIsProfileMenuOpen((value) => !value)}
-                        className="border border-zinc-600/30 flex h-8 w-8 items-center justify-center bg-zinc-700 hover:bg-zinc-700/70 duration-300 active:scale-95 rounded-3xl cursor-pointer"
+                        className={PROFILE_SMALL_ACTION_CLASS}
                       >
                         <Icon name="IC-more" className="h-6 w-6 fill-white" />
                       </button>
@@ -1126,13 +1127,16 @@ export default function UserProfileContent({ login }: { login: string }) {
                 ) : null}
 
                 {isAuthenticated && flag(userData.is_owner) ? (
-                  <Link
-                    href="/settings/account"
-                    className="border border-zinc-600/30 flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none md:w-auto cursor-pointer text-white"
-                  >
-                    <Icon name="IC-edit" className="w-6 h-6 fill-white inline mr-2" />
-                    <span>{strings.edit}</span>
-                  </Link>
+                  <>
+                    <Link
+                      href="/settings/account"
+                      className="border border-zinc-600/30 flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none md:w-auto cursor-pointer text-white"
+                    >
+                      <Icon name="IC-edit" className="w-6 h-6 fill-white inline mr-2" />
+                      <span>{strings.edit}</span>
+                    </Link>
+                    <ProfileQrButton key={userData.login || login} login={userData.login || login} />
+                  </>
                 ) : null}
               </div>
             </div>

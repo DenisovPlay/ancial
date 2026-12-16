@@ -23,7 +23,7 @@ const NATURAL_PENDING_STYLE: CSSProperties = { width: '10rem', height: '10rem' }
 /**
  * Раскладка картинок чата поверх общего AppImage (прелоадер, кэш, ошибка — там).
  * Реальные размеры (из media_files) дают картинке точную форму ещё до загрузки; без них
- * держится минимальный квадрат — ленту column-reverse догрузка всё равно не сдвигает.
+ * держится минимальный квадрат, а окно чата сохраняет строку чтения при уточнении размера.
  */
 export default function ChatImage({ alt, className, draggable, fit = 'cover', height, maxHeight, src, width }: ChatImageProps) {
   const sized = maxHeight !== undefined && width && height && width > 0 && height > 0;

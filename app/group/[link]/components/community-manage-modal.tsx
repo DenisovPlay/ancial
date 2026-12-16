@@ -5,7 +5,6 @@ import { AnimatePresence, m } from 'framer-motion';
 
 import Icon from '../../../components/svg-icon';
 import Modal from '../../../components/modal';
-import { SettingsItem } from '../../../components/settings-item';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI } from '../../../lib/api-v2';
@@ -238,13 +237,18 @@ export default function CommunityManageModal({ communityDescription, communityId
   const mainMenu = (
     <div className="rounded-3xl flex flex-col border border-zinc-600/30 bg-zinc-900 overflow-hidden">
       {tabs.map((tab) => (
-        <SettingsItem
+        <button
           key={tab}
-          title={tabLabel(tab)}
-          iconBgClass={TAB_ICONS[tab].bg}
-          icon={<Icon name={TAB_ICONS[tab].icon} className={cn('w-6 h-6', TAB_ICONS[tab].fill)} />}
+          type="button"
+          className="group flex w-full cursor-pointer items-center gap-1.5 p-1.5 text-left duration-300 hover:bg-zinc-800/60 active:scale-95 active:rounded-3xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-400"
           onClick={() => selectTab(tab)}
-        />
+        >
+          <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', TAB_ICONS[tab].bg)}>
+            <Icon name={TAB_ICONS[tab].icon} className={cn('h-6 w-6', TAB_ICONS[tab].fill)} />
+          </span>
+          <span className="min-w-0 flex-grow truncate text-lg">{tabLabel(tab)}</span>
+          <Icon name="IC-chevron-right" className="mr-1.5 h-6 w-6 shrink-0 fill-zinc-500 group-hover:fill-zinc-600" />
+        </button>
       ))}
     </div>
   );

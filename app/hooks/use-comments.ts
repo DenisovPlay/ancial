@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useLayoutEffect } from 'react';
+import { useCallback, useEffect, useRef, useState, useLayoutEffect, type SetStateAction } from 'react';
 
 import { useAuth } from '../context/AuthContext';
 import { AncialAPI } from '../lib/api-v2';
@@ -75,7 +75,7 @@ function insertTop<T extends ListComment>(list: T[], item: T) {
  */
 export function useComments<T extends ListComment>(onError?: (error: unknown) => void, options?: UseCommentsOptions) {
   const { user } = useAuth();
-  const [comments, setComments] = useState<T[]>([]);
+  const [comments, setRenderedComments] = useState<T[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
@@ -85,7 +85,7 @@ export function useComments<T extends ListComment>(onError?: (error: unknown) =>
 
   const postIdRef = useRef<Id | null>(null);
   const sortRef = useRef<CommentSort>(DEFAULT_COMMENT_SORT);
-  const countRef = useRef(0);
+  const commentsRef = useRef(comments);
   const busyRef = useRef(false);
   const hasMoreRef = useRef(false);
   const requestRef = useRef(0);
@@ -98,21 +98,18 @@ export function useComments<T extends ListComment>(onError?: (error: unknown) =>
     userRef.current = user;
   });
 
-  /** Изменение списка с пересчётом смещения для следующей страницы. */
-  const update = useCallback((fn: (current: T[]) => T[]) => {
-    setComments((current) => {
-      const next = fn(current);
-      countRef.current = next.length;
-      return next;
-    });
+  /** Смещение для следующей страницы доступно сразу, даже до коммита React. */
+  const update = useCallback((action: SetStateAction<T[]>) => {
+    const next = typeof action === 'function' ? action(commentsRef.current) : action;
+    commentsRef.current = next;
+    setRenderedComments(next);
   }, []);
 
   const apply = useCallback((list: T[], more: boolean) => {
-    countRef.current = list.length;
     hasMoreRef.current = more;
-    setComments(list);
+    update(list);
     setHasMore(more);
-  }, []);
+  }, [update]);
 
   /** Раскрыть ветку rootId и прокрутить к focusId. */
   const reveal = useCallback((rootId: Id, focusId: Id) => {
@@ -129,7 +126,7 @@ export function useComments<T extends ListComment>(onError?: (error: unknown) =>
     postIdRef.current = postId;
     setActivePostId(Number(postId) || null);
     const limit = loadOptions?.keepLoaded
-      ? Math.min(MAX_RELOAD, Math.max(COMMENTS_PAGE_SIZE, countRef.current))
+      ? Math.min(MAX_RELOAD, Math.max(COMMENTS_PAGE_SIZE, commentsRef.current.length))
       : COMMENTS_PAGE_SIZE;
 
     busyRef.current = true;
@@ -162,7 +159,7 @@ export function useComments<T extends ListComment>(onError?: (error: unknown) =>
     busyRef.current = true;
     setIsLoadingMore(true);
     try {
-      const list = await AncialAPI.getComments<T[]>(postId, COMMENTS_PAGE_SIZE, sortRef.current, countRef.current);
+      const list = await AncialAPI.getComments<T[]>(postId, COMMENTS_PAGE_SIZE, sortRef.current, commentsRef.current.length);
       if (requestId !== requestRef.current) return;
       const items = Array.isArray(list) ? list : [];
       update((current) => {
@@ -372,7 +369,7 @@ export function useComments<T extends ListComment>(onError?: (error: unknown) =>
     reset,
     reveal,
     revealTarget,
-    setComments,
+    setComments: update,
     sort,
   };
 }

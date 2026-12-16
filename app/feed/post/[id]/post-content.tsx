@@ -205,28 +205,34 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   }, [commentsList.hasMore, commentsList.isLoadingMore, commentsList.isLoading, comments.length]);
 
   useEffect(() => {
-    const loadPost = async () => {
-      setLoading(true);
-      setError(null);
+    const controller = new AbortController();
+    const { signal } = controller;
 
-      try {
-        const data = await AncialAPI.getPost<PostData>(postId);
+    void Promise.resolve()
+      .then(() => {
+        if (signal.aborted) return;
+        setLoading(true);
+        setError(null);
+        return AncialAPI.getPost<PostData>(postId, { signal });
+      })
+      .then((data) => {
+        if (signal.aborted) return;
 
         if (data) {
           setPost(data);
-          await loadComments(data.id);
-        } else {
-          setError(strings.postnotfound);
+          return loadComments(data.id);
         }
-      } catch (nextError) {
+        setError(strings.postnotfound);
+      })
+      .catch((nextError: unknown) => {
+        if (signal.aborted) return;
         console.error('Error loading post:', nextError);
         setError(strings.somethingwrong);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    void loadPost();
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [loadComments, postId, strings.postnotfound, strings.somethingwrong]);
 
   const updatePost = (updater: (currentPost: PostData) => PostData) => {

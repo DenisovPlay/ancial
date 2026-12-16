@@ -816,6 +816,8 @@ export const be: Record<string, string> = {
     "commentvideopublished": "Апублікавана!",
     "my_acc": "Мае рахункі",
     "edit": "Змяніць",
+    "profile_qr_title": "QR-код профілю",
+    "profile_qr_failed": "Не ўдалося стварыць QR-код",
     "old_ver": "Старая версія",
     "recive": "Атрымаць",
     "trans_browser": "Браўзер аперацый",

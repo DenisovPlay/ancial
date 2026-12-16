@@ -787,6 +787,8 @@ export const en: Record<string, string> = {
   "commentvideopublished": "Published!",
   "my_acc": "My accounts",
   "edit": "Edit",
+  "profile_qr_title": "Profile QR code",
+  "profile_qr_failed": "Could not create the QR code",
   "old_ver": "Old version",
   "recive": "Receive",
   "trans_browser": "Transactions browser",

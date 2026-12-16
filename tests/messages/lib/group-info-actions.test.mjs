@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { groupInfoActions } from '../../../app/messages/lib/group-info-actions.ts';
+import { groupInfoActions, linkedCommunityPath } from '../../../app/messages/lib/group-info-actions.ts';
 
 test('all permission combinations give exactly three available main actions', () => {
   for (const canManageChannel of [false, true]) {
@@ -30,4 +30,11 @@ test('member without privileges sees sound, members and leave', () => {
   assert.deepEqual(groupInfoActions({ canManageChannel: false, canManageInvites: false, canManageJoinRequests: false, isChatAdmin: false }), {
     canOpenSettings: false, showInviteBelow: false, showLeaveTile: true, showMembersTile: true,
   });
+});
+
+test('linked community navigation stays on one internal route segment', () => {
+  assert.equal(linkedCommunityPath('  night-sky  '), '/group/night-sky');
+  assert.equal(linkedCommunityPath('some/group?#'), '/group/some%2Fgroup%3F%23');
+  assert.equal(linkedCommunityPath('сообщество'), '/group/%D1%81%D0%BE%D0%BE%D0%B1%D1%89%D0%B5%D1%81%D1%82%D0%B2%D0%BE');
+  for (const handle of [null, undefined, ' ', '.', '..']) assert.equal(linkedCommunityPath(handle), null);
 });

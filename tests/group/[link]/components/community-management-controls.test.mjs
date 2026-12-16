@@ -6,26 +6,28 @@ const roleSource = readFileSync(new URL('../../../../app/group/[link]/components
 const ruLocale = readFileSync(new URL('../../../../app/locales/ru.ts', import.meta.url), 'utf8');
 const enLocale = readFileSync(new URL('../../../../app/locales/en.ts', import.meta.url), 'utf8');
 
-assert.match(channelSource, /grid grid-cols-3 gap-2 sm:gap-3/);
-assert.match(channelSource, /<Icon name="IC-edit"/);
-assert.match(channelSource, /<Icon name="IC-trash"/);
+assert.match(channelSource, /grid-cols-3/, 'the overview must offer three compact channel actions');
+assert.match(channelSource, /<Button[^>]+onClick=\{openCreate\}[^>]*>.*community_btn_channel/, 'the overview must create channels');
+assert.match(channelSource, /onOpenView\('categories'\)/, 'the overview must open category management');
+assert.match(channelSource, /onOpenView\('channel_permissions'\)/, 'the overview must open channel permissions');
+assert.match(channelSource, /<button[^>]+onClick=\{\(\) => openEdit\(channel\)\}/, 'channel rows must open their editor');
+assert.match(channelSource, /<IconButton icon="IC-trash" label=\{lang\?\.delete[^\n]+kind: 'channel'/, 'channel deletion needs a labeled control');
 assert.match(channelSource, /placeholder=\{lang\?\.community_category_name\}/);
-assert.match(channelSource, /disabled=\{!categoryName\.trim\(\)\}/);
+assert.match(channelSource, /disabled=\{!categoryName\.trim\(\)\} onClick=\{\(\) => void createCategory\(\)\}/, 'category creation must reject blank names');
 assert.match(channelSource, /<Icon name="IC-plus"/);
-assert.match(channelSource, /<select aria-label=\{lang\?\.community_select_channel/);
-assert.match(channelSource, /<select aria-label=\{lang\?\.community_select_role/);
+assert.match(channelSource, /<IconButton icon="IC-trash" label=\{lang\?\.delete[^\n]+kind: 'category'/, 'category deletion needs a labeled control');
+assert.match(channelSource, /<Select ariaLabel=\{lang\?\.community_select_channel[^\n]+setOverrideDialogId/, 'the permission editor must bind an accessible channel selector');
+assert.match(channelSource, /<Select ariaLabel=\{lang\?\.community_select_role[^\n]+setOverrideRoleId/, 'the permission editor must bind an accessible role selector');
 
-assert.match(roleSource, /const roleCreateAction = `\$\{primary\} text-xs leading-tight sm:text-sm`/);
-assert.match(roleSource, /<button type="button" aria-label=\{lang\?\.back/);
-assert.match(roleSource, /onClick=\{openCreate\} className=\{roleCreateAction\}/);
-assert.match(roleSource, /aria-label=\{lang\?\.edit \|\| ''\} title=\{lang\?\.edit \|\| ''\} onClick=\{\(\) => openEdit\(role\)\}/);
-assert.match(roleSource, /<Icon name="IC-edit"/);
-assert.match(roleSource, /aria-label=\{lang\?\.delete \|\| ''\} title=\{lang\?\.delete \|\| ''\} onClick=\{\(\) => setPendingRoleId\(role\.id\)\}/);
-assert.match(roleSource, /<Icon name="IC-trash"/);
-assert.match(roleSource, /<input aria-label=\{lang\?\.community_role_name/);
-assert.match(roleSource, /lang\?\.community_role_color/);
-assert.match(roleSource, /focus-within:border-purple-400/);
-assert.match(roleSource, /style=\{\{ backgroundColor: color \}\}/);
+assert.match(roleSource, /<Button onClick=\{openCreate\}>\{lang\?\.community_create_role\}/, 'the overview must expose role creation');
+assert.match(roleSource, /manageable \? \(\s*<button[^>]+onClick=\{\(\) => openEdit\(role\)\}/, 'only manageable roles open the editor');
+assert.match(roleSource, /editingRole && !editingRole\.is_system/, 'the edit view must protect system roles');
+assert.match(roleSource, /<Button variant="danger" onClick=\{\(\) => setPendingRoleId\(editingRole\.id\)\}/, 'the role edit view must offer deletion');
+assert.match(roleSource, /<ConfirmDeleteModal[^\n]+onConfirm=\{confirmDeleteRole\}/, 'deletion must require confirmation');
+assert.match(roleSource, /<TextInput label=\{lang\?\.community_role_name\}/);
+assert.match(roleSource, /<input type="color" aria-label=\{lang\?\.community_role_color/);
+assert.match(roleSource, /<label[^\n]+focus-within:ring-purple-400/, 'the visually hidden color input must have a visible focus marker');
+assert.match(roleSource, /style=\{\{ backgroundColor: color \}\}/, 'the color picker must show the selected color');
 
 assert.match(ruLocale, /"community_category_name": "Название категории"/);
 assert.match(ruLocale, /"community_role_color": "Цвет роли"/);
