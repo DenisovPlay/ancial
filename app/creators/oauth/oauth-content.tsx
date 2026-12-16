@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { LoadingButton } from '../../components/loading-button';
+import { settingsArea, settingsField, settingsLabel, settingsPill, settingsPrimary } from '../account-form-style';
 import { useEffect, useState, type FormEvent } from 'react';
 import BrandLoader from '../../components/brand-loader';
 import ErrorState from '../../components/error-state';
@@ -13,7 +15,6 @@ import { getApiMessage } from '../../lib/api-v2';
 import { developerOAuthApi, type DeveloperOAuthAction, type DeveloperOAuthClient } from './oauth-api';
 
 const BUTTON = 'inline-flex items-center justify-center rounded-full border border-zinc-600/30 px-4 py-2 duration-300 active:scale-95 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
-const INPUT = 'w-full rounded-full border border-zinc-600/30 bg-zinc-800 px-3 h-12 outline-none focus-visible:outline-2 focus-visible:outline-purple-500';
 const NEW_DRAFT = { name: '', site_url: '', callbacks: '' };
 
 export default function CreatorOAuthContent() {
@@ -99,13 +100,13 @@ function CreatorOAuthManager() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-3 text-white">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-3 text-white">
       <Link href="/creators" className="flex w-fit items-center gap-3 text-sm text-zinc-300 hover:text-white">
         <Icon name="IC-chevron-left" className="h-5 w-5 fill-current" />
         Zypo Creators
       </Link>
       <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold sm:text-3xl">{say('creators_oauth_heading', 'OAuth-приложения')}</h1>
+        <h1 className="text-3xl font-extralight">{say('creators_oauth_heading', 'OAuth-приложения')}</h1>
         <p className="text-sm text-zinc-400">{say('creators_oauth_description', 'Подключите вход через Zypo к внешнему сайту. Пользователь сам решает, давать ли доступ к основным данным профиля.')}</p>
       </header>
 
@@ -144,24 +145,21 @@ function CreatorOAuthManager() {
           <form id="oauth-client-form" aria-busy={busy} onSubmit={submit} className="flex flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 sm:p-6">
             <h2 className="text-lg font-semibold">{editing ? say('creators_oauth_edit', 'Изменить приложение') : say('creators_oauth_new', 'Новое приложение')}</h2>
             {editing ? <p className="text-sm text-zinc-400">{say('creators_oauth_edit_warning', 'При изменении настроек выданные доступы будут отозваны. Пользователи смогут подключиться снова.')}</p> : null}
-            <label className="flex flex-col gap-3 text-sm">
-              {say('creators_oauth_name', 'Название приложения')}
-              <input className={INPUT} required maxLength={128} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} disabled={busy} />
+            <label className="flex flex-col"><span className={settingsLabel}>{say('creators_oauth_name', 'Название приложения')}</span>
+              <span className={settingsPill}><input className={settingsField} required maxLength={128} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} disabled={busy} /></span>
             </label>
-            <label className="flex flex-col gap-3 text-sm">
-              {say('creators_oauth_site', 'Сайт приложения')}
-              <input className={INPUT} required type="url" maxLength={255} placeholder="https://app.example.com" value={draft.site_url} onChange={event => setDraft({ ...draft, site_url: event.target.value })} disabled={busy} />
+            <label className="flex flex-col"><span className={settingsLabel}>{say('creators_oauth_site', 'Сайт приложения')}</span>
+              <span className={settingsPill}><input className={settingsField} required type="url" maxLength={255} placeholder="https://app.example.com" value={draft.site_url} onChange={event => setDraft({ ...draft, site_url: event.target.value })} disabled={busy} /></span>
             </label>
-            <label className="flex flex-col gap-3 text-sm">
-              Redirect URI
-              <textarea className="w-full rounded-3xl border border-zinc-600/30 bg-zinc-800 p-3 outline-none focus-visible:outline-2 focus-visible:outline-purple-500" aria-describedby="oauth-callback-help" required rows={3} maxLength={2565} placeholder="https://app.example.com/auth/callback" value={draft.callbacks} onChange={event => setDraft({ ...draft, callbacks: event.target.value })} disabled={busy} />
+            <label className="flex flex-col gap-3 text-sm"><span className={settingsLabel}>Redirect URI
+              </span><textarea className={settingsArea} aria-describedby="oauth-callback-help" required rows={3} maxLength={2565} placeholder="https://app.example.com/auth/callback" value={draft.callbacks} onChange={event => setDraft({ ...draft, callbacks: event.target.value })} disabled={busy} />
             </label>
             <p id="oauth-callback-help" className="text-sm text-zinc-400">{say('creators_oauth_callback_help', 'До пяти точных HTTPS-адресов, по одному на строку. Шаблоны и фрагменты не поддерживаются.')}</p>
             {formError ? <p role="alert" className="text-sm text-rose-300">{formError}</p> : null}
             <div className="flex flex-wrap gap-3">
-              <button type="submit" className={`${BUTTON} bg-purple-600 hover:bg-purple-500`} disabled={busy}>
-                {busy ? say('loading...', 'Загрузка...') : editing ? say('save', 'Сохранить') : say('creators_oauth_register', 'Зарегистрировать')}
-              </button>
+              <LoadingButton type="submit" className={settingsPrimary} loading={busy && !disabling} disabled={busy} loadingText={lang?.saving}>
+                {editing ? say('save', 'Сохранить') : say('creators_oauth_register', 'Зарегистрировать')}
+              </LoadingButton>
               {editing ? <button type="button" className={`${BUTTON} bg-zinc-800 hover:bg-zinc-700`} disabled={busy} onClick={clearDraft}>{say('cancel', 'Отмена')}</button> : null}
             </div>
           </form>
@@ -180,9 +178,9 @@ function CreatorOAuthManager() {
           <p className="text-sm text-zinc-300">{say('creators_oauth_disable_warning', 'Приложение перестанет принимать входы, а выданные доступы будут отозваны. Этот Client ID нельзя будет включить заново.')}</p>
           <div className="flex flex-wrap gap-3">
             <button type="button" className={`${BUTTON} bg-zinc-800 hover:bg-zinc-700`} disabled={busy} onClick={() => setDisabling(null)}>{say('cancel', 'Отмена')}</button>
-            <button type="button" className={`${BUTTON} bg-rose-700 hover:bg-rose-600`} disabled={busy || !disabling} onClick={() => {
+            <LoadingButton type="button" className={`${BUTTON} bg-rose-700 hover:bg-rose-600`} loading={busy && Boolean(disabling)} disabled={!disabling} onClick={() => {
               if (disabling) void mutate({ action: 'disable', client_id: disabling.client_id });
-            }}>{say('creators_oauth_disable', 'Отключить')}</button>
+            }}>{say('creators_oauth_disable', 'Отключить')}</LoadingButton>
           </div>
         </div>
       </Modal>

@@ -16,6 +16,8 @@ const implementation = ts.transpileModule(
 function loadUI(useAuth, request) {
   const local = { exports: {} };
   const requireMock = name => {
+    if (name === '../components/brand-loader' || name === '../components/error-state') return { default: () => null };
+    if (name === '../components/loading-button') return { LoadingButton: ({ loading, loadingText, children, disabled, ...props }) => React.createElement('button', { ...props, disabled: loading || disabled }, loading ? loadingText : children) };
     if (name === '../context/AuthContext') return { useAuth };
     if (name === '../lib/api-v2') return { AncialAPI: { request } };
     return requireModule(name);

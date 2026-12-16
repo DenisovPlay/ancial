@@ -70,7 +70,7 @@ export default function GameAccess({ gameId, gameTitle, siteUrl, requestedScopes
         <button type="button" disabled={saving} onClick={() => onDismiss()}
           className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-sm">{lang?.cancel}</button>
         <LoadingButton onClick={() => void allow()} loading={saving}
-          className="cursor-pointer rounded-full border border-zinc-600/30 bg-indigo-600 px-4 py-2 text-sm">
+          className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2 text-sm transition duration-300 hover:bg-purple-800 active:scale-95">
           {lang?.game_access_allow}
         </LoadingButton>
       </div>

@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { LoadingButton } from '../../components/loading-button';
+import { settingsArea, settingsField, settingsLabel, settingsPill, settingsPrimary } from '../account-form-style';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { developerApi, type EditorProfile } from '../../apps/developer/api';
 import AppImage from '../../components/app-image';
@@ -14,7 +16,6 @@ import { uploadImageDetailed } from '../../lib/upload';
 type Community = { id: number; name: string };
 type Data = { profile: EditorProfile | null; groups: Community[] };
 type Slot = 'logo' | 'cover';
-const field = 'w-full rounded-full border border-zinc-600/30 bg-zinc-900 h-12 px-3';
 
 async function imageId(data: FormData, slot: Slot) {
   const file = data.get(slot);
@@ -52,7 +53,8 @@ function EditorForm({ profile: initial, groups }: Data) {
   const { lang } = useAuth();
   const { showNote } = useNotification();
   const [profile, setProfile] = useState(initial);
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<'upload' | 'save' | null>(null);
+  const busy = phase !== null;
   const pending = useRef(false);
   const [revision, reset] = useState(0);
 
@@ -61,9 +63,10 @@ function EditorForm({ profile: initial, groups }: Data) {
     if (pending.current) return;
     const data = new FormData(event.currentTarget);
     pending.current = true;
-    setBusy(true);
+    setPhase(['logo', 'cover'].some((slot) => { const file = data.get(slot); return file instanceof File && Boolean(file.name); }) ? 'upload' : 'save');
     try {
       const [logo, cover] = await Promise.all([imageId(data, 'logo'), imageId(data, 'cover')]);
+      setPhase('save');
       const updated = await developerApi.save({
         name: String(data.get('name')).trim(), description: String(data.get('description')).trim(),
         community_id: Number(data.get('community')) || null, logo_media_id: logo, cover_media_id: cover,
@@ -75,18 +78,18 @@ function EditorForm({ profile: initial, groups }: Data) {
       showNote({ type: 'error', content: getApiMessage(reason instanceof Error ? reason.message : null, lang, lang?.somethingwrong), time: 5 });
     } finally {
       pending.current = false;
-      setBusy(false);
+      setPhase(null);
     }
   }
 
   return (
     <form key={revision} onSubmit={submit} className="mt-3">
       <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
-        <label>{lang?.developer_page_name}
-          <input name="name" required maxLength={80} defaultValue={profile?.name} className={field} />
+        <label className="flex flex-col"><span className={settingsLabel}>{lang?.developer_page_name}</span>
+          <span className={settingsPill}><input name="name" required maxLength={80} defaultValue={profile?.name} className={settingsField} /></span>
         </label>
-        <label>{lang?.creator_games_description}
-          <textarea name="description" rows={3} maxLength={500} defaultValue={profile?.description} className="w-full rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3" />
+        <label className="flex flex-col gap-3"><span className={settingsLabel}>{lang?.creator_games_description}</span>
+          <textarea name="description" rows={3} maxLength={500} defaultValue={profile?.description} className={settingsArea} />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           {(['logo', 'cover'] as const).map((slot) => {
@@ -95,7 +98,7 @@ function EditorForm({ profile: initial, groups }: Data) {
               <div key={slot} className="min-w-0 space-y-3">
                 {src && <AppImage alt="" src={src} width={300} height={96} className={slot === 'logo' ? 'size-24 rounded-full object-cover' : 'h-24 w-full rounded-3xl object-cover'} />}
                 <label className="flex flex-col gap-3">
-                  {slot === 'logo' ? lang?.developer_page_logo : lang?.creator_games_cover}
+                  <span className={settingsLabel}>{slot === 'logo' ? lang?.developer_page_logo : lang?.creator_games_cover}</span>
                   <input name={slot} type="file" accept="image/jpeg,image/png,image/webp" className="w-full cursor-pointer text-sm file:cursor-pointer file:rounded-full file:bg-zinc-800 file:px-3 file:py-2 file:text-white" />
                 </label>
                 {src && <label className="flex cursor-pointer gap-3 text-sm"><input type="checkbox" name={`remove_${slot}`} />{lang?.developer_page_remove}</label>}
@@ -103,14 +106,14 @@ function EditorForm({ profile: initial, groups }: Data) {
             );
           })}
         </div>
-        <label>{lang?.developer_page_community}
-          <select name="community" defaultValue={profile?.community_id ?? ''} className={field}>
+        <label className="flex flex-col"><span className={settingsLabel}>{lang?.developer_page_community}</span>
+          <span className={settingsPill}><select name="community" defaultValue={profile?.community_id ?? ''} className={settingsField}>
             <option value="">{lang?.developer_page_none}</option>
             {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
-          </select>
+          </select></span>
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className="cursor-pointer rounded-full bg-white px-4 py-2 font-semibold text-black transition duration-300 active:scale-95 disabled:opacity-50">{lang?.save}</button>
+          <LoadingButton type="submit" className={settingsPrimary} loading={busy} loadingText={phase === 'upload' ? lang?.uploading : lang?.saving}>{lang?.save}</LoadingButton>
           {profile?.live ? <Link className="hover:underline" href={`/apps/developer/${profile.id}`}>{lang?.developer_page_view}</Link> :
             <p className="text-sm text-zinc-300">{lang?.developer_page_pending}</p>}
         </div>

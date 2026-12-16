@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { LoadingButton } from '../../components/loading-button';
+import { settingsArea, settingsField, settingsLabel, settingsPill, settingsPrimary } from '../account-form-style';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { APP_CATEGORIES, appCategoryLabel, type AppCategorySlug } from '../../apps/app-categories';
@@ -11,9 +13,9 @@ import { getApiMessage } from '../../lib/api-v2';
 import { uploadImageDetailed } from '../../lib/upload';
 import { creatorGamesApi, type CreatorGameSubmission } from '../creator-games-api';
 
+const AchievementEditor = dynamic(() => import('./achievement-editor'));
 const DeveloperEditor = dynamic(() => import('./developer-editor'), { loading: () => <BrandLoader size="sm" /> });
 
-const inputClass = 'w-full rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-white focus-visible:outline-2 focus-visible:outline-purple-400';
 const actionClass = 'cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-purple-400 disabled:cursor-not-allowed disabled:opacity-50';
 const mutedClass = 'text-sm text-zinc-300';
 
@@ -37,7 +39,7 @@ export default function CreatorGamesContent() {
         {lang?.creator_hub_title || 'Центр авторов'}
       </Link>
       <div>
-        <h1 className="text-3xl font-bold">{lang?.creator_games_title || 'Публикация игр'}</h1>
+        <h1 className="text-3xl font-extralight">{lang?.creator_games_title || 'Публикация игр'}</h1>
         <p className={mutedClass}>{lang?.creator_games_intro || 'Предложите браузерную игру для каталога ZYNT.'}</p>
       </div>
       {isLoading ? <BrandLoader size="sm" /> : isAuthenticated && user?.id ? (
@@ -56,7 +58,8 @@ function CreatorGamesDashboard() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [mine, setMine] = useState<CreatorGameSubmission[] | null>(null);
   const [refresh, setRefresh] = useState(0);
-  const [pending, setPending] = useState(false);
+  const [phase, setPhase] = useState<'upload' | 'submit' | null>(null);
+  const pending = phase !== null;
   const [failure, setFailure] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const inFlight = useRef(false);
@@ -95,7 +98,7 @@ function CreatorGamesDashboard() {
     event.preventDefault();
     if (inFlight.current) return;
     inFlight.current = true;
-    setPending(true);
+    setPhase(coverFile ? 'upload' : 'submit');
     setFailure(null);
     setSuccess(false);
     void (async () => {
@@ -103,6 +106,7 @@ function CreatorGamesDashboard() {
         const upload = coverFile ? await uploadImageDetailed(coverFile, { type: 'cover', targetType: 'creator_game' }) : null;
         const coverId = upload?.media_id ?? draft.coverId;
         if (!coverId) throw new Error('invalid_image');
+        setPhase('submit');
         await creatorGamesApi.change({
           action: 'submit', app_id: draft.appId, title: draft.title, description: draft.description,
           genre: draft.genre, launch_url: draft.launchUrl, cover_media_id: coverId,
@@ -114,7 +118,7 @@ function CreatorGamesDashboard() {
         showError(error);
       } finally {
         inFlight.current = false;
-        setPending(false);
+        setPhase(null);
       }
     })();
   };
@@ -141,35 +145,34 @@ function CreatorGamesDashboard() {
         <h2 className="text-xl font-semibold">{draft.appId ? (lang?.creator_games_revision || 'Отправить новую версию') : (lang?.creator_games_submit || 'Новая заявка')}</h2>
         <p className={mutedClass}>{lang?.creator_games_public_url_help || 'Укажите HTTPS-ссылку на уже опубликованную игру, не на репозиторий. Ссылка станет общедоступной после проверки.'}</p>
         <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
-          <label className="flex flex-col gap-3">
-            {lang?.creator_games_name || 'Название игры'}
-            <input className={inputClass} required maxLength={100} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
-          </label>
-          <label className="flex flex-col gap-3">
-            {lang?.creator_games_link || 'HTTPS-ссылка на игру'}
-            <input className={inputClass} type="url" required maxLength={2048} pattern="https://.+" value={draft.launchUrl} onChange={(event) => setDraft({ ...draft, launchUrl: event.target.value })} />
-          </label>
-          <label className="flex flex-col gap-3">
-            {lang?.creator_games_genre || 'Категория'}
-            <select className={inputClass} value={draft.genre} onChange={(event) => setDraft({ ...draft, genre: event.target.value as AppCategorySlug })}>
+          <label className="flex flex-col"><span className={settingsLabel}>{lang?.creator_games_name || 'Название игры'}</span>
+              <span className={settingsPill}><input className={settingsField} required maxLength={100} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></span>
+            </label>
+          <label className="flex flex-col"><span className={settingsLabel}>{lang?.creator_games_link || 'HTTPS-ссылка на игру'}</span>
+              <span className={settingsPill}><input className={settingsField} type="url" required maxLength={2048} pattern="https://.+" value={draft.launchUrl} onChange={(event) => setDraft({ ...draft, launchUrl: event.target.value })} /></span>
+            </label>
+          <label className="flex flex-col"><span className={settingsLabel}>{lang?.creator_games_genre || 'Категория'}</span>
+              <span className={settingsPill}><select className={settingsField} value={draft.genre} onChange={(event) => setDraft({ ...draft, genre: event.target.value as AppCategorySlug })}>
               {APP_CATEGORIES.map((category) => <option key={category.slug} value={category.slug}>{appCategoryLabel(category, lang)}</option>)}
-            </select>
-          </label>
+            </select></span>
+            </label>
           <label className="flex flex-col gap-3">
-            {lang?.creator_games_description || 'Описание'}
-            <textarea className={inputClass} maxLength={1000} rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
+            <span className={settingsLabel}>{lang?.creator_games_description || 'Описание'}</span>
+            <textarea className={settingsArea} maxLength={1000} rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
           </label>
           {draft.cover && !coverFile ? <AppImage src={draft.cover} alt="" width={100} height={128} className="h-24 w-auto rounded-3xl" /> : null}
           <label className="flex flex-col gap-3">
-            {lang?.creator_games_cover || 'Обложка'}
-            <input ref={coverInput} key={draft.coverId ?? draft.appId ?? 0} className={inputClass} type="file" accept="image/*" required={!draft.coverId} onChange={(event) => setCoverFile(event.target.files?.[0] ?? null)} />
+            <span className={settingsLabel}>{lang?.creator_games_cover || 'Обложка'}</span>
+            <input ref={coverInput} key={draft.coverId ?? draft.appId ?? 0} className="w-full cursor-pointer text-sm file:cursor-pointer file:rounded-full file:bg-zinc-800 file:px-3 file:py-2 file:text-white" type="file" accept="image/*" required={!draft.coverId} onChange={(event) => setCoverFile(event.target.files?.[0] ?? null)} />
           </label>
           <div className="flex flex-wrap gap-3">
-            <button type="submit" className={actionClass} disabled={pending}>{lang?.creator_games_send || 'Отправить на проверку'}</button>
+            <LoadingButton type="submit" className={settingsPrimary} loading={pending} success={success} loadingText={phase === 'upload' ? lang?.uploading : lang?.saving} successText={lang?.creator_games_submitted}>{lang?.creator_games_send || 'Отправить на проверку'}</LoadingButton>
             {draft.appId || draft.coverId ? <button type="button" className={actionClass} onClick={resetDraft} disabled={pending}>{lang?.cancel || 'Отмена'}</button> : null}
           </div>
         </form>
       </section>
+
+      <AchievementEditor />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">{lang?.creator_games_my || 'Мои заявки'}</h2>

@@ -1,5 +1,9 @@
 'use client';
 
+import BrandLoader from '../components/brand-loader';
+import ErrorState from '../components/error-state';
+import { LoadingButton } from '../components/loading-button';
+
 import { useEffect, useId, useState } from 'react';
 import { AncialAPI } from '../lib/api-v2';
 import { useAuth } from '../context/AuthContext';
@@ -82,7 +86,7 @@ function GameReviewsContent({
   const [reloadCounter, setReloadCounter] = useState(0);
   const [draft, setDraft] = useState('');
   const [recommended, setRecommended] = useState<boolean | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<'save' | 'remove' | null>(null);
   const [paging, setPaging] = useState(false);
   const [actionError, setActionError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -117,7 +121,7 @@ function GameReviewsContent({
   const update = async (action: 'save' | 'remove') => {
     if (!page?.can_review || !signedIn || paging || saving) return;
     if (action === 'save' && (recommended === null || !draft.trim())) return;
-    setSaving(true);
+    setSaving(action);
     setActionError('');
     try {
       const data = await AncialAPI.request<ReviewPage>(endpoint, {
@@ -134,7 +138,7 @@ function GameReviewsContent({
     } catch {
       setActionError(copy.writeFailed);
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
@@ -142,11 +146,8 @@ function GameReviewsContent({
     <section aria-labelledby={titleId} className="mx-3 mt-4 space-y-3 border-t border-zinc-700 pt-4">
       <h3 id={titleId} className="text-xl font-semibold text-white">{copy.title}</h3>
       {!page && (readFailed ? (
-        <p role="status" className="text-sm text-zinc-300">
-          {copy.unavailable}{' '}
-          <button type="button" className={buttonClass} onClick={() => { setReadFailed(false); setReloadCounter(n => n + 1); }}>{copy.retry}</button>
-        </p>
-      ) : <p role="status" className="text-sm text-zinc-300">{copy.loading}</p>)}
+        <ErrorState variant="inline" title={copy.unavailable} retryLabel={copy.retry} onRetry={() => { setReadFailed(false); setReloadCounter(n => n + 1); }} />
+      ) : <BrandLoader size="sm" />)}
       {page && (
         <>
           <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-zinc-300" aria-live="polite">
@@ -154,33 +155,33 @@ function GameReviewsContent({
             <span>{copy.count}: {page.summary.count}</span>
           </p>
           {page.can_review && signedIn ? (
-            <form className="space-y-3 rounded-2xl bg-zinc-800/60 p-3" onSubmit={event => { event.preventDefault(); void update('save'); }}>
-              <fieldset disabled={saving} className="flex flex-wrap gap-3 text-sm text-zinc-200">
-                <legend className="mb-1.5">{copy.choice}</legend>
+            <form className="space-y-3 rounded-3xl border border-zinc-600/30 bg-zinc-800/60 p-3" onSubmit={event => { event.preventDefault(); void update('save'); }}>
+              <fieldset disabled={Boolean(saving)} className="flex flex-wrap gap-3 text-sm text-zinc-200">
+                <legend className="mb-3">{copy.choice}</legend>
                 {[true, false].map(choice => (
-                  <label key={String(choice)} className="flex cursor-pointer items-center gap-1.5">
+                  <label key={String(choice)} className="flex cursor-pointer items-center gap-3">
                     <input type="radio" name={formId} checked={recommended === choice} onChange={() => setRecommended(choice)} />
                     {choice ? copy.recommend : copy.disapprove}
                   </label>
                 ))}
               </fieldset>
-              <label className="block text-sm text-zinc-200" htmlFor={formId}>{copy.form}</label>
-              <textarea id={formId} className="block w-full resize-y rounded-xl border border-zinc-600 bg-zinc-900 p-2 text-sm text-white"
-                maxLength={REVIEW_LIMIT} rows={3} value={draft} disabled={saving} onChange={event => setDraft(event.target.value)} />
+              <label className="block pl-4 text-sm text-zinc-400" htmlFor={formId}>{copy.form}</label>
+              <textarea id={formId} className="block w-full resize-y rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-sm text-white"
+                maxLength={REVIEW_LIMIT} rows={3} value={draft} disabled={Boolean(saving)} onChange={event => setDraft(event.target.value)} />
               <p className="text-xs text-zinc-400">{copy.publicNote}</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="submit" className={buttonClass} disabled={saving || paging || !draft.trim() || recommended === null}>
-                  {saving ? copy.saving : page.mine ? copy.update : copy.save}
-                </button>
+              <div className="flex flex-wrap gap-3">
+                <LoadingButton type="submit" loading={saving === 'save'} loadingText={copy.saving} className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2 text-sm transition duration-300 hover:bg-purple-800 active:scale-95 disabled:opacity-50" disabled={Boolean(saving) || paging || !draft.trim() || recommended === null}>
+                  {page.mine ? copy.update : copy.save}
+                </LoadingButton>
                 {page.mine && !confirmDelete && (
-                  <button type="button" className={buttonClass} disabled={saving} onClick={() => setConfirmDelete(true)}>{copy.remove}</button>
+                  <button type="button" className={buttonClass} disabled={Boolean(saving)} onClick={() => setConfirmDelete(true)}>{copy.remove}</button>
                 )}
               </div>
               {confirmDelete && (
-                <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label={copy.deleteQuestion}>
+                <div className="flex flex-wrap items-center gap-3 text-sm" role="group" aria-label={copy.deleteQuestion}>
                   <span>{copy.deleteQuestion}</span>
-                  <button type="button" className={buttonClass} disabled={saving || paging} onClick={() => void update('remove')}>{copy.confirm}</button>
-                  <button type="button" className={buttonClass} disabled={saving} onClick={() => setConfirmDelete(false)}>{copy.cancel}</button>
+                  <LoadingButton type="button" className={buttonClass} loading={saving === 'remove'} disabled={Boolean(saving) || paging} onClick={() => void update('remove')}>{copy.confirm}</LoadingButton>
+                  <button type="button" className={buttonClass} disabled={Boolean(saving)} onClick={() => setConfirmDelete(false)}>{copy.cancel}</button>
                 </div>
               )}
             </form>
@@ -194,7 +195,7 @@ function GameReviewsContent({
                 <p className={review.recommended ? 'text-sm font-semibold text-green-300' : 'text-sm font-semibold text-red-300'}>
                   {review.recommended ? copy.recommend : copy.disapprove}
                 </p>
-                <div className="flex flex-wrap gap-2 break-all text-xs text-zinc-400">
+                <div className="flex flex-wrap gap-3 break-all text-xs text-zinc-400">
                   <span>{copy.writtenBy}: {review.author_name}</span>
                   <time dateTime={review.created_at.slice(0, 10)}>{review.created_at.slice(0, 10)}</time>
                 </div>
@@ -202,7 +203,7 @@ function GameReviewsContent({
               </li>
             ))}
           </ul>
-          {!!page.next_before && <button type="button" className={buttonClass} disabled={paging || saving} onClick={() => void loadMore()}>{paging ? copy.loading : copy.more}</button>}
+          {!!page.next_before && <LoadingButton type="button" className={buttonClass} loading={paging} loadingText={copy.loading} disabled={Boolean(saving)} onClick={() => void loadMore()}>{copy.more}</LoadingButton>}
         </>
       )}
     </section>
