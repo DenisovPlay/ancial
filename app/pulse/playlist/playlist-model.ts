@@ -118,7 +118,7 @@ const BUILTIN_PLAYLIST_META: Record<string, PulsePlaylistMeta> = {
   // Резервная обложка, пока серверная персональная картинка ещё готовится.
   '-11': { artist: '', creator: 'Pulse', desk: 'Любимое и знакомое', genlist: 'Daily_1', id: '-11', img: '/img/pulse/cover/top.png', likes: '0', name: 'Микс дня', type: '4' },
   '-12': { artist: '', creator: 'Pulse', desk: 'Новое рядом с вашим вкусом', genlist: 'Daily_2', id: '-12', img: '/img/pulse/cover/new.png', likes: '0', name: 'Открытия', type: '4' },
-  '-13': { artist: '', creator: 'Pulse', desk: 'Под настроение этого времени суток', genlist: 'Daily_3', id: '-13', img: '/img/pulse/cover/image.png', likes: '0', name: 'Настроение дня', type: '4' },
+  '-13': { artist: '', creator: 'Pulse', desk: 'Под настроение этого времени суток', genlist: 'Daily_3', id: '-13', img: '/img/pulse/cover/image.png', likes: '0', name: 'Вайбик дня', type: '4' },
 };
 
 export function normalizePulsePlaylistId(value: string | number | null | undefined) {

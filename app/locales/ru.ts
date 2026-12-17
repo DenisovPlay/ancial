@@ -1769,7 +1769,7 @@ export const ru: Record<string, string> = {
     "pulse_daily_title": "Для тебя сегодня",
     "pulse_daily_mix_1": "Микс дня",
     "pulse_daily_mix_2": "Открытия",
-    "pulse_daily_mix_3": "Настроение дня",
+    "pulse_daily_mix_3": "Вайбик дня",
     "pulse_daily_mix_1_desc": "Любимое и знакомое",
     "pulse_daily_mix_2_desc": "Новое рядом с вашим вкусом",
     "pulse_daily_mix_3_desc": "Под настроение этого времени суток",

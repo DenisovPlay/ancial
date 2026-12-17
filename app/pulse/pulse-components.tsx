@@ -330,6 +330,20 @@ export function PulseEmptyState({
   );
 }
 
+export function PulseCoverCaption({ title, hero = false }: { title: string; hero?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'pointer-events-none absolute inset-x-0 bottom-0 z-10 block bg-linear-to-t from-black via-black/65 to-transparent text-left leading-tight font-bold text-white',
+        hero ? 'px-4 pt-14 pb-4 text-2xl lg:px-5 lg:pt-20 lg:pb-5 lg:text-3xl' : 'px-3 pt-8 pb-3 text-sm lg:pt-12 lg:text-lg',
+      )}
+    >
+      {title}
+    </span>
+  );
+}
+
 export function PulsePlaylistTile({
   card,
   isPlaying,
@@ -337,6 +351,7 @@ export function PulsePlaylistTile({
   onPlay,
   variant = 'compact',
   covers,
+  showCoverTitle = false,
 }: {
   card: PulsePlaylistCardData;
   isPlaying: boolean;
@@ -345,6 +360,7 @@ export function PulsePlaylistTile({
   variant?: 'big' | 'compact';
   /** Подборки дня: вместо одной обложки — коллаж 2×2 из обложек первых треков. */
   covers?: string[];
+  showCoverTitle?: boolean;
 }) {
   const { lang } = useAuth();
   const coverUrl = getImageUrl(card.img, DEFAULT_TRACK_IMAGE);
@@ -359,17 +375,18 @@ export function PulsePlaylistTile({
   return (
     <div
       className={cn(
-        'group relative shrink-0 overflow-hidden rounded-2xl border border-zinc-600/30 shadow duration-300 active:scale-95',
+        'group relative shrink-0 overflow-hidden rounded-2xl border shadow duration-300 active:scale-95',
+        showCoverTitle ? '@container isolate border-zinc-900 bg-black' : 'border-zinc-600/30',
         variant === 'big' ? 'aspect-square w-full' : 'h-32 w-32 lg:h-48 lg:w-48',
       )}
     >
-      <button type="button" onClick={onOpen} className="h-full w-full cursor-pointer">
+      <button type="button" onClick={onOpen} aria-label={showCoverTitle ? title : undefined} className="h-full w-full cursor-pointer">
         {covers && covers.length > 0 ? (
           <div className="grid h-full w-full grid-cols-2 grid-rows-2 duration-300 group-hover:scale-105">
             {[0, 1, 2, 3].map((index) => (
               <div key={index} className="relative overflow-hidden">
                 <PulseCoverImage
-                  alt={index === 0 ? title : ''}
+                  alt={!showCoverTitle && index === 0 ? title : ''}
                   sizes={PULSE_COVER_IMAGE_SIZES.playlistPill}
                   src={covers[index] ?? covers[0]}
                 />
@@ -378,7 +395,7 @@ export function PulsePlaylistTile({
           </div>
         ) : (
           <PulseCoverImage
-            alt={title}
+            alt={showCoverTitle ? '' : title}
             className="duration-300 group-hover:scale-105"
             sizes={variant === 'big' ? PULSE_COVER_IMAGE_SIZES.playlistTileBig : PULSE_COVER_IMAGE_SIZES.playlistTile}
             src={coverUrl}
@@ -386,19 +403,43 @@ export function PulsePlaylistTile({
         )}
       </button>
 
-      <div className="absolute inset-x-0 bottom-0 flex w-full items-end gap-1 bg-gradient-to-t from-black via-black/90 to-transparent p-1 opacity-0 duration-300 group-hover:opacity-100 lg:gap-3 lg:p-3">
+      <div className={cn(
+        'absolute inset-x-0 bottom-0 flex w-full items-end bg-gradient-to-t from-black via-black/90 to-transparent',
+        showCoverTitle
+          ? 'pointer-events-none gap-0 px-3 pt-8 pb-3 transition-[padding,gap] duration-300 group-hover:gap-1 group-hover:p-1 group-has-[:focus-visible]:gap-1 group-has-[:focus-visible]:p-1 motion-reduce:transition-none lg:pt-12 lg:group-hover:gap-3 lg:group-hover:p-3 lg:group-has-[:focus-visible]:gap-3 lg:group-has-[:focus-visible]:p-3'
+          : 'gap-1 p-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none lg:gap-3 lg:p-3',
+      )}>
         <button
           type="button"
           onClick={onPlay}
-          className={cn('glass-panel [--glass-tint:var(--color-purple-500)] [--glass-sat:2] flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 shadow duration-300 hover:[--glass-tint:var(--color-purple-600)] hover:[--glass-alpha:1] active:scale-95', playButtonSize)}
+          className={cn(
+            'glass-panel [--glass-tint:var(--color-purple-500)] [--glass-sat:2] flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 shadow duration-300 hover:[--glass-tint:var(--color-purple-600)] hover:[--glass-alpha:1] active:scale-95',
+            showCoverTitle
+              ? 'pointer-events-none h-10 w-0 opacity-0 transition-[width,opacity,scale] group-hover:pointer-events-auto group-hover:w-10 group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:w-10 group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none'
+              : playButtonSize,
+          )}
           aria-label={isPlaying ? 'Pause playlist' : 'Play playlist'}
         >
-          <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className={cn('inline fill-current', playIconSize)} />
+          <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className={cn('inline shrink-0 fill-current', playIconSize)} />
         </button>
 
-        <div className="flex min-w-0 flex-col gap-0 text-left">
-          <span className={cn('truncate font-medium text-white', titleTextClass, titleWidth)}>{title}</span>
-          <span className={descriptionTextClass}>{description}</span>
+        <div className={cn('flex min-w-0 flex-col gap-0 text-left', showCoverTitle && 'flex-1')}>
+          <span className={cn(
+            'truncate text-white',
+            showCoverTitle
+              ? 'text-sm leading-tight font-bold transition-[font-size,font-weight] duration-300 group-hover:font-medium group-has-[:focus-visible]:font-medium motion-reduce:transition-none lg:text-lg lg:group-hover:text-sm lg:group-has-[:focus-visible]:text-sm'
+              : cn('font-medium', titleTextClass, titleWidth),
+          )}>{title}</span>
+          {showCoverTitle ? (
+            <div className="hidden grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-has-[:focus-visible]:grid-rows-[1fr] group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none lg:grid">
+              {/* Keep the final hover width throughout the reveal: 40px Play + 12px gap + 24px padding. */}
+              <div className="min-h-0 w-[calc(100cqw_-_4.75rem)] overflow-hidden">
+                <span className={descriptionTextClass}>{description}</span>
+              </div>
+            </div>
+          ) : (
+            <span className={descriptionTextClass}>{description}</span>
+          )}
         </div>
       </div>
     </div>

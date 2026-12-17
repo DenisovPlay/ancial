@@ -22,6 +22,7 @@ import { usePulseFavoriteIds } from '../../player/use-pulse-favorite-ids';
 import PulsePlaylistEditorModal from '../../pulse-playlist-editor-modal';
 import {
   DEFAULT_TRACK_IMAGE,
+  PulseCoverCaption,
   PulseLegalFooter,
   PulseLogo,
   PulseTrackRow,
@@ -43,6 +44,7 @@ import {
   getPulseBuiltinPlaylistCover,
   getPulseBuiltinPlaylistMeta,
   getPulseBuiltinPlaylistTitle,
+  getPulseDailySlot,
   getPulsePlaylistActionTarget,
   getPulsePlaylistCacheKey,
   getPulsePlaylistListenTotal,
@@ -50,7 +52,6 @@ import {
   isPulseBuiltinGeneratedPlaylist,
   normalizePulsePlaylistId,
   getPulsePlaylistTrackParams,
-  resolvePulsePlaylistTitle,
   type PulsePlaylistMeta,
 } from '../playlist-model';
 import Icon from '../../../components/svg-icon';
@@ -73,6 +74,7 @@ function getPlaylistCover(playlistId: string, playlist: PulsePlaylistMeta | null
 }
 
 function getPlaylistTitle(playlistId: string, playlist: PulsePlaylistMeta | null, tracks: PulseTrack[], lang?: Record<string, string> | null) {
+  if (getPulseDailySlot(playlistId)) return getPulseBuiltinPlaylistTitle(playlistId, lang ?? undefined) || FALLBACK_PLAYLIST_NAME;
   if (Number(playlist?.type) === 3) {
     return lang?.playlist_favorites || lang?.favoritetracks || 'Избранное';
   }
@@ -516,12 +518,19 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                   sizes={PULSE_COVER_IMAGE_SIZES.hero}
                   src={playlistCover}
                 />
-                <PulseCoverImage
-                  alt={playlistTitle}
-                  className="z-[9] rounded-2xl"
-                  sizes={PULSE_COVER_IMAGE_SIZES.hero}
-                  src={playlistCover}
-                />
+                {dailyKey ? (
+                  <div className="absolute inset-0 z-[9] isolate overflow-hidden rounded-2xl bg-black">
+                    <PulseCoverImage alt="" sizes={PULSE_COVER_IMAGE_SIZES.hero} src={playlistCover} />
+                    <PulseCoverCaption title={playlistTitle} hero />
+                  </div>
+                ) : (
+                  <PulseCoverImage
+                    alt={playlistTitle}
+                    className="z-[9] rounded-2xl"
+                    sizes={PULSE_COVER_IMAGE_SIZES.hero}
+                    src={playlistCover}
+                  />
+                )}
                 {playlistType === 4 ? (
                   <span className="glass-panel [--glass-tint:var(--color-pink-500)] [--glass-blur:8px] [--glass-sat:2] absolute -bottom-1.5 -right-1.5 z-10 rounded-full border border-zinc-600/30 px-1 text-sm text-white">
                     ГенЛист

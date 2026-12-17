@@ -1769,7 +1769,7 @@ export const en: Record<string, string> = {
   "pulse_daily_title": "Made for you today",
   "pulse_daily_mix_1": "Mix of the day",
   "pulse_daily_mix_2": "Discoveries",
-  "pulse_daily_mix_3": "Mood of the day",
+  "pulse_daily_mix_3": "Daily Vibe",
   "pulse_daily_mix_1_desc": "Favorites and familiar tracks",
   "pulse_daily_mix_2_desc": "Something new close to your taste",
   "pulse_daily_mix_3_desc": "For the mood of this time of day",

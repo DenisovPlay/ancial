@@ -54,6 +54,7 @@ export default function PulseDailyRow() {
           return (
             <PulsePlaylistTile
               key={card.slot}
+              showCoverTitle
               card={{ id: card.id, genlist, type: 4, name: lang?.[card.title_key] || card.title_key, creator: 'Pulse', img: card.cover || getPulseBuiltinPlaylistCover(card.id) }}
               isPlaying={currentCollectionId === genlist && isPlaying}
               onOpen={() => router.push(`/pulse/playlist/${card.id}`)}
