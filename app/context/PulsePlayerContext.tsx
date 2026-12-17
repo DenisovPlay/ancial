@@ -31,6 +31,8 @@ import {
   setLyricsEnabled,
   subscribeLyricsEnabled,
 } from '../pulse/player/lyrics-preference';
+import { globalWS } from '../lib/global-ws';
+import { loadPulseCollection } from '../pulse/player/collection-loader';
 import { useOfflineAudioSave } from '../pulse/player/use-offline-audio-save';
 import { IS_NATIVE_APP, NATIVE_MEDIA_SESSION_READY_EVENT } from '../lib/platform';
 import { useVisualAudioProgress, VISUAL_PROGRESS_STEP_MS } from '../pulse/player/use-visual-audio-progress';
@@ -680,6 +682,7 @@ export function PulsePlayerProvider({
   const hostPlayingRef = useRef(false);
 
   /** Вид и «чистый» идентификатор коллекции — по ним пульт соберёт ту же очередь у себя. */
+  const offlineCollectionRef = useRef(false);
   const currentCollectionKindRef = useRef<PulseCollectionKind | ''>('');
   const currentCollectionRawIdRef = useRef('');
   /** Что мы попросили включить на активном устройстве — на случай, если оно окажется недоступно. */
@@ -1220,7 +1223,8 @@ export function PulsePlayerProvider({
     // После ended аудио-сессия WebKit гаснет и замораживает JS: любой await здесь
     // может не возобновиться, и трек «не прогружается», пока не откроешь PWA.
     const preloadedNext = preloadedNextRef.current;
-    if (preloadedNext && preloadedNext.trackId === trackId && trackId > 0) {
+    if (preloadedNext && preloadedNext.trackId === trackId && trackId > 0 &&
+        (track.src !== 'offline-indexeddb' || preloadedNext.isBlobUrl)) {
       preloadedNextRef.current = null;
       activeBlobUrlRef.current = releaseObjectUrl(activeBlobUrlRef.current);
       if (preloadedNext.isBlobUrl) {
@@ -1352,91 +1356,51 @@ export function PulsePlayerProvider({
     }
   };
 
-  const fetchTrackCollection = async (kind: PulseCollectionKind, id: number | string) => {
+  const fetchTrackCollection = async (kind: PulseCollectionKind, id: number | string, remoteView = false) => {
     const resolvedId = normalizeText(String(id));
-    if (!resolvedId) return [];
-
-    // Виртуальная коллекция «Сохранённые» — целиком из IndexedDB, работает и офлайн
-    if (kind === 'downloads') {
-      try {
-        const { getDownloadedAudioTracks, mapDownloadedAudioToTracks } = await loadOfflineAudio();
-        return mapDownloadedAudioToTracks(await getDownloadedAudioTracks());
-      } catch (e) {
-        console.error('Failed to read downloaded tracks list', e);
-        return [];
-      }
-    }
-
-    // Ключ для кэша треков коллекции
-    const collectionCacheKey = `pulse_collection_${kind}_${resolvedId}`;
-
-    try {
-      const result = await AncialAPI.pulseGetPlaylist<PulseTrack[]>({
-        id: kind === 'playlist' ? resolvedId : undefined,
-        gid: kind === 'genlist' ? String(resolvedId) : undefined,
-        aid: kind === 'artist' ? String(resolvedId) : undefined,
-        tid: kind === 'track' ? String(resolvedId) : undefined,
-      });
-      const tracks = Array.isArray(result) ? result : [];
-
-      // Сохраняем треки плейлиста в localStorage для офлайн-воспроизведения
-      if (tracks.length > 0 && (kind === 'playlist' || kind === 'genlist' || kind === 'artist')) {
-        try {
-          cache.set(collectionCacheKey, tracks, { category: 'pulse', subcategory: 'tracks' });
-        } catch (e) {
-          console.error('Failed to cache collection tracks', e);
+    const playerCacheKey = `pulse_collection_${kind}_${resolvedId}`;
+    return loadPulseCollection<PulseTrack>({
+      id: resolvedId,
+      kind,
+      isOffline: navigator.onLine === false,
+      remoteView,
+      fetchTracks: async () => {
+        const result = await AncialAPI.pulseGetPlaylist<PulseTrack[]>({
+          id: kind === 'playlist' ? resolvedId : undefined,
+          gid: kind === 'genlist' ? resolvedId : undefined,
+          aid: kind === 'artist' ? resolvedId : undefined,
+          tid: kind === 'track' ? resolvedId : undefined,
+        });
+        const tracks = Array.isArray(result) ? result : [];
+        if (kind !== 'track') {
+          if (tracks.length) cache.set(playerCacheKey, tracks, { category: 'pulse', subcategory: 'tracks' });
+          else cache.remove(playerCacheKey, { category: 'pulse', subcategory: 'tracks' });
         }
-      }
-
-      return tracks;
-    } catch {
-      // При сетевой ошибке (офлайн) — пробуем прочитать кэш
-      if (kind === 'playlist' || kind === 'genlist' || kind === 'artist') {
+        return tracks;
+      },
+      readCachedTracks: () => {
+        // Prefer the same list that the playlist page has just displayed.
+        const uiKey = kind === 'playlist' ? `playlist_tracks_${resolvedId}`
+          : kind === 'genlist' ? `playlist_tracks_gid_${resolvedId}`
+          : `playlist_tracks_aid_${resolvedId}`;
         try {
-          // 1. Сначала пытаемся прочитать кэш самого плеера
-          let cached = cache.get<PulseTrack[]>(collectionCacheKey, { category: 'pulse', subcategory: 'tracks' });
-
-          // 2. Если его нет — пытаемся прочитать UI-кэш страницы плейлиста
-          if (!cached || cached.length === 0) {
-            const uiCacheKey = kind === 'playlist'
-              ? `playlist_tracks_${resolvedId}`
-              : kind === 'genlist'
-                ? `playlist_tracks_gid_${resolvedId}`
-                : `playlist_tracks_aid_${resolvedId}`;
-            cached = cache.get<PulseTrack[]>(uiCacheKey, { category: 'pulse' });
-          }
-
-          if (cached && cached.length > 0) {
-            console.log(`[Pulse] Offline: playing collection from cache (${kind}:${resolvedId})`);
-            return cached;
-          }
-
-          // 3. Запасной выбор при офлайне: возвращаем список всех скачанных в IndexedDB треков
-          const { getDownloadedAudioTracks, mapDownloadedAudioToTracks } = await loadOfflineAudio();
-          const downloadedTracks = await getDownloadedAudioTracks();
-          if (downloadedTracks.length > 0) {
-            console.log(`[Pulse] Offline: playing downloaded tracks from IndexedDB (${downloadedTracks.length} tracks)`);
-            return mapDownloadedAudioToTracks(downloadedTracks);
-          }
-        } catch (e) {
-          console.error('Failed to read collection cache', e);
+          const ui = cache.get<PulseTrack[]>(uiKey, { category: 'pulse' });
+          if (Array.isArray(ui)) return ui;
+          const previous = cache.get<PulseTrack[]>(playerCacheKey, { category: 'pulse', subcategory: 'tracks' });
+          return Array.isArray(previous) ? previous : [];
+        } catch {
+          return [];
         }
-      } else if (kind === 'track') {
-        // Если это одиночный трек — попробуем проверить метаданные в IndexedDB
+      },
+      readDownloadedTracks: async () => {
         try {
           const { getDownloadedAudioTracks, mapDownloadedAudioToTracks } = await loadOfflineAudio();
-          const downloadedTracks = await getDownloadedAudioTracks();
-          const offlineTrack = downloadedTracks.find(t => String(t.id) === resolvedId);
-          if (offlineTrack) {
-            console.log(`[Pulse] Offline: playing single track from IndexedDB cache (${resolvedId})`);
-            return mapDownloadedAudioToTracks([offlineTrack]);
-          }
-        } catch (e) {
-          console.error('Failed to read audio cache metadata for single track', e);
+          return mapDownloadedAudioToTracks(await getDownloadedAudioTracks());
+        } catch {
+          return [];
         }
-      }
-      return [];
-    }
+      },
+    });
   };
 
   const playCollection = async (
@@ -1449,7 +1413,8 @@ export function PulsePlayerProvider({
   ) => {
     // Пульт включает музыку не у себя, а там, где она уже идёт — как в Spotify.
     // «Сохранённые» исключение: это офлайн-файлы конкретного устройства, у другого их нет.
-    if (isRemotePlayback() && kind !== 'downloads') {
+    const knownOffline = navigator.onLine === false;
+    if (!knownOffline && globalWS.isConnected() && globalWS.isReady() && isRemotePlayback() && kind !== 'downloads') {
       // Запоминаем интент: если активное устройство недоступно, включим здесь (см. unreachable-обработчик).
       pendingRemotePlayRef.current = { kind, id, forceReload: forceReload === true, shuffle: Number(shuffle) || 0, startIndex: Number(startIndex) || 0, expectedSongId, at: Date.now() };
       sendDeviceCommand('play_collection', 0, {
@@ -1474,6 +1439,7 @@ export function PulsePlayerProvider({
       kind !== 'track' &&
       currentIsPlaylistRef.current &&
       currentCollectionIdRef.current === playId &&
+      (!knownOffline || offlineCollectionRef.current) &&
       playlistRef.current.length > 0 &&
       // Очередь есть, а в <audio> ничего не загружено (сброс, восстановление) — переключать паузу нечему, грузим заново
       currentSongIdRef.current > 0 &&
@@ -1512,9 +1478,17 @@ export function PulsePlayerProvider({
 
     collectionRequestIdRef.current += 1;
     const requestId = collectionRequestIdRef.current;
-    const nextTracks = await fetchTrackCollection(kind, resolvedId);
-
-    if (requestId !== collectionRequestIdRef.current || !nextTracks.length) {
+    const { tracks: nextTracks, offline } = await fetchTrackCollection(kind, resolvedId);
+    if (requestId !== collectionRequestIdRef.current) return;
+    const notifyNotDownloaded = () => notify({
+      content: expectedTrackId || kind === 'track'
+        ? lang?.pulse_offline_track_missing || 'Этот трек не скачан.'
+        : lang?.pulse_offline_collection_empty || 'Здесь нет скачанных треков.',
+      type: 'info',
+      time: 4,
+    });
+    if (!nextTracks.length) {
+      if (offline) notifyNotDownloaded();
       return;
     }
 
@@ -1528,7 +1502,8 @@ export function PulsePlayerProvider({
     // Кликнули по треку, которого нет в собранной коллекции (сервер не отдаёт «не интересно» в генерируемых списках,
     // а страница ещё показывает его): играем именно его, а не соседний по индексу.
     if (kind !== 'track' && expectedTrackId > 0 && matchedIndex < 0) {
-      await playCollectionRef.current?.('track', expectedTrackId, true, 0, 0);
+      if (offline) notifyNotDownloaded();
+      else await playCollectionRef.current?.('track', expectedTrackId, true, 0, 0);
       return;
     }
     const requestedIndex = matchedIndex >= 0 ? matchedIndex : clamp(startIndex, 0, Math.max(preparedTracks.length - 1, 0));
@@ -1548,10 +1523,11 @@ export function PulsePlayerProvider({
     }
 
     // Пульт соберёт ту же очередь сам — по виду коллекции и её идентификатору.
+    offlineCollectionRef.current = offline;
     currentCollectionKindRef.current = kind;
     currentCollectionRawIdRef.current = resolvedId;
     // «Сохранённые» лежат в IndexedDB каждого устройства, перемешанный порядок не повторить.
-    queueDirtyRef.current = kind === 'downloads' || Number(shuffle) === 1;
+    queueDirtyRef.current = offline || Number(shuffle) === 1;
     queueShuffledRef.current = kind !== 'track' && Number(shuffle) === 1;
 
     setPlaylistState(preparedTracks);
@@ -1560,7 +1536,7 @@ export function PulsePlayerProvider({
     await playLoadedTrack(nextTrack);
     showPlayer();
 
-    if (kind === 'playlist') {
+    if (kind === 'playlist' && !offline) {
       AncialAPI.pulsePlaylistAction('history_add', { id: resolvedId }).catch(() => {
         // ignore history failures
       });
@@ -1816,6 +1792,13 @@ export function PulsePlayerProvider({
       return;
     }
 
+    // На устройстве закончились треки офлайн-очереди — сетевое радио не подставляем.
+    if (offlineCollectionRef.current && navigator.onLine === false) {
+      audio.currentTime = 0;
+      audio.pause();
+      return;
+    }
+
     // Конец плейлиста
     const lastSid = toNumber(playlistRef.current[indexRef.current]?.sid);
     const lastPlayedKey = playedKeyOf(playlistRef.current[indexRef.current]?.sid);
@@ -1937,7 +1920,7 @@ export function PulsePlayerProvider({
       return;
     }
 
-    const nextTracks = await fetchTrackCollection('track', trackId);
+    const { tracks: nextTracks } = await fetchTrackCollection('track', trackId);
     const nextTrack = nextTracks[0];
 
     if (!nextTrack) return;
@@ -3075,10 +3058,11 @@ export function PulsePlayerProvider({
     let tracks = queue.tracks;
     if (!tracks?.length) {
       if (!queue.kind || !queue.collectionId) return;
-      tracks = await fetchTrackCollection(queue.kind, queue.collectionId);
+      tracks = (await fetchTrackCollection(queue.kind, queue.collectionId, true)).tracks;
     }
     if (!tracks.length || !isRemotePlayback()) return;
 
+    offlineCollectionRef.current = false;
     currentCollectionKindRef.current = queue.kind;
     currentCollectionRawIdRef.current = queue.collectionId;
     queueDirtyRef.current = Boolean(queue.tracks?.length);

@@ -1267,6 +1267,8 @@ export const en: Record<string, string> = {
   "pulse_track_load_error": "Could not load the track. Check your connection and try again.",
   "pulse_error_happened": "An error occurred =(",
   "pulse_pulse_name": "Pulse",
+  "pulse_offline_track_missing": "This track is not downloaded.",
+  "pulse_offline_collection_empty": "There are no downloaded tracks here.",
   "pulse_track_unavailable": "<b>Track is unavailable or deleted.<\/b><br> Skipping to the next one...",
   "pulse_track_blocked_region_title": "Track is unavailable in your region",
   "pulse_track_blocked_region_desc": "This decision was made by the copyright holder or the regulatory authority of your country.",

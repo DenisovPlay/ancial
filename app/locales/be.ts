@@ -1257,6 +1257,8 @@ export const be: Record<string, string> = {
     "pulse_track_load_error": "Не ўдалося загрузіць трэк. Праверце злучэнне і паспрабуйце зноў.",
     "pulse_error_happened": "Адбылася памылка =(",
     "pulse_pulse_name": "Pulse",
+    "pulse_offline_track_missing": "Гэты трэк не спампаваны.",
+    "pulse_offline_collection_empty": "Тут няма спампаваных трэкаў.",
     "pulse_track_unavailable": "<b>Трэк недаступны або выдалены.<\/b><br> Пераходзім да наступнага...",
     "pulse_track_blocked_region_title": "Трэк недаступны ў вашым рэгіёне",
     "pulse_track_blocked_region_desc": "Так вырашыў праваўладальнік або кантралюючы орган вашай краіны.",

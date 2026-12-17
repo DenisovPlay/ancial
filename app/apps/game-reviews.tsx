@@ -160,6 +160,7 @@ function GameReviewsContent({
     if (reloadCounter === 0) {
       const previous = cache.get<ReviewPage>(cacheKey, REVIEW_CACHE);
       // Hydrate before the first paint. The cache does not grant any write permissions.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Read the browser-only cache before the first paint.
       if (Array.isArray(previous?.reviews) && typeof previous.summary?.count === 'number') setPage(previous);
     }
     void readReviews(appId, undefined, controller.signal).then(data => {

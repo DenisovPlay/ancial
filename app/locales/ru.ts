@@ -1257,6 +1257,8 @@ export const ru: Record<string, string> = {
     "pulse_track_load_error": "Не удалось загрузить трек. Проверьте соединение и попробуйте снова.",
     "pulse_error_happened": "Произошла ошибка =(",
     "pulse_pulse_name": "Pulse",
+    "pulse_offline_track_missing": "Этот трек не скачан.",
+    "pulse_offline_collection_empty": "Здесь нет скачанных треков.",
     "pulse_track_unavailable": "<b>Трек недоступен или удалён.<\/b><br> Переходим к следующему...",
     "pulse_track_blocked_region_title": "Трек недоступен в вашем регионе",
     "pulse_track_blocked_region_desc": "Так решил правообладатель или контролирующий орган вашей страны.",

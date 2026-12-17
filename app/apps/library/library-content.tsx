@@ -130,6 +130,7 @@ function PrivateAchievements({ accountId }: { accountId: string }) {
     if (attempt === 0) {
       const previous = cache.get<PrivateProgress>(cacheKey, ACHIEVEMENT_CACHE);
       // Restore account-scoped data before showing an empty loading state.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Read the browser-only cache before the first paint.
       if (Array.isArray(previous?.achievements) && typeof previous.publicAchievements === 'boolean') setProgress(previous);
     }
     void AncialAPI.request<{ achievements: unknown; public_achievements: boolean }>('/apps/GameProgress.php', {
