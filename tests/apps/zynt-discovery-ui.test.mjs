@@ -8,6 +8,8 @@ import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
 import * as appHomeModel from '../../app/apps/app-home-model.ts';
 import * as gameDetailsRoute from '../../app/apps/game-details-route.ts';
+import { cache } from '../../app/lib/cache.ts';
+import * as gameViewCache from '../../app/apps/game-view-cache.ts';
 
 const requireModule = createRequire(import.meta.url);
 const source = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -53,6 +55,44 @@ const catalog = [
   { id: 3, name: 'Minecraft', desk: 'Build a world.', cover: '/minecraft.webp' },
 ];
 
+const catalogGrid = load('app/apps/app-catalog-grid.tsx', {
+  'next/link': { default: Link },
+  './game-details-route': gameDetailsRoute,
+  '../components/app-image': { default: Image },
+  '../components/svg-icon': { default: Icon },
+  './apps-model': { toBooleanFlag: Boolean },
+});
+
+test('ZYNT loading uses the same responsive grid, cover ratio and slider layout as loaded games', () => withUi(async ({ container, render }) => {
+  const { AppsHomeFeatured, AppsHomeFeaturedSkeleton } = load('app/apps/apps-home-discovery.tsx', {
+    '../context/AuthContext': { useAuth: () => ({ lang }) },
+    '../components/app-image': { default: Image },
+    '../components/personal-collection-layout': { personalCollectionSectionTitleClass: 'profile-heading' },
+    '../components/svg-icon': { default: Icon },
+    './app-catalog-grid': catalogGrid,
+    './app-home-model': appHomeModel,
+    './apps-home-discovery.module.css': { default: {} },
+  });
+  const h = React.createElement;
+  await render(h(React.Fragment, null, h(AppsHomeFeaturedSkeleton), h(catalogGrid.AppCatalogGridSkeleton)));
+  const [sliderPending, gridPending] = container.children;
+  assert.equal(sliderPending.querySelectorAll('button').length, 0);
+  assert.equal(gridPending.children.length, 10);
+  const columns = str => str.split(' ').filter(token => token.includes('grid-cols-'));
+  const ratio = str => str.split(' ').find(token => token.startsWith('aspect-'));
+  const pendingPoster = sliderPending.querySelector('[class*="aspect-"]');
+  const gridClass = gridPending.className;
+  const gridRatio = ratio(gridPending.firstElementChild.className);
+  const sliderColumns = columns(sliderPending.firstElementChild.className);
+  const sliderRatio = ratio(pendingPoster.className);
+  await render(h(React.Fragment, null, h(AppsHomeFeatured, { apps: catalog, onOpen: Noop }), h(catalogGrid.AppCatalogGrid, { apps: catalog, onOpen: Noop })));
+  const [slider, grid] = container.children;
+  assert.equal(grid.className, gridClass);
+  assert.equal(ratio(grid.querySelector('img').className), gridRatio);
+  assert.deepEqual(columns(slider.firstElementChild.className), sliderColumns);
+  assert.equal(ratio(slider.querySelector('[class*="aspect-"]').className), sliderRatio);
+}));
+
 test('featured carousel keeps one visible title, description and working game action across slide changes', () => withUi(async ({ dom, container, render }) => {
   const { AppsHomeFeatured } = load('app/apps/apps-home-discovery.tsx', {
     '../context/AuthContext': { useAuth: () => ({ lang }) },
@@ -60,6 +100,7 @@ test('featured carousel keeps one visible title, description and working game ac
     '../components/personal-collection-layout': { personalCollectionSectionTitleClass: 'profile-heading' },
     '../components/svg-icon': { default: Noop },
     './app-home-model': { ...appHomeModel, sampleHomeApps: apps => appHomeModel.sampleHomeApps(apps, () => 0) },
+    './app-catalog-grid': catalogGrid,
     './apps-home-discovery.module.css': { default: { fadeSlide: 'fadeSlide' } },
   });
   const opened = [];
@@ -118,6 +159,7 @@ test('featured poster preserves AppImage loading, failure, and reveal independen
     '../components/personal-collection-layout': { personalCollectionSectionTitleClass: 'profile-heading' },
     '../components/svg-icon': { default: Noop },
     './app-home-model': { ...appHomeModel, sampleHomeApps: apps => appHomeModel.sampleHomeApps(apps, () => 0) },
+    './app-catalog-grid': catalogGrid,
     './apps-home-discovery.module.css': { default: { fadeSlide: 'fadeSlide' } },
   });
   await render(React.createElement(AppsHomeFeatured, { apps: catalog, onOpen: Noop }));
@@ -140,6 +182,44 @@ test('featured poster preserves AppImage loading, failure, and reveal independen
   assert.equal(poster().classList.contains('img-error'), true);
 }));
 
+test('home recently played uses the same markup as the popular section, in launch order', () => withUi(async ({ dom, container, render }) => {
+  const { AppsHomeRecent } = load('app/apps/apps-home-discovery.tsx', {
+    '../context/AuthContext': { useAuth: () => ({ user: { id: 20 } }) },
+    '../components/app-image': { default: Image },
+    '../components/personal-collection-layout': { personalCollectionSectionTitleClass: 'profile-heading' },
+    '../components/svg-icon': { default: Icon },
+    './app-catalog-grid': catalogGrid,
+    './app-home-model': appHomeModel,
+    './apps-home-discovery.module.css': { default: {} },
+  });
+  const opened = [];
+  const onOpen = id => opened.push(id);
+  const recent = React.createElement(AppsHomeRecent, { apps: catalog, onOpen });
+  await render(recent);
+  assert.equal(container.querySelector('section'), null);
+
+  dom.window.localStorage.setItem(appHomeModel.recentAppStorageKey(20, false), '["2","1"]');
+  await act(() => dom.window.dispatchEvent(new dom.window.Event(appHomeModel.RECENT_APP_CHANGE)));
+  await render(React.createElement(React.Fragment, null,
+    recent,
+    React.createElement(catalogGrid.AppCatalogHeading, null, 'Популярно'),
+    React.createElement(catalogGrid.AppCatalogGrid, { apps: catalog, onOpen }),
+  ));
+
+  const section = container.querySelector('section');
+  const heading = section.querySelector('h2');
+  const popularHeading = section.nextElementSibling;
+  assert.equal(heading.textContent, 'Играли недавно');
+  assert.equal(heading.className, popularHeading.className);
+  assert.equal(section.querySelector('p'), null);
+  const grid = heading.nextElementSibling;
+  const popular = popularHeading.nextElementSibling;
+  assert.equal(grid.className, popular.className);
+  assert.deepEqual([...grid.children].map(card => card.outerHTML), [popular.children[1].outerHTML, popular.children[0].outerHTML]);
+  await act(() => grid.querySelector('button').click());
+  assert.deepEqual(opened, [2]);
+}));
+
 test('profile only shows recent-game placeholders for recorded launches that are still loading', () => withUi(async ({ dom, container, render }) => {
   const { AppsHomeRecent } = load('app/apps/apps-home-discovery.tsx', {
     '../context/AuthContext': { useAuth: () => ({ lang, user: { id: 20 } }) },
@@ -147,6 +227,7 @@ test('profile only shows recent-game placeholders for recorded launches that are
     '../components/personal-collection-layout': { personalCollectionSectionTitleClass: 'profile-heading' },
     '../components/svg-icon': { default: Noop },
     './app-home-model': appHomeModel,
+    './app-catalog-grid': catalogGrid,
     './apps-home-discovery.module.css': { default: { fadeSlide: 'fadeSlide' } },
   });
   const opened = [];
@@ -191,7 +272,8 @@ function loadProfile(useAuth, request) {
     '../../components/personal-collection-layout': personalCollectionLayout,
     '../../context/AuthContext': { useAuth },
     '../../lib/api-v2': { AncialAPI: { request } },
-    '../../lib/cache.ts': { cache: {} },
+    '../../lib/cache.ts': { cache },
+    '../game-view-cache': gameViewCache,
     '../../lib/convert': { decodeHtmlEntities: value => value.trim() },
     '../apps-home-discovery': { AppsHomeRecent: Noop },
     '../app-home-model': appHomeModel,
@@ -265,4 +347,42 @@ test('gaming profile reserves inline skeletons during auth and achievements requ
   });
   assert.equal(rowCount(), 0);
   assert.equal(section.querySelector('a[href="/apps/game/5"]').textContent, 'First WinSnake');
+}));
+
+test('personal achievements restore per account, refresh in the background and store confirmed privacy changes', () => withUi(async ({ container, render }) => {
+  let auth = { isLoading: false, isAuthenticated: true, user, lang };
+  const requests = [];
+  const Profile = loadProfile(() => auth, (url, init) => new Promise((resolve, reject) => requests.push({ url, init, resolve, reject })));
+  const route = () => React.createElement(Profile);
+  const achievement = title => ({ appId: 5, key: 'win', title, gameTitle: 'Snake', gameCover: '/snake.webp' });
+  await render(route());
+  await act(async () => requests[0].resolve({ public_achievements: false, achievements: [achievement('First Win')] }));
+
+  await render(null);
+  await render(route());
+  assert.match(container.textContent, /First Win/);
+  const visibility = () => container.querySelector('input[type="checkbox"]');
+  assert.equal(visibility().disabled, true);
+  await act(async () => requests[1].resolve({ public_achievements: false, achievements: [achievement('New Win')] }));
+  assert.match(container.textContent, /New Win/);
+  assert.equal(visibility().disabled, false);
+  await act(() => visibility().click());
+  assert.equal(visibility().checked, false, 'privacy state waits for the server');
+  assert.deepEqual(JSON.parse(requests[2].init.body), { public_achievements: true });
+  await act(async () => requests[2].resolve({ public_achievements: true, achievements: [achievement('New Win')] }));
+  assert.equal(cache.get('20', gameViewCache.ACHIEVEMENT_CACHE).publicAchievements, true);
+
+  auth = { ...auth, user: { ...user, id: 32 } };
+  await render(route());
+  assert.doesNotMatch(container.textContent, /New Win/);
+  assert.equal(visibility(), null);
+  auth = { ...auth, user };
+  await render(route());
+  assert.match(container.textContent, /New Win/);
+  assert.equal(visibility().checked, true);
+  await act(async () => requests[3].resolve({ public_achievements: false, achievements: [achievement('Different account')] }));
+  assert.equal(cache.get('32', gameViewCache.ACHIEVEMENT_CACHE), null);
+  await act(async () => requests[4].reject(Object.assign(new Error('unauthorized'), { status: 401 })));
+  assert.doesNotMatch(container.textContent, /New Win/);
+  assert.equal(cache.get('20', gameViewCache.ACHIEVEMENT_CACHE), null);
 }));

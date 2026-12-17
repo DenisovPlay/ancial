@@ -14,7 +14,9 @@ import { formatRelativeTime } from '../lib/time';
 import { cn } from '../lib/cn';
 import { useNotification } from '../context/NotificationContext';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useLayoutEffect, useId, useRef, useState } from 'react';
+import { cache } from '../lib/cache';
+import { REVIEW_CACHE, shouldDiscardGameSnapshot } from './game-view-cache';
 import { AncialAPI } from '../lib/api-v2';
 import { useAuth } from '../context/AuthContext';
 
@@ -40,7 +42,7 @@ type ReviewPage = {
 const REVIEW_LIMIT = 1200;
 const labels = {
   ru: {
-    title: 'Отзывы об игре', count: 'Отзывов', positive: 'рекомендуют игру',
+    title: 'Отзывы об игре', positive: 'рекомендуют игру',
     loading: 'Загрузка отзывов…', unavailable: 'Не удалось загрузить отзывы.',
     retry: 'Повторить', more: 'Ещё отзывы', recommend: 'Рекомендую', disapprove: 'Не рекомендую',
     choice: 'Твоя рекомендация', form: 'Твой отзыв', save: 'Опубликовать отзыв', update: 'Сохранить отзыв',
@@ -48,7 +50,7 @@ const labels = {
     writeFailed: 'Не удалось обновить отзыв. Попробуй ещё раз.',
   },
   en: {
-    title: 'Game reviews', count: 'Reviews', positive: 'recommend this game',
+    title: 'Game reviews', positive: 'recommend this game',
     loading: 'Loading reviews…', unavailable: 'Could not load reviews.',
     retry: 'Try again', more: 'More reviews', recommend: 'Recommended', disapprove: 'Not recommended',
     choice: 'Your recommendation', form: 'Your review', save: 'Post review', update: 'Save review',
@@ -56,7 +58,7 @@ const labels = {
     writeFailed: 'Could not update your review. Try again.',
   },
   be: {
-    title: 'Водгукі аб гульні', count: 'Водгукаў', positive: 'рэкамендуюць гульню',
+    title: 'Водгукі аб гульні', positive: 'рэкамендуюць гульню',
     loading: 'Загрузка водгукаў…', unavailable: 'Не ўдалося загрузіць водгукі.',
     retry: 'Паўтарыць', more: 'Яшчэ водгукі', recommend: 'Рэкамендую', disapprove: 'Не рэкамендую',
     choice: 'Твая рэкамендацыя', form: 'Твой водгук', save: 'Апублікаваць водгук', update: 'Захаваць водгук',
@@ -68,9 +70,10 @@ const labels = {
 const endpoint = '/apps/GameReviews.php';
 const buttonClass = 'w-fit cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-medium duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50';
 
-function postReview<T>(payload: Record<string, unknown>) {
+function postReview<T>(payload: Record<string, unknown>, signal: AbortSignal) {
   return AncialAPI.request<T>(endpoint, {
     method: 'POST',
+    signal,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
@@ -79,19 +82,49 @@ function postReview<T>(payload: Record<string, unknown>) {
 function readReviews(appId: number, before?: number, signal?: AbortSignal) {
   const params = new URLSearchParams({ app_id: String(appId) });
   if (before) params.set('before', String(before));
-  return AncialAPI.request<ReviewPage>(`${endpoint}?${params}`, { signal });
+  return AncialAPI.request<ReviewPage>(`${endpoint}?${params}`, { signal, cache: 'no-store' });
+}
+
+const reviewSectionClass = 'mx-3 mt-6 flex flex-col gap-3';
+const reviewCardClass = 'flex flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-800/50 p-3 shadow';
+
+function GameReviewRowsSkeleton({ label, count = 2 }: { label: string; count?: number }) {
+  return (
+    <div aria-busy="true" aria-label={label} className="flex flex-col gap-3">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} aria-hidden="true" className={`${reviewCardClass} motion-safe:animate-pulse`}>
+          <div className="flex items-center gap-3">
+            <div className="size-10 shrink-0 rounded-3xl bg-zinc-700" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="h-4 w-24 rounded-full bg-zinc-700" />
+              <div className="h-3 w-16 rounded-full bg-zinc-700" />
+            </div>
+          </div>
+          <div className="h-4 w-2/3 rounded-full bg-zinc-700" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function GameReviews({ appId }: { appId: number }) {
-  const { user, langCode, isLoading } = useAuth();
-  if (isLoading) return null;
+  const { user, langCode, isLoading, isAuthenticated } = useAuth();
+  const copy = labels[langCode] ?? labels.ru;
+  if (isLoading || (isAuthenticated && !user?.id)) return (
+    <section aria-busy="true" className={reviewSectionClass}>
+      <h3 className="text-xl font-semibold text-white">{copy.title}</h3>
+      <div aria-hidden="true" className="h-12 rounded-full bg-zinc-800 motion-safe:animate-pulse" />
+      <GameReviewRowsSkeleton label={copy.loading} />
+    </section>
+  );
   const viewer = user?.id ?? 'guest';
-  return <GameReviewsContent key={`${appId}:${viewer}`} appId={appId} copy={labels[langCode] ?? labels.ru} signedIn={Boolean(user)} />;
+  const cacheKey = `${viewer}:${appId}`;
+  return <GameReviewsContent key={cacheKey} cacheKey={cacheKey} appId={appId} copy={copy} signedIn={Boolean(user?.id)} />;
 }
 
 function GameReviewsContent({
-  appId, copy, signedIn,
-}: { appId: number; copy: typeof labels[keyof typeof labels]; signedIn: boolean }) {
+  appId, cacheKey, copy, signedIn,
+}: { appId: number; cacheKey: string; copy: typeof labels[keyof typeof labels]; signedIn: boolean }) {
   const titleId = useId();
   const { lang } = useAuth();
   const { showNote } = useNotification();
@@ -100,8 +133,10 @@ function GameReviewsContent({
   const pagingLock = useRef(false);
   const postingLock = useRef(false);
   const reportLock = useRef(false);
+  const viewAbortRef = useRef<AbortController | null>(null);
   const pageAbortRef = useRef<AbortController | null>(null);
   const [page, setPage] = useState<ReviewPage | null>(null);
+  const [fresh, setFresh] = useState(false);
   const [readFailed, setReadFailed] = useState(false);
   const [reloadCounter, setReloadCounter] = useState(0);
   const [draft, setDraft] = useState('');
@@ -115,28 +150,39 @@ function GameReviewsContent({
   const [reportTarget, setReportTarget] = useState<number | null>(null);
   const [reported, setReported] = useState<number[]>([]);
   const scrollSupported = typeof IntersectionObserver !== 'undefined';
-  const canWrite = Boolean(signedIn && page?.can_review);
+  const canWrite = Boolean(fresh && signedIn && page?.can_review);
   const composerActive = canWrite && (!page?.mine || editing);
   const recommendsLabel = [copy.recommend, copy.disapprove];
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const controller = new AbortController();
+    viewAbortRef.current = controller;
+    if (reloadCounter === 0) {
+      const previous = cache.get<ReviewPage>(cacheKey, REVIEW_CACHE);
+      // Hydrate before the first paint. The cache does not grant any write permissions.
+      if (Array.isArray(previous?.reviews) && typeof previous.summary?.count === 'number') setPage(previous);
+    }
     void readReviews(appId, undefined, controller.signal).then(data => {
       if (controller.signal.aborted) return;
       setPage(data);
-      setDraft('');
-      setRecommended(null);
-    }).catch(() => {
-      if (!controller.signal.aborted) setReadFailed(true);
+      setFresh(true);
+      cache.set(cacheKey, { ...data, can_review: false }, REVIEW_CACHE);
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      if (shouldDiscardGameSnapshot(error)) {
+        cache.remove(cacheKey, REVIEW_CACHE);
+        setPage(null);
+      }
+      setReadFailed(true);
     });
     return () => {
       controller.abort();
       pageAbortRef.current?.abort();
     };
-  }, [appId, reloadCounter]);
+  }, [appId, cacheKey, reloadCounter]);
 
   const loadMore = async () => {
-    if (!page?.next_before || pagingLock.current || postingLock.current) return;
+    if (!fresh || !page?.next_before || pagingLock.current || postingLock.current) return;
     pagingLock.current = true;
     const controller = new AbortController();
     pageAbortRef.current = controller;
@@ -160,19 +206,23 @@ function GameReviewsContent({
 
   useLoadMoreObserver(paginationRef, () => {
     if (!pagingFailed && !paging && !saving) void loadMore();
-  }, [page?.next_before, pagingFailed, paging, saving]);
+  }, [fresh, page?.next_before, pagingFailed, paging, saving]);
 
   const update = async (action: 'save' | 'remove') => {
-    if (!canWrite || pagingLock.current || postingLock.current) return false;
+    const signal = viewAbortRef.current?.signal;
+    if (!signal || signal.aborted || !canWrite || pagingLock.current || postingLock.current) return false;
     if (action === 'save' && (!composerActive || recommended === null || !draft.trim())) return false;
     if (action === 'remove' && !page?.mine) return false;
     postingLock.current = true;
     setSaving(action);
     setActionError('');
+    cache.remove(cacheKey, REVIEW_CACHE);
     try {
       const data = await postReview<ReviewPage>(action === 'save'
         ? { app_id: appId, action, recommended, body: draft }
-        : { app_id: appId, action });
+        : { app_id: appId, action }, signal);
+      if (signal.aborted) return false;
+      cache.set(cacheKey, { ...data, can_review: false }, REVIEW_CACHE);
       setPage(data);
       setDraft('');
       setRecommended(null);
@@ -181,11 +231,11 @@ function GameReviewsContent({
       setPagingFailed(false);
       return true;
     } catch {
-      setActionError(copy.writeFailed);
+      if (!signal.aborted) setActionError(copy.writeFailed);
       return false;
     } finally {
       postingLock.current = false;
-      setSaving(null);
+      if (!signal.aborted) setSaving(null);
     }
   };
 
@@ -207,16 +257,18 @@ function GameReviewsContent({
   };
 
   const submitReport = async (reason: string) => {
-    if (!signedIn || reportTarget === null || reportLock.current) return;
+    const signal = viewAbortRef.current?.signal;
+    if (!signal || signal.aborted || !fresh || !signedIn || reportTarget === null || reportLock.current) return;
     const id = reportTarget;
     reportLock.current = true;
     try {
-      await postReview({ app_id: appId, action: 'report', review_id: id, reason });
+      await postReview({ app_id: appId, action: 'report', review_id: id, reason }, signal);
+      if (signal.aborted) return;
       setReported(current => [...current, id]);
       setReportTarget(null);
       showNote({ content: lang?.report_sent || 'Жалоба отправлена', type: 'success', time: 4 });
     } catch {
-      showNote({ content: lang?.somethingwrong || copy.writeFailed, type: 'error', time: 4 });
+      if (!signal.aborted) showNote({ content: lang?.somethingwrong || copy.writeFailed, type: 'error', time: 4 });
     } finally {
       reportLock.current = false;
     }
@@ -235,12 +287,13 @@ function GameReviewsContent({
     : (page?.reviews ?? []);
 
   return (
-    <section aria-labelledby={titleId} className="mx-3 mt-6 flex flex-col gap-3">
-      <h3 id={titleId} className="text-xl font-semibold text-white">{copy.title}</h3>
-      {page ? (
-        <p className="flex flex-wrap gap-3 text-sm text-zinc-300" aria-live="polite">
-          {page.summary.positive_percent !== null && <span className="font-semibold text-white">{page.summary.positive_percent}% {copy.positive}</span>}
-          <span>{copy.count}: {page.summary.count}</span>
+    <section aria-labelledby={titleId} className={reviewSectionClass}>
+      <h3 id={titleId} className="text-xl font-semibold text-white">
+        {copy.title}{page ? ` (${page.summary.count})` : ''}
+      </h3>
+      {page && page.summary.count > 0 && page.summary.positive_percent !== null ? (
+        <p className="text-sm font-semibold text-white" aria-live="polite">
+          {page.summary.positive_percent}% {copy.positive}
         </p>
       ) : null}
 
@@ -278,27 +331,18 @@ function GameReviewsContent({
         ) : null}
       </div>
 
-      {!page ? (readFailed ? (
+      {readFailed ? (
         <ErrorState variant="inline" title={copy.unavailable} retryLabel={copy.retry} onRetry={() => { setReadFailed(false); setReloadCounter(n => n + 1); }} />
-      ) : (
-        <div aria-busy="true" aria-label={copy.loading} className="space-y-3">
-          {Array.from({ length: 2 }, (_, index) => (
-            <div key={index} aria-hidden="true" className="flex animate-pulse items-start gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-800/50 p-3">
-              <div className="h-10 w-10 shrink-0 rounded-3xl bg-zinc-700" />
-              <div className="flex w-full flex-col gap-3"><div className="h-4 w-24 rounded-full bg-zinc-700" /><div className="h-4 w-2/3 rounded-full bg-zinc-700" /></div>
-            </div>
-          ))}
-        </div>
-      )) : null}
+      ) : !page ? <GameReviewRowsSkeleton label={copy.loading} /> : null}
 
       {actionError ? <ErrorState variant="inline" title={actionError} /> : null}
       {reviews.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {reviews.map(review => {
             const own = review.id === page?.mine?.id;
-            const canReport = signedIn && !own && !reported.includes(review.id);
+            const canReport = fresh && signedIn && !own && !reported.includes(review.id);
             return (
-              <li key={review.id} className="flex flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-800/50 p-3 shadow">
+              <li key={review.id} className={reviewCardClass}>
                 <div className="flex min-w-0 items-center gap-3">
                   <AppImage width={40} height={40} src={normalizeAvatarUrl(review.author_img)} fallbackSrc="/img/placeholders/user.png" alt="" className="h-10 w-10 shrink-0 rounded-3xl object-cover" />
                   <div className="flex min-w-0 grow flex-col">
@@ -338,7 +382,7 @@ function GameReviewsContent({
           })}
         </ul>
       ) : null}
-      {page?.next_before ? (
+      {fresh && page?.next_before ? (
         <div ref={scrollSupported ? paginationRef : undefined} className="flex flex-col items-center gap-3">
           {pagingFailed ? <ErrorState variant="inline" title={copy.unavailable} /> : null}
           <LoadingButton type="button" className={buttonClass} loading={paging} loadingText={copy.loading} disabled={Boolean(saving)} onClick={() => void loadMore()}>

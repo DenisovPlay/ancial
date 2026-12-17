@@ -6,6 +6,7 @@ import AppImage from '../components/app-image';
 import { personalCollectionSectionTitleClass } from '../components/personal-collection-layout';
 import Icon from '../components/svg-icon';
 import styles from './apps-home-discovery.module.css';
+import { AppCatalogGrid, AppCatalogHeading } from './app-catalog-grid';
 import {
   parseRecentAppIds,
   readRecentAppStore,
@@ -26,6 +27,30 @@ const focusStyle = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus
 const arrowStyle = `flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.5] text-white duration-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:0.9] active:scale-95 ${focusStyle}`;
 const featuredCoverSizes = '(min-width: 1536px) 240px, (min-width: 1024px) 224px, (min-width: 640px) 176px, 128px';
 const featuredTitleStyle = 'line-clamp-2 max-w-full wrap-break-word text-2xl leading-tight font-black text-white sm:text-4xl lg:text-5xl';
+
+const featuredLayout = 'relative isolate grid items-center gap-3 overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3';
+const featuredColumns = 'grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]';
+const featuredPoster = 'relative row-start-1 flex aspect-[611/785] w-32 items-center justify-center justify-self-center overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-800 shadow-xl shadow-black/30 sm:w-44 lg:w-56 2xl:w-60';
+const featuredCopy = 'row-start-2 flex min-w-0 max-w-2xl flex-col items-start gap-3 sm:row-start-1';
+
+export function AppsHomeFeaturedSkeleton() {
+  const pulse = 'rounded-full bg-zinc-800 motion-safe:animate-pulse';
+  return (
+    <div aria-busy="true" className="w-full max-w-screen-2xl px-3 lg:px-0">
+      <div aria-hidden="true" className={`${featuredLayout} ${featuredColumns}`}>
+        <div className={`col-start-1 row-start-1 size-10 ${pulse}`} />
+        <div className={`${featuredCopy} col-span-3 sm:col-span-1 sm:col-start-2`}>
+          <div className={`h-8 w-2/3 sm:h-10 lg:h-12 ${pulse}`} />
+          <div className={`h-4 w-full ${pulse}`} />
+          <div className={`h-4 w-3/4 ${pulse}`} />
+          <div className={`h-10 w-24 ${pulse}`} />
+        </div>
+        <div className={`${featuredPoster} col-start-2 motion-safe:animate-pulse sm:col-start-3`} />
+        <div className={`col-start-3 row-start-1 size-10 sm:col-start-4 ${pulse}`} />
+      </div>
+    </div>
+  );
+}
 
 function subscribeRecent(callback: () => void) {
   window.addEventListener('storage', callback);
@@ -88,7 +113,7 @@ export function AppsHomeFeatured({ apps, onOpen }: Props) {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={() => { startTouchRef.current = null; }}
-        className={`relative isolate grid touch-pan-y items-center gap-3 overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 ${multiple ? 'grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]' : 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto]'}`}
+        className={`${featuredLayout} touch-pan-y ${multiple ? featuredColumns : 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto]'}`}
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           {/* Use the same srcset candidate as the poster, not a second high-resolution download. */}
@@ -100,7 +125,7 @@ export function AppsHomeFeatured({ apps, onOpen }: Props) {
             <Icon name="IC-chevron-left" className="h-6 w-6 fill-current" />
           </button>
         ) : null}
-        <div className={`row-start-2 flex min-w-0 max-w-2xl flex-col items-start gap-3 sm:row-start-1 ${multiple ? 'col-span-3 sm:col-span-1 sm:col-start-2' : 'col-start-1'}`}>
+        <div className={`${featuredCopy} ${multiple ? 'col-span-3 sm:col-span-1 sm:col-start-2' : 'col-start-1'}`}>
           {/* Stack the copy to reserve the longest slide's height; only the selected copy is exposed. */}
           <div className="grid w-full min-w-0" aria-live="polite" aria-atomic="true">
             {featured.map((game, position) => {
@@ -118,7 +143,7 @@ export function AppsHomeFeatured({ apps, onOpen }: Props) {
             {lang?.apps_game_details || 'Об игре'}
           </button>
         </div>
-        <div className={`relative row-start-1 flex aspect-[611/785] w-32 items-center justify-center justify-self-center overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-800 shadow-xl shadow-black/30 sm:w-44 lg:w-56 2xl:w-60 ${multiple ? 'col-start-2 sm:col-start-3' : 'col-start-1 sm:col-start-2'}`}>
+        <div className={`${featuredPoster} ${multiple ? 'col-start-2 sm:col-start-3' : 'col-start-1 sm:col-start-2'}`}>
           {active.cover ? (
             // Fade the layer, not AppImage: its own animation drives the shared loading shimmer and reveal.
             <div key={String(active.id)} className={`absolute inset-0 ${fade}`}>
@@ -146,22 +171,31 @@ export function AppsHomeRecent({ apps, onOpen, profile = false, pending = false 
   const recentIds = parseRecentAppIds(useSyncExternalStore(subscribeRecent, snapshot, emptySnapshot));
   const recent = resolveRecentApps(apps, recentIds);
   const showSkeleton = pending && !recent.length && recentIds.length > 0;
+  if (!profile) {
+    if (!recent.length) return null;
+    return (
+      <section aria-labelledby={headingId} className="flex w-full max-w-screen-2xl flex-col gap-3">
+        <AppCatalogHeading id={headingId}>{lang?.apps_recent_launches || 'Играли недавно'}</AppCatalogHeading>
+        <AppCatalogGrid apps={recent} onOpen={onOpen} />
+      </section>
+    );
+  }
   if (!showSkeleton && !recent.length) return null;
 
   return (
     <section aria-labelledby={headingId} aria-busy={showSkeleton || undefined} className="flex w-full max-w-screen-2xl flex-col gap-3 px-3 lg:px-0">
       <div>
-        <h2 id={headingId} className={profile ? personalCollectionSectionTitleClass : 'text-xl font-black text-white sm:text-2xl'}>
-          {lang?.apps_recent_launches || 'Недавно запускал'}
+        <h2 id={headingId} className={personalCollectionSectionTitleClass}>
+          {lang?.apps_profile_recent_launches || 'Недавно запускал'}
         </h2>
         <p className="text-sm text-zinc-400">{lang?.apps_recent_on_device || 'Только на этом устройстве'}</p>
       </div>
-      <ul className={`flex gap-3 overflow-x-auto ${profile ? 'pb-3' : 'px-1 pb-1'}`}>
+      <ul className="flex gap-3 overflow-x-auto pb-3">
         {showSkeleton ? recentIds.slice(0, 3).map(id => (
           <li key={id} aria-hidden="true" className="w-32 shrink-0 sm:w-40">
             <div className={recentCardClass}>
-              <div className="aspect-[3/2] w-full animate-pulse rounded-3xl bg-zinc-800" />
-              <div className="h-5 w-2/3 animate-pulse rounded-full bg-zinc-800" />
+              <div className="aspect-[3/2] w-full motion-safe:animate-pulse rounded-3xl bg-zinc-800" />
+              <div className="h-5 w-2/3 motion-safe:animate-pulse rounded-full bg-zinc-800" />
             </div>
           </li>
         )) : null}

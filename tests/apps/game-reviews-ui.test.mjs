@@ -6,6 +6,8 @@ import { JSDOM } from 'jsdom';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
+import { cache } from '../../app/lib/cache.ts';
+import * as gameViewCache from '../../app/apps/game-view-cache.ts';
 
 const requireModule = createRequire(import.meta.url);
 function load(file, lookup) {
@@ -47,6 +49,8 @@ function loadUI(useAuth, request) {
     '../context/AuthContext': { useAuth },
     '../context/NotificationContext': { useNotification: () => ({ showNote: () => {} }) },
     '../lib/api-v2': { AncialAPI: { request } },
+    '../lib/cache': { cache },
+    './game-view-cache': gameViewCache,
   };
   return load('apps/game-reviews.tsx', name => mocks[name]).default;
 }
@@ -78,7 +82,7 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
   const recorded = [];
   const reports = [];
   const page = (reviews = draftReview ? [draftReview] : []) => ({
-    summary: { count: draftReview ? 2 : 1, positive_percent: draftReview ? 50 : 0 },
+    summary: { count: draftReview ? 2 : 0, positive_percent: draftReview ? 50 : null },
     reviews, next_before: draftReview ? 8 : null, can_review: auth.user?.id === 1,
     mine: auth.user?.id === 1 ? draftReview : null, moderated: false,
   });
@@ -109,6 +113,8 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
 
   try {
     await render();
+    assert.equal(container.querySelector('h3').textContent, 'Game reviews (2)');
+    assert.doesNotMatch(container.textContent, /Reviews:/);
     assert.match(container.textContent, /50% recommend this game/);
     assert.match(container.textContent, /<b>literal review<\/b>/);
     assert.equal(container.querySelector('b'), null);
@@ -136,6 +142,10 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     await clickText('Delete review');
     await clickText('Yes, delete');
     assert.deepEqual(recorded[1], { app_id: 10, action: 'remove' });
+    assert.equal(cache.get('1:10', gameViewCache.REVIEW_CACHE).summary.count, 0);
+    assert.equal(cache.get('1:10', gameViewCache.REVIEW_CACHE).mine, null);
+    assert.equal(container.querySelector('h3').textContent, 'Game reviews (0)');
+    assert.doesNotMatch(container.textContent, /Reviews:|% recommend this game/);
 
     auth = { ...auth, user: { id: 2 } };
     await render();
@@ -156,5 +166,59 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
       if (value === undefined) delete globalThis[key];
       else globalThis[key] = value;
     }
+  }
+});
+
+test('review cache paints immediately, revalidates permissions and never crosses games or accounts', async () => {
+  const dom = new JSDOM('<div id="root"></div>', { url: 'https://zypo.cc/apps/game/10' });
+  const globals = { window: globalThis.window, document: globalThis.document, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT };
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true });
+  const container = document.getElementById('root');
+  const root = createRoot(container);
+  let auth = { user: { id: 1 }, langCode: 'en', isAuthenticated: true, isLoading: false };
+  const page = body => ({
+    summary: { count: 1, positive_percent: 100 }, next_before: null, can_review: true, mine: null, moderated: false,
+    reviews: [{ id: 3, author_name: 'example', body, recommended: true, created_at: '2026-01-02 12:34:56', updated_at: '2026-01-02 12:34:56' }],
+  });
+  const requests = [];
+  const GameReviews = loadUI(() => auth, (url, init) => new Promise((resolve, reject) => requests.push({ url, init, resolve, reject })));
+  const render = appId => act(async () => root.render(appId ? React.createElement(GameReviews, { appId }) : null));
+  try {
+    await render(10);
+    await act(async () => requests[0].resolve(page('first review')));
+    assert.equal(cache.get('1:10', gameViewCache.REVIEW_CACHE).can_review, false);
+    await render(null);
+    await render(10);
+    assert.match(container.textContent, /first review/);
+    assert.equal(container.querySelector('textarea').disabled, true, 'cached permission is never used');
+    assert.equal(requests[1].init.cache, 'no-store');
+
+    await render(11);
+    assert.doesNotMatch(container.textContent, /first review/);
+    await act(async () => requests[1].resolve(page('late review')));
+    assert.equal(cache.get('1:10', gameViewCache.REVIEW_CACHE).reviews[0].body, 'first review');
+
+    auth = { ...auth, user: { id: 2 } };
+    await render(10);
+    assert.doesNotMatch(container.textContent, /first review/);
+    await act(async () => requests[3].resolve(page('other account review')));
+    assert.match(container.textContent, /other account review/);
+
+    auth = { ...auth, user: { id: 1 } };
+    await render(10);
+    assert.match(container.textContent, /first review/);
+    assert.doesNotMatch(container.textContent, /other account review/);
+    await act(async () => requests[4].reject(new Error('offline')));
+    assert.match(container.textContent, /first review/, 'temporary error retains the cached content');
+
+    await render(null);
+    await render(10);
+    await act(async () => requests[5].reject(Object.assign(new Error('access_denied'), { status: 403 })));
+    assert.doesNotMatch(container.textContent, /first review/);
+    assert.equal(cache.get('1:10', gameViewCache.REVIEW_CACHE), null);
+  } finally {
+    await act(async () => root.unmount());
+    dom.window.close();
+    Object.assign(globalThis, globals);
   }
 });

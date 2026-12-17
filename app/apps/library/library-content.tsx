@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ErrorState from '../../components/error-state';
 import PersonalCollectionLayout, {
@@ -20,6 +20,7 @@ import GameAchievementsList, { GameAchievementsSkeleton } from '../game-achievem
 import { readGameAchievements, type GameAchievement } from '../game-achievements-model';
 import { gameDetailsHref } from '../game-details-route';
 import ZyntLogo from '../zynt-logo';
+import { ACHIEVEMENT_CACHE, shouldDiscardGameSnapshot } from '../game-view-cache';
 
 const HOME_CACHE = { category: 'apps', subcategory: 'home' } as const;
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400';
@@ -85,7 +86,7 @@ export default function GameLibraryContent() {
         <h2 className={personalCollectionSectionTitleClass}>{lang?.apps_achievements || 'Достижения'}</h2>
         {isLoading ? <PrivateAchievementsSkeleton /> : null}
         {!isLoading && isAuthenticated && !user?.id ? <ErrorState variant="inline" /> : null}
-        {!isLoading && isAuthenticated && user?.id ? <PrivateAchievements key={user.id} /> : null}
+        {!isLoading && isAuthenticated && user?.id ? <PrivateAchievements key={user.id} accountId={user.id} /> : null}
         {!isLoading && !isAuthenticated ? (
           <div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3">
             <p className="text-sm text-zinc-300">{lang?.apps_achievements_login || 'Войдите, чтобы увидеть свои достижения.'}</p>
@@ -111,16 +112,26 @@ function PrivateAchievementsSkeleton() {
   );
 }
 
-function PrivateAchievements() {
+function PrivateAchievements({ accountId }: { accountId: string }) {
   const { lang } = useAuth();
+  const cacheKey = String(accountId);
+  const viewAbortRef = useRef<AbortController | null>(null);
+  const writeLock = useRef(false);
+  const [fresh, setFresh] = useState(false);
   const [progress, setProgress] = useState<PrivateProgress | null>(null);
   const [failed, setFailed] = useState(false);
   const [updateFailed, setUpdateFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const controller = new AbortController();
+    viewAbortRef.current = controller;
+    if (attempt === 0) {
+      const previous = cache.get<PrivateProgress>(cacheKey, ACHIEVEMENT_CACHE);
+      // Restore account-scoped data before showing an empty loading state.
+      if (Array.isArray(previous?.achievements) && typeof previous.publicAchievements === 'boolean') setProgress(previous);
+    }
     void AncialAPI.request<{ achievements: unknown; public_achievements: boolean }>('/apps/GameProgress.php', {
       signal: controller.signal, cache: 'no-store',
     }).then(data => {
@@ -129,51 +140,83 @@ function PrivateAchievements() {
         setFailed(true);
         return;
       }
-      setProgress({
+      const updated = {
         achievements: readGameAchievements(data.achievements),
         publicAchievements: data.public_achievements,
-      });
-    }).catch(() => {
-      if (!controller.signal.aborted) setFailed(true);
+      };
+      cache.set(cacheKey, updated, ACHIEVEMENT_CACHE);
+      setProgress(updated);
+      setFresh(true);
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      if (shouldDiscardGameSnapshot(error)) {
+        cache.remove(cacheKey, ACHIEVEMENT_CACHE);
+        setProgress(null);
+      }
+      setFailed(true);
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, cacheKey]);
+
+  const retryProgress = () => {
+    setFailed(false);
+    setAttempt(value => value + 1);
+  };
 
   const updatePrivacy = async (value: boolean) => {
-    if (!progress || busy) return;
+    const signal = viewAbortRef.current?.signal;
+    if (!signal || signal.aborted || !progress || !fresh || writeLock.current) return;
+    writeLock.current = true;
     setBusy(true);
     setUpdateFailed(false);
+    cache.remove(cacheKey, ACHIEVEMENT_CACHE);
     try {
-      const updated = await AncialAPI.request<{ public_achievements: boolean }>('/apps/GameProgress.php', {
+      const updated = await AncialAPI.request<{ achievements?: unknown; public_achievements: boolean }>('/apps/GameProgress.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         body: JSON.stringify({ public_achievements: value }),
         cache: 'no-store',
+        signal,
       });
+      if (signal.aborted) return;
       if (updated.public_achievements !== value) {
         setUpdateFailed(true);
         return;
       }
-      setProgress({ ...progress, publicAchievements: value });
-    } catch {
-      setUpdateFailed(true);
+      const next = {
+        achievements: Array.isArray(updated.achievements) ? readGameAchievements(updated.achievements) : progress.achievements,
+        publicAchievements: value,
+      };
+      cache.set(cacheKey, next, ACHIEVEMENT_CACHE);
+      setProgress(next);
+    } catch (error) {
+      if (signal.aborted) return;
+      if (shouldDiscardGameSnapshot(error)) {
+        setProgress(null);
+        setFresh(false);
+        setFailed(true);
+      } else {
+        setUpdateFailed(true);
+      }
     } finally {
-      setBusy(false);
+      writeLock.current = false;
+      if (!signal.aborted) setBusy(false);
     }
   };
 
   if (!progress) {
     return failed
-      ? <ErrorState variant="inline" onRetry={() => { setFailed(false); setAttempt(value => value + 1); }} />
+      ? <ErrorState variant="inline" onRetry={retryProgress} />
       : <PrivateAchievementsSkeleton />;
   }
 
   return (
     <>
       <label className={`cursor-pointer ${privacyRowClass}`}>
-        <input type="checkbox" className="h-5 w-5 shrink-0 accent-purple-500" checked={progress.publicAchievements} disabled={busy} onChange={event => void updatePrivacy(event.target.checked)} />
+        <input type="checkbox" className="h-5 w-5 shrink-0 accent-purple-500" checked={progress.publicAchievements} disabled={!fresh || busy} onChange={event => void updatePrivacy(event.target.checked)} />
         {lang?.apps_achievements_publish || 'Показывать достижения в публичном профиле'}
       </label>
+      {failed ? <ErrorState variant="inline" onRetry={retryProgress} /> : null}
       {updateFailed ? <p role="alert" className="text-sm text-rose-300">{lang?.somethingwrong || 'Что-то пошло не так'}</p> : null}
       {progress.achievements.length ? (
         <GameAchievementsList achievements={progress.achievements} />

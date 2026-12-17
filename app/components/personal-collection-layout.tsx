@@ -11,8 +11,9 @@ type Props = {
   homeHref: string;
   backLabel?: string;
   logo: ReactNode;
-  creatorsHref: string;
-  creatorsLabel: string;
+  creatorsHref?: string;
+  creatorsLabel?: string;
+  cover?: ReactNode;
   avatar: ReactNode;
   profile: ReactNode;
   children: ReactNode;
@@ -22,7 +23,7 @@ type Props = {
 /** Pulse and ZYNT use the same personal-area shell; only their branding and content differ. */
 export default function PersonalCollectionLayout({
   as: Container = 'div', homeHref, backLabel, logo, creatorsHref, creatorsLabel,
-  avatar, profile, children, after,
+  cover, avatar, profile, children, after,
 }: Props) {
   return (
     <Container className="flex flex-col items-center justify-center gap-3 pb-64 duration-300">
@@ -39,17 +40,18 @@ export default function PersonalCollectionLayout({
             {logo}
           </Link>
           <div className="flex-grow" />
-          <Link
+          {creatorsHref ? <Link
             href={creatorsHref}
             className="block cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-900/20 p-1 duration-300 hover:bg-zinc-700 active:scale-95"
             aria-label={creatorsLabel}
           >
             <AppImage width={190} height={32} src="/img/logos/creators.svg" alt="" className="h-6 w-auto lg:h-8" />
-          </Link>
+          </Link> : null}
         </div>
       </header>
 
       <div className="flex w-full max-w-screen-2xl flex-col gap-3">
+        {cover}
         <div className="flex flex-col items-center justify-center gap-3 px-3 duration-300 lg:flex-row lg:justify-start lg:px-0" style={{ zIndex: 10 }}>
           {avatar}
           <div className="flex min-w-0 flex-col gap-3 text-center lg:text-left">

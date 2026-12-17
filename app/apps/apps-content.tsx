@@ -10,18 +10,15 @@ import { useAuth } from '../context/AuthContext';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
 import { APP_CATEGORIES, appCategoryHref, appCategoryLabel, getAppCategory } from './app-categories';
-import {
-  type LegacyAppSummary,
-  toBooleanFlag,
-} from './apps-model';
+import type { LegacyAppSummary } from './apps-model';
+import { AppCatalogGrid, AppCatalogHeading, AppCatalogGridSkeleton } from './app-catalog-grid';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
-import { AppsHomeFeatured, AppsHomeRecent } from './apps-home-discovery';
+import { AppsHomeFeatured, AppsHomeFeaturedSkeleton, AppsHomeRecent } from './apps-home-discovery';
 import { gameDetailsCloseTarget, gameDetailsIdFromPath, gameDetailsNavigation } from './game-details-route';
 import AppImage from '../components/app-image';
 import ZyntLogo from './zynt-logo';
 import Icon from '../components/svg-icon';
-import { SkeletonGrid, SkeletonPage } from '../components/skeletons';
 import ErrorState from '../components/error-state';
 
 
@@ -218,7 +215,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
         </Link>
       </div>
 
-      {showHomeDiscovery ? <AppsHomeFeatured apps={homeApps} onOpen={openApp} /> : null}
+      {showHomeDiscovery ? <AppsHomeFeatured apps={homeApps} onOpen={openApp} /> : mode === 'home' && !invalidCategory && loading ? <AppsHomeFeaturedSkeleton /> : null}
 
       <div ref={categoryScrollRef} className="overflow-auto flex lg:rounded-box viewport dragscroll w-full px-3 lg:px-0 max-w-screen-2xl">
         <div className="flex flex-row flex-nowrap gap-3 accounts-content justify-center items-center">
@@ -263,9 +260,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
       </div>
 
       {showHomeDiscovery ? <AppsHomeRecent apps={homeApps} onOpen={openApp} /> : null}
-      <span className="text-2xl lg:text-3xl xl:text-4xl w-full max-w-screen-2xl font-black px-3 lg:px-0">
-        {heading}
-      </span>
+      <AppCatalogHeading>{heading}</AppCatalogHeading>
 
       {invalidCategory && (
         <div className="w-full max-w-screen-2xl px-3 py-12">
@@ -273,18 +268,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
         </div>
       )}
 
-      {!invalidCategory && loading && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 w-full px-3 lg:px-0 max-w-screen-2xl">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <div
-              key={i}
-              className="border border-zinc-600/30 bg-zinc-900/20 w-full rounded-3xl overflow-hidden relative aspect-square animate-pulse"
-            >
-              <div className="w-full h-full bg-zinc-800"></div>
-            </div>
-          ))}
-        </div>
-      )}
+      {!invalidCategory && loading ? <AppCatalogGridSkeleton /> : null}
 
       {!invalidCategory && !loading && error && (
         <div className="w-full max-w-screen-2xl px-3 py-12">
@@ -310,32 +294,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
       )}
 
       {!invalidCategory && !loading && !error && apps.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 w-full px-3 lg:px-0 max-w-screen-2xl">
-          {apps.map((app) => (
-            <button
-              className="group border border-zinc-600/30 bg-zinc-900/20 hover:bg-zinc-900 w-full rounded-3xl overflow-hidden hover:-translate-y-1 active:scale-95 duration-300 cursor-pointer relative text-left"
-              key={String(app.id)}
-              onClick={() => openApp(app.id)}
-              type="button"
-            >
-              <AppImage width={611} height={785} sizes="(max-width: 768px) 50vw, 256px" alt={app.name} className="rounded-3xl w-full" src={app.cover} />
-              <div className="glass-panel [--glass-blur:0px] group-hover:[--glass-blur:12px] w-full h-full absolute top-0 left-0 opacity-0 group-hover:opacity-100 scale-0 group-hover:scale-100 duration-300 rounded-3xl flex flex-col">
-                <span className="text-2xl text-white font-bold pt-3 pl-3 shrink-0 pr-8 break-words">
-                  {app.name}
-                </span>
-                <div className="h-full flex p-3 overflow-hidden relative rounded-3xl">
-                  <span className="text-lg text-zinc-200">{app.desk}</span>
-                  <div className="w-full h-full absolute top-0 left-0 bg-gradient-to-b from-transparent via-transparent to-zinc-900 rounded-3xl" />
-                </div>
-                {toBooleanFlag(app.red_chois) && (
-                  <div className="absolute top-1 right-1 bg-zinc-700 rounded-full p-1 w-8 h-8 flex items-center justify-center">
-                    <Icon name="IC-app-star" className="w-5 h-5 fill-white" />
-                  </div>
-                )}
-              </div>
-            </button>
-          ))}
-        </div>
+        <AppCatalogGrid apps={apps} onOpen={openApp} />
       )}
 
       {modalMounted || modalAppId !== null ? (
@@ -352,7 +311,21 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
 export default function AppsContent({ categorySlug }: { categorySlug?: string }) {
   return (
     <Suspense fallback={
-      <SkeletonPage><SkeletonGrid count={12} /></SkeletonPage>
+      <div aria-busy="true" className="flex flex-col items-center gap-3 pb-64">
+        <div aria-hidden="true" className="flex w-full max-w-screen-2xl items-center gap-3 px-3 pt-3 lg:px-0">
+          <ZyntLogo />
+          <div className="h-12 flex-1 rounded-full bg-zinc-800 motion-safe:animate-pulse" />
+          <div className="size-12 rounded-full bg-zinc-800 motion-safe:animate-pulse" />
+        </div>
+        {!categorySlug ? <AppsHomeFeaturedSkeleton /> : null}
+        <div aria-hidden="true" className="flex w-full max-w-screen-2xl gap-3 overflow-hidden px-3 lg:px-0">
+          {APP_CATEGORIES.map(item => <div key={item.key} className="h-24 w-36 shrink-0 rounded-3xl border border-zinc-600/30 bg-zinc-800 motion-safe:animate-pulse" />)}
+        </div>
+        <div aria-hidden="true" className="flex w-full max-w-screen-2xl px-3 lg:px-0">
+          <div className="h-8 w-40 rounded-full bg-zinc-800 motion-safe:animate-pulse lg:h-9 xl:h-10" />
+        </div>
+        <AppCatalogGridSkeleton />
+      </div>
     }>
       <AppsContentInner categorySlug={categorySlug} />
     </Suspense>

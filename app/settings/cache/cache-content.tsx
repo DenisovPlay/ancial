@@ -274,6 +274,8 @@ export default function CacheSettingsPage() {
       home: lang?.subcategory_apps_home || 'Главная страница',
       category: lang?.subcategory_apps_category || 'Игры по категориям',
       search: lang?.subcategory_apps_search || 'Результаты поиска',
+      reviews: lang?.subcategory_apps_reviews || 'Отзывы об игре',
+      achievements: lang?.apps_achievements || 'Достижения',
     };
   }, [lang]);
 

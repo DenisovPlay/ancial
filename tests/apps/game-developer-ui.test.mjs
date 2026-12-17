@@ -10,23 +10,40 @@ import * as routes from '../../app/apps/game-details-route.ts';
 import { matchAppRoute } from '../../app/lib/app-routes.ts';
 
 const runtime = createRequire(import.meta.url);
-function page(read) {
+function load(file, lookup) {
   const component = ts.transpileModule(
-    readFileSync(new URL('../../app/apps/developer/[id]/developer-page-content.tsx', import.meta.url), 'utf8'),
+    readFileSync(new URL(`../../app/${file}`, import.meta.url), 'utf8'),
     { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS } },
   ).outputText;
   const local = { exports: {} };
-  const requireMock = (path) => {
-    if (path === '../api') return { developerApi: { cached: () => null, read } };
-    if (path === '../../game-details-route') return routes;
-    if (path === 'next/link') return { default: 'a' };
-    if (path.endsWith('/AuthContext')) return { useAuth: () => ({ lang: { developer_page_visit: 'Visit' } }) };
-    if (path.endsWith('/app-image')) return { default: 'img' };
-    if (path.endsWith('/brand-loader') || path.endsWith('/error-state')) return { default: () => null };
-    return runtime(path);
+  new Function('module', 'exports', 'require', component)(local, local.exports, name => lookup(name) ?? runtime(name));
+  return local.exports;
+}
+
+function page(read) {
+  const common = {
+    'next/link': { default: 'a' },
+    './game-details-route': routes,
+    '../../game-details-route': routes,
+    './apps-model': { toBooleanFlag: Boolean },
+    '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
   };
-  new Function('module', 'exports', 'require', component)(local, local.exports, requireMock);
-  return local.exports.default;
+  const shared = name => {
+    if (name.endsWith('/app-image')) return { default: 'img' };
+    if (name.endsWith('/svg-icon')) return { default: ({ name }) => React.createElement('span', { 'data-icon': name }) };
+    if (name.endsWith('/error-state')) return { default: () => null };
+    return common[name];
+  };
+  const layout = load('components/personal-collection-layout.tsx', shared);
+  const grid = load('apps/app-catalog-grid.tsx', shared);
+  const logo = load('apps/zynt-logo.tsx', shared);
+  return load('apps/developer/[id]/developer-page-content.tsx', name => ({
+    '../api': { developerApi: { cached: () => null, read } },
+    '../../app-catalog-grid': grid,
+    '../../zynt-logo': logo,
+    '../../../components/personal-collection-layout': layout,
+    '../../../context/AuthContext': { useAuth: () => ({ lang: { developer_page_visit: 'Visit' } }) },
+  })[name] ?? shared(name)).default;
 }
 
 test('developer page links games, conditionally links the community, and discards late results', async () => {
@@ -38,15 +55,23 @@ test('developer page links games, conditionally links the community, and discard
   const root = createRoot(el);
   let resolveFirst;
   const first = new Promise((resolve) => { resolveFirst = resolve; });
-  const profile = { name: 'Studio', games: [{ id: 7, name: 'Game' }], logo: '/logo', cover: '/cover' };
+  const profile = { name: 'Studio', games: [{ id: 7, name: 'Game', cover: '/game-cover' }], logo: '/logo', cover: '/cover' };
   const Content = page(async (id) => id === 1 ? first : { ...profile, community: id === 2 ? 'studio' : null });
   const render = (developerId) => act(async () => { root.render(React.createElement(Content, { developerId })); });
   try {
     await render('1');
+    assert.ok(el.querySelector('header a[href="/apps"] [data-icon="IC-chevron-left"]'));
+    assert.equal(el.querySelectorAll('[aria-busy="true"]').length, 2);
+    const loadingGrid = [...el.querySelectorAll('[aria-busy="true"]')].find(node => node.className.includes('grid-cols-2'));
+    assert.equal(loadingGrid.children.length, 5);
     await render('2');
     await act(async () => { resolveFirst({ ...profile, name: 'Other' }); });
     assert.equal(el.querySelector('h1').textContent, 'Studio');
-    assert.equal(el.querySelectorAll('img').length, 2);
+    assert.ok(el.querySelector('img[src="/cover"]'));
+    assert.ok(el.querySelector('img[src="/logo"]'));
+    const card = el.querySelector('a[href="/apps/game/7"]');
+    assert.equal(card.parentElement.className, loadingGrid.className);
+    assert.ok(card.querySelector('img[src="/game-cover"]'));
     assert.ok(el.querySelector('a[href="/apps/game/7"]'));
     assert.equal(el.querySelector('a[href="/$studio"]').textContent, 'Visit');
     await render('3');

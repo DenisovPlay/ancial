@@ -13,6 +13,16 @@ const implementation = ts.transpileModule(
   { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
 ).outputText;
 
+const gridImplementation = ts.transpileModule(
+  readFileSync(new URL('../../app/apps/app-catalog-grid.tsx', import.meta.url), 'utf8'),
+  { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
+).outputText;
+function loadGrid(mocks) {
+  const grid = {};
+  new Function('exports', 'require', gridImplementation)(grid, name => name === './game-details-route' ? { gameDetailsHref: id => `/apps/game/${id}` } : mocks[name] ?? requireModule(name));
+  return grid;
+}
+
 test('catalog ignores stale search success, errors and completion across navigation', async () => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://zypo.cc/apps' });
   const previous = { window: globalThis.window, document: globalThis.document, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT };
@@ -43,7 +53,7 @@ test('catalog ignores stale search success, errors and completion across navigat
       getApiMessage: message => message,
     },
     '../lib/cache.ts': { cache: { get: key => saved.get(key), set: (key, value) => saved.set(key, value) } },
-    './apps-home-discovery': { AppsHomeFeatured: Noop, AppsHomeRecent: Noop },
+    './apps-home-discovery': { AppsHomeFeatured: Noop, AppsHomeRecent: Noop, AppsHomeFeaturedSkeleton: Noop },
     './zynt-logo': { default: Noop },
     './game-details-route': { gameDetailsIdFromPath: () => null },
     '../components/app-image': { default: Noop },
@@ -52,6 +62,7 @@ test('catalog ignores stale search success, errors and completion across navigat
     '../components/error-state': { default: ({ title }) => React.createElement('div', null, title) },
   };
   const exports = {};
+  mocks['./app-catalog-grid'] = loadGrid(mocks);
   new Function('exports', 'require', implementation)(exports, name => mocks[name] ?? requireModule(name));
   const go = query => {
     q = query;
@@ -64,7 +75,7 @@ test('catalog ignores stale search success, errors and completion across navigat
     await go('current');
     assert.deepEqual(calls.map(call => call.signal.aborted), [true, true, false]);
     await act(async () => { calls[1].reject(new Error('old error')); });
-    assert.equal(container.querySelectorAll('.animate-pulse').length, 10, 'old catch/finally must not clear current spinner');
+    assert.equal(container.querySelectorAll('[aria-busy="true"] > [aria-hidden="true"]').length, 10, 'old catch/finally must not clear current spinner');
     assert.doesNotMatch(container.textContent, /Catalog failed/);
     await act(async () => { calls[2].resolve(rows('Current result')); });
     await act(async () => { calls[0].resolve(rows('Stale result')); });
@@ -139,7 +150,7 @@ test('opening and closing a game preserves the mounted catalog, sample and activ
       return { apps: [{ id: 1, name: 'One' }, { id: 2, name: 'Two' }] };
     } } },
     '../lib/cache.ts': { cache: { get: () => undefined, set: () => {} } },
-    './apps-home-discovery': { AppsHomeFeatured: Featured, AppsHomeRecent: Noop },
+    './apps-home-discovery': { AppsHomeFeatured: Featured, AppsHomeRecent: Noop, AppsHomeFeaturedSkeleton: Noop },
     './zynt-logo': { default: Noop },
     './game-details-route': routes,
     '../components/app-image': { default: Noop },
@@ -149,6 +160,7 @@ test('opening and closing a game preserves the mounted catalog, sample and activ
   };
   const apps = {};
   const template = {};
+  mocks['./app-catalog-grid'] = loadGrid(mocks);
   new Function('exports', 'require', implementation)(apps, name => mocks[name] ?? requireModule(name));
   new Function('exports', 'require', templateCode)(template, name => ({
     'next/navigation': nav,

@@ -1,7 +1,7 @@
 'use client';
 
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -23,6 +23,7 @@ import { GAME_CATALOG_HISTORY_KEY, gameDetailsShareUrl, parseGameDetailsId } fro
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import ErrorState from '../components/error-state';
+import GameReviews from './game-reviews';
 
 type AppInfoModalProps = {
   appId: number | string | null;
@@ -32,7 +33,6 @@ type AppInfoModalProps = {
 
 const APP_INFO_CACHE = { category: 'apps', subcategory: 'info' } as const;
 const GameShareModal = dynamic(() => import('../components/share-modal'), { ssr: false });
-const GameReviews = dynamic(() => import('./game-reviews'), { ssr: false });
 
 export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalProps) {
   const router = useRouter();
@@ -41,14 +41,14 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
   const gameId = parseGameDetailsId(appId);
   const [app, setApp] = useState<LegacyAppInfo | null>(null);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [selectedScreenshotIndex, setSelectedScreenshotIndex] = useState<number | null>(null);
   const [sharingGameId, setSharingGameId] = useState<number | null>(null);
   const currentApp = app && gameId !== null && parseGameDetailsId(app.id) === gameId ? app : null;
   const shareUrl = currentApp ? gameDetailsShareUrl(currentApp.id) : null;
   const isShareOpen = Boolean(isOpen && shareUrl && sharingGameId === gameId);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen || gameId === null) {
       return;
     }
@@ -102,7 +102,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
     return () => {
       alive = false;
     };
-  }, [gameId, isOpen, lang?.loading_error]);
+  }, [gameId, isOpen, lang]);
 
   const screenshots = useMemo(() => splitScreenshots(app?.screenshots), [app]);
   const screenshotSlides = useMemo<ImageViewerSlide[]>(
@@ -120,7 +120,6 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
     // Смена приложения/закрытие — терминальный сброс выбора скриншота.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedScreenshotIndex(null);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSharingGameId(null);
   }, [gameId, isOpen]);
 
@@ -239,7 +238,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
           <div className="w-12 h-1.5 bg-zinc-700/80 rounded-full" />
         </div>
 
-        {loading && <AppInfoSkeleton lang={lang} />}
+        {loading && <AppInfoSkeleton />}
         {!loading && error && <AppInfoError error={error} />}
         {!loading && !error && !app && <AppInfoEmpty lang={lang} />}
         {!loading && !error && app && (
@@ -444,52 +443,35 @@ function StatItem({
   );
 }
 
-function AppInfoSkeleton({ lang }: { lang: ReturnType<typeof useAuth>['lang'] }) {
-  return (
-    <div className="flex flex-col w-full overflow-y-auto overflow-x-hidden">
-      <div className="flex items-center w-full gap-3 px-3">
-        <div className="flex flex-col flex-grow gap-3">
-          <span className="w-32 h-5 bg-zinc-600 animate-pulse rounded-full" />
-          <span className="w-48 h-5 bg-zinc-600 animate-pulse rounded-full" />
+const skeletonPill = 'rounded-full bg-zinc-800 motion-safe:animate-pulse';
 
-          <div className="gap-3 w-full my-3 hidden lg:flex">
-            <SkeletonStat />
-            <SkeletonStat />
-            <SkeletonStat />
+function AppInfoSkeleton() {
+  const statSkeletons = (grow = false) => Array.from({ length: 3 }, (_, index) => (
+    <StatItem key={index} grow={grow} icon={<span className={`size-9 lg:size-12 ${skeletonPill}`} />}
+      label={<span className={`block h-3 w-14 max-w-full ${skeletonPill}`} />} />
+  ));
+
+  return (
+    <div aria-busy="true" className="flex w-full flex-col overflow-x-hidden overflow-y-auto">
+      <div aria-hidden="true" className="flex items-center gap-3 px-3">
+        <div className="flex min-w-0 grow flex-col">
+          <div className="flex h-9 items-center"><span className={`h-7 w-5/6 max-w-64 ${skeletonPill}`} /></div>
+          <div className="flex h-7 items-center"><span className={`h-4 w-1/2 max-w-40 ${skeletonPill}`} /></div>
+          <div className="my-3 hidden w-full gap-3 lg:flex">{statSkeletons()}</div>
+          <div className="hidden h-6 items-center lg:flex"><span className={`h-4 w-4/5 ${skeletonPill}`} /></div>
+          <div className="mt-3 flex items-center gap-3">
+            <span className={`h-12 flex-1 lg:w-48 lg:flex-none ${skeletonPill}`} />
+            <span className={`size-12 shrink-0 ${skeletonPill}`} />
           </div>
-
-          <span className="w-64 h-14 bg-zinc-600 animate-pulse hidden lg:flex rounded-3xl" />
-
-          <button className="bg-zinc-500 text-zinc-500 animate-pulse text-lg font-bold px-4 py-2 duration-300 w-full lg:w-fit shadow rounded-full" type="button">
-            {lang?.play_in_browser ?? 'Играть в браузере'}
-          </button>
         </div>
-        <div className="relative flex items-center justify-center shrink-0">
-          <span className="w-24 lg:w-64 h-32 lg:h-72 bg-zinc-600 animate-pulse rounded-3xl" />
-        </div>
+        <div className="aspect-[611/785] w-24 shrink-0 rounded-3xl border border-zinc-600/30 bg-zinc-800 motion-safe:animate-pulse lg:w-64" />
       </div>
-
-      <div className="gap-3 w-full mt-3 lg:hidden px-3 flex">
-        <SkeletonStat />
-        <SkeletonStat />
-        <SkeletonStat />
+      <div aria-hidden="true" className="mt-3 flex w-full gap-3 px-3 lg:hidden">{statSkeletons(true)}</div>
+      <div aria-hidden="true" className="mt-3 flex gap-3 overflow-hidden px-3 py-1">
+        <div className="aspect-[1000/640] h-36 shrink-0 rounded-3xl bg-zinc-800 motion-safe:animate-pulse sm:h-48 lg:h-64" />
+        <div className="aspect-[1000/640] h-36 shrink-0 rounded-3xl bg-zinc-800 motion-safe:animate-pulse sm:h-48 lg:h-64" />
       </div>
-
-      <div className="flex w-full overflow-auto gap-3 viewport dragscroll mt-3 px-3">
-        <span className="w-48 h-32 lg:h-64 lg:w-72 bg-zinc-600 animate-pulse rounded-3xl shrink-0" />
-        <span className="w-48 h-32 lg:h-64 lg:w-72 bg-zinc-600 animate-pulse rounded-3xl shrink-0" />
-      </div>
-
-      <span className="w-64 h-14 bg-zinc-600 animate-pulse lg:hidden mx-3 mt-3 rounded-3xl" />
-    </div>
-  );
-}
-
-function SkeletonStat() {
-  return (
-    <div className="flex flex-col items-center gap-3">
-      <span className="w-9 h-9 lg:w-12 lg:h-12 bg-zinc-600 animate-pulse rounded-full" />
-      <span className="w-16 h-3 bg-zinc-600 animate-pulse rounded-full" />
+      <div aria-hidden="true" className="mx-3 mt-3 flex h-6 items-center lg:hidden"><span className={`h-4 w-4/5 ${skeletonPill}`} /></div>
     </div>
   );
 }

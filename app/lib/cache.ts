@@ -37,7 +37,7 @@ export type CacheSubcategory<C extends CacheCategory> =
     : C extends 'notifications'
     ? 'list'
     : C extends 'apps'
-    ? 'home' | 'category' | 'search' | 'info'
+    ? 'home' | 'category' | 'search' | 'info' | 'reviews' | 'achievements'
     : C extends 'users'
     ? 'info'
     : C extends 'drafts'
