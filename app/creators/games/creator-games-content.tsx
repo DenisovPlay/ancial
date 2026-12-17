@@ -41,11 +41,7 @@ export default function CreatorGamesContent() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{lang?.creator_games_my}</h1>
-        <div className="flex flex-wrap gap-3">
-          <Link href="/creators/games/developer" className={actionClass}>{lang?.developer_page_title}</Link>
-          <Link href="/creators/games/achievements" className={actionClass}>{lang?.creator_achievement_title}</Link>
-          <Link href="/creators/games/new" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black duration-300 hover:bg-zinc-200 active:scale-95">{lang?.creator_games_submit}</Link>
-        </div>
+        <Link href="/creators/games/new" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black duration-300 hover:bg-zinc-200 active:scale-95">{lang?.creator_games_submit}</Link>
       </div>
       {failed ? <ErrorState variant="inline" onRetry={() => { setFailed(false); setRefresh((n) => n + 1); }} /> :
         mine === null ? <SkeletonRows rows={3} media="square" mediaClassName="h-18 w-14" /> :

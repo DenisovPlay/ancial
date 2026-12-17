@@ -40,8 +40,9 @@ async function recentClients(signal: AbortSignal): Promise<Project[]> {
   }));
 }
 
-export async function listCreatorProjects(signal: AbortSignal) {
-  const results = await Promise.allSettled([recentGames(), recentTracks(), recentClients(signal)]);
+export async function listCreatorProjects(signal: AbortSignal, scope: 'all' | 'games' = 'all') {
+  const sources = scope === 'games' ? [recentGames()] : [recentGames(), recentTracks(), recentClients(signal)];
+  const results = await Promise.allSettled(sources);
   const failed = results.some(result => result.status === 'rejected');
   const projects = results.flatMap(result => result.status === 'fulfilled' ? result.value : []);
 

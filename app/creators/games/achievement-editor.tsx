@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { settingsArea, settingsLabel as label, settingsPill as pill, settingsField as field } from '../account-form-style';
+import { creatorFormGrid, creatorPageHeading, settingsArea, settingsLabel as label, settingsPill as pill, settingsField as field } from '../account-form-style';
 import { publishClass } from './game-image-picker';
 import ErrorState from '../../components/error-state';
 import { SkeletonFields } from '../../components/skeletons';
@@ -13,7 +14,7 @@ type Row = { id: number; app_id: number; title: string; achievement_key: string;
 type Result = { games: { app_id: number; title: string }[]; requests: Row[] };
 const endpoint = '/apps/CreatorGames.php';
 const load = () => AncialAPI.request<Result>(endpoint + '?view=achievements', { cache: 'no-store' });
-export default function AchievementEditor() {
+export default function AchievementEditor({ mode = 'list' }: { mode?: 'list' | 'create' }) {
   const { lang } = useAuth();
   const [data, setData] = useState<Result>();
   const [draft, setDraft] = useState({ app_id: '', key: '', title: '', description: '' });
@@ -52,13 +53,20 @@ export default function AchievementEditor() {
     finally { if (alive.current) setSaving(false); }
   };
   return <section className="flex flex-col gap-3" aria-labelledby="achievement-editor-title">
-    <h1 id="achievement-editor-title" className="text-2xl font-bold">{lang?.creator_achievement_title}</h1>
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <h1 id="achievement-editor-title" className={creatorPageHeading}>
+        {mode === 'create' ? lang?.creator_achievement_name_short || 'Достижение' : lang?.creator_achievement_title || 'Достижения'}
+      </h1>
+      {mode === 'list' && Boolean(data?.games.length) ? (
+        <Link href="/creators/games/achievements/new" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black duration-300 hover:bg-zinc-200 active:scale-95">{lang?.create || 'Создать'}</Link>
+      ) : null}
+    </header>
     {!data && failure ? <ErrorState variant="inline" onRetry={() => { setFailure(undefined); retry((n) => n + 1); }} /> : null}
     {data && failure ? <p role="alert" className="text-sm text-red-300">{getApiMessage(failure, lang, lang?.somethingwrong)}</p> : null}
     {!data && !failure ? <SkeletonFields fields={4} /> : null}
     {data?.games.length === 0 ? <p className="text-sm text-zinc-400">{lang?.creator_achievement_no_games}</p> : null}
-    {data && data.games.length > 0 ? <form onSubmit={submit} className="flex flex-col gap-3">
-      <fieldset disabled={saving} className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+    {mode === 'create' && data && data.games.length > 0 ? <form onSubmit={submit} className="flex flex-col gap-3">
+      <fieldset disabled={saving} className={creatorFormGrid}>
         <div className="flex min-w-0 flex-col">
           <label htmlFor="achievement-game" className={label}>{lang?.creator_achievement_game}</label>
           <div className={pill}><select id="achievement-game" required value={draft.app_id} onChange={(e) => update('app_id', e.target.value)} className={field}>
@@ -88,7 +96,7 @@ export default function AchievementEditor() {
       </LoadingButton>
       <p className="sr-only" role="status">{saved ? lang?.creator_achievement_sent : ''}</p>
     </form> : null}
-    {data?.requests.length ? <ul className="space-y-3">
+    {mode === 'list' && data?.requests.length ? <ul className="space-y-3">
       {data.requests.map((row) => <li key={row.id} className="break-words rounded-3xl border border-zinc-600/30 p-3">
         <h3 className="font-semibold">{row.title} · <code>{row.achievement_key}</code></h3>
         <p className="text-sm text-zinc-300">{data.games.find((game) => game.app_id === row.app_id)?.title} · {
@@ -97,5 +105,6 @@ export default function AchievementEditor() {
         {row.review_note ? <p className="text-sm text-zinc-300">{row.review_note}</p> : null}
       </li>)}
     </ul> : null}
+    {mode === 'list' && data && data.games.length > 0 && data.requests.length === 0 ? <p className="rounded-3xl border border-zinc-600/30 px-3 py-6 text-center text-sm text-zinc-400">{lang?.empty || 'Пусто'}</p> : null}
   </section>;
 }

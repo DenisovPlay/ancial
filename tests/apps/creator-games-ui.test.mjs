@@ -5,10 +5,11 @@ import test from 'node:test';
 const source = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 test('Creators uses the original Pulse publishing flows and the external OAuth area', () => {
-  const home = source('app/creators/layout.tsx');
+  const home = source('app/creators/creators-workspace.tsx');
+  const nav = source('app/creators/creators-navigation.ts');
   assert.match(home, /href: '\/pulse\/create\/upload\?mode=single'/);
   assert.match(home, /href: '\/pulse\/create\/upload\?mode=album'/);
-  assert.match(home, /href: '\/creators\/oauth'/);
+  assert.match(nav, /href: '\/creators\/oauth'/);
 });
 
 test('live play uses the same opaque-origin sandbox without referrer', () => {

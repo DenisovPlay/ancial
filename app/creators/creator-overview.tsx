@@ -12,20 +12,20 @@ import { listCreatorProjects } from './creator-projects';
 
 type Projects = Awaited<ReturnType<typeof listCreatorProjects>>;
 
-export default function CreatorOverview() {
+export default function CreatorOverview({ scope = 'all' }: { scope?: 'all' | 'games' }) {
   const { lang } = useAuth();
   const [snapshot, setSnapshot] = useState<Projects>();
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    void listCreatorProjects(controller.signal).then(result => {
+    void listCreatorProjects(controller.signal, scope).then(result => {
       if (!controller.signal.aborted) setSnapshot(result);
     }).catch(() => {
       if (!controller.signal.aborted) setSnapshot({ items: [], failed: true });
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, scope]);
 
   if (!snapshot) return <SkeletonRows rows={5} mediaClassName="h-14 w-14" />;
   const { items, failed } = snapshot;

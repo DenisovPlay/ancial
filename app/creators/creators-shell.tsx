@@ -8,6 +8,8 @@ import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
+import { Dropdown, DropdownItem } from '../components/navigation';
+import { isCreatorsNavItemActive, isCreatorsNavTabActive, type CreatorsNavTab } from './creators-navigation';
 
 const tabAccents = {
   music: {
@@ -32,19 +34,11 @@ const tabAccents = {
   },
 } as const;
 
-type CreatorsTab = {
-  href: string;
-  label: string;
-  icon?: string;
-  accent?: keyof typeof tabAccents;
-  activeOnChildren?: boolean;
-};
-
 type CreatorsShellProps = {
   backHref: string;
   backLabel: string;
   action: React.ReactNode;
-  tabs: readonly CreatorsTab[];
+  tabs: readonly CreatorsNavTab[];
   children: React.ReactNode;
 };
 
@@ -104,11 +98,12 @@ export default function CreatorsShell({ backHref, backLabel, action, tabs, child
       if (!container || !activeButton) return;
 
       const scrollLeft =
-        activeButton.offsetLeft - container.offsetWidth / 2 + activeButton.offsetWidth / 2;
+        container.scrollLeft + activeButton.getBoundingClientRect().left - container.getBoundingClientRect().left
+        - (container.clientWidth - activeButton.offsetWidth) / 2;
 
       container.scrollTo({
         left: scrollLeft,
-        behavior: 'smooth',
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       });
     }, 100);
 
@@ -153,24 +148,46 @@ export default function CreatorsShell({ backHref, backLabel, action, tabs, child
             className="drag-scroll overflow-x-auto viewport px-3 lg:px-0 w-full flex flex-nowrap gap-3"
           >
             {tabs.map((tab) => {
-              const isActive = pathname === tab.href || (tab.activeOnChildren && pathname?.startsWith(`${tab.href}/`));
+              const isActive = isCreatorsNavTabActive(tab, pathname);
               const accent = tab.accent ? tabAccents[tab.accent] : null;
-              return (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  data-topic-active={isActive ? 'true' : 'false'}
-                  className={cn(
-                    'glass-panel [--glass-alpha:0] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center border active:scale-95 duration-300 rounded-full',
-                    tab.icon && 'gap-2',
-                    isActive
-                      ? (accent?.active ?? 'border-zinc-600/30 bg-zinc-700/80 text-white shadow')
-                      : (accent?.inactive ?? 'border-zinc-600/30 bg-zinc-900/20 text-zinc-300 hover:bg-zinc-700 hover:text-white')
-                  )}
-                >
-                  {tab.icon && <Icon name={tab.icon} className={cn('h-5 w-5 shrink-0 fill-current', accent?.icon)} />}
+              const tabClass = cn(
+                'glass-panel [--glass-alpha:0] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center gap-2 border active:scale-95 duration-300 rounded-full',
+                isActive
+                  ? (accent?.active ?? 'border-zinc-600/30 bg-zinc-700/80 text-white shadow')
+                  : (accent?.inactive ?? 'border-zinc-600/30 bg-zinc-900/20 text-zinc-300 hover:bg-zinc-700 hover:text-white'),
+              );
+              const label = (
+                <>
+                  <Icon name={tab.icon} className={cn('h-5 w-5 shrink-0 fill-current', accent?.icon)} />
                   {tab.label}
+                </>
+              );
+              if ('items' in tab) {
+                return (
+                  <div key={tab.id} className="shrink-0" data-topic-active={isActive ? 'true' : 'false'}>
+                    <Dropdown
+                      position="bottom"
+                      portal
+                      width="auto"
+                      triggerSize="sm"
+                      triggerAriaLabel={tab.label}
+                      triggerClassName={cn('!h-auto !w-auto !rounded-full [&[aria-expanded=true]_svg:last-child]:rotate-180', tabClass)}
+                      triggerNode={<>{label}<Icon name="IC-chevron-down" className="h-4 w-4 shrink-0 fill-current transition-transform duration-300 motion-reduce:transition-none" /></>}
+                    >
+                      {tab.items.map(item => (
+                        <DropdownItem key={item.href} href={item.href} icon={item.icon} active={isCreatorsNavItemActive(item, pathname)}>
+                          {item.label}
+                        </DropdownItem>
+                      ))}
+                    </Dropdown>
+                  </div>
+                );
+              }
+              return (
+                <Link key={tab.href} href={tab.href} aria-current={isActive ? 'page' : undefined}
+                  data-topic-active={isActive ? 'true' : 'false'} className={tabClass}
+                >
+                  {label}
                 </Link>
               );
             })}

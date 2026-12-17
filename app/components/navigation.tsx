@@ -604,6 +604,7 @@ export const Dropdown = ({
           type="button"
           onClick={handleTriggerClick}
           aria-label={triggerAriaLabel}
+          aria-expanded={isOpen}
           disabled={triggerDisabled}
           className={cn(
             'flex justify-center items-center cursor-pointer rounded-3xl w-8 h-8 bg-zinc-800/0 hover:bg-zinc-700/80 duration-300 active:scale-95 text-zinc-400',
@@ -632,6 +633,7 @@ export const Dropdown = ({
 };
 
 type DropdownItemProps = {
+  active?: boolean;
   children?: React.ReactNode;
   className?: string;
   href?: string;
@@ -644,6 +646,7 @@ type DropdownItemProps = {
 
 export const DropdownItem = ({
   href,
+  active,
   icon,
   onClick,
   children,
@@ -654,9 +657,9 @@ export const DropdownItem = ({
 }: DropdownItemProps) => {
   const pathname = usePathname();
   // Подстраницы (/settings/security и т.п.) держат подсветку раздела — как у пилла-аватарки.
-  const isActive = href
-    ? pathname === href || (href !== '/' && !!pathname?.startsWith(`${href}/`))
-    : false;
+  const isActive = active ?? Boolean(href && (
+    pathname === href || (href !== '/' && pathname?.startsWith(`${href}/`))
+  ));
   const itemRef = useRef<HTMLDivElement | null>(null);
 
   // Эффект Liquid Glass активен эксклюзивно для режима "Полное"
@@ -783,7 +786,7 @@ export const DropdownItem = ({
         }
         className="w-full"
       >
-        <Link href={href} className={itemClassName} onClick={onClick}>
+        <Link href={href} aria-current={active === true ? (pathname === href ? 'page' : 'location') : undefined} className={itemClassName} onClick={onClick}>
           {content}
         </Link>
       </m.div>

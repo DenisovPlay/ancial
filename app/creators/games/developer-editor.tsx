@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { LoadingButton } from '../../components/loading-button';
-import { settingsArea, settingsField, settingsLabel, settingsPill } from '../account-form-style';
+import { creatorFormGrid, creatorPageHeading, settingsArea, settingsField, settingsLabel, settingsPill } from '../account-form-style';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { developerApi, type EditorProfile } from '../../apps/developer/api';
 import GameImagePicker, { publishClass } from './game-image-picker';
@@ -29,7 +30,8 @@ async function imageId(data: FormData, slot: Slot) {
   return data.has(`remove_${slot}`) ? null : undefined;
 }
 
-export default function DeveloperEditor() {
+export default function DeveloperEditor({ mode }: { mode: 'new' | 'edit' }) {
+  const { lang } = useAuth();
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
@@ -46,12 +48,17 @@ export default function DeveloperEditor() {
 
   if (failed) return <ErrorState variant="inline" onRetry={() => { setFailed(false); retry(attempt + 1); }} />;
   if (!data) return <SkeletonFields />;
+  if ((mode === 'new' && data.profile) || (mode === 'edit' && !data.profile)) return (
+    <ErrorState variant="inline" actionHref="/creators/games/developer" actionLabel={lang?.back || 'Назад'} />
+  );
   return <EditorForm {...data} />;
+
 }
 
 function EditorForm({ profile: initial, groups }: Data) {
   const { lang } = useAuth();
   const { showNote } = useNotification();
+  const router = useRouter();
   const [profile, setProfile] = useState(initial);
   const [phase, setPhase] = useState<'upload' | 'save' | null>(null);
   const busy = phase !== null;
@@ -74,6 +81,7 @@ function EditorForm({ profile: initial, groups }: Data) {
       setProfile(updated);
       reset((n) => n + 1);
       showNote({ type: 'success', content: lang?.changessaved, time: 3 });
+      if (!initial) router.replace('/creators/games/developer');
     } catch (reason) {
       showNote({ type: 'error', content: getApiMessage(reason instanceof Error ? reason.message : null, lang, lang?.somethingwrong), time: 5 });
     } finally {
@@ -84,7 +92,7 @@ function EditorForm({ profile: initial, groups }: Data) {
 
   return (
     <form key={revision} onSubmit={submit} className="flex flex-col gap-3">
-      <h1 className="text-2xl font-bold">{lang?.developer_page_title}</h1>
+      <h1 className={creatorPageHeading}>{lang?.developer_page_title}</h1>
       <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
         <div className="grid gap-3 sm:grid-cols-[auto_1fr]">
           {(['logo', 'cover'] as const).map((slot) => {
@@ -98,18 +106,20 @@ function EditorForm({ profile: initial, groups }: Data) {
             );
           })}
         </div>
-        <label className="flex flex-col"><span className={settingsLabel}>{lang?.developer_page_name}</span>
-          <span className={settingsPill}><input name="name" required maxLength={80} defaultValue={profile?.name} className={settingsField} /></span>
-        </label>
-        <label className="flex flex-col"><span className={settingsLabel}>{lang?.creator_games_description}</span>
-          <textarea name="description" rows={3} maxLength={500} defaultValue={profile?.description} className={`${settingsArea} -mt-2`} />
-        </label>
-        <label className="flex flex-col"><span className={settingsLabel}>{lang?.developer_page_community}</span>
-          <span className={settingsPill}><select name="community" defaultValue={profile?.community_id ?? ''} className={settingsField}>
-            <option value="">{lang?.developer_page_none}</option>
-            {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
-          </select></span>
-        </label>
+        <div className={creatorFormGrid}>
+          <label className="flex flex-col"><span className={settingsLabel}>{lang?.developer_page_name}</span>
+            <span className={settingsPill}><input name="name" required maxLength={80} defaultValue={profile?.name} className={settingsField} /></span>
+          </label>
+          <label className="flex flex-col"><span className={settingsLabel}>{lang?.developer_page_community}</span>
+            <span className={settingsPill}><select name="community" defaultValue={profile?.community_id ?? ''} className={settingsField}>
+              <option value="">{lang?.developer_page_none}</option>
+              {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+            </select></span>
+          </label>
+          <label className="flex flex-col sm:col-span-2"><span className={settingsLabel}>{lang?.creator_games_description}</span>
+            <textarea name="description" rows={3} maxLength={500} defaultValue={profile?.description} className={`${settingsArea} -mt-2`} />
+          </label>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <LoadingButton type="submit" className={publishClass} loading={busy} loadingText={phase === 'upload' ? lang?.uploading : lang?.saving}>{lang?.save}</LoadingButton>
           {profile?.live ? <Link className="hover:underline" href={`/apps/developer/${profile.id}`}>{lang?.developer_page_view}</Link> :

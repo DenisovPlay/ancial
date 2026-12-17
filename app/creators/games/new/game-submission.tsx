@@ -10,7 +10,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { getApiMessage } from '../../../lib/api-v2';
 import { uploadImageDetailed } from '../../../lib/upload';
-import { settingsArea, settingsField, settingsLabel, settingsPill } from '../../account-form-style';
+import { creatorFormGrid, creatorPageHeading, settingsArea, settingsField, settingsLabel, settingsPill } from '../../account-form-style';
 import { creatorGamesApi, type CreatorGameSubmission } from '../../creator-games-api';
 import GameImagePicker, { publishClass } from '../game-image-picker';
 
@@ -86,11 +86,11 @@ function SubmissionForm({ row }: { row?: CreatorGameSubmission }) {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">{row?.app_id ? lang?.creator_games_revision : lang?.creator_games_submit}</h1>
+      <h1 className={creatorPageHeading}>{row?.app_id ? lang?.creator_games_revision : lang?.creator_games_submit}</h1>
       <form id="creator-game-form" onSubmit={submit} className="flex w-full flex-col gap-3">
         <fieldset disabled={phase !== null} className="flex min-w-0 flex-col items-center gap-3 lg:flex-row lg:items-start">
           <GameImagePicker name="cover" label={lang?.creator_games_cover || 'Обложка'} shape="game" src={row?.cover} required={!row?.cover_media_id} />
-          <div className="grid w-full min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className={`${creatorFormGrid} flex-1`}>
             <label className="flex min-w-0 flex-col">
               <span className={settingsLabel}>{lang?.creator_games_name}</span>
               <span className={settingsPill}><input name="title" className={settingsField} required maxLength={100} defaultValue={row?.title} /></span>

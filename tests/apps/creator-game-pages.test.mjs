@@ -56,8 +56,11 @@ test('Creator games: independent list, new cover preview and revision from older
     await render(component('creator-games-content', mocks).default);
     assert.equal(el.querySelector('form'), null);
     assert.ok(el.querySelector('#creator-game-8'));
-    for (const path of ['new', 'achievements', 'developer', 'new?edit=8']) {
+    for (const path of ['new', 'new?edit=8']) {
       assert.ok(el.querySelector(`a[href="/creators/games/${path}"]`));
+    }
+    for (const path of ['achievements', 'developer']) {
+      assert.equal(el.querySelector(`a[href="/creators/games/${path}"]`), null);
     }
     const Form = component('new/game-submission', mocks).default;
     dom.window.history.pushState(null, '', '/creators/games/new');
