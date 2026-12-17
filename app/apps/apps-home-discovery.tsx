@@ -3,7 +3,9 @@
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type TouchEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import AppImage from '../components/app-image';
+import { personalCollectionSectionTitleClass } from '../components/personal-collection-layout';
 import Icon from '../components/svg-icon';
+import styles from './apps-home-discovery.module.css';
 import {
   parseRecentAppIds,
   readRecentAppStore,
@@ -21,7 +23,9 @@ type Props = {
 };
 
 const focusStyle = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400';
-const arrowStyle = `flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 text-white hover:bg-zinc-700 ${focusStyle}`;
+const arrowStyle = `flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.5] text-white duration-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:0.9] active:scale-95 ${focusStyle}`;
+const featuredCoverSizes = '(min-width: 1536px) 240px, (min-width: 1024px) 224px, (min-width: 640px) 176px, 128px';
+const featuredTitleStyle = 'line-clamp-2 max-w-full wrap-break-word text-2xl leading-tight font-black text-white sm:text-4xl lg:text-5xl';
 
 function subscribeRecent(callback: () => void) {
   window.addEventListener('storage', callback);
@@ -36,13 +40,12 @@ const emptySnapshot = () => '';
 
 export function AppsHomeFeatured({ apps, onOpen }: Props) {
   const { lang } = useAuth();
-  const headingId = useId();
   const [activeId, setActiveId] = useState<number | string | null>(null);
   const startTouchRef = useRef<{ x: number; y: number } | null>(null);
 
   const [sampledIds] = useState(() => sampleHomeApps(apps).map((app) => String(app.id)));
   const featured = resolveHomeAppSample(apps, sampledIds);
-  const index = Math.max(0, featured.findIndex((app) => app.id === activeId));
+  const index = Math.max(0, featured.findIndex((app) => activeId !== null && String(app.id) === String(activeId)));
   const active = featured[index];
   const multiple = featured.length > 1;
   const move = (offset: number) => {
@@ -75,79 +78,96 @@ export function AppsHomeFeatured({ apps, onOpen }: Props) {
   };
 
   if (!active) return null;
+  const fade = activeId !== null ? styles.fadeSlide : '';
 
   return (
-    <div className="flex w-full max-w-screen-2xl flex-col gap-3 px-3 lg:px-0">
+    <div className="w-full max-w-screen-2xl px-3 lg:px-0">
       <section
-        aria-labelledby={headingId}
+        aria-label={lang?.apps_home_slider || 'Во что сыграть?'}
         onKeyDown={handleKeys}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={() => { startTouchRef.current = null; }}
-        className="relative touch-pan-y overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 sm:p-6"
+        className={`relative isolate grid touch-pan-y items-center gap-3 overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 ${multiple ? 'grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]' : 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto]'}`}
       >
-        <div className="flex min-w-0 items-center gap-3 sm:gap-6">
-          {active.cover ? (
-            <AppImage
-              src={active.cover}
-              alt=""
-              loading="lazy"
-              width={611}
-              height={785}
-              sizes="(max-width: 640px) 96px, 144px"
-              className="h-auto w-24 shrink-0 rounded-3xl border border-zinc-600/30 sm:w-36"
-            />
-          ) : null}
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
-            <h2 id={headingId} className="flex items-center gap-3 text-sm font-semibold text-purple-300">
-              <Icon name="IC-app-gamepad" className="h-5 w-5 shrink-0 fill-current" />
-              {lang?.apps_home_slider || 'Во что сыграть?'}
-            </h2>
-            <div aria-live="polite" aria-atomic="true" className="min-w-0">
-              <h3 className="break-words text-2xl font-black text-white sm:text-4xl">{active.name}</h3>
-              {active.desk ? <p className="line-clamp-2 text-sm text-zinc-300 sm:text-base">{active.desk}</p> : null}
-            </div>
-            <button type="button" onClick={() => onOpen(active.id)} className={`cursor-pointer rounded-full bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-500 ${focusStyle}`}>
-              {lang?.apps_game_details || 'Об игре'}
-            </button>
-          </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          {/* Use the same srcset candidate as the poster, not a second high-resolution download. */}
+          {active.cover ? <AppImage key={String(active.id)} src={active.cover} alt="" width={611} height={785} sizes={featuredCoverSizes} skeleton={false} loading="eager" className={`absolute inset-0 h-full w-full scale-125 object-cover object-[center_40%] blur-3xl [&.img-error]:hidden ${fade}`} /> : null}
+          <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/70 to-black/20" />
         </div>
         {multiple ? (
-          <div className="mt-3 flex items-center justify-end gap-3">
-            <span className="text-sm tabular-nums text-zinc-400">{index + 1} / {featured.length}</span>
-            <button type="button" aria-label={lang?.apps_featured_previous || 'Предыдущая игра'} onClick={() => move(-1)} className={arrowStyle}>
-              <Icon name="IC-chevron-left" className="h-6 w-6 fill-current" />
-            </button>
-            <button type="button" aria-label={lang?.apps_featured_next || 'Следующая игра'} onClick={() => move(1)} className={arrowStyle}>
-              <Icon name="IC-chevron-right" className="h-6 w-6 fill-current" />
-            </button>
+          <button type="button" aria-label={lang?.apps_featured_previous || 'Предыдущая игра'} onClick={() => move(-1)} className={`${arrowStyle} col-start-1 row-start-1`}>
+            <Icon name="IC-chevron-left" className="h-6 w-6 fill-current" />
+          </button>
+        ) : null}
+        <div className={`row-start-2 flex min-w-0 max-w-2xl flex-col items-start gap-3 sm:row-start-1 ${multiple ? 'col-span-3 sm:col-span-1 sm:col-start-2' : 'col-start-1'}`}>
+          {/* Stack the copy to reserve the longest slide's height; only the selected copy is exposed. */}
+          <div className="grid w-full min-w-0" aria-live="polite" aria-atomic="true">
+            {featured.map((game, position) => {
+              const isActive = index === position;
+              const Title = isActive ? 'h2' : 'span';
+              return (
+                <div key={String(game.id)} aria-hidden={isActive ? undefined : true} className={`col-start-1 row-start-1 flex min-w-0 flex-col gap-3 ${isActive ? fade : 'invisible'}`}>
+                  <Title className={featuredTitleStyle}>{game.name}</Title>
+                  {game.desk ? <p className="line-clamp-3 max-w-full wrap-break-word text-sm text-zinc-100 sm:text-base">{game.desk}</p> : null}
+                </div>
+              );
+            })}
           </div>
+          <button type="button" onClick={() => onOpen(active.id)} className={`min-h-10 cursor-pointer rounded-full bg-white px-4 py-2 text-sm font-semibold text-zinc-950 duration-300 hover:bg-zinc-200 active:scale-95 ${focusStyle}`}>
+            {lang?.apps_game_details || 'Об игре'}
+          </button>
+        </div>
+        <div className={`relative row-start-1 flex aspect-[611/785] w-32 items-center justify-center justify-self-center overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-800 shadow-xl shadow-black/30 sm:w-44 lg:w-56 2xl:w-60 ${multiple ? 'col-start-2 sm:col-start-3' : 'col-start-1 sm:col-start-2'}`}>
+          {active.cover ? (
+            // Fade the layer, not AppImage: its own animation drives the shared loading shimmer and reveal.
+            <div key={String(active.id)} className={`absolute inset-0 ${fade}`}>
+              <AppImage src={active.cover} alt="" fill sizes={featuredCoverSizes} loading="eager" className="object-cover" />
+            </div>
+          ) : <Icon name="IC-app-gamepad" className="h-12 w-12 fill-zinc-400" />}
+        </div>
+        {multiple ? (
+          <button type="button" aria-label={lang?.apps_featured_next || 'Следующая игра'} onClick={() => move(1)} className={`${arrowStyle} col-start-3 row-start-1 sm:col-start-4`}>
+            <Icon name="IC-chevron-right" className="h-6 w-6 fill-current" />
+          </button>
         ) : null}
       </section>
     </div>
   );
 }
 
-export function AppsHomeRecent({ apps, onOpen }: Props) {
+const recentCardClass = 'flex w-full flex-col items-start gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3';
+
+export function AppsHomeRecent({ apps, onOpen, profile = false, pending = false }: Props & { profile?: boolean; pending?: boolean }) {
   const { isLoading, lang, user } = useAuth();
   const key = recentAppStorageKey(user?.id, isLoading);
   const headingId = useId();
   const snapshot = useCallback(() => readRecentAppStore(key), [key]);
-  const recent = resolveRecentApps(apps, parseRecentAppIds(useSyncExternalStore(subscribeRecent, snapshot, emptySnapshot)));
-  if (!recent.length) return null;
+  const recentIds = parseRecentAppIds(useSyncExternalStore(subscribeRecent, snapshot, emptySnapshot));
+  const recent = resolveRecentApps(apps, recentIds);
+  const showSkeleton = pending && !recent.length && recentIds.length > 0;
+  if (!showSkeleton && !recent.length) return null;
 
   return (
-    <section aria-labelledby={headingId} className="flex w-full max-w-screen-2xl flex-col gap-3 px-3 lg:px-0">
+    <section aria-labelledby={headingId} aria-busy={showSkeleton || undefined} className="flex w-full max-w-screen-2xl flex-col gap-3 px-3 lg:px-0">
       <div>
-        <h2 id={headingId} className="text-xl font-black text-white sm:text-2xl">
+        <h2 id={headingId} className={profile ? personalCollectionSectionTitleClass : 'text-xl font-black text-white sm:text-2xl'}>
           {lang?.apps_recent_launches || 'Недавно запускал'}
         </h2>
         <p className="text-sm text-zinc-400">{lang?.apps_recent_on_device || 'Только на этом устройстве'}</p>
       </div>
-      <ul className="flex gap-3 overflow-x-auto px-1 pb-1">
+      <ul className={`flex gap-3 overflow-x-auto ${profile ? 'pb-3' : 'px-1 pb-1'}`}>
+        {showSkeleton ? recentIds.slice(0, 3).map(id => (
+          <li key={id} aria-hidden="true" className="w-32 shrink-0 sm:w-40">
+            <div className={recentCardClass}>
+              <div className="aspect-[3/2] w-full animate-pulse rounded-3xl bg-zinc-800" />
+              <div className="h-5 w-2/3 animate-pulse rounded-full bg-zinc-800" />
+            </div>
+          </li>
+        )) : null}
         {recent.map((app) => (
           <li key={String(app.id)} className="w-32 shrink-0 sm:w-40">
-            <button type="button" onClick={() => onOpen(app.id)} className={`flex w-full cursor-pointer flex-col items-start gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-left hover:bg-zinc-800 ${focusStyle}`}>
+            <button type="button" onClick={() => onOpen(app.id)} className={`cursor-pointer text-left hover:bg-zinc-800 ${recentCardClass} ${focusStyle}`}>
               {app.cover ? (
                 <AppImage src={app.cover} alt="" loading="lazy" width={611} height={785} sizes="160px" className="aspect-[3/2] w-full rounded-3xl object-cover" />
               ) : null}

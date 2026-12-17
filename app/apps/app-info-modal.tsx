@@ -257,7 +257,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                   ) : app.developer}
                 </span>
 
-                <div className="divide-x divide-zinc-700 w-full my-3 hidden lg:flex">
+                <div className="gap-3 w-full my-3 hidden lg:flex">
                   <StatItem icon={<Icon name="IC-app-gamepad" className="inline h-9 w-9 lg:w-12 lg:h-12 fill-white" />} label={app.downloads} />
                   {toBooleanFlag(app.red_chois) && (
                     <StatItem icon={<Icon name="IC-app-star" className="inline h-9 w-9 lg:w-12 lg:h-12 fill-white" />} label={lang?.redchoise ?? 'Выбор редакции'} />
@@ -282,12 +282,13 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                   {shareUrl ? (
                     <button
                       aria-haspopup="dialog"
-                      className="inline-flex shrink-0 items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-semibold text-white duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
+                      aria-label={lang?.share || 'Поделиться'}
+                      data-tip={lang?.share || 'Поделиться'}
+                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 text-white duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
                       onClick={() => setSharingGameId(gameId)}
                       type="button"
                     >
-                      <Icon name="IC-share" className="h-5 w-5 fill-current" />
-                      {lang?.share || 'Поделиться'}
+                      <Icon name="IC-share" className="h-6 w-6 fill-current" />
                     </button>
                   ) : null}
                 </div>
@@ -304,7 +305,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
               </div>
             </div>
 
-            <div className="divide-x divide-zinc-700 w-full mt-3 lg:hidden px-3 flex">
+            <div className="gap-3 w-full mt-3 lg:hidden px-3 flex">
               <StatItem
                 grow
                 icon={<Icon name="IC-app-gamepad" className="inline h-9 w-9 lg:w-12 lg:h-12 fill-white" />}
@@ -436,9 +437,9 @@ function StatItem({
   label: ReactNode;
 }) {
   return (
-    <div className={`flex flex-col items-center px-3 gap-1.5 ${grow ? 'flex-grow' : ''}`}>
+    <div className={`flex min-w-0 flex-col items-center gap-1.5 ${grow ? 'flex-grow' : ''}`}>
       {icon}
-      <span className="truncate text-center text-zinc-300 text-xs lg:text-sm max-w-24">{label}</span>
+      <span className="text-center text-pretty text-zinc-300 text-xs lg:text-sm max-w-28">{label}</span>
     </div>
   );
 }
@@ -451,7 +452,7 @@ function AppInfoSkeleton({ lang }: { lang: ReturnType<typeof useAuth>['lang'] })
           <span className="w-32 h-5 bg-zinc-600 animate-pulse rounded-full" />
           <span className="w-48 h-5 bg-zinc-600 animate-pulse rounded-full" />
 
-          <div className="divide-x divide-zinc-700 w-full my-3 hidden lg:flex">
+          <div className="gap-3 w-full my-3 hidden lg:flex">
             <SkeletonStat />
             <SkeletonStat />
             <SkeletonStat />
@@ -468,7 +469,7 @@ function AppInfoSkeleton({ lang }: { lang: ReturnType<typeof useAuth>['lang'] })
         </div>
       </div>
 
-      <div className="divide-x divide-zinc-700 w-full mt-3 lg:hidden px-3 flex">
+      <div className="gap-3 w-full mt-3 lg:hidden px-3 flex">
         <SkeletonStat />
         <SkeletonStat />
         <SkeletonStat />
@@ -486,7 +487,7 @@ function AppInfoSkeleton({ lang }: { lang: ReturnType<typeof useAuth>['lang'] })
 
 function SkeletonStat() {
   return (
-    <div className="flex flex-col items-center px-3 gap-3">
+    <div className="flex flex-col items-center gap-3">
       <span className="w-9 h-9 lg:w-12 lg:h-12 bg-zinc-600 animate-pulse rounded-full" />
       <span className="w-16 h-3 bg-zinc-600 animate-pulse rounded-full" />
     </div>

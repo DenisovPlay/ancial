@@ -1,12 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { LoadingButton } from '../../components/loading-button';
 import { settingsArea, settingsField, settingsLabel, settingsPill, settingsPrimary } from '../account-form-style';
 import { useEffect, useState, type FormEvent } from 'react';
 import BrandLoader from '../../components/brand-loader';
 import ErrorState from '../../components/error-state';
-import Icon from '../../components/svg-icon';
 import Modal from '../../components/modal';
 import { API_BASE, SITE_URL } from '../../config';
 import { useAuth } from '../../context/AuthContext';
@@ -47,6 +45,19 @@ function CreatorOAuthManager() {
     });
     return () => controller.abort();
   }, [reload]);
+
+  useEffect(() => {
+    if (!snapshot) return;
+    const revealTarget = () => {
+      const id = window.location.hash.slice(1);
+      if (id === 'oauth-client-form' || id.startsWith('creator-client-')) {
+        document.getElementById(id)?.scrollIntoView({ block: 'center' });
+      }
+    };
+    revealTarget();
+    window.addEventListener('hashchange', revealTarget);
+    return () => window.removeEventListener('hashchange', revealTarget);
+  }, [snapshot]);
 
   const say = (key: string, fallback: string) => lang?.[key] || fallback;
 
@@ -100,13 +111,9 @@ function CreatorOAuthManager() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-3 text-white">
-      <Link href="/creators" className="flex w-fit items-center gap-3 text-sm text-zinc-300 hover:text-white">
-        <Icon name="IC-chevron-left" className="h-5 w-5 fill-current" />
-        Zypo Creators
-      </Link>
+    <main className="flex w-full flex-col gap-3 text-white">
       <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-extralight">{say('creators_oauth_heading', 'OAuth-приложения')}</h1>
+        <h1 className="text-2xl font-bold text-zinc-100">{say('creators_oauth_heading', 'OAuth-приложения')}</h1>
         <p className="text-sm text-zinc-400">{say('creators_oauth_description', 'Подключите вход через Zypo к внешнему сайту. Пользователь сам решает, давать ли доступ к основным данным профиля.')}</p>
       </header>
 
@@ -124,7 +131,7 @@ function CreatorOAuthManager() {
             <h2 className="text-lg font-semibold">{say('creators_oauth_apps', 'Мои приложения')}</h2>
             {snapshot.clients.length === 0 ? <p className="text-sm text-zinc-400">{say('creators_oauth_empty', 'Пока нет зарегистрированных приложений.')}</p> : null}
             {snapshot.clients.map(client => (
-              <article key={client.client_id} className="flex min-w-0 flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 sm:p-6">
+              <article id={`creator-client-${client.client_id}`} key={client.client_id} className="flex min-w-0 flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 sm:p-6">
                 <h3 className="break-words font-semibold">{client.name}</h3>
                 <span className="break-all text-sm text-zinc-400">{client.site_url}</span>
                 <div className="flex flex-wrap items-center gap-3">

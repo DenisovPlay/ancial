@@ -3,30 +3,37 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import AppImage from '../../components/app-image';
-import BrandLoader from '../../components/brand-loader';
 import ErrorState from '../../components/error-state';
-import Icon from '../../components/svg-icon';
+import PersonalCollectionLayout, {
+  PersonalCollectionAvatar,
+  personalCollectionNameClass,
+  personalCollectionSectionTitleClass,
+} from '../../components/personal-collection-layout';
 import { useAuth } from '../../context/AuthContext';
 import { AncialAPI } from '../../lib/api-v2';
 import { cache } from '../../lib/cache.ts';
+import { decodeHtmlEntities } from '../../lib/convert';
 import { AppsHomeRecent } from '../apps-home-discovery';
 import { parseRecentAppIds, readRecentAppStore, recentAppStorageKey } from '../app-home-model';
 import type { LegacyAppSummary } from '../apps-model';
-import GameAchievementsList from '../game-achievements-list';
+import GameAchievementsList, { GameAchievementsSkeleton } from '../game-achievements-list';
 import { readGameAchievements, type GameAchievement } from '../game-achievements-model';
 import { gameDetailsHref } from '../game-details-route';
+import ZyntLogo from '../zynt-logo';
 
 const HOME_CACHE = { category: 'apps', subcategory: 'home' } as const;
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400';
+const privacyRowClass = 'flex w-fit max-w-full items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-sm text-zinc-200';
 type PrivateProgress = { achievements: GameAchievement[]; publicAchievements: boolean };
 
 export default function GameLibraryContent() {
   const { isLoading, isAuthenticated, user, lang } = useAuth();
   const router = useRouter();
   const [catalog, setCatalog] = useState<LegacyAppSummary[]>([]);
+  const [loadedRecentKey, setLoadedRecentKey] = useState<string | null>(null);
   const recentKey = recentAppStorageKey(user?.id, isLoading || (isAuthenticated && !user?.id));
   const login = user?.login || user?.username;
-  const displayName = [user?.fname, user?.lname].filter(Boolean).join(' ') || login;
+  const displayName = decodeHtmlEntities(`${user?.fname ?? ''} ${user?.lname ?? ''}`) || login;
   const title = lang?.apps_library || 'Игровой профиль';
 
   useEffect(() => {
@@ -42,7 +49,7 @@ export default function GameLibraryContent() {
       if (!live || !Array.isArray(data.apps)) return;
       setCatalog(data.apps);
       if (data.apps.length > 0) cache.set('apps_cache_home', data, HOME_CACHE);
-    }).catch(() => undefined);
+    }).catch(() => undefined).finally(() => { if (live) setLoadedRecentKey(recentKey); });
     return () => { live = false; };
   }, [recentKey]);
 
@@ -52,34 +59,55 @@ export default function GameLibraryContent() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-3 text-white">
-      <Link href="/apps" className="flex w-fit items-center gap-3 text-sm text-zinc-300 hover:text-white">
-        <Icon name="IC-chevron-left" className="h-5 w-5 fill-current" />
-        ZYNT
-      </Link>
-      <header className="flex min-w-0 items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 sm:p-6">
-        {!isLoading && isAuthenticated && user?.img ? (
-          <AppImage src={user.img} alt="" width={64} height={64} className="h-16 w-16 shrink-0 rounded-full object-cover" />
-        ) : <Icon name="IC-app-gamepad" className="h-12 w-12 shrink-0 fill-purple-300" />}
-        <div className="flex min-w-0 flex-col gap-3">
-          <h1 className="break-words text-2xl font-semibold sm:text-3xl">{title}</h1>
-          {!isLoading && isAuthenticated && login ? <Link href={`/profile/${encodeURIComponent(login)}`} className="w-fit break-all text-sm text-zinc-300 hover:text-white">{displayName}</Link> : null}
-        </div>
-      </header>
+    <PersonalCollectionLayout
+      as="main"
+      homeHref="/apps"
+      backLabel={`${lang?.back || 'Назад'} · ZYNT`}
+      logo={<ZyntLogo />}
+      creatorsHref="/creators"
+      creatorsLabel="Creators"
+      avatar={<PersonalCollectionAvatar src={!isLoading && isAuthenticated ? user?.img : undefined} pending={isLoading} />}
+      profile={
+        isLoading ? (
+          <div aria-busy="true" className="flex h-8 items-center md:h-10 lg:h-18">
+            <h1 className="sr-only">{title}</h1>
+            <div className="h-6 w-32 animate-pulse rounded-full bg-zinc-800 md:h-8 md:w-48 lg:h-12 lg:w-64" />
+          </div>
+        ) : (
+          <h1 className={`wrap-break-word ${personalCollectionNameClass}`}>
+            {isAuthenticated && displayName ? displayName : 'ZYNT'}
+          </h1>
+        )
+      }
+    >
+      {!isLoading && recentKey ? <AppsHomeRecent apps={catalog} onOpen={openGame} profile pending={loadedRecentKey !== recentKey} /> : null}
+      <section className="flex w-full flex-col gap-3 px-3 lg:px-0">
+        <h2 className={personalCollectionSectionTitleClass}>{lang?.apps_achievements || 'Достижения'}</h2>
+        {isLoading ? <PrivateAchievementsSkeleton /> : null}
+        {!isLoading && isAuthenticated && !user?.id ? <ErrorState variant="inline" /> : null}
+        {!isLoading && isAuthenticated && user?.id ? <PrivateAchievements key={user.id} /> : null}
+        {!isLoading && !isAuthenticated ? (
+          <div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3">
+            <p className="text-sm text-zinc-300">{lang?.apps_achievements_login || 'Войдите, чтобы увидеть свои достижения.'}</p>
+            <Link href="/login?backurl=%2Fapps%2Flibrary" className={`rounded-full bg-purple-600 px-4 py-2 text-sm font-semibold duration-300 hover:bg-purple-500 active:scale-95 ${FOCUS}`}>
+              {lang?.log_in || 'Войти'}
+            </Link>
+          </div>
+        ) : null}
+      </section>
+    </PersonalCollectionLayout>
+  );
+}
 
-      {isLoading ? <div className="flex justify-center p-6"><BrandLoader /></div> : null}
-      {!isLoading && recentKey ? <AppsHomeRecent apps={catalog} onOpen={openGame} /> : null}
-      {!isLoading && isAuthenticated && user?.id ? <PrivateAchievements key={user.id} /> : null}
-      {!isLoading && !isAuthenticated ? (
-        <section className="flex flex-col items-start gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 sm:p-6">
-          <h2 className="text-xl font-semibold">{lang?.apps_achievements || 'Достижения'}</h2>
-          <p className="text-sm text-zinc-400">{lang?.apps_achievements_login || 'Войдите, чтобы увидеть свои достижения.'}</p>
-          <Link href="/login?backurl=%2Fapps%2Flibrary" className="rounded-full bg-purple-600 px-4 py-2 text-sm font-semibold hover:bg-purple-500">
-            {lang?.log_in || 'Войти'}
-          </Link>
-        </section>
-      ) : null}
-    </main>
+function PrivateAchievementsSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-3">
+      <div aria-hidden="true" className={privacyRowClass}>
+        <span className="h-5 w-5 shrink-0 animate-pulse rounded-full bg-zinc-800" />
+        <span className="h-3 w-36 animate-pulse rounded-full bg-zinc-800 sm:w-64" />
+      </div>
+      <GameAchievementsSkeleton />
+    </div>
   );
 }
 
@@ -134,23 +162,22 @@ function PrivateAchievements() {
     }
   };
 
+  if (!progress) {
+    return failed
+      ? <ErrorState variant="inline" onRetry={() => { setFailed(false); setAttempt(value => value + 1); }} />
+      : <PrivateAchievementsSkeleton />;
+  }
+
   return (
-    <section className="flex flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 sm:p-6">
-      <h2 className="text-xl font-semibold">{lang?.apps_achievements || 'Достижения'}</h2>
-      {!progress && !failed ? <div className="flex justify-center p-3"><BrandLoader size="sm" /></div> : null}
-      {!progress && failed ? <ErrorState variant="inline" onRetry={() => { setFailed(false); setAttempt(value => value + 1); }} /> : null}
-      {progress ? (
-        <>
-          <label className="flex items-center gap-3 text-sm text-zinc-200">
-            <input type="checkbox" className="h-5 w-5 shrink-0 accent-purple-500" checked={progress.publicAchievements} disabled={busy} onChange={event => void updatePrivacy(event.target.checked)} />
-            {lang?.apps_achievements_publish || 'Показывать достижения в публичном профиле'}
-          </label>
-          {updateFailed ? <p role="alert" className="text-sm text-rose-300">{lang?.somethingwrong || 'Что-то пошло не так'}</p> : null}
-          {progress.achievements.length ? (
-            <GameAchievementsList achievements={progress.achievements} />
-          ) : <p className="text-sm text-zinc-400">{lang?.apps_achievements_empty || 'Пока нет полученных достижений.'}</p>}
-        </>
-      ) : null}
-    </section>
+    <>
+      <label className={`cursor-pointer ${privacyRowClass}`}>
+        <input type="checkbox" className="h-5 w-5 shrink-0 accent-purple-500" checked={progress.publicAchievements} disabled={busy} onChange={event => void updatePrivacy(event.target.checked)} />
+        {lang?.apps_achievements_publish || 'Показывать достижения в публичном профиле'}
+      </label>
+      {updateFailed ? <p role="alert" className="text-sm text-rose-300">{lang?.somethingwrong || 'Что-то пошло не так'}</p> : null}
+      {progress.achievements.length ? (
+        <GameAchievementsList achievements={progress.achievements} />
+      ) : <p className="text-sm text-zinc-400">{lang?.apps_achievements_empty || 'Пока нет полученных достижений.'}</p>}
+    </>
   );
 }

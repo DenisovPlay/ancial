@@ -1,10 +1,20 @@
 'use client';
 
-import BrandLoader from '../components/brand-loader';
 import ErrorState from '../components/error-state';
 import { LoadingButton } from '../components/loading-button';
+import AppImage from '../components/app-image';
+import CommentComposer from '../components/comment-composer';
+import { Dropdown } from '../components/navigation';
+import { DropdownIconActions } from '../components/dropdown-icon-actions';
+import ReportModal from '../components/report-modal';
+import Icon from '../components/svg-icon';
+import { useLoadMoreObserver } from '../hooks/use-load-more-observer';
+import { normalizeAvatarUrl } from '../lib/avatar';
+import { formatRelativeTime } from '../lib/time';
+import { cn } from '../lib/cn';
+import { useNotification } from '../context/NotificationContext';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AncialAPI } from '../lib/api-v2';
 import { useAuth } from '../context/AuthContext';
 
@@ -13,6 +23,7 @@ type Review = {
   recommended: boolean;
   body: string;
   author_name: string;
+  author_img?: string;
   created_at: string;
   updated_at: string;
 };
@@ -30,38 +41,40 @@ const REVIEW_LIMIT = 1200;
 const labels = {
   ru: {
     title: 'Отзывы об игре', count: 'Отзывов', positive: 'рекомендуют игру',
-    empty: 'Пока нет отзывов.', loading: 'Загрузка отзывов…', unavailable: 'Не удалось загрузить отзывы.',
+    loading: 'Загрузка отзывов…', unavailable: 'Не удалось загрузить отзывы.',
     retry: 'Повторить', more: 'Ещё отзывы', recommend: 'Рекомендую', disapprove: 'Не рекомендую',
     choice: 'Твоя рекомендация', form: 'Твой отзыв', save: 'Опубликовать отзыв', update: 'Сохранить отзыв',
     remove: 'Удалить отзыв', cancel: 'Отмена', confirm: 'Да, удалить', deleteQuestion: 'Удалить твой отзыв?',
-    needPlay: 'Запусти эту игру, чтобы оставить отзыв.', needSignIn: 'Войди, чтобы оставить отзыв после запуска игры.',
-    moderated: 'Твой отзыв скрыт модерацией.', writeFailed: 'Не удалось обновить отзыв. Попробуй ещё раз.',
-    saving: 'Сохранение…', writtenBy: 'Автор', publicNote: 'Текст и твой логин будут видны в карточке игры.',
+    writeFailed: 'Не удалось обновить отзыв. Попробуй ещё раз.',
   },
   en: {
     title: 'Game reviews', count: 'Reviews', positive: 'recommend this game',
-    empty: 'No reviews yet.', loading: 'Loading reviews…', unavailable: 'Could not load reviews.',
+    loading: 'Loading reviews…', unavailable: 'Could not load reviews.',
     retry: 'Try again', more: 'More reviews', recommend: 'Recommended', disapprove: 'Not recommended',
     choice: 'Your recommendation', form: 'Your review', save: 'Post review', update: 'Save review',
     remove: 'Delete review', cancel: 'Cancel', confirm: 'Yes, delete', deleteQuestion: 'Delete your review?',
-    needPlay: 'Launch this game before writing a review.', needSignIn: 'Sign in to review a game after launching it.',
-    moderated: 'Your review was hidden by moderation.', writeFailed: 'Could not update your review. Try again.',
-    saving: 'Saving…', writtenBy: 'Author', publicNote: 'Your review and username will be visible on this game’s page.',
+    writeFailed: 'Could not update your review. Try again.',
   },
   be: {
     title: 'Водгукі аб гульні', count: 'Водгукаў', positive: 'рэкамендуюць гульню',
-    empty: 'Пакуль няма водгукаў.', loading: 'Загрузка водгукаў…', unavailable: 'Не ўдалося загрузіць водгукі.',
+    loading: 'Загрузка водгукаў…', unavailable: 'Не ўдалося загрузіць водгукі.',
     retry: 'Паўтарыць', more: 'Яшчэ водгукі', recommend: 'Рэкамендую', disapprove: 'Не рэкамендую',
     choice: 'Твая рэкамендацыя', form: 'Твой водгук', save: 'Апублікаваць водгук', update: 'Захаваць водгук',
     remove: 'Выдаліць водгук', cancel: 'Скасаваць', confirm: 'Так, выдаліць', deleteQuestion: 'Выдаліць твой водгук?',
-    needPlay: 'Запусці гульню, каб пакінуць водгук.', needSignIn: 'Увайдзі, каб пакінуць водгук пасля запуску гульні.',
-    moderated: 'Твой водгук схаваны мадэратарам.', writeFailed: 'Не ўдалося абнавіць водгук. Паспрабуй яшчэ раз.',
-    saving: 'Захаванне…', writtenBy: 'Аўтар', publicNote: 'Тэкст і твой лагін будуць бачныя ў картцы гульні.',
+    writeFailed: 'Не ўдалося абнавіць водгук. Паспрабуй яшчэ раз.',
   },
 } as const;
 
 const endpoint = '/apps/GameReviews.php';
-const buttonClass = 'rounded-full border border-zinc-600/50 bg-zinc-800 px-3 py-1.5 text-sm font-medium hover:bg-zinc-700 disabled:opacity-50';
+const buttonClass = 'w-fit cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-medium duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50';
+
+function postReview<T>(payload: Record<string, unknown>) {
+  return AncialAPI.request<T>(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
 
 function readReviews(appId: number, before?: number, signal?: AbortSignal) {
   const params = new URLSearchParams({ app_id: String(appId) });
@@ -80,7 +93,14 @@ function GameReviewsContent({
   appId, copy, signedIn,
 }: { appId: number; copy: typeof labels[keyof typeof labels]; signedIn: boolean }) {
   const titleId = useId();
-  const formId = useId();
+  const { lang } = useAuth();
+  const { showNote } = useNotification();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const paginationRef = useRef<HTMLDivElement>(null);
+  const pagingLock = useRef(false);
+  const postingLock = useRef(false);
+  const reportLock = useRef(false);
+  const pageAbortRef = useRef<AbortController | null>(null);
   const [page, setPage] = useState<ReviewPage | null>(null);
   const [readFailed, setReadFailed] = useState(false);
   const [reloadCounter, setReloadCounter] = useState(0);
@@ -90,122 +110,245 @@ function GameReviewsContent({
   const [paging, setPaging] = useState(false);
   const [actionError, setActionError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [pagingFailed, setPagingFailed] = useState(false);
+  const [reportTarget, setReportTarget] = useState<number | null>(null);
+  const [reported, setReported] = useState<number[]>([]);
+  const scrollSupported = typeof IntersectionObserver !== 'undefined';
+  const canWrite = Boolean(signedIn && page?.can_review);
+  const composerActive = canWrite && (!page?.mine || editing);
+  const recommendsLabel = [copy.recommend, copy.disapprove];
 
   useEffect(() => {
     const controller = new AbortController();
     void readReviews(appId, undefined, controller.signal).then(data => {
       if (controller.signal.aborted) return;
       setPage(data);
-      setDraft(data.mine?.body ?? '');
-      setRecommended(data.mine?.recommended ?? null);
+      setDraft('');
+      setRecommended(null);
     }).catch(() => {
       if (!controller.signal.aborted) setReadFailed(true);
     });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      pageAbortRef.current?.abort();
+    };
   }, [appId, reloadCounter]);
 
   const loadMore = async () => {
-    if (!page?.next_before || paging || saving) return;
+    if (!page?.next_before || pagingLock.current || postingLock.current) return;
+    pagingLock.current = true;
+    const controller = new AbortController();
+    pageAbortRef.current = controller;
     setPaging(true);
-    setActionError('');
+    setPagingFailed(false);
     try {
-      const more = await readReviews(appId, page.next_before);
-      setPage(current => current ? { ...current, next_before: more.next_before, reviews: [...current.reviews, ...more.reviews] } : current);
+      const more = await readReviews(appId, page.next_before, controller.signal);
+      if (controller.signal.aborted) return;
+      setPage(current => current ? {
+        ...current,
+        next_before: more.next_before === page.next_before ? null : more.next_before,
+        reviews: [...new Map([...current.reviews, ...more.reviews].map(review => [review.id, review])).values()],
+      } : current);
     } catch {
-      setActionError(copy.unavailable);
+      if (!controller.signal.aborted) setPagingFailed(true);
     } finally {
-      setPaging(false);
+      pagingLock.current = false;
+      if (!controller.signal.aborted) setPaging(false);
     }
   };
 
+  useLoadMoreObserver(paginationRef, () => {
+    if (!pagingFailed && !paging && !saving) void loadMore();
+  }, [page?.next_before, pagingFailed, paging, saving]);
+
   const update = async (action: 'save' | 'remove') => {
-    if (!page?.can_review || !signedIn || paging || saving) return;
-    if (action === 'save' && (recommended === null || !draft.trim())) return;
+    if (!canWrite || pagingLock.current || postingLock.current) return false;
+    if (action === 'save' && (!composerActive || recommended === null || !draft.trim())) return false;
+    if (action === 'remove' && !page?.mine) return false;
+    postingLock.current = true;
     setSaving(action);
     setActionError('');
     try {
-      const data = await AncialAPI.request<ReviewPage>(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(action === 'save'
-          ? { app_id: appId, action, recommended, body: draft }
-          : { app_id: appId, action }),
-      });
+      const data = await postReview<ReviewPage>(action === 'save'
+        ? { app_id: appId, action, recommended, body: draft }
+        : { app_id: appId, action });
       setPage(data);
-      setDraft(data.mine?.body ?? '');
-      setRecommended(data.mine?.recommended ?? null);
+      setDraft('');
+      setRecommended(null);
+      setEditing(false);
       setConfirmDelete(false);
+      setPagingFailed(false);
+      return true;
     } catch {
       setActionError(copy.writeFailed);
+      return false;
     } finally {
+      postingLock.current = false;
       setSaving(null);
     }
   };
 
-  return (
-    <section aria-labelledby={titleId} className="mx-3 mt-4 space-y-3 border-t border-zinc-700 pt-4">
-      <h3 id={titleId} className="text-xl font-semibold text-white">{copy.title}</h3>
-      {!page && (readFailed ? (
-        <ErrorState variant="inline" title={copy.unavailable} retryLabel={copy.retry} onRetry={() => { setReadFailed(false); setReloadCounter(n => n + 1); }} />
-      ) : <BrandLoader size="sm" />)}
-      {page && (
-        <>
-          <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-zinc-300" aria-live="polite">
-            {page.summary.positive_percent !== null && <span className="font-semibold text-white">{page.summary.positive_percent}% {copy.positive}</span>}
-            <span>{copy.count}: {page.summary.count}</span>
-          </p>
-          {page.can_review && signedIn ? (
-            <form className="space-y-3 rounded-3xl border border-zinc-600/30 bg-zinc-800/60 p-3" onSubmit={event => { event.preventDefault(); void update('save'); }}>
-              <fieldset disabled={Boolean(saving)} className="flex flex-wrap gap-3 text-sm text-zinc-200">
-                <legend className="mb-3">{copy.choice}</legend>
-                {[true, false].map(choice => (
-                  <label key={String(choice)} className="flex cursor-pointer items-center gap-3">
-                    <input type="radio" name={formId} checked={recommended === choice} onChange={() => setRecommended(choice)} />
-                    {choice ? copy.recommend : copy.disapprove}
-                  </label>
-                ))}
-              </fieldset>
-              <label className="block pl-4 text-sm text-zinc-400" htmlFor={formId}>{copy.form}</label>
-              <textarea id={formId} className="block w-full resize-y rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-sm text-white"
-                maxLength={REVIEW_LIMIT} rows={3} value={draft} disabled={Boolean(saving)} onChange={event => setDraft(event.target.value)} />
-              <p className="text-xs text-zinc-400">{copy.publicNote}</p>
-              <div className="flex flex-wrap gap-3">
-                <LoadingButton type="submit" loading={saving === 'save'} loadingText={copy.saving} className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2 text-sm transition duration-300 hover:bg-purple-800 active:scale-95 disabled:opacity-50" disabled={Boolean(saving) || paging || !draft.trim() || recommended === null}>
-                  {page.mine ? copy.update : copy.save}
-                </LoadingButton>
-                {page.mine && !confirmDelete && (
-                  <button type="button" className={buttonClass} disabled={Boolean(saving)} onClick={() => setConfirmDelete(true)}>{copy.remove}</button>
-                )}
-              </div>
-              {confirmDelete && (
-                <div className="flex flex-wrap items-center gap-3 text-sm" role="group" aria-label={copy.deleteQuestion}>
-                  <span>{copy.deleteQuestion}</span>
-                  <LoadingButton type="button" className={buttonClass} loading={saving === 'remove'} disabled={Boolean(saving) || paging} onClick={() => void update('remove')}>{copy.confirm}</LoadingButton>
-                  <button type="button" className={buttonClass} disabled={Boolean(saving)} onClick={() => setConfirmDelete(false)}>{copy.cancel}</button>
-                </div>
-              )}
-            </form>
-          ) : <p className="text-sm text-zinc-400">{page.moderated ? copy.moderated : signedIn ? copy.needPlay : copy.needSignIn}</p>}
+  const startEditing = () => {
+    if (!page?.mine) return;
+    setDraft(page.mine.body);
+    setRecommended(page.mine.recommended);
+    setConfirmDelete(false);
+    setActionError('');
+    setEditing(true);
+    window.requestAnimationFrame(() => inputRef.current?.focus());
+  };
 
-          {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
-          {page.reviews.length === 0 && <p className="text-sm text-zinc-300">{copy.empty}</p>}
-          <ul className="space-y-2">
-            {page.reviews.map(review => (
-              <li key={review.id} className="space-y-1 rounded-2xl border border-zinc-700/70 bg-zinc-900 p-3">
-                <p className={review.recommended ? 'text-sm font-semibold text-green-300' : 'text-sm font-semibold text-red-300'}>
-                  {review.recommended ? copy.recommend : copy.disapprove}
-                </p>
-                <div className="flex flex-wrap gap-3 break-all text-xs text-zinc-400">
-                  <span>{copy.writtenBy}: {review.author_name}</span>
-                  <time dateTime={review.created_at.slice(0, 10)}>{review.created_at.slice(0, 10)}</time>
-                </div>
-                <p className="whitespace-pre-wrap break-words text-sm text-zinc-100">{review.body}</p>
-              </li>
+  const cancelEditing = () => {
+    setEditing(false);
+    setDraft('');
+    setRecommended(null);
+    setActionError('');
+  };
+
+  const submitReport = async (reason: string) => {
+    if (!signedIn || reportTarget === null || reportLock.current) return;
+    const id = reportTarget;
+    reportLock.current = true;
+    try {
+      await postReview({ app_id: appId, action: 'report', review_id: id, reason });
+      setReported(current => [...current, id]);
+      setReportTarget(null);
+      showNote({ content: lang?.report_sent || 'Жалоба отправлена', type: 'success', time: 4 });
+    } catch {
+      showNote({ content: lang?.somethingwrong || copy.writeFailed, type: 'error', time: 4 });
+    } finally {
+      reportLock.current = false;
+    }
+  };
+
+  const reportReasons = [
+    { value: 'spam', label: lang?.report_spam || 'Спам' },
+    { value: 'fraud', label: lang?.report_fraud || 'Обман' },
+    { value: 'violence', label: lang?.report_violence || 'Насилие и вражда' },
+    { value: 'illegal', label: lang?.report_illegal_item || 'Запрещённый товар' },
+    { value: 'explicit', label: lang?.report_explicit || 'Откровенный контент' },
+    { value: 'copyright', label: lang?.report_copyright || 'Нарушение интеллектуальных прав' },
+  ];
+  const reviews = page?.mine
+    ? [page.mine, ...page.reviews.filter(review => review.id !== page.mine?.id)]
+    : (page?.reviews ?? []);
+
+  return (
+    <section aria-labelledby={titleId} className="mx-3 mt-6 flex flex-col gap-3">
+      <h3 id={titleId} className="text-xl font-semibold text-white">{copy.title}</h3>
+      {page ? (
+        <p className="flex flex-wrap gap-3 text-sm text-zinc-300" aria-live="polite">
+          {page.summary.positive_percent !== null && <span className="font-semibold text-white">{page.summary.positive_percent}% {copy.positive}</span>}
+          <span>{copy.count}: {page.summary.count}</span>
+        </p>
+      ) : null}
+
+      <div className="flex flex-col gap-3">
+        {composerActive ? (
+          <fieldset disabled={Boolean(saving)} className="flex flex-wrap gap-3" aria-label={copy.choice}>
+            {[true, false].map((choice, index) => (
+              <button
+                key={String(choice)}
+                type="button"
+                aria-pressed={recommended === choice}
+                onClick={() => setRecommended(choice)}
+                className={cn(buttonClass, 'flex items-center gap-3', recommended === choice && (choice ? 'text-emerald-300 ring-1 ring-emerald-400/50' : 'text-red-300 ring-1 ring-red-400/50'))}
+              >
+                <Icon name={choice ? 'IC-check' : 'IC-times'} className="h-4 w-4 fill-current" />
+                {recommendsLabel[index]}
+              </button>
             ))}
-          </ul>
-          {!!page.next_before && <LoadingButton type="button" className={buttonClass} loading={paging} loadingText={copy.loading} disabled={Boolean(saving)} onClick={() => void loadMore()}>{copy.more}</LoadingButton>}
-        </>
-      )}
+            {editing ? <button className={buttonClass} type="button" onClick={cancelEditing}>{copy.cancel}</button> : null}
+          </fieldset>
+        ) : null}
+        {(!page?.mine || editing) ? (
+          <CommentComposer
+            inputRef={inputRef}
+            value={draft}
+            onChange={setDraft}
+            onSubmit={() => update('save')}
+            placeholder={copy.form}
+            sendLabel={editing ? copy.update : copy.save}
+            maxLength={REVIEW_LIMIT}
+            disabled={!composerActive || Boolean(saving)}
+            submitDisabled={recommended === null || Boolean(saving) || paging}
+            textOnly
+          />
+        ) : null}
+      </div>
+
+      {!page ? (readFailed ? (
+        <ErrorState variant="inline" title={copy.unavailable} retryLabel={copy.retry} onRetry={() => { setReadFailed(false); setReloadCounter(n => n + 1); }} />
+      ) : (
+        <div aria-busy="true" aria-label={copy.loading} className="space-y-3">
+          {Array.from({ length: 2 }, (_, index) => (
+            <div key={index} aria-hidden="true" className="flex animate-pulse items-start gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-800/50 p-3">
+              <div className="h-10 w-10 shrink-0 rounded-3xl bg-zinc-700" />
+              <div className="flex w-full flex-col gap-3"><div className="h-4 w-24 rounded-full bg-zinc-700" /><div className="h-4 w-2/3 rounded-full bg-zinc-700" /></div>
+            </div>
+          ))}
+        </div>
+      )) : null}
+
+      {actionError ? <ErrorState variant="inline" title={actionError} /> : null}
+      {reviews.length > 0 ? (
+        <ul className="flex flex-col gap-3">
+          {reviews.map(review => {
+            const own = review.id === page?.mine?.id;
+            const canReport = signedIn && !own && !reported.includes(review.id);
+            return (
+              <li key={review.id} className="flex flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-800/50 p-3 shadow">
+                <div className="flex min-w-0 items-center gap-3">
+                  <AppImage width={40} height={40} src={normalizeAvatarUrl(review.author_img)} fallbackSrc="/img/placeholders/user.png" alt="" className="h-10 w-10 shrink-0 rounded-3xl object-cover" />
+                  <div className="flex min-w-0 grow flex-col">
+                    <span className="break-words text-sm font-medium text-zinc-200 lg:text-base">{review.author_name}</span>
+                    <time className="text-xs text-zinc-300" dateTime={review.created_at.replace(' ', 'T')}>
+                      {formatRelativeTime(review.created_at, lang, review.created_at)}
+                      {review.updated_at !== review.created_at ? <span className="text-zinc-500"> · {lang?.comment_edited || 'изменено'}</span> : null}
+                    </time>
+                  </div>
+                  {own && canWrite ? (
+                    <Dropdown triggerSize="sm" triggerIcon="IC-more" triggerAriaLabel={copy.form} position="left" align="start" triggerClassName="hover:bg-zinc-700/50">
+                      <DropdownIconActions actions={[
+                        { key: 'edit', icon: 'IC-edit', label: lang?.comment_edit || copy.update, onClick: startEditing },
+                        { key: 'delete', icon: 'IC-times', label: lang?.delete || copy.remove, onClick: () => { setActionError(''); setConfirmDelete(true); }, danger: true },
+                      ]} />
+                    </Dropdown>
+                  ) : canReport ? (
+                    <button type="button" onClick={() => setReportTarget(review.id)} aria-label={lang?.report || 'Пожаловаться'} data-tip={lang?.report || 'Пожаловаться'} className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700/50 active:scale-95">
+                      <Icon name="IC-report" className="h-5 w-5 fill-white" />
+                    </button>
+                  ) : null}
+                </div>
+                <p className="whitespace-pre-wrap break-words text-sm text-zinc-100 lg:text-base">{review.body}</p>
+                <span className={cn('inline-flex items-center gap-3 text-sm font-medium', review.recommended ? 'text-emerald-300' : 'text-red-300')}>
+                  <Icon name={review.recommended ? 'IC-check' : 'IC-times'} className="h-4 w-4 fill-current" />
+                  {review.recommended ? copy.recommend : copy.disapprove}
+                </span>
+                {own && confirmDelete ? (
+                  <div className="flex flex-wrap items-center gap-3 text-sm" role="group" aria-label={copy.deleteQuestion}>
+                    <span>{copy.deleteQuestion}</span>
+                    <LoadingButton type="button" className={buttonClass} loading={saving === 'remove'} disabled={Boolean(saving) || paging} onClick={() => void update('remove')}>{copy.confirm}</LoadingButton>
+                    <button type="button" className={buttonClass} disabled={Boolean(saving)} onClick={() => setConfirmDelete(false)}>{copy.cancel}</button>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {page?.next_before ? (
+        <div ref={scrollSupported ? paginationRef : undefined} className="flex flex-col items-center gap-3">
+          {pagingFailed ? <ErrorState variant="inline" title={copy.unavailable} /> : null}
+          <LoadingButton type="button" className={buttonClass} loading={paging} loadingText={copy.loading} disabled={Boolean(saving)} onClick={() => void loadMore()}>
+            {pagingFailed ? copy.retry : copy.more}
+          </LoadingButton>
+        </div>
+      ) : null}
+      {reportTarget !== null ? <ReportModal isOpen title={lang?.report || 'Пожаловаться'} reasons={reportReasons} onReport={submitReport} onClose={() => {
+        if (!reportLock.current) setReportTarget(null);
+      }} /> : null}
     </section>
   );
 }

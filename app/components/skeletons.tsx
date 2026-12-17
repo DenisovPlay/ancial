@@ -16,16 +16,18 @@ export function SkeletonRows({
   media = 'circle',
   mediaClassName,
   className,
+  rowClassName,
 }: {
   rows?: number;
   media?: 'circle' | 'square';
   mediaClassName?: string;
   className?: string;
+  rowClassName?: string;
 }) {
   return (
     <div aria-busy="true" className={cn('flex w-full flex-col gap-3', className)}>
       {Array.from({ length: rows }).map((_, index) => (
-        <div key={index} className="flex w-full items-center gap-3">
+        <div key={index} className={cn('flex w-full items-center gap-3', rowClassName)}>
           <div
             className={cn(
               'shrink-0 animate-pulse bg-zinc-800',

@@ -12,7 +12,6 @@ import { cn } from '../lib/cn';
 import { APP_CATEGORIES, appCategoryHref, appCategoryLabel, getAppCategory } from './app-categories';
 import {
   type LegacyAppSummary,
-  type LegacyAppsResponse,
   toBooleanFlag,
 } from './apps-model';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
@@ -20,6 +19,7 @@ import { cache } from '../lib/cache.ts';
 import { AppsHomeFeatured, AppsHomeRecent } from './apps-home-discovery';
 import { gameDetailsCloseTarget, gameDetailsIdFromPath, gameDetailsNavigation } from './game-details-route';
 import AppImage from '../components/app-image';
+import ZyntLogo from './zynt-logo';
 import Icon from '../components/svg-icon';
 import { SkeletonGrid, SkeletonPage } from '../components/skeletons';
 import ErrorState from '../components/error-state';
@@ -188,7 +188,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
           className={`shrink-0 overflow-hidden duration-300 active:scale-95 ${focused ? 'w-0 opacity-0 scale-95' : 'mr-3 w-28 opacity-100 scale-100'}`}
           href="/apps"
         >
-          <AppImage width={358} height={154} alt="Zynt" className="w-28 hover:opacity-80 duration-300 cursor-pointer" src="/img/logos/zynt.svg" />
+          <ZyntLogo className="cursor-pointer duration-300 hover:opacity-80" />
         </Link>
         <form
           className="glass-input [--glass-sat:2] flex items-center justify-center border border-zinc-600/30 rounded-full w-full p-1 h-12"
@@ -263,16 +263,6 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
       </div>
 
       {showHomeDiscovery ? <AppsHomeRecent apps={homeApps} onOpen={openApp} /> : null}
-      {mode === 'home' && !invalidCategory ? (
-        <div className="w-full max-w-screen-2xl px-3 lg:px-0">
-          <Link href="/creators" className="inline-flex items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-900 px-4 py-2 text-sm text-zinc-100 hover:bg-zinc-800">
-            {lang?.creator_hub_title || 'Центр авторов'}
-            <Icon name="IC-chevron-right" className="h-5 w-5 fill-current" />
-          </Link>
-        </div>
-      ) : null}
-
-
       <span className="text-2xl lg:text-3xl xl:text-4xl w-full max-w-screen-2xl font-black px-3 lg:px-0">
         {heading}
       </span>

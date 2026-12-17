@@ -1,9 +1,10 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { gameCatalogViewPath } from './apps/game-details-route';
 
 export default function Template({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+  const pathname = gameCatalogViewPath(usePathname());
   const animationKey = pathname.startsWith('/messages')
     ? 'messages'
     : pathname.startsWith('/cinema')

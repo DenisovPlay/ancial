@@ -5,7 +5,7 @@ import test from 'node:test';
 const source = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 test('Creators uses the original Pulse publishing flows and the external OAuth area', () => {
-  const home = source('app/creators/creators-home.tsx');
+  const home = source('app/creators/layout.tsx');
   assert.match(home, /href: '\/pulse\/create\/upload\?mode=single'/);
   assert.match(home, /href: '\/pulse\/create\/upload\?mode=album'/);
   assert.match(home, /href: '\/creators\/oauth'/);
@@ -24,7 +24,8 @@ test('live play uses the same opaque-origin sandbox without referrer', () => {
 test('Creators games only submits and displays the current author’s submissions', () => {
   const author = source('app/creators/games/creator-games-content.tsx');
   assert.match(author, /creatorGamesApi\.list\(\)/);
-  assert.match(author, /action: 'submit'/);
+  const form = source('app/creators/games/new/game-submission.tsx');
+  assert.match(form, /action: 'submit'/);
   assert.match(author, /row\.review_note/);
   assert.doesNotMatch(author, /canReview|setQueue|SandboxGameFrame/);
   const api = source('app/creators/creator-games-api.ts');

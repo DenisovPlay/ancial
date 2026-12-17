@@ -44,6 +44,7 @@ test('catalog ignores stale search success, errors and completion across navigat
     },
     '../lib/cache.ts': { cache: { get: key => saved.get(key), set: (key, value) => saved.set(key, value) } },
     './apps-home-discovery': { AppsHomeFeatured: Noop, AppsHomeRecent: Noop },
+    './zynt-logo': { default: Noop },
     './game-details-route': { gameDetailsIdFromPath: () => null },
     '../components/app-image': { default: Noop },
     '../components/svg-icon': { default: Noop },
@@ -85,6 +86,109 @@ test('catalog ignores stale search success, errors and completion across navigat
     assert.equal(calls[5].signal.aborted, true);
     await act(async () => { calls[5].resolve(rows('Detached result')); });
     assert.equal(saved.has('apps_cache_search_unmount'), false);
+  } finally {
+    await act(() => root.unmount());
+    dom.window.close();
+    Object.assign(globalThis, previous);
+  }
+});
+
+test('opening and closing a game preserves the mounted catalog, sample and active slide', async () => {
+  const routes = await import('../../app/apps/game-details-route.ts');
+  const templateCode = ts.transpileModule(
+    readFileSync(new URL('../../app/template.tsx', import.meta.url), 'utf8'),
+    { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
+  ).outputText;
+  const dom = new JSDOM('<div id="root"></div>', { url: 'https://zypo.cc/apps' });
+  const previous = { window: globalThis.window, document: globalThis.document, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT };
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true });
+  const root = createRoot(document.querySelector('#root'));
+  let reads = 0;
+  let samples = 0;
+  const Noop = () => null;
+  const lang = {};
+  const router = {
+    replace: () => assert.fail('Closing an in-catalog game must not navigate via Next'),
+  };
+  const nav = {
+    usePathname: () => dom.window.location.pathname,
+    useRouter: () => router,
+    useSearchParams: () => new URLSearchParams(dom.window.location.search),
+  };
+  function Featured({ onOpen }) {
+    const [sample] = React.useState(() => ++samples);
+    const [active, setActive] = React.useState(1);
+    return React.createElement('section', { 'data-featured': sample, 'data-active': active },
+      React.createElement('button', { id: 'next', onClick: () => setActive(2) }),
+      React.createElement('button', { id: 'open', onClick: () => onOpen(active) }),
+    );
+  }
+  const mocks = {
+    'next/link': { default: ({ children, href }) => React.createElement('a', { href }, children) },
+    'next/dynamic': { default: () => function TestModal({ appId, isOpen, onClose }) {
+      return isOpen ? React.createElement('button', { id: 'close', 'data-game': appId, onClick: onClose }) : null;
+    } },
+    'next/navigation': nav,
+    '../context/AuthContext': { useAuth: () => ({ lang }) },
+    '../hooks/useDragScroll': { useDragScroll: () => React.useRef(null) },
+    '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
+    './app-categories': { APP_CATEGORIES: [], getAppCategory: () => null },
+    './apps-model': { toBooleanFlag: Boolean },
+    '../lib/api-v2': { AncialAPI: { getAppsHomePage: async () => {
+      reads++;
+      return { apps: [{ id: 1, name: 'One' }, { id: 2, name: 'Two' }] };
+    } } },
+    '../lib/cache.ts': { cache: { get: () => undefined, set: () => {} } },
+    './apps-home-discovery': { AppsHomeFeatured: Featured, AppsHomeRecent: Noop },
+    './zynt-logo': { default: Noop },
+    './game-details-route': routes,
+    '../components/app-image': { default: Noop },
+    '../components/svg-icon': { default: Noop },
+    '../components/skeletons': { SkeletonGrid: Noop, SkeletonPage: Noop },
+    '../components/error-state': { default: Noop },
+  };
+  const apps = {};
+  const template = {};
+  new Function('exports', 'require', implementation)(apps, name => mocks[name] ?? requireModule(name));
+  new Function('exports', 'require', templateCode)(template, name => ({
+    'next/navigation': nav,
+    './apps/game-details-route': routes,
+  })[name] ?? requireModule(name));
+  const render = () => act(async () => {
+    root.render(React.createElement(template.default, null, React.createElement(apps.default)));
+  });
+  const q = selector => document.querySelector(selector);
+  try {
+    await render();
+    const featured = q('[data-featured]');
+    await act(async () => { q('#next').click(); });
+    await act(async () => { q('#open').click(); });
+    await render();
+    assert.equal(window.location.pathname, '/apps/game/2');
+    assert.equal(q('#close').dataset.game, '2');
+    assert.strictEqual(q('[data-featured]'), featured);
+    assert.equal(featured.dataset.active, '2');
+    const wentBack = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    await act(async () => {
+      q('#close').click();
+      await wentBack;
+    });
+    await render();
+    assert.equal(window.location.pathname, '/apps');
+    assert.equal(q('#close'), null);
+    assert.strictEqual(q('[data-featured]'), featured);
+    assert.equal(featured.dataset.active, '2');
+    const wentForward = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    await act(async () => {
+      window.history.forward();
+      await wentForward;
+    });
+    await render();
+    assert.equal(q('#close').dataset.game, '2');
+    assert.strictEqual(q('[data-featured]'), featured);
+    assert.equal(featured.dataset.active, '2');
+    assert.equal(samples, 1);
+    assert.equal(reads, 1);
   } finally {
     await act(() => root.unmount());
     dom.window.close();

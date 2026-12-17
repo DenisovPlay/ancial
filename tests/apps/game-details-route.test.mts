@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  gameCatalogPagePath,
   gameDetailsCloseTarget,
   gameDetailsHref,
   gameDetailsIdFromPath,
@@ -35,4 +36,15 @@ test('opening preserves catalog URL state and closing only goes Back for a catal
   assert.deepEqual(gameDetailsCloseTarget(opened?.state, location.search, location.hash), { back: true });
   assert.deepEqual(gameDetailsCloseTarget(null, location.search, location.hash), { back: false, href: '/apps?q=dogs&view=grid#featured' });
   assert.equal(gameDetailsNavigation(42, new URL('https://localhost/apps/game/11')), null);
+});
+
+
+test('only an in-catalog modal entry keeps its underlying page key', () => {
+  for (const path of ['/apps', '/apps/category/adventures']) {
+    const opened = gameDetailsNavigation(42, new URL(`https://zypo.cc${path}?q=query`));
+    assert.equal(gameCatalogPagePath('/apps/game/42', opened?.state), path);
+    assert.equal(gameCatalogPagePath(path, opened?.state), path);
+  }
+  assert.equal(gameCatalogPagePath('/apps/game/42', null), '/apps/game/42');
+  assert.equal(gameCatalogPagePath('/apps/game/42', { zyntGameCatalogEntry: true, zyntGameCatalogPath: '/settings' }), '/apps/game/42');
 });

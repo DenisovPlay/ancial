@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { LoadingButton } from '../../components/loading-button';
-import { settingsArea, settingsField, settingsLabel, settingsPill, settingsPrimary } from '../account-form-style';
+import { settingsArea, settingsField, settingsLabel, settingsPill } from '../account-form-style';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { developerApi, type EditorProfile } from '../../apps/developer/api';
-import AppImage from '../../components/app-image';
-import BrandLoader from '../../components/brand-loader';
+import GameImagePicker, { publishClass } from './game-image-picker';
+import { SkeletonFields } from '../../components/skeletons';
 import ErrorState from '../../components/error-state';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
@@ -45,7 +45,7 @@ export default function DeveloperEditor() {
   }, [attempt]);
 
   if (failed) return <ErrorState variant="inline" onRetry={() => { setFailed(false); retry(attempt + 1); }} />;
-  if (!data) return <BrandLoader size="sm" />;
+  if (!data) return <SkeletonFields />;
   return <EditorForm {...data} />;
 }
 
@@ -83,29 +83,27 @@ function EditorForm({ profile: initial, groups }: Data) {
   }
 
   return (
-    <form key={revision} onSubmit={submit} className="mt-3">
+    <form key={revision} onSubmit={submit} className="flex flex-col gap-3">
+      <h1 className="text-2xl font-bold">{lang?.developer_page_title}</h1>
       <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
-        <label className="flex flex-col"><span className={settingsLabel}>{lang?.developer_page_name}</span>
-          <span className={settingsPill}><input name="name" required maxLength={80} defaultValue={profile?.name} className={settingsField} /></span>
-        </label>
-        <label className="flex flex-col gap-3"><span className={settingsLabel}>{lang?.creator_games_description}</span>
-          <textarea name="description" rows={3} maxLength={500} defaultValue={profile?.description} className={settingsArea} />
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-[auto_1fr]">
           {(['logo', 'cover'] as const).map((slot) => {
             const src = profile?.[slot];
             return (
-              <div key={slot} className="min-w-0 space-y-3">
-                {src && <AppImage alt="" src={src} width={300} height={96} className={slot === 'logo' ? 'size-24 rounded-full object-cover' : 'h-24 w-full rounded-3xl object-cover'} />}
-                <label className="flex flex-col gap-3">
-                  <span className={settingsLabel}>{slot === 'logo' ? lang?.developer_page_logo : lang?.creator_games_cover}</span>
-                  <input name={slot} type="file" accept="image/jpeg,image/png,image/webp" className="w-full cursor-pointer text-sm file:cursor-pointer file:rounded-full file:bg-zinc-800 file:px-3 file:py-2 file:text-white" />
-                </label>
+              <div key={slot} className="flex min-w-0 flex-col items-center gap-3">
+                <GameImagePicker name={slot} label={slot === 'logo' ? lang?.developer_page_logo || 'Логотип' : lang?.creator_games_cover || 'Обложка'} src={src}
+                  shape={slot === 'logo' ? 'logo' : 'banner'} />
                 {src && <label className="flex cursor-pointer gap-3 text-sm"><input type="checkbox" name={`remove_${slot}`} />{lang?.developer_page_remove}</label>}
               </div>
             );
           })}
         </div>
+        <label className="flex flex-col"><span className={settingsLabel}>{lang?.developer_page_name}</span>
+          <span className={settingsPill}><input name="name" required maxLength={80} defaultValue={profile?.name} className={settingsField} /></span>
+        </label>
+        <label className="flex flex-col"><span className={settingsLabel}>{lang?.creator_games_description}</span>
+          <textarea name="description" rows={3} maxLength={500} defaultValue={profile?.description} className={`${settingsArea} -mt-2`} />
+        </label>
         <label className="flex flex-col"><span className={settingsLabel}>{lang?.developer_page_community}</span>
           <span className={settingsPill}><select name="community" defaultValue={profile?.community_id ?? ''} className={settingsField}>
             <option value="">{lang?.developer_page_none}</option>
@@ -113,7 +111,7 @@ function EditorForm({ profile: initial, groups }: Data) {
           </select></span>
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <LoadingButton type="submit" className={settingsPrimary} loading={busy} loadingText={phase === 'upload' ? lang?.uploading : lang?.saving}>{lang?.save}</LoadingButton>
+          <LoadingButton type="submit" className={publishClass} loading={busy} loadingText={phase === 'upload' ? lang?.uploading : lang?.saving}>{lang?.save}</LoadingButton>
           {profile?.live ? <Link className="hover:underline" href={`/apps/developer/${profile.id}`}>{lang?.developer_page_view}</Link> :
             <p className="text-sm text-zinc-300">{lang?.developer_page_pending}</p>}
         </div>

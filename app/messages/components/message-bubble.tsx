@@ -42,7 +42,7 @@ import {
 import { isSingleSticker } from '../../lib/stickers-service';
 import PostPreview from './post-preview';
 import TrackPreview from './track-preview';
-import { getMessageGameIds } from '../../apps/game-preview-model';
+import { getMessageGameIds, stripLoadedGamePreviewLinks } from '../../apps/game-preview-model';
 import MessageAttachments from './message-attachments';
 import ChatImage from './chat-image';
 import AppImage from '../../components/app-image';
@@ -302,6 +302,7 @@ function MessageBubble({
 
   const [loadedPosts, setLoadedPosts] = useState<string[]>([]);
   const [loadedTracks, setLoadedTracks] = useState<string[]>([]);
+  const [loadedGames, setLoadedGames] = useState<number[]>([]);
 
   // Разбор ссылок, стикеров и вырезание превью — только при смене текста или догрузке превью.
   const messageBodyHtml = useMemo(() => {
@@ -323,8 +324,8 @@ function MessageBubble({
       html = html.replace(trackRegex1, '');
       html = html.replace(trackRegex2, '');
     });
-    return html;
-  }, [domain, loadedPosts, loadedTracks, messageBodyRaw, stickerMap]);
+    return stripLoadedGamePreviewLinks(html, loadedGames);
+  }, [domain, loadedGames, loadedPosts, loadedTracks, messageBodyRaw, stickerMap]);
 
   const sevenTvStickerTokenData = useMemo(
     () => (hasAnyImages ? null : getSevenTvStickerTokenData(messageBodyRaw)),
@@ -456,7 +457,7 @@ function MessageBubble({
   if (hasAnyImages) {
     blocks.push({ type: 'attachments', id: 'attachments' });
   }
-  if (hasMessageText || isStickerOnlyMessage || (!hasAnyImages && postIds.length === 0 && trackIds.length === 0)) {
+  if (hasMessageText || isStickerOnlyMessage || (!hasAnyImages && postIds.length === 0 && trackIds.length === 0 && gameIds.length === 0)) {
     blocks.push({ type: 'main', id: 'main' });
   }
 
@@ -897,7 +898,17 @@ function MessageBubble({
                         />
                       )}
 
-                      {block.type === 'game' && <GamePreview gameId={Number(block.id)} />}
+                      {block.type === 'game' && (
+                        <GamePreview
+                          gameId={Number(block.id)}
+                          onAvailabilityChange={(available) => {
+                            const id = Number(block.id);
+                            setLoadedGames((prev) => prev.includes(id) === available
+                              ? prev
+                              : available ? [...prev, id] : prev.filter(gameId => gameId !== id));
+                          }}
+                        />
+                      )}
 
                       {block.type === 'attachments' && (
                         <div className="flex flex-col">

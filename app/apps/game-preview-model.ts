@@ -1,6 +1,5 @@
 import { API_BASE, SITE_URL } from '../config.ts';
-import { appPlayDestination } from './app-home-model.ts';
-import { gameDetailsHref, gameDetailsShareUrl, parseGameDetailsId } from './game-details-route.ts';
+import { gameDetailsShareUrl, parseGameDetailsId } from './game-details-route.ts';
 
 const PREVIEW_LIMIT = 2;
 
@@ -42,18 +41,17 @@ export function safeGamePreviewCover(raw: string | null | undefined): string | n
   }
 }
 
-/** A rich card can directly launch the site's own players; other games still open their catalog details. */
-export function gameMessagePlayHref(raw: string | null | undefined): string | null {
-  const destination = appPlayDestination(raw);
-  if (!destination) return null;
-  try {
-    const url = new URL(destination, SITE_URL);
-    if (url.origin !== new URL(SITE_URL).origin || url.username || url.password || url.search || url.hash) return null;
-    if (/^\/apps\/overlay\/[a-z\d][a-z\d._-]*\/?$/i.test(url.pathname)) return url.pathname;
-    const publishedGame = /^\/apps\/play\/([^/]+)\/?$/.exec(url.pathname);
-    if (publishedGame && gameDetailsHref(publishedGame[1])) return url.pathname;
-    return null;
-  } catch {
-    return null;
-  }
+/** Remove only bare links whose replacement card is available; keep custom labels and other URLs. */
+export function stripLoadedGamePreviewLinks(html: string, loadedGameIds: readonly number[]): string {
+  if (loadedGameIds.length === 0) return html;
+  const stripped = html.replace(
+    /<a href="([^"]*)"[^>]*>([^<]*)<\/a>/gi,
+    (anchor, href: string, label: string) => {
+      const id = parseGameDetailsId(/^\/apps\/game\/([1-9][0-9]*)\/?$/.exec(href)?.[1]);
+      if (id === null || !loadedGameIds.includes(id)) return anchor;
+      const canonical = gameDetailsShareUrl(id);
+      return label === canonical || label === `${canonical}/` ? '' : anchor;
+    },
+  );
+  return stripped !== html && !stripped.replace(/<br\s*\/?>|&nbsp;/gi, '').trim() ? '' : stripped;
 }

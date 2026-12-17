@@ -44,6 +44,8 @@ type DialogListItem = {
   Uname: string;
   Uimg: string;
   Ulastonline?: number | string | null;
+  creator_id?: number | string | null;
+  recipient_id?: number | string | null;
 };
 
 function isOnline(lastOnlineTime: number | string | null | undefined) {
@@ -66,7 +68,9 @@ export default function ShareModal({
   attachmentWidgets,
   attachmentPreview,
 }: ShareModalProps) {
-  const { lang } = useAuth();
+  const { lang, user } = useAuth();
+  const currentUserId = Number(user?.id);
+  const savedLabel = lang?.saved_messages || 'Избранное';
   const dialogsScrollRef = useDragScroll({ speed: 1.5, enabled: isOpen });
   const [dialogs, setDialogs] = useState<DialogListItem[]>([]);
   const [selectedDialog, setSelectedDialog] = useState<DialogListItem | null>(null);
@@ -83,6 +87,10 @@ export default function ShareModal({
   const [replyLoading, setReplyLoading] = useState(false);
 
   const [copied, setCopied] = useState(false);
+  const isSaved = (dialog: DialogListItem) => currentUserId > 0
+    && Number(dialog.creator_id) === currentUserId
+    && Number(dialog.recipient_id) === currentUserId;
+  const selectedIsSaved = selectedDialog !== null && isSaved(selectedDialog);
 
   useEffect(() => {
     if (isOpen) {
@@ -193,30 +201,44 @@ export default function ShareModal({
           )}
         >
           <div className="flex flex-row flex-nowrap gap-3 flex-shrink-0">
-            {dialogs.map((dialog) => (
-              <div
-                key={dialog.id}
-                className="flex flex-col items-center gap-1 cursor-pointer active:scale-95 duration-300 select-none shrink-0 w-[64px]"
-                onClick={() => setSelectedDialog(dialog)}
-              >
-                <div className={cn(
-                  "w-16 h-16 rounded-full overflow-hidden ring-2 duration-300 shrink-0",
-                  isOnline(dialog.Ulastonline) ? "ring-green-500" : "ring-transparent hover:ring-purple-500"
-                )}>
-                  <AppImage
-                    src={dialog.Uimg || '/img/noimg.png'}
-                    alt={dialog.Uname}
-                    width={56}
-                    height={56}
-                    className="w-full h-full object-cover pointer-events-none"
-                    draggable={false}
-                  />
-                </div>
-                <span className="text-xs text-zinc-300 text-center truncate w-full px-1 pointer-events-none" title={dialog.Uname.split(' ')[0]}>
-                  {dialog.Uname.split(' ')[0]}
-                </span>
-              </div>
-            ))}
+            {dialogs.map((dialog) => {
+              const saved = isSaved(dialog);
+              const name = saved ? savedLabel : dialog.Uname.split(' ')[0];
+              return (
+                <button
+                  key={dialog.id}
+                  type="button"
+                  className={cn(
+                    "flex flex-col items-center gap-1 cursor-pointer active:scale-95 duration-300 select-none shrink-0",
+                    saved ? "min-w-16" : "w-16",
+                  )}
+                  onClick={() => setSelectedDialog(dialog)}
+                >
+                  {saved ? (
+                    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500/20 shadow">
+                      <Icon name="IC-bookmark-filled" className="h-7 w-7 fill-purple-300" />
+                    </span>
+                  ) : (
+                    <div className={cn(
+                      "w-16 h-16 rounded-full overflow-hidden ring-2 duration-300 shrink-0",
+                      isOnline(dialog.Ulastonline) ? "ring-green-500" : "ring-transparent hover:ring-purple-500"
+                    )}>
+                      <AppImage
+                        src={dialog.Uimg || '/img/noimg.png'}
+                        alt=""
+                        width={56}
+                        height={56}
+                        className="w-full h-full object-cover pointer-events-none"
+                        draggable={false}
+                      />
+                    </div>
+                  )}
+                  <span className={cn("text-xs text-zinc-300 text-center px-1 pointer-events-none", saved ? "whitespace-nowrap" : "truncate w-full")}>
+                    {name}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -224,16 +246,24 @@ export default function ShareModal({
         {selectedDialog && (
           <div className="w-full flex flex-col gap-3 bg-zinc-800/50 p-3 rounded-3xl border border-zinc-600/30">
             <div className="flex items-center gap-3">
-              <AppImage
-                src={selectedDialog.Uimg || '/img/noimg.png'}
-                alt={selectedDialog.Uname}
-                width={40}
-                height={40}
-                className="w-10 h-10 rounded-full object-cover"
-              />
+              {selectedIsSaved ? (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500/20">
+                  <Icon name="IC-bookmark-filled" className="h-5 w-5 fill-purple-300" />
+                </span>
+              ) : (
+                <AppImage
+                  src={selectedDialog.Uimg || '/img/noimg.png'}
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="w-10 h-10 rounded-full object-cover"
+                />
+              )}
               <div className="flex flex-col">
-                <span className="text-sm font-medium text-white">{selectedDialog.Uname}</span>
-                <span className="text-xs text-zinc-400">{lang?.send_message || 'Отправить сообщение'}</span>
+                <span className="text-sm font-medium text-white">{selectedIsSaved ? savedLabel : selectedDialog.Uname}</span>
+                <span className="text-xs text-zinc-400">
+                  {selectedIsSaved ? (lang?.saved_messages_description || 'Заметки и файлы для себя') : (lang?.send_message || 'Отправить сообщение')}
+                </span>
               </div>
               <button
                 type="button"

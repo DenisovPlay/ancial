@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { gameCatalogViewPath } from '../apps/game-details-route';
 import { createRouteScrollController, scrollAppToTop } from '../lib/route-scroll';
 import { cn } from '../lib/cn';
 import { ensureHtmlImageLoading } from '../lib/image-loading';
@@ -18,7 +19,7 @@ export default function MainContent({ children }: { children: React.ReactNode })
   const router = useRouter();
   const isPulsePlaylistPage = /^\/pulse\/playlist\/[^/]+\/?$/.test(pathname || '');
   const isCinemaPage = pathname?.startsWith('/cinema');
-  const routeKey = pathname.startsWith('/messages') ? '/messages' : pathname;
+  const routeKey = pathname.startsWith('/messages') ? '/messages' : gameCatalogViewPath(pathname);
   const routeScrollController = useMemo(
     () =>
       createRouteScrollController({

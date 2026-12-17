@@ -4,6 +4,7 @@ const GAME_PATH = /^\/apps\/game\/([^/]+)\/?$/;
 const CATALOG_PATH = /^\/apps(?:\/category\/[^/]+)?\/?$/;
 
 export const GAME_CATALOG_HISTORY_KEY = 'zyntGameCatalogEntry';
+const CATALOG_ORIGIN_KEY = 'zyntGameCatalogPath';
 
 export function parseGameDetailsId(raw: number | string | null | undefined): number | null {
   if (typeof raw === 'string' && !/^[1-9][0-9]*$/.test(raw)) return null;
@@ -36,7 +37,10 @@ export function gameDetailsShareUrl(id: number | string): string | null {
 export function gameDetailsNavigation(id: number | string, location: Pick<Location, 'pathname' | 'search' | 'hash'>) {
   const href = gameDetailsHref(id);
   if (!href || !CATALOG_PATH.test(location.pathname)) return null;
-  return { href: `${href}${location.search}${location.hash}`, state: { [GAME_CATALOG_HISTORY_KEY]: true } };
+  return {
+    href: `${href}${location.search}${location.hash}`,
+    state: { [GAME_CATALOG_HISTORY_KEY]: true, [CATALOG_ORIGIN_KEY]: location.pathname.replace(/\/$/, '') },
+  };
 }
 
 /** Back is only appropriate for an entry we created over the catalog; direct arrivals stay on Zypo. */
@@ -45,4 +49,22 @@ export function gameDetailsCloseTarget(state: unknown, search: string, hash: str
     return { back: true };
   }
   return { back: false, href: `/apps${search}${hash}` };
+}
+
+/** A shallow detail entry changes the URL, not the underlying page. */
+export function gameCatalogPagePath(pathname: string, state: unknown): string {
+  if (
+    gameDetailsIdFromPath(pathname) !== null &&
+    typeof state === 'object' && state !== null &&
+    GAME_CATALOG_HISTORY_KEY in state && state[GAME_CATALOG_HISTORY_KEY] === true &&
+    CATALOG_ORIGIN_KEY in state && typeof state[CATALOG_ORIGIN_KEY] === 'string' &&
+    CATALOG_PATH.test(state[CATALOG_ORIGIN_KEY])
+  ) return state[CATALOG_ORIGIN_KEY].replace(/\/$/, '');
+  return pathname;
+}
+
+export function gameCatalogViewPath(pathname: string): string {
+  return typeof window === 'undefined' || gameDetailsIdFromPath(pathname) === null
+    ? pathname
+    : gameCatalogPagePath(pathname, window.history.state);
 }

@@ -8,33 +8,64 @@ import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
 
 const requireModule = createRequire(import.meta.url);
-const implementation = ts.transpileModule(
-  readFileSync(new URL('../../app/apps/game-reviews.tsx', import.meta.url), 'utf8'),
-  { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS } },
-).outputText;
+function load(file, lookup) {
+  const local = { exports: {} };
+  const implementation = ts.transpileModule(
+    readFileSync(new URL(`../../app/${file}`, import.meta.url), 'utf8'),
+    { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
+  ).outputText;
+  new Function('module', 'exports', 'require', implementation)(local, local.exports, name => lookup(name) ?? requireModule(name));
+  return local.exports;
+}
 
 function loadUI(useAuth, request) {
-  const local = { exports: {} };
-  const requireMock = name => {
-    if (name === '../components/brand-loader' || name === '../components/error-state') return { default: () => null };
-    if (name === '../components/loading-button') return { LoadingButton: ({ loading, loadingText, children, disabled, ...props }) => React.createElement('button', { ...props, disabled: loading || disabled }, loading ? loadingText : children) };
-    if (name === '../context/AuthContext') return { useAuth };
-    if (name === '../lib/api-v2') return { AncialAPI: { request } };
-    return requireModule(name);
+  const h = React.createElement;
+  const cn = (...args) => args.filter(Boolean).join(' ');
+  const Icon = ({ name }) => h('i', { 'data-icon': name });
+  const Composer = load('components/comment-composer.tsx', name => ({
+    '../context/AuthContext': { useAuth },
+    '../lib/cn': { cn },
+    '../lib/upload': {},
+    './comment-card': { ReplyBar: () => null },
+    './comment-sticker-button': { default: () => null },
+    './svg-icon': { default: Icon },
+  })[name]);
+  const Observer = load('hooks/use-load-more-observer.ts', () => undefined);
+  const mocks = {
+    '../components/error-state': { default: ({ title }) => h('span', null, title) },
+    '../components/comment-composer': Composer,
+    '../components/app-image': { default: ({ src, alt }) => h('img', { src, alt }) },
+    '../components/svg-icon': { default: Icon },
+    '../components/loading-button': { LoadingButton: ({ loading, loadingText, children, disabled, ...props }) => h('button', { ...props, disabled: loading || disabled }, loading ? loadingText : children) },
+    '../components/navigation': { Dropdown: ({ children }) => children },
+    '../components/dropdown-icon-actions': { DropdownIconActions: ({ actions }) => actions.map(action => h('button', { key: action.key, onClick: action.onClick }, action.label)) },
+    '../components/report-modal': { default: ({ reasons, onReport }) => h('div', null, reasons.map(reason => h('button', { key: reason.value, onClick: () => onReport(reason.value) }, reason.label))) },
+    '../hooks/use-load-more-observer': Observer,
+    '../lib/avatar': { normalizeAvatarUrl: value => value || '/img/placeholders/user.png' },
+    '../lib/time': { formatRelativeTime: value => value },
+    '../lib/cn': { cn },
+    '../context/AuthContext': { useAuth },
+    '../context/NotificationContext': { useNotification: () => ({ showNote: () => {} }) },
+    '../lib/api-v2': { AncialAPI: { request } },
   };
-  new Function('module', 'exports', 'require', implementation)(local, local.exports, requireMock);
-  return local.exports.default;
+  return load('apps/game-reviews.tsx', name => mocks[name]).default;
 }
 
 test('Game reviews shows text safely, scopes editor and reuses a single own review', async () => {
-  const dom = new JSDOM('<div id="root"></div>', { url: 'https://zypo.cc/apps/game/10' });
+  const dom = new JSDOM('<div id="root"></div>', { url: 'https://zypo.cc/apps/game/10', pretendToBeVisual: true });
   const globals = {
     window: globalThis.window, document: globalThis.document,
-    IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT,
+    IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT, IntersectionObserver: globalThis.IntersectionObserver,
   };
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  let nextBatch = null;
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { this.callback = callback; }
+    observe() { nextBatch = this.callback; }
+    disconnect() { if (nextBatch === this.callback) nextBatch = null; }
+  };
   const container = document.getElementById('root');
   const root = createRoot(container);
   const own = {
@@ -45,6 +76,7 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
   let draftReview = own;
   let paged = false;
   const recorded = [];
+  const reports = [];
   const page = (reviews = draftReview ? [draftReview] : []) => ({
     summary: { count: draftReview ? 2 : 1, positive_percent: draftReview ? 50 : 0 },
     reviews, next_before: draftReview ? 8 : null, can_review: auth.user?.id === 1,
@@ -53,6 +85,7 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
   const GameReviews = loadUI(() => auth, async (url, init) => {
     if (init?.method === 'POST') {
       const input = JSON.parse(init.body);
+      if (input.action === 'report') { reports.push(input); return {}; }
       recorded.push(input);
       if (input.action === 'remove') draftReview = null;
       else draftReview = { ...draftReview, body: input.body, recommended: input.recommended };
@@ -79,18 +112,21 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     assert.match(container.textContent, /50% recommend this game/);
     assert.match(container.textContent, /<b>literal review<\/b>/);
     assert.equal(container.querySelector('b'), null);
-    assert.equal(container.querySelector('textarea'), null);
+    assert.ok(container.querySelector('textarea').disabled);
 
-    await clickText('More reviews');
+    assert.ok(nextBatch);
+    await act(async () => nextBatch([{ isIntersecting: true }]));
     assert.ok(paged);
     assert.match(container.textContent, /Older review/);
     assert.match(container.textContent, /literal review/);
 
     auth = { ...auth, user: { id: 1 } };
     await render();
+    assert.equal(container.querySelector('textarea'), null);
+    await clickText('Save review');
     assert.equal(container.querySelector('textarea').value, own.body);
-    const negative = container.querySelectorAll('input[type=radio]')[1];
-    await act(async () => negative.click());
+    assert.equal(container.querySelector('input[type=file]'), null);
+    await clickText('Not recommended');
     await act(async () => container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
     assert.deepEqual(recorded[0], { app_id: 10, action: 'save', body: own.body, recommended: false });
 
@@ -103,8 +139,16 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
 
     auth = { ...auth, user: { id: 2 } };
     await render();
-    assert.equal(container.querySelector('textarea'), null);
-    assert.match(container.textContent, /Launch this game before writing a review/);
+    assert.ok(container.querySelector('textarea').disabled);
+    assert.doesNotMatch(container.textContent, /Launch this game before writing a review|Sign in to review|No reviews yet/);
+
+    draftReview = own;
+    auth = { ...auth, user: { id: 3 } };
+    await render();
+    assert.equal(container.querySelector('[aria-label="Your review"]').disabled, true);
+    await act(async () => container.querySelector('[aria-label="Пожаловаться"]').click());
+    await clickText('Спам');
+    assert.deepEqual(reports, [{ app_id: 10, action: 'report', review_id: 8, reason: 'spam' }]);
   } finally {
     await act(async () => root.unmount());
     dom.window.close();
