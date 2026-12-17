@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode, type RefObject } from 'react';
 
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
@@ -43,6 +43,7 @@ export default function CommentComposer({
   submitDisabled = false,
   maxLength,
   sendLabel,
+  inlineActions,
 }: {
   inputRef: RefObject<HTMLTextAreaElement | null>;
   onCancelReply?: () => void;
@@ -57,6 +58,7 @@ export default function CommentComposer({
   submitDisabled?: boolean;
   maxLength?: number;
   sendLabel?: string;
+  inlineActions?: ReactNode;
 }) {
   const { lang } = useAuth();
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -228,7 +230,7 @@ export default function CommentComposer({
               void submit();
             }
           }}
-          className="relative z-[1] h-[40px] max-h-32 min-h-[40px] w-full resize-none bg-transparent py-2 pl-3 pr-1 leading-6 text-white placeholder-zinc-600/80 scrollbar-none focus:border-0 focus:outline-none focus:ring-0"
+          className="relative z-[1] h-[40px] max-h-32 min-h-[40px] w-full min-w-0 resize-none bg-transparent py-2 pl-3 pr-1 leading-6 text-white placeholder-zinc-600/80 scrollbar-none focus:border-0 focus:outline-none focus:ring-0"
         />
 
         {!textOnly ? (
@@ -253,6 +255,8 @@ export default function CommentComposer({
             <CommentStickerButton onSelect={(shortcode) => insertAtCursor(inputRef.current, value, shortcode, onChange)} />
           </>
         ) : null}
+
+        {inlineActions}
 
         <button
           type="submit"

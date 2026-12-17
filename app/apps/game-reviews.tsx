@@ -42,7 +42,7 @@ type ReviewPage = {
 const REVIEW_LIMIT = 1200;
 const labels = {
   ru: {
-    title: 'Отзывы об игре', positive: 'рекомендуют игру',
+    title: 'Отзывы об игре',
     loading: 'Загрузка отзывов…', unavailable: 'Не удалось загрузить отзывы.',
     retry: 'Повторить', more: 'Ещё отзывы', recommend: 'Рекомендую', disapprove: 'Не рекомендую',
     choice: 'Твоя рекомендация', form: 'Твой отзыв', save: 'Опубликовать отзыв', update: 'Сохранить отзыв',
@@ -50,7 +50,7 @@ const labels = {
     writeFailed: 'Не удалось обновить отзыв. Попробуй ещё раз.',
   },
   en: {
-    title: 'Game reviews', positive: 'recommend this game',
+    title: 'Game reviews',
     loading: 'Loading reviews…', unavailable: 'Could not load reviews.',
     retry: 'Try again', more: 'More reviews', recommend: 'Recommended', disapprove: 'Not recommended',
     choice: 'Your recommendation', form: 'Your review', save: 'Post review', update: 'Save review',
@@ -58,7 +58,7 @@ const labels = {
     writeFailed: 'Could not update your review. Try again.',
   },
   be: {
-    title: 'Водгукі аб гульні', positive: 'рэкамендуюць гульню',
+    title: 'Водгукі аб гульні',
     loading: 'Загрузка водгукаў…', unavailable: 'Не ўдалося загрузіць водгукі.',
     retry: 'Паўтарыць', more: 'Яшчэ водгукі', recommend: 'Рэкамендую', disapprove: 'Не рэкамендую',
     choice: 'Твая рэкамендацыя', form: 'Твой водгук', save: 'Апублікаваць водгук', update: 'Захаваць водгук',
@@ -85,7 +85,7 @@ function readReviews(appId: number, before?: number, signal?: AbortSignal) {
   return AncialAPI.request<ReviewPage>(`${endpoint}?${params}`, { signal, cache: 'no-store' });
 }
 
-const reviewSectionClass = 'mx-3 mt-6 flex flex-col gap-3';
+const reviewSectionClass = 'mx-3 mt-3 flex flex-col gap-3';
 const reviewCardClass = 'flex flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-800/50 p-3 shadow';
 
 function GameReviewRowsSkeleton({ label, count = 2 }: { label: string; count?: number }) {
@@ -105,6 +105,11 @@ function GameReviewRowsSkeleton({ label, count = 2 }: { label: string; count?: n
       ))}
     </div>
   );
+}
+
+function RecommendationIcon({ recommended, compact = false }: { recommended: boolean; compact?: boolean }) {
+  // Rotate the existing thumbs-down artwork to keep both icons the same style.
+  return <Icon name="IC-dislike" className={cn(compact ? 'size-4' : 'size-5', 'fill-current', recommended && 'rotate-180')} />;
 }
 
 export default function GameReviews({ appId }: { appId: number }) {
@@ -292,45 +297,51 @@ function GameReviewsContent({
       <h3 id={titleId} className="text-xl font-semibold text-white">
         {copy.title}{page ? ` (${page.summary.count})` : ''}
       </h3>
-      {page && page.summary.count > 0 && page.summary.positive_percent !== null ? (
-        <p className="text-sm font-semibold text-white" aria-live="polite">
-          {page.summary.positive_percent}% {copy.positive}
-        </p>
-      ) : null}
 
-      <div className="flex flex-col gap-3">
-        {composerActive ? (
-          <fieldset disabled={Boolean(saving)} className="flex flex-wrap gap-3" aria-label={copy.choice}>
-            {[true, false].map((choice, index) => (
-              <button
-                key={String(choice)}
-                type="button"
-                aria-pressed={recommended === choice}
-                onClick={() => setRecommended(choice)}
-                className={cn(buttonClass, 'flex items-center gap-3', recommended === choice && (choice ? 'text-emerald-300 ring-1 ring-emerald-400/50' : 'text-red-300 ring-1 ring-red-400/50'))}
-              >
-                <Icon name={choice ? 'IC-check' : 'IC-times'} className="h-4 w-4 fill-current" />
-                {recommendsLabel[index]}
-              </button>
-            ))}
-            {editing ? <button className={buttonClass} type="button" onClick={cancelEditing}>{copy.cancel}</button> : null}
-          </fieldset>
-        ) : null}
-        {(!page?.mine || editing) ? (
-          <CommentComposer
-            inputRef={inputRef}
-            value={draft}
-            onChange={setDraft}
-            onSubmit={() => update('save')}
-            placeholder={copy.form}
-            sendLabel={editing ? copy.update : copy.save}
-            maxLength={REVIEW_LIMIT}
-            disabled={!composerActive || Boolean(saving)}
-            submitDisabled={recommended === null || Boolean(saving) || paging}
-            textOnly
-          />
-        ) : null}
-      </div>
+      {(!page?.mine || editing) ? (
+        <CommentComposer
+          inputRef={inputRef}
+          value={draft}
+          onChange={setDraft}
+          onSubmit={() => update('save')}
+          placeholder={copy.form}
+          sendLabel={editing ? copy.update : copy.save}
+          maxLength={REVIEW_LIMIT}
+          disabled={!composerActive || Boolean(saving)}
+          submitDisabled={recommended === null || Boolean(saving) || paging}
+          textOnly
+          inlineActions={composerActive ? (
+            <div role="group" aria-label={copy.choice} className="relative z-[1] mb-px flex shrink-0 items-center gap-0.5 sm:gap-1">
+              {[true, false].map((choice, index) => (
+                <button
+                  key={String(choice)}
+                  type="button"
+                  aria-label={recommendsLabel[index]}
+                  title={recommendsLabel[index]}
+                  aria-pressed={recommended === choice}
+                  disabled={Boolean(saving)}
+                  onClick={() => setRecommended(choice)}
+                  className={cn(
+                    'flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-300 hover:bg-zinc-700 active:scale-95 disabled:cursor-not-allowed',
+                    recommended === choice
+                      ? (choice ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300')
+                      : 'text-zinc-400 hover:text-white',
+                  )}
+                >
+                  <RecommendationIcon recommended={choice} />
+                </button>
+              ))}
+              {editing ? (
+                <button type="button" aria-label={copy.cancel} title={copy.cancel}
+                  className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed"
+                  disabled={Boolean(saving)} onClick={cancelEditing}>
+                  <Icon name="IC-times" className="size-5 fill-current" />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        />
+      ) : null}
 
       {readFailed ? (
         <ErrorState variant="inline" title={copy.unavailable} retryLabel={copy.retry} onRetry={() => { setReadFailed(false); setReloadCounter(n => n + 1); }} />
@@ -368,7 +379,7 @@ function GameReviewsContent({
                 </div>
                 <p className="whitespace-pre-wrap break-words text-sm text-zinc-100 lg:text-base">{review.body}</p>
                 <span className={cn('inline-flex items-center gap-3 text-sm font-medium', review.recommended ? 'text-emerald-300' : 'text-red-300')}>
-                  <Icon name={review.recommended ? 'IC-check' : 'IC-times'} className="h-4 w-4 fill-current" />
+                  <RecommendationIcon recommended={review.recommended} compact />
                   {review.recommended ? copy.recommend : copy.disapprove}
                 </span>
                 {own && confirmDelete ? (

@@ -1205,10 +1205,13 @@ export class AncialAPI {
     return this.request<T>('/user/Report.php', { method: 'POST', body: new URLSearchParams({ target_id: String(targetId), type: String(type), reason }) });
   }
 
-  static async updateProfile<T = unknown>(params: Record<string, string | number>): Promise<T> {
+  static async updateProfile<T = unknown>(params: Record<string, string | number>, signal?: AbortSignal): Promise<T> {
     const body = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => body.set(key, String(value)));
-    return this.request<T>('/user/UpdateProfile.php', { method: 'POST', body });
+    return this.request<T>('/user/UpdateProfile.php', {
+      method: 'POST', body, signal,
+      ...(body.has('public_achievements') ? { headers: { 'X-Requested-With': 'XMLHttpRequest' } } : {}),
+    });
   }
 
   static async updateProfileMedia<T = unknown>(field: 'cover' | 'img', url: string): Promise<T> {
@@ -1317,8 +1320,8 @@ export class AncialAPI {
   }
 
   /** Свои значения расширенного профиля и видимость полей. */
-  static async getProfileInfo<T = unknown>(): Promise<T> {
-    return this.request<T>('/user/ProfileInfo.php');
+  static async getProfileInfo<T = unknown>(signal?: AbortSignal): Promise<T> {
+    return this.request<T>('/user/ProfileInfo.php', { signal });
   }
 
   // --- PULSE ---

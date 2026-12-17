@@ -231,21 +231,30 @@ test('profile only shows recent-game placeholders for recorded launches that are
     './apps-home-discovery.module.css': { default: { fadeSlide: 'fadeSlide' } },
   });
   const opened = [];
-  const view = (apps, pending) => React.createElement(AppsHomeRecent, { apps, pending, profile: true, onOpen: id => opened.push(id) });
+  const view = (apps, pending) => React.createElement(AppsHomeRecent, { apps, pending, onOpen: id => opened.push(id) });
   await render(view([], true));
   assert.equal(container.querySelector('section'), null);
   dom.window.localStorage.setItem(appHomeModel.recentAppStorageKey(20, false), '["2"]');
   await act(() => dom.window.dispatchEvent(new dom.window.Event(appHomeModel.RECENT_APP_CHANGE)));
   assert.equal(container.querySelector('section').getAttribute('aria-busy'), 'true');
-  assert.equal(container.querySelectorAll('li[aria-hidden="true"]').length, 1);
+  assert.equal(container.querySelectorAll('[aria-busy="true"].grid > [aria-hidden="true"]').length, 1);
   await render(view(catalog, false));
   assert.equal(container.querySelector('section').hasAttribute('aria-busy'), false);
-  assert.match(container.querySelector('h2').className, /profile-heading/);
+  assert.equal(container.querySelector('h2').textContent, 'Играли недавно');
+  assert.match(container.querySelector('button img').className, /aspect-\[611\/785\]/);
+  assert.doesNotMatch(container.textContent, /Только на этом устройстве/);
   await act(() => container.querySelector('button').click());
   assert.deepEqual(opened, [2]);
   await render(view([], false));
   assert.equal(container.querySelector('section'), null);
 }));
+
+function loadGameProgress(request) {
+  return load('app/apps/game-progress-client.ts', {
+    '../lib/api-v2': { AncialAPI: { request } },
+    './game-achievements-model': { readGameAchievements: achievements => achievements },
+  });
+}
 
 function loadProfile(useAuth, request) {
   const personalCollectionLayout = load('app/components/personal-collection-layout.tsx', {
@@ -278,7 +287,7 @@ function loadProfile(useAuth, request) {
     '../apps-home-discovery': { AppsHomeRecent: Noop },
     '../app-home-model': appHomeModel,
     '../game-achievements-list': achievementsList,
-    '../game-achievements-model': { readGameAchievements: achievements => achievements },
+    '../game-progress-client': loadGameProgress(request),
     '../game-details-route': gameDetailsRoute,
     '../zynt-logo': zyntLogo,
   }).default;
@@ -306,7 +315,7 @@ test('gaming and Pulse profiles use the same back control, shell, avatar sizing 
   assert.equal(name.childElementCount, 0, 'the display name is plain text, not a public profile shortcut');
   assert.equal(name.textContent, 'Space Pilot');
   assert.doesNotMatch(container.textContent, /Gaming profile/);
-  assert.equal(container.querySelector('input[type="checkbox"]').checked, false);
+  assert.equal(container.querySelector('input[type="checkbox"]'), null);
   assert.doesNotMatch(source('app/apps/apps-content.tsx'), /href="\/creators"/);
   assert.match(source('app/apps/apps-content.tsx'), /<ZyntLogo /);
   assert.match(source('app/pulse/my/my-content.tsx'), /<PersonalCollectionLayout\s+homeHref="\/pulse"/);
@@ -319,25 +328,23 @@ test('gaming profile reserves inline skeletons during auth and achievements requ
   const route = () => React.createElement(Profile);
   await render(route());
   assert.equal(container.querySelector('[aria-busy="true"] h1').className, 'sr-only');
-  const section = container.querySelector('section');
-  const rowCount = () => section.querySelectorAll('[aria-busy="true"] > .flex.w-full.items-center').length;
-  assert.equal(rowCount(), 3);
+  const section = () => container.querySelector('section');
+  const rowCount = () => section()?.querySelectorAll('[aria-busy="true"] > .flex.w-full.items-center').length ?? 0;
+  assert.equal(section(), null);
   assert.equal(requests.length, 0);
 
   currentAuth = { isLoading: false, isAuthenticated: true, user, lang };
   await render(route());
   assert.equal(rowCount(), 3);
   assert.equal(requests.length, 1);
-  assert.equal(section.querySelector('input'), null);
+  assert.equal(section().querySelector('input'), null);
   await act(async () => { requests[0].reject(new Error('offline')); });
   assert.equal(rowCount(), 0);
-  assert.equal(section.querySelector('button').textContent, 'Retry');
-  await act(() => section.querySelector('button').click());
+  assert.equal(section().querySelector('button').textContent, 'Retry');
+  await act(() => section().querySelector('button').click());
   assert.equal(rowCount(), 3);
   await act(async () => { requests[1].resolve({ achievements: [], public_achievements: true }); });
-  assert.equal(rowCount(), 0);
-  assert.equal(section.querySelector('input').checked, true);
-  assert.match(section.textContent, /Пока нет полученных достижений/);
+  assert.equal(section(), null, 'No heading or empty copy when there are no achievements');
 
   currentAuth = { ...currentAuth, user: { ...user, id: 32 } };
   await render(route());
@@ -346,10 +353,11 @@ test('gaming profile reserves inline skeletons during auth and achievements requ
     requests[2].resolve({ public_achievements: false, achievements: [{ appId: 5, key: 'win', title: 'First Win', gameTitle: 'Snake', gameCover: '/snake.webp' }] });
   });
   assert.equal(rowCount(), 0);
-  assert.equal(section.querySelector('a[href="/apps/game/5"]').textContent, 'First WinSnake');
+  assert.equal(section().querySelector('input'), null);
+  assert.equal(section().querySelector('a[href="/apps/game/5"]').textContent, 'First WinSnake');
 }));
 
-test('personal achievements restore per account, refresh in the background and store confirmed privacy changes', () => withUi(async ({ container, render }) => {
+test('personal achievements restore per account and refresh without showing a privacy control', () => withUi(async ({ container, render }) => {
   let auth = { isLoading: false, isAuthenticated: true, user, lang };
   const requests = [];
   const Profile = loadProfile(() => auth, (url, init) => new Promise((resolve, reject) => requests.push({ url, init, resolve, reject })));
@@ -361,28 +369,130 @@ test('personal achievements restore per account, refresh in the background and s
   await render(null);
   await render(route());
   assert.match(container.textContent, /First Win/);
-  const visibility = () => container.querySelector('input[type="checkbox"]');
-  assert.equal(visibility().disabled, true);
+  assert.equal(container.querySelector('input,[role="switch"]'), null);
   await act(async () => requests[1].resolve({ public_achievements: false, achievements: [achievement('New Win')] }));
   assert.match(container.textContent, /New Win/);
-  assert.equal(visibility().disabled, false);
-  await act(() => visibility().click());
-  assert.equal(visibility().checked, false, 'privacy state waits for the server');
-  assert.deepEqual(JSON.parse(requests[2].init.body), { public_achievements: true });
-  await act(async () => requests[2].resolve({ public_achievements: true, achievements: [achievement('New Win')] }));
-  assert.equal(cache.get('20', gameViewCache.ACHIEVEMENT_CACHE).publicAchievements, true);
-
+  assert.equal(container.querySelector('input,[role="switch"]'), null);
   auth = { ...auth, user: { ...user, id: 32 } };
   await render(route());
   assert.doesNotMatch(container.textContent, /New Win/);
-  assert.equal(visibility(), null);
   auth = { ...auth, user };
   await render(route());
   assert.match(container.textContent, /New Win/);
-  assert.equal(visibility().checked, true);
-  await act(async () => requests[3].resolve({ public_achievements: false, achievements: [achievement('Different account')] }));
+  await act(async () => requests[2].resolve({ public_achievements: false, achievements: [achievement('Different account')] }));
   assert.equal(cache.get('32', gameViewCache.ACHIEVEMENT_CACHE), null);
-  await act(async () => requests[4].reject(Object.assign(new Error('unauthorized'), { status: 401 })));
+  await act(async () => requests[3].reject(Object.assign(new Error('unauthorized'), { status: 401 })));
   assert.doesNotMatch(container.textContent, /New Win/);
   assert.equal(cache.get('20', gameViewCache.ACHIEVEMENT_CACHE), null);
+}));
+
+test('achievement visibility uses ProfileInfo and UpdateProfile with the existing Save button', () => withUi(async ({ container, render }) => {
+  const calls = [];
+  let replyToSave = null;
+  const ok = data => ({ ok: true, json: async () => ({ success: true, data }) });
+  const authFetch = async (url, init) => {
+    calls.push({ url, init });
+    if (url.endsWith('/user/ProfileInfo.php')) return ok({ privacy: {}, public_achievements: false });
+    if (url.endsWith('/user/UpdateProfile.php')) {
+      if (!init.body.has('public_achievements')) return ok({ message: 'dataupdated' });
+      return new Promise(resolve => { replyToSave = value => resolve(ok({ public_achievements: value })); });
+    }
+    assert.ok(url.endsWith('/presence/Privacy.php'), url);
+    return ok({});
+  };
+  const api = load('app/lib/api-v2.ts', {
+    './auth-fetch': { authFetch },
+    './api-url': { apiUrl: value => value },
+    './platform': { IS_NATIVE_APP: false },
+    './format-api-message': { getApiMessage: () => 'Save failed' },
+  });
+  const h = React.createElement;
+  const { default: Privacy } = load('app/settings/security/privacy/privacy-content.tsx', {
+    'next/link': { default: Link },
+    'next/navigation': { useRouter: () => ({ replace: Noop }) },
+    '../../../context/AuthContext': { useAuth: () => ({ user, isAuthenticated: true, isLoading: false, lang, checkAuth: async () => {} }) },
+    '../../../context/NotificationContext': { useNotification: () => ({ showNote: Noop }) },
+    '../../../components/switch': { Switch: ({ ariaLabel, checked, onChange, disabled }) => h('button', { type: 'button', role: 'switch', 'aria-label': ariaLabel, 'aria-checked': checked, disabled, onClick: () => onChange(!checked) }) },
+    '../../../lib/cache.ts': { cache },
+    '../../../lib/api-v2': api,
+    '../../../components/svg-icon': { default: Icon },
+    '../../../components/skeletons': { SkeletonPage: Noop, SkeletonSettings: Noop },
+    '../../../components/loading-button': { LoadingButton: ({ loading, success, onClick, children }) => h('button', { disabled: loading, 'data-success': success, onClick }, children) },
+    '../../../components/select-dropdown': { default: Noop },
+    '../../../components/settings-item': { SettingsItem: Noop },
+    '../../../lib/profile-fields': { DEFAULT_PROFILE_PRIVACY: {} },
+    '../../../apps/game-view-cache': gameViewCache,
+  });
+  cache.set('20', { achievements: [], publicAchievements: false }, gameViewCache.ACHIEVEMENT_CACHE);
+  await render(h(Privacy));
+  assert.equal(calls.filter(call => call.url.endsWith('/user/ProfileInfo.php')).length, 1);
+  const toggle = container.querySelector('[aria-label="Показывать достижения в публичном профиле"]');
+  const save = () => [...container.querySelectorAll('button')].find(button => button.textContent === 'Сохранить');
+  const profileWrites = () => calls.filter(call => call.url.endsWith('/user/UpdateProfile.php'));
+  assert.equal(toggle.getAttribute('aria-checked'), 'false');
+  await act(() => save().click());
+  assert.equal(profileWrites().length, 1);
+  assert.equal(profileWrites()[0].init.body.has('public_achievements'), false, 'unrelated saves leave this field alone');
+  await act(() => toggle.click());
+  assert.equal(toggle.getAttribute('aria-checked'), 'true');
+  assert.equal(profileWrites().length, 1, 'toggle edits the draft, not the server');
+  await act(() => save().click());
+  const write = profileWrites()[1].init;
+  assert.equal(write.body.get('public_achievements'), '1');
+  assert.equal(write.headers['X-Requested-With'], 'XMLHttpRequest');
+  assert.equal(write.method, 'POST');
+  assert.equal(save().getAttribute('data-success'), 'false');
+  await act(async () => replyToSave(true));
+  assert.equal(save().getAttribute('data-success'), 'true');
+  assert.equal(cache.get('20', gameViewCache.ACHIEVEMENT_CACHE).publicAchievements, true);
+  await act(() => toggle.click());
+  await act(() => save().click());
+  assert.equal(profileWrites()[2].init.body.get('public_achievements'), '0');
+  await act(async () => replyToSave(false));
+  assert.equal(cache.get('20', gameViewCache.ACHIEVEMENT_CACHE).publicAchievements, false);
+  assert.equal(calls.some(call => call.url.includes('GameProgress')), false);
+}));
+
+test('public profile achievements reuse the same preview shelf as communities and playlists', () => withUi(async ({ container, render }) => {
+  const h = React.createElement;
+  const Modal = ({ isOpen, title, children }) => isOpen ? h('div', { role: 'dialog', 'aria-label': title }, children) : null;
+  const profileUi = load('app/components/profile-ui.tsx', {
+    'next/link': { default: Link },
+    './app-image': { default: Image },
+    '../hooks/useDragScroll': { useDragScroll: () => React.useRef(null) },
+    '../feed/editor-shared': { cn: (...classes) => classes.filter(Boolean).join(' ') },
+    '../lib/avatar': { normalizeAvatarUrl: value => value },
+    './modal': { default: Modal },
+    './svg-icon': { default: Icon },
+  });
+  const { default: ProfileAchievements } = load('app/profile/[login]/profile-achievements.tsx', {
+    '../../context/AuthContext': { useAuth: () => ({ lang }) },
+    '../../apps/game-achievements-list': { default: ({ achievements }) => h('ul', null, achievements.map(item => h('li', { key: item.key }, item.title))) },
+    '../../apps/game-details-route': gameDetailsRoute,
+    '../../components/profile-ui': profileUi,
+    '../../components/modal': { default: Modal },
+    '../../components/svg-icon': { default: Icon },
+  });
+  const achievements = Array.from({ length: 7 }, (_, index) => ({
+    appId: 3, gameTitle: 'Swooop', title: index ? `Achievement ${index}` : 'Летим!',
+    key: `win-${index}`, gameCover: index === 1 ? null : '/swooop.webp',
+  }));
+  await render(h(React.Fragment, null,
+    h(profileUi.PeopleSection, { title: 'Сообщества', onOpen: Noop, borderClassName: 'border-x border-b rounded-b-3xl' },
+      h(profileUi.GroupMiniCard, { image: '/community.webp', label: 'ZeniFlow', onClick: Noop })),
+    h(ProfileAchievements, { achievements }),
+  ));
+  const [groups, shelf] = container.children;
+  assert.equal(shelf.className, groups.className);
+  assert.equal(shelf.firstElementChild.className, groups.firstElementChild.className);
+  assert.equal(shelf.firstElementChild.textContent, 'Достижения ->');
+  assert.equal(shelf.querySelectorAll('a[href="/apps/game/3"]').length, 6);
+  assert.equal(shelf.querySelector('a').getAttribute('aria-label'), 'Летим! · Swooop');
+  assert.doesNotMatch(shelf.textContent, /Swooop/);
+  assert.ok(shelf.querySelector('[data-icon="IC-app-star"]'), 'an absent cover has a fallback');
+  assert.equal(container.querySelector('[role="dialog"]'), null);
+  await act(() => shelf.firstElementChild.click());
+  assert.equal(container.querySelectorAll('[role="dialog"] li').length, 7);
+  await render(h(ProfileAchievements, { achievements: [] }));
+  assert.equal(container.childElementCount, 0);
 }));

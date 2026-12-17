@@ -276,7 +276,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                     disabled={!playDestination}
                     type="button"
                   >
-                    {lang?.play_in_browser ?? 'Играть в браузере'}
+                    {lang?.play ?? 'Играть'}
                   </button>
                   {shareUrl ? (
                     <button

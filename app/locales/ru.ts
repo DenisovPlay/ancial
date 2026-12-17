@@ -228,8 +228,6 @@ export const ru: Record<string, string> = {
     "creator_game_already_reviewed": "По заявке уже принято решение",
     "apps_game_details": "Об игре",
     "apps_recent_launches": "Играли недавно",
-    "apps_profile_recent_launches": "Недавно запускал",
-    "apps_recent_on_device": "Только на этом устройстве",
     "apps_featured_previous": "Предыдущая игра",
     "apps_featured_next": "Следующая игра",
     "without_install": "Без установки",

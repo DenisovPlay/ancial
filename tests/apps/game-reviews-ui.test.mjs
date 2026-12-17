@@ -23,7 +23,7 @@ function load(file, lookup) {
 function loadUI(useAuth, request) {
   const h = React.createElement;
   const cn = (...args) => args.filter(Boolean).join(' ');
-  const Icon = ({ name }) => h('i', { 'data-icon': name });
+  const Icon = ({ name, className }) => h('i', { 'data-icon': name, className });
   const Composer = load('components/comment-composer.tsx', name => ({
     '../context/AuthContext': { useAuth },
     '../lib/cn': { cn },
@@ -115,7 +115,7 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     await render();
     assert.equal(container.querySelector('h3').textContent, 'Game reviews (2)');
     assert.doesNotMatch(container.textContent, /Reviews:/);
-    assert.match(container.textContent, /50% recommend this game/);
+    assert.doesNotMatch(container.textContent, /% recommend this game/);
     assert.match(container.textContent, /<b>literal review<\/b>/);
     assert.equal(container.querySelector('b'), null);
     assert.ok(container.querySelector('textarea').disabled);
@@ -132,7 +132,17 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     await clickText('Save review');
     assert.equal(container.querySelector('textarea').value, own.body);
     assert.equal(container.querySelector('input[type=file]'), null);
-    await clickText('Not recommended');
+    const choiceGroup = container.querySelector('[aria-label="Your recommendation"]');
+    assert.equal(choiceGroup.parentElement, container.querySelector('textarea').parentElement);
+    assert.equal(choiceGroup.nextElementSibling.type, 'submit');
+    const like = choiceGroup.querySelector('[aria-label="Recommended"]');
+    const dislike = choiceGroup.querySelector('[aria-label="Not recommended"]');
+    assert.equal(like.getAttribute('aria-pressed'), 'true');
+    assert.equal(choiceGroup.textContent, '');
+    assert.equal(like.querySelector('[data-icon="IC-dislike"]').classList.contains('rotate-180'), true);
+    assert.equal(dislike.querySelector('[data-icon="IC-dislike"]').classList.contains('rotate-180'), false);
+    await act(async () => dislike.click());
+    assert.equal(dislike.getAttribute('aria-pressed'), 'true');
     await act(async () => container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
     assert.deepEqual(recorded[0], { app_id: 10, action: 'save', body: own.body, recommended: false });
 

@@ -14,6 +14,8 @@ import { SkeletonPage, SkeletonSettings } from '../../../components/skeletons';
 import { LoadingButton } from '../../../components/loading-button';
 import SelectDropdown from '../../../components/select-dropdown';
 import { SettingsItem } from '../../../components/settings-item';
+import type { GameProgress } from '../../../apps/game-progress-client';
+import { ACHIEVEMENT_CACHE } from '../../../apps/game-view-cache';
 import { DEFAULT_PROFILE_PRIVACY, type OwnProfileInfo, type ProfilePrivacy, type Visibility } from '../../../lib/profile-fields';
 
 function flag(value: boolean | number | string | null | undefined) {
@@ -59,6 +61,14 @@ export default function PrivacySecurityContent() {
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [groupAddPrivacy, setGroupAddPrivacy] = useState<number>(0);
   const [isSavingPrivacy, setIsSavingPrivacy] = useState(false);
+  const accountId = isAuthenticated ? user?.id : undefined;
+  const achievementRequest = useRef<AbortController | null>(null);
+  const [achievementAttempt, retryAchievements] = useState(0);
+  const [achievementPrivacy, setAchievementPrivacy] = useState<{
+    accountId: string; saved: boolean | null; selected: boolean; ready: boolean; failed?: boolean;
+  } | null>(null);
+  const achievementSetting = achievementPrivacy?.accountId === accountId ? achievementPrivacy : null;
+  const achievementLabel = lang?.apps_achievements_publish || 'Показывать достижения в публичном профиле';
   const [presencePrivacy, setPresencePrivacy] = useState<PresencePrivacy>(DEFAULT_PRESENCE_PRIVACY);
   const [profilePrivacy, setProfilePrivacyState] = useState<ProfilePrivacy>(DEFAULT_PROFILE_PRIVACY);
   // Пользователь начал править — фоновое обновление с сервера его выбор не перезатирает.
@@ -83,10 +93,8 @@ export default function PrivacySecurityContent() {
     let active = true;
     // Сначала — из кэша (сразу), затем свежее с сервера фоном (если пользователь ещё ничего не поменял).
     const cachedPresence = cache.get<PresencePrivacy>('presence_privacy', { category: 'profile', subcategory: 'presence_privacy' });
-    const cachedInfo = cache.get<OwnProfileInfo>('profile_info', { category: 'profile', subcategory: 'profile_info' });
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (cachedPresence) setPresencePrivacy({ ...DEFAULT_PRESENCE_PRIVACY, ...cachedPresence });
-    if (cachedInfo?.privacy) setProfilePrivacyState({ ...DEFAULT_PROFILE_PRIVACY, ...cachedInfo.privacy });
     void AncialAPI.getPresencePrivacy<PresencePrivacy>()
       .then((privacy) => {
         if (!active || !privacy) return;
@@ -94,17 +102,39 @@ export default function PrivacySecurityContent() {
         if (!privacyEditedRef.current) setPresencePrivacy({ ...DEFAULT_PRESENCE_PRIVACY, ...privacy });
       })
       .catch(() => { });
-    void AncialAPI.getProfileInfo<OwnProfileInfo>()
-      .then((info) => {
-        if (!active || !info) return;
-        cache.set('profile_info', info, { category: 'profile', subcategory: 'profile_info' });
-        if (info.privacy && !privacyEditedRef.current) setProfilePrivacyState({ ...DEFAULT_PROFILE_PRIVACY, ...info.privacy });
-      })
-      .catch(() => { });
     return () => {
       active = false;
     };
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!accountId) return;
+    const controller = new AbortController();
+    achievementRequest.current = controller;
+    const previous = cache.get<GameProgress>(accountId, ACHIEVEMENT_CACHE);
+    const cachedValue = typeof previous?.publicAchievements === 'boolean' ? previous.publicAchievements : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Hydrate the browser-only snapshot, but do not grant writes until verified.
+    setAchievementPrivacy({ accountId, saved: cachedValue, selected: cachedValue ?? false, ready: false });
+    const cachedInfo = cache.get<OwnProfileInfo>('profile_info', { category: 'profile', subcategory: 'profile_info' });
+    if (cachedInfo?.privacy && !privacyEditedRef.current) {
+      setProfilePrivacyState({ ...DEFAULT_PROFILE_PRIVACY, ...cachedInfo.privacy });
+    }
+    void AncialAPI.getProfileInfo<OwnProfileInfo>(controller.signal).then(info => {
+      if (controller.signal.aborted) return;
+      if (!info) throw new Error('errorhappend');
+      cache.set('profile_info', info, { category: 'profile', subcategory: 'profile_info' });
+      if (info.privacy && !privacyEditedRef.current) setProfilePrivacyState({ ...DEFAULT_PROFILE_PRIVACY, ...info.privacy });
+      const value = info.public_achievements;
+      setAchievementPrivacy(typeof value === 'boolean'
+        ? { accountId, saved: value, selected: value, ready: true }
+        : { accountId, saved: cachedValue, selected: cachedValue ?? false, ready: false });
+    }).catch(() => {
+      if (!controller.signal.aborted) {
+        setAchievementPrivacy({ accountId, saved: cachedValue, selected: cachedValue ?? false, ready: false, failed: true });
+      }
+    });
+    return () => controller.abort();
+  }, [accountId, achievementAttempt]);
 
   const [isSavedPrivacy, setIsSavedPrivacy] = useState(false);
   const savedTimerRef = useRef<number | null>(null);
@@ -122,6 +152,9 @@ export default function PrivacySecurityContent() {
   }, [isAuthenticated, isLoading, router]);
 
   const updateInform = async () => {
+    const signal = achievementRequest.current?.signal;
+    const selected = achievementSetting?.ready && achievementSetting.selected !== achievementSetting.saved
+      ? achievementSetting.selected : undefined;
     if (savedTimerRef.current) {
       window.clearTimeout(savedTimerRef.current);
       savedTimerRef.current = null;
@@ -130,19 +163,33 @@ export default function PrivacySecurityContent() {
     setIsSavingPrivacy(true);
 
     try {
-      await Promise.all([
-        AncialAPI.updateProfile({
+      const [profileResult, presenceResult] = await Promise.allSettled([
+        AncialAPI.updateProfile<{ public_achievements?: boolean }>({
           searchshow: searchShow ? '1' : '2',
           msgopen: messagesOpen ? '1' : '2',
           group_add_privacy: String(groupAddPrivacy),
           profile_privacy: JSON.stringify(profilePrivacy),
-        }),
+          ...(selected !== undefined ? { public_achievements: selected ? '1' : '0' } : {}),
+        }, signal),
         AncialAPI.updatePresencePrivacy(presencePrivacy),
       ]);
-
-      cache.set('presence_privacy', presencePrivacy, { category: 'profile', subcategory: 'presence_privacy' });
+      if (signal?.aborted) return;
+      if (profileResult.status === 'rejected') throw profileResult.reason;
+      if (selected !== undefined && profileResult.value?.public_achievements !== selected) throw new Error('errorhappend');
+      if (accountId && selected !== undefined) {
+        const previous = cache.get<GameProgress>(accountId, ACHIEVEMENT_CACHE);
+        if (previous) cache.set(accountId, { ...previous, publicAchievements: selected }, ACHIEVEMENT_CACHE);
+        setAchievementPrivacy({ accountId, saved: selected, selected, ready: true });
+      }
       const savedInfo = cache.get<OwnProfileInfo>('profile_info', { category: 'profile', subcategory: 'profile_info' });
-      if (savedInfo) cache.set('profile_info', { ...savedInfo, privacy: profilePrivacy }, { category: 'profile', subcategory: 'profile_info' });
+      if (savedInfo) {
+        cache.set('profile_info', {
+          ...savedInfo, privacy: profilePrivacy,
+          ...(selected !== undefined ? { public_achievements: selected } : {}),
+        }, { category: 'profile', subcategory: 'profile_info' });
+      }
+      if (presenceResult.status === 'rejected') throw presenceResult.reason;
+      cache.set('presence_privacy', presencePrivacy, { category: 'profile', subcategory: 'presence_privacy' });
       privacyEditedRef.current = false;
       await checkAuth({ silent: true });
       setIsSavedPrivacy(true);
@@ -151,6 +198,7 @@ export default function PrivacySecurityContent() {
         savedTimerRef.current = null;
       }, 2500);
     } catch (error) {
+      if (signal?.aborted) return;
       console.error(error);
       showNote({
         content: getApiMessage(error instanceof Error ? error.message : null, lang, lang?.errorhappend || 'Произошла ошибка =('),
@@ -261,6 +309,24 @@ export default function PrivacySecurityContent() {
                 onChange={(value) => setProfilePrivacy((current) => ({ ...current, birth_year: value }))}
               />
             </div>
+          </div>
+          <div className="flex items-center gap-3 text-zinc-300">
+            <span className="flex-1">{achievementLabel}</span>
+            {achievementSetting?.failed ? (
+              <button type="button" className="shrink-0 rounded-full bg-zinc-800 px-3 py-1 text-sm hover:bg-zinc-700"
+                disabled={isSavingPrivacy} onClick={() => retryAchievements(value => value + 1)}>
+                {lang?.retry || 'Повторить'}
+              </button>
+            ) : null}
+            <LiquidSwitch
+              tone="green"
+              ariaLabel={achievementLabel}
+              checked={achievementSetting?.selected ?? false}
+              disabled={!achievementSetting?.ready || isSavingPrivacy}
+              onChange={(selected) => setAchievementPrivacy(current => current?.accountId === accountId && current?.ready
+                ? { ...current, selected }
+                : current)}
+            />
           </div>
         </div>
 

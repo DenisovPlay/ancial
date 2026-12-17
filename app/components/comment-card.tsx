@@ -19,6 +19,7 @@ import { DropdownIconActions } from './dropdown-icon-actions';
 import { Dropdown, DropdownItem } from './navigation';
 import { parsePostContentToHtml } from './post-parser';
 import Icon from './svg-icon';
+import { VOTE_ROW_TEXT, VOTE_BUTTON, VOTE_ICON, VOTE_SCORE, VOTE_NEXT_ACTION } from './vote-control-layout';
 
 export interface CommentCardData {
   content: string;
@@ -67,7 +68,7 @@ type DeleteResult = boolean | void | Promise<boolean | void>;
 
 /**
  * Карточка комментария — одна на модалку комментариев и страницу поста.
- * Действия (ответить / изменить / закрепить / удалить / пожаловаться) — в меню «⋯»; лайк и ветка — под текстом.
+ * Рейтинг, ответ и ветка — под текстом; действия модерации — в меню «⋯».
  */
 export default function CommentCard<T extends CommentCardData>({
   comment,
@@ -504,10 +505,10 @@ export default function CommentCard<T extends CommentCardData>({
       ) : null}
 
       {!c.pending ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-zinc-400">
-          <div className="inline-flex items-center gap-1">
+        <div className={cn(VOTE_ROW_TEXT, 'mt-3 flex flex-wrap items-center gap-y-3')}>
+          <div className="inline-flex items-center">
             {([1, 0, -1] as const).map((direction) => {
-              if (direction === 0) return <span key="rating" className="min-w-[2ch] text-center tabular-nums">{pendingVote?.rating ?? previousRating}</span>;
+              if (direction === 0) return <span key="rating" className={VOTE_SCORE}>{pendingVote?.rating ?? previousRating}</span>;
               const unavailable = direction === -1 && !supportsRating;
               const label = direction === 1 ? (lang?.comment_upvote ?? 'Повысить рейтинг') : (lang?.comment_downvote ?? 'Понизить рейтинг');
               const unavailableReason = unavailable ? (lang?.comment_downvote_unavailable ?? 'Сервер пока не поддерживает голосование против') : undefined;
@@ -522,14 +523,14 @@ export default function CommentCard<T extends CommentCardData>({
                   aria-pressed={selected}
                   disabled={!isAuthenticated || Boolean(pendingVote)}
                   className={cn(
-                    'group inline-flex h-8 w-8 items-center justify-center rounded-full duration-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-300',
-                    unavailable ? 'cursor-not-allowed opacity-50' : 'enabled:cursor-pointer enabled:active:scale-95',
+                    VOTE_BUTTON, 'group rounded-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-300',
+                    unavailable ? 'cursor-not-allowed opacity-50' : 'enabled:cursor-pointer',
                   )}
                   onClick={unavailable ? undefined : () => void voteComment(direction)}
                 >
                   <Icon
                     name={direction === 1 ? 'IC-vote-up' : 'IC-chevron-down'}
-                    className={cn('h-6 w-6', direction === 1
+                    className={cn(VOTE_ICON, direction === 1
                       ? (selected ? 'fill-green-500' : 'fill-zinc-400 group-enabled:group-hover:fill-green-500')
                       : (selected ? 'fill-red-500' : unavailable ? 'fill-zinc-400' : 'fill-zinc-400 group-enabled:group-hover:fill-red-500'))}
                   />
@@ -539,8 +540,8 @@ export default function CommentCard<T extends CommentCardData>({
           </div>
           {onReply ? (
             <button type="button" aria-label={replyLabel} title={replyLabel} onClick={() => onReply(c)}
-              className="group inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700/60 focus-visible:bg-zinc-700/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-300 active:scale-95">
-              <Icon name="IC-reply" className="h-5 w-5 fill-zinc-400 duration-300 group-hover:fill-zinc-100 group-focus-visible:fill-zinc-100" />
+              className={cn(VOTE_BUTTON, VOTE_NEXT_ACTION, 'group cursor-pointer rounded-full hover:bg-zinc-700/60 focus-visible:bg-zinc-700/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-300')}>
+              <Icon name="IC-reply" className={cn(VOTE_ICON, 'fill-zinc-400 group-hover:fill-zinc-100 group-focus-visible:fill-zinc-100')} />
             </button>
           ) : null}
 
@@ -550,7 +551,7 @@ export default function CommentCard<T extends CommentCardData>({
               onClick={() => setRepliesOpen((value) => !value)}
               aria-expanded={repliesOpen}
               aria-controls={`comment-replies-${c.id}`}
-              className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 duration-300 hover:text-purple-200 active:scale-95"
+              className={cn(VOTE_NEXT_ACTION, 'flex cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 duration-300 hover:text-purple-200 active:scale-95')}
             >
               <span className="h-px w-6 bg-purple-300/50" />
               {repliesOpen

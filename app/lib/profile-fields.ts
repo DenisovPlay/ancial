@@ -33,6 +33,7 @@ export interface OwnProfileInfo {
   languages: string[];
   interests: string[];
   privacy: ProfilePrivacy;
+  public_achievements?: boolean;
 }
 
 /** То, что видит зритель профиля (сервер уже отфильтровал по видимости). */

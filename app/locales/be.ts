@@ -228,8 +228,6 @@ export const be: Record<string, string> = {
     "creator_game_already_reviewed": "Па заяўцы ўжо прынята рашэнне",
     "apps_game_details": "Пра гульню",
     "apps_recent_launches": "Гулялі нядаўна",
-    "apps_profile_recent_launches": "Нядаўна запускаў",
-    "apps_recent_on_device": "Толькі на гэтай прыладзе",
     "apps_featured_previous": "Папярэдняя гульня",
     "apps_featured_next": "Наступная гульня",
     "without_install": "Без усталёўкі",

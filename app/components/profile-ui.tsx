@@ -1,6 +1,7 @@
 'use client';
 
 import AppImage from './app-image';
+import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn, } from '../feed/editor-shared';
@@ -93,41 +94,51 @@ export function GroupMiniCard({
   );
 }
 
-/** Плейлист пользователя в боковом блоке профиля: обложка и название. */
-export function PlaylistMiniCard({
-  image,
-  label,
-  onClick,
+const coverTileClass = 'flex w-16 cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden duration-300 group active:scale-95';
+const coverTileImageClass = 'h-16 w-16 rounded-3xl border border-zinc-600/30 bg-cover bg-center object-cover shadow transition-colors duration-300 group-hover:border-purple-500';
+
+export function ProfileCoverTile({
+  image, label, title, fallback, href, onClick,
 }: {
-  image: string;
+  image?: string | null;
   label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-16 cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden duration-300 group active:scale-95"
-    >
-      <AppImage
-        alt="Playlist"
-        width={64}
-        height={64}
-        src={image}
-        className="h-16 w-16 rounded-3xl border border-zinc-600/30 bg-cover bg-center object-cover shadow transition-colors duration-300 group-hover:border-purple-500"
-      />
+  title?: string;
+  fallback?: ReactNode;
+} & ({ href: string; onClick?: never } | { href?: never; onClick: () => void })) {
+  const tile = (
+    <>
+      {image ? (
+        <AppImage alt="" width={64} height={64} src={image} className={coverTileImageClass} />
+      ) : (
+        <span aria-hidden="true" className={cn(coverTileImageClass, 'flex items-center justify-center bg-zinc-800')}>
+          {fallback}
+        </span>
+      )}
       <span className="w-16 truncate text-center text-sm text-zinc-300">{label}</span>
-    </button>
+    </>
   );
+
+  return href !== undefined ? (
+    <Link href={href} prefetch={false} aria-label={title} title={title} className={coverTileClass}>{tile}</Link>
+  ) : (
+    <button type="button" onClick={onClick} className={coverTileClass} aria-label={title} title={title}>{tile}</button>
+  );
+}
+
+/** Плейлист пользователя в боковом блоке профиля: обложка и название. */
+export function PlaylistMiniCard(props: { image: string; label: string; onClick: () => void }) {
+  return <ProfileCoverTile {...props} />;
 }
 
 export function PeopleSection({
   borderClassName,
+  opensDialog,
   children,
   onOpen,
   title,
 }: {
   borderClassName: string;
+  opensDialog?: boolean;
   children: React.ReactNode;
   onOpen: () => void;
   title: string;
@@ -144,6 +155,7 @@ export function PeopleSection({
       <button
         type="button"
         onClick={onOpen}
+        aria-haspopup={opensDialog ? 'dialog' : undefined}
         className="flex justify-start items-start w-full px-3 md:pt-3 cursor-pointer text-left"
       >
         <span className="text-zinc-300 text-lg font-thin hover:text-zinc-200 duration-300 hover:font-bold">

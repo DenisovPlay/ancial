@@ -228,8 +228,6 @@ export const en: Record<string, string> = {
   "creator_game_already_reviewed": "This submission has already been reviewed",
   "apps_game_details": "Game details",
   "apps_recent_launches": "Recently played",
-  "apps_profile_recent_launches": "Recently played",
-  "apps_recent_on_device": "Only on this device",
   "apps_featured_previous": "Previous game",
   "apps_featured_next": "Next game",
   "without_install": "Without installation",

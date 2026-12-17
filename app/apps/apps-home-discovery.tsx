@@ -3,10 +3,9 @@
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type TouchEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import AppImage from '../components/app-image';
-import { personalCollectionSectionTitleClass } from '../components/personal-collection-layout';
 import Icon from '../components/svg-icon';
 import styles from './apps-home-discovery.module.css';
-import { AppCatalogGrid, AppCatalogHeading } from './app-catalog-grid';
+import { AppCatalogGrid, AppCatalogGridSkeleton, AppCatalogHeading } from './app-catalog-grid';
 import {
   parseRecentAppIds,
   readRecentAppStore,
@@ -161,55 +160,20 @@ export function AppsHomeFeatured({ apps, onOpen }: Props) {
   );
 }
 
-const recentCardClass = 'flex w-full flex-col items-start gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3';
-
-export function AppsHomeRecent({ apps, onOpen, profile = false, pending = false }: Props & { profile?: boolean; pending?: boolean }) {
-  const { isLoading, lang, user } = useAuth();
-  const key = recentAppStorageKey(user?.id, isLoading);
+export function AppsHomeRecent({ apps, onOpen, pending = false }: Props & { pending?: boolean }) {
+  const { isLoading, isAuthenticated, lang, user } = useAuth();
+  const key = recentAppStorageKey(user?.id, isLoading || (isAuthenticated && !user?.id));
   const headingId = useId();
   const snapshot = useCallback(() => readRecentAppStore(key), [key]);
   const recentIds = parseRecentAppIds(useSyncExternalStore(subscribeRecent, snapshot, emptySnapshot));
   const recent = resolveRecentApps(apps, recentIds);
   const showSkeleton = pending && !recent.length && recentIds.length > 0;
-  if (!profile) {
-    if (!recent.length) return null;
-    return (
-      <section aria-labelledby={headingId} className="flex w-full max-w-screen-2xl flex-col gap-3">
-        <AppCatalogHeading id={headingId}>{lang?.apps_recent_launches || 'Играли недавно'}</AppCatalogHeading>
-        <AppCatalogGrid apps={recent} onOpen={onOpen} />
-      </section>
-    );
-  }
   if (!showSkeleton && !recent.length) return null;
 
   return (
-    <section aria-labelledby={headingId} aria-busy={showSkeleton || undefined} className="flex w-full max-w-screen-2xl flex-col gap-3 px-3 lg:px-0">
-      <div>
-        <h2 id={headingId} className={personalCollectionSectionTitleClass}>
-          {lang?.apps_profile_recent_launches || 'Недавно запускал'}
-        </h2>
-        <p className="text-sm text-zinc-400">{lang?.apps_recent_on_device || 'Только на этом устройстве'}</p>
-      </div>
-      <ul className="flex gap-3 overflow-x-auto pb-3">
-        {showSkeleton ? recentIds.slice(0, 3).map(id => (
-          <li key={id} aria-hidden="true" className="w-32 shrink-0 sm:w-40">
-            <div className={recentCardClass}>
-              <div className="aspect-[3/2] w-full motion-safe:animate-pulse rounded-3xl bg-zinc-800" />
-              <div className="h-5 w-2/3 motion-safe:animate-pulse rounded-full bg-zinc-800" />
-            </div>
-          </li>
-        )) : null}
-        {recent.map((app) => (
-          <li key={String(app.id)} className="w-32 shrink-0 sm:w-40">
-            <button type="button" onClick={() => onOpen(app.id)} className={`cursor-pointer text-left hover:bg-zinc-800 ${recentCardClass} ${focusStyle}`}>
-              {app.cover ? (
-                <AppImage src={app.cover} alt="" loading="lazy" width={611} height={785} sizes="160px" className="aspect-[3/2] w-full rounded-3xl object-cover" />
-              ) : null}
-              <span className="max-w-full truncate text-sm font-semibold text-white">{app.name}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <section aria-labelledby={headingId} aria-busy={showSkeleton || undefined} className="flex w-full max-w-screen-2xl flex-col gap-3">
+      <AppCatalogHeading id={headingId}>{lang?.apps_recent_launches || 'Играли недавно'}</AppCatalogHeading>
+      {showSkeleton ? <AppCatalogGridSkeleton count={recentIds.length} /> : <AppCatalogGrid apps={recent} onOpen={onOpen} />}
     </section>
   );
 }

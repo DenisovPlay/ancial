@@ -37,6 +37,7 @@ import { detectTextLanguage, htmlToPlainText, translatePostText, translateToLang
 import AccountName from './account-name';
 import AppImage from './app-image';
 import Icon from './svg-icon';
+import { VOTE_ROW_TEXT, VOTE_BUTTON, VOTE_ICON, VOTE_SCORE, VOTE_NEXT_ACTION } from './vote-control-layout';
 import { useAppearanceMotion } from '../lib/use-appearance';
 
 type Id = string | number;
@@ -1072,30 +1073,30 @@ const PostCardInner = memo(function PostCardInner({
           </div>
         )}
 
-        <div className="text-base lg:text-lg text-zinc-400 font-medium flex items-center">
+        <div className={cn(VOTE_ROW_TEXT, 'flex items-center')}>
           <div className="flex-grow flex items-center fill-zinc-400">
             <button
               type="button"
               id={`vtu${post.id}`}
               onClick={() => handleVote('up')}
-              className="inline-flex items-center duration-300 active:scale-95"
+              className={VOTE_BUTTON}
               aria-label="Vote up"
             >
               <Icon name="IC-vote-up" className={cn(
-                  'w-6 h-6 hover:fill-green-500 duration-300 cursor-pointer inline',
+                  VOTE_ICON, 'hover:fill-green-500 cursor-pointer',
                   voteUpClass,
                 )} />
             </button>
-            <span className="mx-1" id={`rat${post.id}`}>{rating}</span>
+            <span className={VOTE_SCORE} id={`rat${post.id}`}>{rating}</span>
             <button
               type="button"
               id={`vtd${post.id}`}
               onClick={() => handleVote('down')}
-              className="inline-flex items-center duration-300 active:scale-95"
+              className={VOTE_BUTTON}
               aria-label="Vote down"
             >
               <Icon name="IC-chevron-down" className={cn(
-                  'w-6 h-6 hover:fill-red-500 duration-300 cursor-pointer inline',
+                  VOTE_ICON, 'hover:fill-red-500 cursor-pointer',
                   voteDownClass,
                 )} />
             </button>
@@ -1105,7 +1106,7 @@ const PostCardInner = memo(function PostCardInner({
                 <button
                   type="button"
                   onClick={handleComment}
-                  className="ml-3 inline-flex items-center gap-1 duration-300 hover:fill-white hover:text-white active:scale-95"
+                  className={cn(VOTE_NEXT_ACTION, 'inline-flex items-center gap-1 duration-300 hover:fill-white hover:text-white active:scale-95')}
                   aria-label="Comments"
                 >
                   <Icon name="IC-comments" className="w-6 h-6 cursor-pointer inline" />
