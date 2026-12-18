@@ -46,6 +46,9 @@ test('only real browser-play destinations are accepted at the launch button', ()
     assert.equal(appPlayDestination(link), null);
   }
   assert.equal(appPlayDestination('/apps/overlay/hgl'), '/apps/overlay/hgl');
+  assert.equal(appPlayDestination('/apps/overlay/5'), '/apps/overlay/5');
+  assert.equal(appPlayDestination('/apps/play/5/?mode=x#start'), '/apps/overlay/5?mode=x#start');
+  assert.equal(appPlayDestination('https://elsewhere.invalid/apps/play/5'), 'https://elsewhere.invalid/apps/play/5');
   assert.equal(appPlayDestination('/anui/apps/playoverlay?gm=hgl'), '/apps/overlay/hgl');
   assert.equal(appPlayDestination('https://example.invalid/game'), 'https://example.invalid/game');
 });

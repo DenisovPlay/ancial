@@ -117,7 +117,6 @@ import { apiUrl } from '../lib/api-url';
 import BrandLoader from '../components/brand-loader';
 import { SkeletonBubbles } from '../components/skeletons';
 import ErrorState from '../components/error-state';
-import { getBackSwipeOffset } from '../lib/app-back';
 
 const ImageViewerModal = dynamic(() => import('../components/image-viewer-modal'), { ssr: false });
 const CreateGroupModal = dynamic(() => import('./components/create-group-modal'), { ssr: false });
@@ -3025,16 +3024,17 @@ export default function MessagesContent() {
                         ? { opacity: 1, y: 0 }
                         : { x: 0, opacity: 1 }
                     }
-                    exit={
-                      !chatTransitionAnimated
-                        ? { opacity: 0 }
-                        : isDesktop
-                          ? { opacity: 0, y: -6 }
-                          // После жеста «назад» (iOS) — с того места, куда чат дотянули пальцем.
-                          : getBackSwipeOffset() > 0
-                            ? { x: [`${getBackSwipeOffset()}px`, '100%'], opacity: 0.9 }
-                            : { x: '100%', opacity: 0.9 }
-                    }
+                    variants={{
+                      leave: () => {
+                        if (!chatTransitionAnimated) return { opacity: 0 };
+                        if (isDesktop) return { opacity: 0, y: -6 };
+                        // The iOS gesture already moved the chat via CSS translate. Animate only the remaining distance.
+                        const pane = document.getElementById('dialog-bg-old');
+                        const offset = Number.parseFloat(pane?.style.translate || '0');
+                        return { x: pane && offset > 0 ? Math.max(0, pane.offsetWidth - offset) : '100%', opacity: 0.9 };
+                      },
+                    }}
+                    exit="leave"
                     transition={
                       !chatTransitionAnimated
                         ? { duration: 0 }

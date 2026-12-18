@@ -4,9 +4,9 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { AncialAPI, AncialAPIError, type GameAccessScope } from '../../lib/api-v2';
 import type { PublishedGameBridge } from '../../creators/creator-games-api';
-import { acceptsBridgeEnvelope, parseBridgeRequest } from './game-bridge-protocol';
+import { acceptsBridgeEnvelope, parseBridgeRequest, readBridgeRequestId } from './game-bridge-protocol';
 import GameAccess from './game-access';
-import SandboxGameFrame from './sandbox-game-frame';
+import { gameOverlayFrameClass } from './game-overlay-frame';
 
 type PendingAccess = {
   id: string;
@@ -28,10 +28,9 @@ export default function VerifiedGameFrame({
   url: string;
   bridge: PublishedGameBridge;
 }) {
-  const { isAuthenticated, lang } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [marker] = useState(newMarker);
   const [prompt, setPrompt] = useState<PendingAccess | null>(null);
-  const [playWithoutAccess, setPlayWithoutAccess] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const epoch = useRef(0);
   const instance = useRef<string | null>(null);
@@ -77,12 +76,17 @@ export default function VerifiedGameFrame({
       return;
     }
     if (message.kind !== 'request' || currentEpoch !== epoch.current) return;
-    const request = parseBridgeRequest(message.request, bridge.scopes);
-    if (!request) return;
+    const id = readBridgeRequestId(message.request);
+    if (!id) return;
     const now = Date.now();
     if (now - rate.current.since > 10_000) rate.current = { since: now, count: 0 };
     if (++rate.current.count > 30 || activeRequests.current.size >= 2) {
-      reply(frameInstance, currentEpoch, request.id, undefined, 'rate_limited');
+      reply(frameInstance, currentEpoch, id, undefined, 'rate_limited');
+      return;
+    }
+    const request = parseBridgeRequest(message.request, bridge.scopes);
+    if (!request) {
+      reply(frameInstance, currentEpoch, id, undefined, 'unsupported_request');
       return;
     }
     if (!isAuthenticated) {
@@ -130,17 +134,11 @@ export default function VerifiedGameFrame({
     return () => { window.removeEventListener('message', listener); };
   }, []);
 
-  if (playWithoutAccess) return <SandboxGameFrame title={title} url={url} />;
-
   return <>
-    <button type="button" className="w-fit rounded-full border border-zinc-600/30 px-4 py-2 text-sm text-zinc-300 duration-300 hover:bg-zinc-800"
-      onClick={() => { instance.current = null; epoch.current = 0; setPrompt(null); setPlayWithoutAccess(true); }}>
-      {lang?.game_access_play_without}
-    </button>
     <iframe ref={frame} title={title} src={`/api/V2/apps/GameBridgeFrame.php?id=${gameId}#${marker}`}
       onLoad={() => initFrame(frame.current?.contentWindow)}
       sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" allowFullScreen
-      className="min-h-[65dvh] w-full rounded-3xl border border-zinc-600/30 bg-black" />
+      className={gameOverlayFrameClass} />
     {prompt ? <GameAccess key={`${prompt.epoch}:${prompt.id}`} gameId={gameId} gameTitle={title} siteUrl={url}
       requestedScopes={prompt.requested} existingScopes={prompt.existing}
       onDismiss={(scopes) => {

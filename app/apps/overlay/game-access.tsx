@@ -68,7 +68,7 @@ export default function GameAccess({ gameId, gameTitle, siteUrl, requestedScopes
       <p className="text-sm text-zinc-400">{lang?.game_access_consent_settings}</p>
       <div className="flex flex-wrap justify-end gap-3">
         <button type="button" disabled={saving} onClick={() => onDismiss()}
-          className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-sm">{lang?.cancel}</button>
+          className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-sm">{lang?.game_access_play_without || lang?.cancel}</button>
         <LoadingButton onClick={() => void allow()} loading={saving}
           className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2 text-sm transition duration-300 hover:bg-purple-800 active:scale-95">
           {lang?.game_access_allow}

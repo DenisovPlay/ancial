@@ -17,11 +17,9 @@ import { developerOAuthApi, type DeveloperOAuthClient } from './oauth-api';
 const BUTTON = 'inline-flex items-center justify-center rounded-full border border-zinc-600/30 px-4 py-2 duration-300 active:scale-95 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
 
 export default function CreatorOAuthContent() {
-  const { isLoading, isAuthenticated, user, lang } = useAuth();
+  const { isLoading, isAuthenticated, user } = useAuth();
   if (isLoading) return <BrandLoader page />;
-  if (!isAuthenticated || !user) {
-    return <ErrorState variant="page" title={lang?.creators_oauth_login || 'Войдите, чтобы управлять OAuth-приложениями'} actionHref="/login?backurl=%2Fcreators%2Foauth" actionLabel={lang?.log_in || 'Войти'} />;
-  }
+  if (!isAuthenticated || !user?.id) return null;
   return <CreatorOAuthManager key={user.id} />;
 }
 

@@ -71,24 +71,9 @@ export default function nextConfig(phase: string): NextConfig {
     async redirects() {
       return [
         {
-          source: '/pulse/create/:path*',
-          destination: '/creators/pulse/:path*',
-          permanent: true,
-        },
-        {
           source: '/legal',
           destination: '/about/legal',
           permanent: true, // or false if it's temporary
-        },
-        {
-          source: '/security',
-          destination: '/settings/security',
-          permanent: true,
-        },
-        {
-          source: '/security/:path*',
-          destination: '/settings/security/:path*',
-          permanent: true,
         },
       ];
     },

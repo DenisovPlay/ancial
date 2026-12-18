@@ -25,7 +25,6 @@ export const APP_DYNAMIC_ROUTES: readonly AppRouteDefinition[] = [
   { pattern: '/apps/developer/[id]' },
   { pattern: '/apps/game/[id]' },
   { pattern: '/apps/overlay/[game]' },
-  { pattern: '/apps/play/[id]' },
   { pattern: '/call/[hash]' },
   { pattern: '/call/group/[hash]' },
   { pattern: '/call/invite/[code]' },
@@ -146,10 +145,5 @@ export function resolveAppAlias(pathname: string, search = ''): string | null {
     return `/messages/invite/${parts[1]}/`;
   }
   if (parts.length === 1 && parts[0] === 'legal') return `/about/legal/${search}`;
-  if (parts[0] === 'security') return `/settings/${parts.join('/')}/${search}`;
-  if (parts[0] === 'pulse' && parts[1] === 'create') {
-    const page = parts.slice(2).join('/');
-    return `/creators/pulse/${page ? page + '/' : ''}${search}`;
-  }
   return null;
 }

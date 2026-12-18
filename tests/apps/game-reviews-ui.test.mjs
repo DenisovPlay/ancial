@@ -76,7 +76,7 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     id: 8, author_name: 'example', body: '<b>literal review</b>', recommended: true,
     created_at: '2026-01-02 12:34:56', updated_at: '2026-01-02 12:34:56',
   };
-  let auth = { user: null, langCode: 'en', isLoading: false };
+  let auth = { user: null, langCode: 'en', isAuthenticated: false, isLoading: false };
   let draftReview = own;
   let paged = false;
   const recorded = [];
@@ -118,7 +118,7 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     assert.doesNotMatch(container.textContent, /% recommend this game/);
     assert.match(container.textContent, /<b>literal review<\/b>/);
     assert.equal(container.querySelector('b'), null);
-    assert.ok(container.querySelector('textarea').disabled);
+    assert.equal(container.querySelector('textarea'), null, 'guests can read but do not get a composer');
 
     assert.ok(nextBatch);
     await act(async () => nextBatch([{ isIntersecting: true }]));
@@ -126,7 +126,7 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     assert.match(container.textContent, /Older review/);
     assert.match(container.textContent, /literal review/);
 
-    auth = { ...auth, user: { id: 1 } };
+    auth = { ...auth, isAuthenticated: true, user: { id: 1 } };
     await render();
     assert.equal(container.querySelector('textarea'), null);
     await clickText('Save review');

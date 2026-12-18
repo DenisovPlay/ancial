@@ -37,7 +37,8 @@ test('pretty and legacy site urls resolve to real routes', () => {
   assert.equal(resolveAppAlias('/%24zypo/'), '/group/zypo/');
   assert.equal(resolveAppAlias('/invite/abc'), '/messages/invite/abc/');
   assert.equal(resolveAppAlias('/legal'), '/about/legal/');
-  assert.equal(resolveAppAlias('/security/sessions', '?a=1'), '/settings/security/sessions/?a=1');
+  assert.equal(resolveAppAlias('/security'), null);
+  assert.equal(resolveAppAlias('/security/sessions', '?a=1'), null);
   assert.equal(resolveAppAlias('/pulse/track/1/'), null);
 });
 
@@ -63,19 +64,31 @@ test('boot script sends cold starts on deep pages to the shell and back', () => 
   assert.deepEqual(runBoot('https://localhost/@durov').replaced, ['replace:/profile/_/#__app_route=%2Fprofile%2Fdurov%2F']);
   assert.deepEqual(runBoot('https://localhost/feed/').replaced, []);
   assert.deepEqual(runBoot('https://localhost/messages/').replaced, []);
+  assert.deepEqual(runBoot('https://localhost/security/sessions/?a=1').replaced, []);
+  assert.deepEqual(runBoot('https://localhost/settings/security/sessions/').replaced, []);
   assert.deepEqual(runBoot('https://localhost/apps/category/adventures/?sort=popular').replaced, ['replace:/apps/category/_/#__app_route=%2Fapps%2Fcategory%2Fadventures%2F%3Fsort%3Dpopular']);
   assert.deepEqual(runBoot('https://localhost/apps/category/_/#__app_route=%2Fapps%2Fcategory%2Fadventures%2F').replaced, ['replaceState:/apps/category/adventures/']);
   assert.deepEqual(runBoot('https://localhost/apps/game/42/?q=snake').replaced, ['replace:/apps/game/_/#__app_route=%2Fapps%2Fgame%2F42%2F%3Fq%3Dsnake']);
   assert.deepEqual(runBoot('https://localhost/apps/game/_/#__app_route=%2Fapps%2Fgame%2F42%2F%3Fq%3Dsnake').replaced, ['replaceState:/apps/game/42/?q=snake']);
 });
 
-test('old Pulse Creators links open the new screens with their query and hash', () => {
-  assert.equal(resolveAppAlias('/pulse/create'), '/creators/pulse/');
-  assert.equal(resolveAppAlias('/pulse/create/edit-track/', '?id=42'), '/creators/pulse/edit-track/?id=42');
-  assert.equal(resolveAppAlias('/creators/pulse/upload'), null);
-  assert.deepEqual(runBoot('https://localhost/pulse/create/upload/?mode=album#files').replaced, [
-    'replace:/creators/pulse/upload/?mode=album#files',
-  ]);
+test('built-in and published games use the existing native overlay shell', () => {
+  for (const game of ['hgl', '5']) {
+    const matched = matchAppRoute(`/apps/overlay/${game}/`);
+    assert.equal(matched?.pattern, '/apps/overlay/[game]');
+    assert.equal(matched?.params.game, game);
+    assert.deepEqual(runBoot(`https://localhost/apps/overlay/${game}/`).replaced, [
+      'replace:/apps/overlay/_/#__app_route=' + encodeURIComponent(`/apps/overlay/${game}/`),
+    ]);
+  }
+  assert.equal(matchAppRoute('/apps/play/5/'), null);
+  assert.deepEqual(runBoot('https://localhost/apps/play/5/').replaced, []);
+});
+
+test('only canonical Pulse Creators routes are kept in the native shell', () => {
+  assert.equal(resolveAppAlias('/pulse/create'), null);
+  assert.equal(resolveAppAlias('/pulse/create/edit-track/', '?id=42'), null);
+  assert.deepEqual(runBoot('https://localhost/pulse/create/upload/?mode=album#files').replaced, []);
   assert.deepEqual(runBoot('https://localhost/creators/pulse/edit-track/?id=42').replaced, []);
 });
 

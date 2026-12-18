@@ -5,11 +5,16 @@ export type BridgeRequest =
   | { id: string; action: 'request-access'; scopes: GameAccessScope[] }
   | { id: string; action: GameDataAction; scope: GameAccessScope; arguments: Record<string, unknown> };
 
-export function parseBridgeRequest(raw: unknown, enabledScopes: readonly GameAccessScope[]): BridgeRequest | null {
+export function readBridgeRequestId(raw: unknown): string | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const { id } = raw as Record<string, unknown>;
+  return typeof id === 'string' && /^[A-Za-z0-9._-]{1,48}$/.test(id) ? id : null;
+}
+
+export function parseBridgeRequest(raw: unknown, enabledScopes: readonly GameAccessScope[]): BridgeRequest | null {
+  const id = readBridgeRequestId(raw);
+  if (!id) return null;
   const request = raw as Record<string, unknown>;
-  if (typeof request.id !== 'string' || !/^[A-Za-z0-9._-]{1,48}$/.test(request.id)) return null;
-  const id = request.id;
   const action = request.action;
   if (action === 'request-access') {
     if (!Array.isArray(request.scopes) || !request.scopes.length || request.scopes.length > 3

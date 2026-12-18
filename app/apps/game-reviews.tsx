@@ -118,13 +118,13 @@ export default function GameReviews({ appId }: { appId: number }) {
   if (isLoading || (isAuthenticated && !user?.id)) return (
     <section aria-busy="true" className={reviewSectionClass}>
       <h3 className="text-xl font-semibold text-white">{copy.title}</h3>
-      <div aria-hidden="true" className="h-12 rounded-full bg-zinc-800 motion-safe:animate-pulse" />
       <GameReviewRowsSkeleton label={copy.loading} />
     </section>
   );
-  const viewer = user?.id ?? 'guest';
+  const accountId = isAuthenticated ? user?.id : undefined;
+  const viewer = accountId ?? 'guest';
   const cacheKey = `${viewer}:${appId}`;
-  return <GameReviewsContent key={cacheKey} cacheKey={cacheKey} appId={appId} copy={copy} signedIn={Boolean(user?.id)} />;
+  return <GameReviewsContent key={cacheKey} cacheKey={cacheKey} appId={appId} copy={copy} signedIn={Boolean(accountId)} />;
 }
 
 function GameReviewsContent({
@@ -298,7 +298,7 @@ function GameReviewsContent({
         {copy.title}{page ? ` (${page.summary.count})` : ''}
       </h3>
 
-      {(!page?.mine || editing) ? (
+      {signedIn && (!page?.mine || editing) ? (
         <CommentComposer
           inputRef={inputRef}
           value={draft}

@@ -128,7 +128,12 @@ export function getOverlayGame(id: string | null | undefined) {
     return null;
   }
 
-  return overlayGames[decodeURIComponent(id)] ?? null;
+  try {
+    const key = decodeURIComponent(id);
+    return Object.hasOwn(overlayGames, key) ? overlayGames[key] : null;
+  } catch {
+    return null;
+  }
 }
 
 export function getOverlayGames() {
@@ -142,6 +147,11 @@ export function rewriteLegacyPlayUrl(link: string | null | undefined) {
 
   try {
     const url = new URL(link, SITE_URL);
+    // Old database rows still open in the overlay. This does not register the old route.
+    const oldPublished = url.origin === new URL(SITE_URL).origin
+      ? /^\/apps\/play\/([1-9][0-9]*)\/?$/.exec(url.pathname) : null;
+    if (oldPublished) return `/apps/overlay/${oldPublished[1]}${url.search}${url.hash}`;
+
     const isLegacyOverlay =
       url.pathname === "/anui/apps/playoverlay" || url.pathname === "/apps/overlay";
     const game = url.searchParams.get("gm");

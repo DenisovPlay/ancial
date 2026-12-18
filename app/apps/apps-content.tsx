@@ -26,7 +26,7 @@ const AppInfoModal = dynamic(() => import('./app-info-modal'), { ssr: false });
 
 function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
   const router = useRouter();
-  const { lang } = useAuth();
+  const { lang, isAuthenticated, isLoading: authLoading } = useAuth();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const modalAppId = gameDetailsIdFromPath(pathname);
@@ -206,13 +206,13 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
             <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
           </button>
         </form>
-        <Link
+        {!authLoading && isAuthenticated ? <Link
           className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] ml-3 cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 duration-300 rounded-full"
           aria-label={lang?.apps_library || 'Игровой профиль'}
           href="/apps/library"
         >
           <Icon name="IC-user" className="inline w-8 h-8 fill-white" />
-        </Link>
+        </Link> : null}
       </div>
 
       {showHomeDiscovery ? <AppsHomeFeatured apps={homeApps} onOpen={openApp} /> : mode === 'home' && !invalidCategory && loading ? <AppsHomeFeaturedSkeleton /> : null}

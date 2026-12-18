@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { createPageMetadata } from '../../seo';
+import AccountRouteGate from '../../components/account-route-gate';
 import GameLibraryContent from './library-content';
 
 export const metadata: Metadata = createPageMetadata({
@@ -9,5 +10,5 @@ export const metadata: Metadata = createPageMetadata({
 });
 
 export default function GameLibraryPage() {
-  return <GameLibraryContent />;
+  return <AccountRouteGate><GameLibraryContent /></AccountRouteGate>;
 }

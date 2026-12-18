@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
 import Icon from './svg-icon';
-import { getAppBackTarget, performAppBack, setBackSwipeOffset } from '../lib/app-back';
+import { getAppBackTarget, performAppBack } from '../lib/app-back';
 
 /** Жест начинается только у левого края, px. */
 const EDGE = 24;
@@ -12,8 +12,6 @@ const EDGE = 24;
 const TRIGGER = 72;
 /** Пока палец не сдвинулся на столько, жест не решает, горизонтальный он или нет. */
 const SLOP = 8;
-/** Насколько за пальцем едет страница (только при шаге по истории). */
-const PAGE_SHIFT = 0.18;
 
 /** Касание, у которого свой горизонтальный жест: ползунки, карты, видео, листаемые ряды, свайп строк. */
 function ownsHorizontalGesture(target: EventTarget | null): boolean {
@@ -32,9 +30,8 @@ function ownsHorizontalGesture(target: EventTarget | null): boolean {
 
 /**
  * iOS: «назад» свайпом от левого края — как в системных приложениях.
- * Действие то же, что у кнопки «назад» Android (performAppBack): окно → меню → полный плеер → история.
- * На корне жест не срабатывает. Индикатор — стеклянный кружок со стрелкой у края; при шаге по истории
- * страница слегка едет за пальцем.
+ * Окно → меню → полный плеер → список диалогов из чата или шаг по истории.
+ * За пальцем движется индикатор и только в диалоге — сама панель чата.
  */
 export default function IosBackGesture() {
   const router = useRouter();
@@ -54,10 +51,21 @@ export default function IosBackGesture() {
     let startY = 0;
     let tracking = false;
     let locked = false;
-    let target: ReturnType<typeof getAppBackTarget> = 'root';
-    let page: HTMLElement | null = null;
-    // Открытый чат на телефоне: едет за пальцем целиком (под ним — список диалогов), а не вся страница на 18%.
-    let pageShift = PAGE_SHIFT;
+    let startedAtPath = pathnameRef.current;
+    let startedTarget: ReturnType<typeof getAppBackTarget> = 'root';
+    let chatPane: HTMLElement | null = null;
+    let resetTimer = 0;
+    let resettingPane: HTMLElement | null = null;
+
+    const clearPane = (pane: HTMLElement) => {
+      pane.style.removeProperty('transition');
+      pane.style.removeProperty('translate');
+    };
+    const finishReset = () => {
+      window.clearTimeout(resetTimer);
+      if (resettingPane) clearPane(resettingPane);
+      resettingPane = null;
+    };
 
     const render = (dx: number, y: number, animate: boolean) => {
       const progress = Math.min(1, dx / TRIGGER);
@@ -67,53 +75,38 @@ export default function IosBackGesture() {
       indicator.style.transform = `translate3d(${-48 + progress * 60}px, ${y - 24}px, 0) scale(${armed ? 1.1 : 0.85 + progress * 0.15})`;
       if (armed) indicator.dataset.armed = '';
       else delete indicator.dataset.armed;
-      if (page) {
-        page.style.transition = animate ? 'transform 250ms cubic-bezier(0.32,0.72,0,1)' : 'none';
-        page.style.transform = dx > 0 ? `translate3d(${pageShift === 1 ? dx : Math.min(dx, TRIGGER * 1.5) * pageShift}px, 0, 0)` : '';
+    };
+
+    const reset = (keepChatPosition = false) => {
+      if (chatPane && !keepChatPosition) {
+        chatPane.style.transition = 'translate 250ms cubic-bezier(0.32,0.72,0,1)';
+        chatPane.style.translate = '0px';
+        resettingPane = chatPane;
+        resetTimer = window.setTimeout(finishReset, 260);
       }
-    };
-
-    // Сдвинутая страница/чат не должна давать горизонтальную прокрутку — на время жеста режем overflow-x.
-    let clipTimer = 0;
-    const clipX = (on: boolean) => {
-      window.clearTimeout(clipTimer);
-      const apply = (value: string) => {
-        document.documentElement.style.overflowX = value;
-        document.body.style.overflowX = value;
-      };
-      if (on) apply('clip');
-      else clipTimer = window.setTimeout(() => apply(''), 650);
-    };
-
-    const reset = () => {
-      clipX(false);
+      chatPane = null;
       render(0, startY, true);
-      const shifted = page;
-      window.setTimeout(() => {
-        if (shifted && !tracking) {
-          shifted.style.transition = '';
-          shifted.style.transform = '';
-        }
-      }, 260);
       tracking = false;
       locked = false;
-      page = null;
     };
 
     const onStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) return;
+      if (event.touches.length !== 1) {
+        if (tracking) reset();
+        return;
+      }
       const touch = event.touches[0];
       if (touch.clientX > EDGE || ownsHorizontalGesture(event.target)) return;
-      target = getAppBackTarget(pathnameRef.current);
-      if (target === 'root') return;
+      startedAtPath = pathnameRef.current;
+      startedTarget = getAppBackTarget(startedAtPath, true);
+      if (startedTarget === 'root') return;
+      finishReset();
+      chatPane = startedTarget === 'chat-list' && window.innerWidth < 1024
+        ? document.getElementById('dialog-bg-old') : null;
       startX = touch.clientX;
       startY = touch.clientY;
       tracking = true;
       locked = false;
-      // Страница едет за пальцем только при шаге по истории: под окном и плеером она не видна.
-      const chat = target === 'history' && window.innerWidth < 1024 ? document.getElementById('dialog-bg-old') : null;
-      pageShift = chat ? 1 : PAGE_SHIFT;
-      page = chat ?? (target === 'history' ? document.getElementById('main-content') : null);
     };
 
     const onMove = (event: TouchEvent) => {
@@ -126,14 +119,14 @@ export default function IosBackGesture() {
         // Вертикальное движение — это прокрутка, жест «назад» отпускаем.
         if (Math.abs(dy) > Math.abs(dx) || dx < 0) {
           tracking = false;
-          page = null;
+          chatPane = null;
           return;
         }
         locked = true;
-        clipX(true);
       }
       // Горизонтальный жест забран: страница под пальцем не прокручивается и ничего не выделяется.
       if (event.cancelable) event.preventDefault();
+      if (chatPane) chatPane.style.translate = `${Math.min(window.innerWidth, Math.max(0, dx))}px`;
       render(Math.max(0, dx), touch.clientY, false);
     };
 
@@ -141,21 +134,10 @@ export default function IosBackGesture() {
       if (!tracking) return;
       const touch = event.changedTouches[0];
       const dx = touch ? touch.clientX - startX : 0;
-      const fire = locked && dx >= TRIGGER;
-      if (fire && pageShift === 1 && page) {
-        // Чат: не возвращаем его на место — закрытие продолжит движение с текущего сдвига.
-        setBackSwipeOffset(dx);
-        clipX(false);
-        page = null;
-        render(0, startY, true);
-        tracking = false;
-        locked = false;
-        performAppBack(router, pathnameRef.current);
-        window.setTimeout(() => setBackSwipeOffset(0), 600);
-        return;
-      }
-      reset();
-      if (fire) performAppBack(router, pathnameRef.current);
+      const fire = locked && dx >= TRIGGER && startedAtPath === pathnameRef.current
+        && startedTarget === getAppBackTarget(startedAtPath, true);
+      reset(fire);
+      if (fire) performAppBack(router, startedAtPath, { closeChat: true });
     };
 
     const onCancel = () => {
@@ -167,6 +149,8 @@ export default function IosBackGesture() {
     document.addEventListener('touchend', onEnd, { passive: true });
     document.addEventListener('touchcancel', onCancel, { passive: true });
     return () => {
+      finishReset();
+      if (chatPane) clearPane(chatPane);
       document.removeEventListener('touchstart', onStart);
       document.removeEventListener('touchmove', onMove);
       document.removeEventListener('touchend', onEnd);

@@ -104,7 +104,7 @@ export default function AppRuntime() {
     let remove: (() => Promise<void>) | null = null;
     void import('@capacitor/app').then(({ App }) => App.addListener('backButton', ({ canGoBack }) => {
       // Та же логика, что у жеста на iOS (lib/app-back.ts); на корне — свернуть приложение.
-      if (performAppBack(router, pathnameRef.current, canGoBack) === 'root') void App.minimizeApp();
+      if (performAppBack(router, pathnameRef.current, { canGoBack }) === 'root') void App.minimizeApp();
     })).then((handle) => {
       if (removed) void handle.remove();
       else remove = () => handle.remove();

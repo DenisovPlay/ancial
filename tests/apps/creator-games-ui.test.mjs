@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const source = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -13,13 +13,29 @@ test('Creators uses the original Pulse publishing flows and the external OAuth a
 });
 
 test('live play uses the same opaque-origin sandbox without referrer', () => {
-  const frame = source('app/apps/play/sandbox-game-frame.tsx');
+  const frame = source('app/apps/overlay/sandbox-game-frame.tsx');
   assert.match(frame, /sandbox="allow-scripts"/);
   assert.match(frame, /referrerPolicy="no-referrer"/);
   assert.doesNotMatch(frame, /allow-same-origin|allow-top-navigation|allow-popups|postMessage/);
-  const play = source('app/apps/play/published-game.tsx');
+  const play = source('app/apps/overlay/published-game.tsx');
   assert.match(play, /creatorGamesApi\.play\(id\)/);
   assert.match(play, /<SandboxGameFrame title=\{game\.name\} url=\{game\.launch_url\}/);
+});
+
+test('published games and HGL render through one fullscreen overlay instead of a play page', () => {
+  const overlay = source('app/apps/overlay/apps-overlay.tsx');
+  const frame = source('app/apps/overlay/game-overlay-frame.ts');
+  const play = source('app/apps/overlay/published-game.tsx');
+  const verified = source('app/apps/overlay/verified-game-frame.tsx');
+  assert.match(overlay, /<GameOverlayShell backHref="\/apps"><PublishedGame/);
+  assert.match(overlay, /<GameOverlayShell backHref=\{game.backHref\}>/);
+  assert.match(overlay, /apps-overlay-route/);
+  assert.match(overlay, /className=\{gameOverlayFrameClass\}/);
+  assert.match(frame, /h-dvh.*w-full/);
+  assert.match(verified, /className=\{gameOverlayFrameClass\}/);
+  assert.match(verified, /GameBridgeFrame\.php/);
+  assert.doesNotMatch(play, /<h1|<main/);
+  assert.equal(existsSync(new URL('../../app/apps/play/[id]/page.tsx', import.meta.url)), false);
 });
 
 test('Creators games only submits and displays the current author’s submissions', () => {

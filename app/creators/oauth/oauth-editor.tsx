@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import ErrorState from '../../components/error-state';
 import { LoadingButton } from '../../components/loading-button';
@@ -25,13 +25,9 @@ export function EditOAuthEditor() {
 }
 
 export default function OAuthEditor({ clientId }: { clientId?: string }) {
-  const pathname = usePathname();
-  const { isLoading, isAuthenticated, user, lang } = useAuth();
+  const { isLoading, isAuthenticated, user } = useAuth();
   if (isLoading) return <OAuthEditorSkeleton />;
-  if (!isAuthenticated || !user) {
-    const back = clientId ? `${pathname}?id=${encodeURIComponent(clientId)}` : pathname;
-    return <ErrorState variant="page" title={lang?.creators_oauth_login || 'Войдите, чтобы управлять OAuth-приложениями'} actionHref={`/login?backurl=${encodeURIComponent(back)}`} actionLabel={lang?.log_in || 'Войти'} />;
-  }
+  if (!isAuthenticated || !user?.id) return null;
   return <EditorContent key={JSON.stringify([user.id, clientId])} clientId={clientId} />;
 }
 

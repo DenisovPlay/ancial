@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { acceptsBridgeEnvelope, gameBridgeSupported, parseBridgeRequest } from '../../app/apps/play/game-bridge-protocol.ts';
+import { acceptsBridgeEnvelope, gameBridgeSupported, parseBridgeRequest } from '../../app/apps/overlay/game-bridge-protocol.ts';
 
 test('game protocol accepts approved capabilities but discards a frame-supplied identity and URL', () => {
   assert.deepEqual(parseBridgeRequest({

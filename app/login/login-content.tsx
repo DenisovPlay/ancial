@@ -10,6 +10,7 @@ import { setAuthToken } from '../lib/cache-helpers';
 import { getPasskey, isPasskeySupported } from '../lib/webauthn';
 import { OtpInput } from '../components/otp-input';
 import OAuthButtons from '../components/oauth-buttons';
+import { loginReturnPath } from '../lib/login-return';
 import { takePendingChallenge } from '../lib/oauth-login';
 import { sanitizeUserHtml } from '../lib/sanitize-html';
 import { useAppearanceMotion } from '../lib/use-appearance';
@@ -111,7 +112,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.push('/');
+      router.replace(loginReturnPath(window.location.search));
     }
   }, [isAuthenticated, router]);
 
@@ -133,7 +134,6 @@ export default function LoginPage() {
   const completeLogin = async (token: string) => {
     setAuthToken(token);
     await checkAuth({ force: true });
-    router.push('/');
   };
 
   const handleLogin = async (e?: React.FormEvent) => {
@@ -154,9 +154,7 @@ export default function LoginPage() {
         setCode('');
         setUseRecovery(false);
       } else {
-        setAuthToken(result.data?.token || '');
-        await checkAuth({ force: true });
-        router.push('/');
+        await completeLogin(result.data?.token || '');
       }
     } catch (err) {
       console.error(err);
@@ -178,9 +176,7 @@ export default function LoginPage() {
       if (!result.success) {
         setError(getApiMessage(result.error, lang, lang?.twofa_wrong_code || 'Неверный код'));
       } else {
-        setAuthToken(result.data?.token || '');
-        await checkAuth({ force: true });
-        router.push('/');
+        await completeLogin(result.data?.token || '');
       }
     } catch (err) {
       console.error(err);
@@ -200,9 +196,7 @@ export default function LoginPage() {
       if (!result.success) {
         setError(getApiMessage(result.error, lang, lang?.passkey_login_error || 'Не удалось войти по passkey'));
       } else {
-        setAuthToken(result.data?.token || '');
-        await checkAuth({ force: true });
-        router.push('/');
+        await completeLogin(result.data?.token || '');
       }
     } catch (err) {
       if (err instanceof Error && err.name === 'NotAllowedError') {

@@ -51,12 +51,15 @@ async function withDom(check) {
 
 test('both Creators layouts share the same navigation, dropdowns, action and active scroll', () => withDom(async render => {
   let path = '/creators';
+  const auth = { lang: { create: 'Create', back: 'Back' }, isAuthenticated: false, isLoading: true, user: null };
+  const redirects = [];
   const visits = [];
+  const router = { push: href => visits.push(href), replace: href => redirects.push(href) };
   const scrolls = [];
   const mocks = {
     ...common,
-    '../context/AuthContext': { useAuth: () => ({ lang: { create: 'Create', back: 'Back' }, isAuthenticated: true }) },
-    'next/navigation': { usePathname: () => path, useRouter: () => ({ push: href => visits.push(href) }) },
+    '../context/AuthContext': { useAuth: () => auth },
+    'next/navigation': { usePathname: () => path, useRouter: () => router },
     '../hooks/useDragScroll': load('hooks/useDragScroll.ts'),
     '../lib/use-appearance': { useAppearanceMotion: () => ({ menu: true }) },
     './creators-navigation': load('creators/creators-navigation.ts'),
@@ -73,7 +76,32 @@ test('both Creators layouts share the same navigation, dropdowns, action and act
   });
   mocks['./creators-shell'] = load('creators/creators-shell.tsx', mocks);
   const Workspace = load('creators/creators-workspace.tsx', mocks).default;
-  const Layout = load('creators/layout.tsx', { './creators-workspace': { default: Workspace } }).default;
+  const Gate = load('components/account-route-gate.tsx', { ...mocks, '../lib/login-return': load('lib/login-return.ts') });
+  const layouts = { '../components/account-route-gate': Gate, './creators-workspace': { default: Workspace } };
+  const Layout = load('creators/layout.tsx', layouts).default;
+  const PrivateLibrary = load('apps/library/page.tsx', {
+    '../../components/account-route-gate': Gate,
+    '../../seo': { createPageMetadata: () => ({}) },
+    './library-content': { default: () => h('p', null, 'Gaming profile') },
+  }).default;
+  for (const href of ['/creators', '/creators/games/new?draft=1', '/creators/oauth/edit?id=a%2Bb#form', '/creators/pulse/upload?mode=album#files', '/apps/library']) {
+    const url = new URL(href, window.location.origin);
+    window.history.replaceState(null, '', href);
+    path = url.pathname;
+    const screen = () => href === '/apps/library' ? h(PrivateLibrary) : h(Layout, null, h('p', null, 'Private form'));
+    auth.isLoading = true;
+    const count = redirects.length;
+    await render(screen());
+    assert.equal(document.querySelector('#root').textContent, '');
+    assert.equal(redirects.length, count);
+    auth.isLoading = false;
+    await render(screen());
+    assert.equal(document.querySelector('#root').textContent, '');
+    assert.equal(new URL(redirects.at(-1), url.origin).searchParams.get('backurl'), href);
+  }
+  path = '/creators';
+  window.history.replaceState(null, '', path);
+  Object.assign(auth, { isAuthenticated: true, user: { id: 1 } });
   const PulseLayout = load('creators/pulse/layout.tsx', {
     '../../context/AuthContext': mocks['../context/AuthContext'],
   }).default;
@@ -227,7 +255,7 @@ test('one project list: scoped rows, bounded reads, skeleton, partial failure, r
   assert.equal(document.querySelector('li'), null);
   auth.isAuthenticated = false;
   await render(h(Page));
-  assert.ok(document.querySelector('a[href="/login?backurl=%2Fcreators"]'));
+  assert.equal(document.querySelector('main, a'), null);
   assert.deepEqual(limits, [5, 5, 5]);
 }));
 

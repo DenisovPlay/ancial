@@ -5,18 +5,27 @@
 // (чёрный экран с нижним меню вместо погоды и игр). На сайте разметка та же — SSR клиентского компонента.
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 
 import { getOverlayGame } from '../apps-model';
 import WeatherContent from '../included/weather/weather-content';
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
+import { parseGameDetailsId } from '../game-details-route';
+import PublishedGame from './published-game';
+import { gameOverlayFrameClass } from './game-overlay-frame';
 
 type AppsOverlayProps = {
   gameId: string;
 };
 
 export default function AppsOverlay({ gameId }: AppsOverlayProps) {
+  const publishedId = parseGameDetailsId(gameId);
+  if (publishedId !== null) {
+    return <GameOverlayShell backHref="/apps"><PublishedGame key={publishedId} id={publishedId} /></GameOverlayShell>;
+  }
+
   const game = getOverlayGame(gameId);
 
   if (!game) {
@@ -39,16 +48,28 @@ export default function AppsOverlay({ gameId }: AppsOverlayProps) {
   }
 
   return (
-    <div className="apps-overlay-route no-mobile-nav-padding no-pc-nav-padding flex justify-center relative bg-black">
+    <GameOverlayShell backHref={game.backHref}>
+      <iframe
+        allow="fullscreen; gamepad; autoplay; clipboard-read; clipboard-write"
+        className={gameOverlayFrameClass}
+        src={game.src}
+        title={game.name}
+      />
+    </GameOverlayShell>
+  );
+}
+
+function GameOverlayShell({ backHref, children }: { backHref: string; children: ReactNode }) {
+  return (
+    <div className="apps-overlay-route no-mobile-nav-padding no-pc-nav-padding flex h-dvh justify-center overflow-hidden relative bg-black">
       <div className="flex flex-col gap-3 flex-grow items-center w-full md:max-w-screen-2xl">
         <Link
           aria-label="Назад"
-          className={`p-1.5 flex items-center group justify-center rounded-full absolute top-3 left-3 cursor-pointer active:scale-95 duration-300 glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 hover:bg-zinc-700 h-8 w-8 z-[9999] ${game.backHref !== '/' ? 'hover:w-24' : ''
-            }`}
-          href={game.backHref}
+          className={`p-1.5 flex items-center group justify-center rounded-full absolute top-3 left-3 cursor-pointer active:scale-95 duration-300 glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 hover:bg-zinc-700 h-8 w-8 z-[9999] ${backHref !== '/' ? 'hover:w-24' : ''}`}
+          href={backHref}
         >
           <Icon name="IC-chevron-left" className="w-6 h-6 fill-white inline shrink-0" />
-          {game.backHref !== '/' && (
+          {backHref !== '/' && (
             <AppImage
               width={358}
               height={154}
@@ -58,14 +79,7 @@ export default function AppsOverlay({ gameId }: AppsOverlayProps) {
             />
           )}
         </Link>
-
-        <iframe
-          allow="fullscreen; gamepad; autoplay; clipboard-read; clipboard-write"
-          className="w-full h-screen"
-          src={game.src}
-          style={{ minHeight: '100vh' }}
-          title={game.name}
-        />
+        {children}
       </div>
     </div>
   );
