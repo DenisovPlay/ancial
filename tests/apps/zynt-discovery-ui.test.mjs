@@ -329,7 +329,7 @@ test('gaming profile reserves inline skeletons during auth and achievements requ
   await render(route());
   assert.equal(container.querySelector('[aria-busy="true"] h1').className, 'sr-only');
   const section = () => container.querySelector('section');
-  const rowCount = () => section()?.querySelectorAll('[aria-busy="true"] > .flex.w-full.items-center').length ?? 0;
+  const rowCount = () => section()?.querySelectorAll('[aria-busy="true"] [data-achievement-skeleton]').length ?? 0;
   assert.equal(section(), null);
   assert.equal(requests.length, 0);
 
@@ -354,7 +354,7 @@ test('gaming profile reserves inline skeletons during auth and achievements requ
   });
   assert.equal(rowCount(), 0);
   assert.equal(section().querySelector('input'), null);
-  assert.equal(section().querySelector('a[href="/apps/game/5"]').textContent, 'First WinSnake');
+  assert.equal(section().querySelector('a[href="/apps/game/5"]').textContent, 'First Win');
 }));
 
 test('personal achievements restore per account and refresh without showing a privacy control', () => withUi(async ({ container, render }) => {
@@ -453,7 +453,7 @@ test('achievement visibility uses ProfileInfo and UpdateProfile with the existin
   assert.equal(calls.some(call => call.url.includes('GameProgress')), false);
 }));
 
-test('public profile achievements reuse the same preview shelf as communities and playlists', () => withUi(async ({ container, render }) => {
+test('public profile preview and full achievements list use the library’s portrait cards', () => withUi(async ({ container, render }) => {
   const h = React.createElement;
   const Modal = ({ isOpen, title, children }) => isOpen ? h('div', { role: 'dialog', 'aria-label': title }, children) : null;
   const profileUi = load('app/components/profile-ui.tsx', {
@@ -467,15 +467,19 @@ test('public profile achievements reuse the same preview shelf as communities an
   });
   const { default: ProfileAchievements } = load('app/profile/[login]/profile-achievements.tsx', {
     '../../context/AuthContext': { useAuth: () => ({ lang }) },
-    '../../apps/game-achievements-list': { default: ({ achievements }) => h('ul', null, achievements.map(item => h('li', { key: item.key }, item.title))) },
-    '../../apps/game-details-route': gameDetailsRoute,
+    '../../apps/game-achievements-list': load('app/apps/game-achievements-list.tsx', {
+      'next/link': { default: Link },
+      '../components/app-image': { default: Image },
+      '../components/svg-icon': { default: Icon },
+      './game-details-route': gameDetailsRoute,
+    }),
     '../../components/profile-ui': profileUi,
     '../../components/modal': { default: Modal },
     '../../components/svg-icon': { default: Icon },
   });
   const achievements = Array.from({ length: 7 }, (_, index) => ({
     appId: 3, gameTitle: 'Swooop', title: index ? `Achievement ${index}` : 'Летим!',
-    key: `win-${index}`, gameCover: index === 1 ? null : '/swooop.webp',
+    key: `win-${index}`, gameCover: index === 1 ? null : '/swooop.webp', description: 'Собери импульс',
   }));
   await render(h(React.Fragment, null,
     h(profileUi.PeopleSection, { title: 'Сообщества', onOpen: Noop, borderClassName: 'border-x border-b rounded-b-3xl' },
@@ -489,10 +493,17 @@ test('public profile achievements reuse the same preview shelf as communities an
   assert.equal(shelf.querySelectorAll('a[href="/apps/game/3"]').length, 6);
   assert.equal(shelf.querySelector('a').getAttribute('aria-label'), 'Летим! · Swooop');
   assert.doesNotMatch(shelf.textContent, /Swooop/);
+  assert.match(shelf.querySelector('img').className, /object-cover/);
+  assert.match(shelf.querySelector('img').previousElementSibling.className, /aspect-\[611\/785\]/);
+  assert.match(shelf.querySelector('a').className, /gap-3.*overflow-hidden.*rounded-3xl/);
+  assert.doesNotMatch(shelf.querySelector('a').className, /outline-purple|outline-pink|outline-2/);
+  assert.equal(shelf.querySelector('a').textContent, 'Летим!Собери импульс');
+  assert.doesNotMatch(shelf.querySelector('img').className, /rounded/);
   assert.ok(shelf.querySelector('[data-icon="IC-app-star"]'), 'an absent cover has a fallback');
   assert.equal(container.querySelector('[role="dialog"]'), null);
   await act(() => shelf.firstElementChild.click());
   assert.equal(container.querySelectorAll('[role="dialog"] li').length, 7);
+  assert.equal(container.querySelector('[role="dialog"] img').className, shelf.querySelector('img').className);
   await render(h(ProfileAchievements, { achievements: [] }));
   assert.equal(container.childElementCount, 0);
 }));

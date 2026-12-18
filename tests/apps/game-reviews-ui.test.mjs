@@ -157,8 +157,17 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     assert.equal(container.querySelector('h3').textContent, 'Game reviews (0)');
     assert.doesNotMatch(container.textContent, /Reviews:|% recommend this game/);
 
-    auth = { ...auth, user: { id: 2 } };
+    auth = { ...auth, user: null, isAuthenticated: false, isLoading: true };
     await render();
+    assert.equal(container.querySelector('section'), null, 'no reviews placeholder before guest state resolves');
+    auth = { ...auth, isLoading: false };
+    await render();
+    assert.equal(cache.get('guest:10', gameViewCache.REVIEW_CACHE).summary.count, 0);
+    assert.equal(container.querySelector('section'), null, 'the entire empty reviews section is hidden for guests');
+
+    auth = { ...auth, isAuthenticated: true, user: { id: 2 } };
+    await render();
+    assert.equal(container.querySelector('h3').textContent, 'Game reviews (0)');
     assert.ok(container.querySelector('textarea').disabled);
     assert.doesNotMatch(container.textContent, /Launch this game before writing a review|Sign in to review|No reviews yet/);
 

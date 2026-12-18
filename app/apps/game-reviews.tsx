@@ -115,6 +115,7 @@ function RecommendationIcon({ recommended, compact = false }: { recommended: boo
 export default function GameReviews({ appId }: { appId: number }) {
   const { user, langCode, isLoading, isAuthenticated } = useAuth();
   const copy = labels[langCode] ?? labels.ru;
+  if (isLoading && !isAuthenticated) return null;
   if (isLoading || (isAuthenticated && !user?.id)) return (
     <section aria-busy="true" className={reviewSectionClass}>
       <h3 className="text-xl font-semibold text-white">{copy.title}</h3>
@@ -291,6 +292,8 @@ function GameReviewsContent({
   const reviews = page?.mine
     ? [page.mine, ...page.reviews.filter(review => review.id !== page.mine?.id)]
     : (page?.reviews ?? []);
+
+  if (!signedIn && !readFailed && !page?.summary.count && reviews.length === 0) return null;
 
   return (
     <section aria-labelledby={titleId} className={reviewSectionClass}>
