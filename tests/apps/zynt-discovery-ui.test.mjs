@@ -453,7 +453,7 @@ test('achievement visibility uses ProfileInfo and UpdateProfile with the existin
   assert.equal(calls.some(call => call.url.includes('GameProgress')), false);
 }));
 
-test('public profile preview and full achievements list use the library’s portrait cards', () => withUi(async ({ container, render }) => {
+test('public profile uses icon-only achievement previews and compact detail rows', () => withUi(async ({ container, render }) => {
   const h = React.createElement;
   const Modal = ({ isOpen, title, children }) => isOpen ? h('div', { role: 'dialog', 'aria-label': title }, children) : null;
   const profileUi = load('app/components/profile-ui.tsx', {
@@ -490,20 +490,24 @@ test('public profile preview and full achievements list use the library’s port
   assert.equal(shelf.className, groups.className);
   assert.equal(shelf.firstElementChild.className, groups.firstElementChild.className);
   assert.equal(shelf.firstElementChild.textContent, 'Достижения ->');
-  assert.equal(shelf.querySelectorAll('a[href="/apps/game/3"]').length, 6);
-  assert.equal(shelf.querySelector('a').getAttribute('aria-label'), 'Летим! · Swooop');
+  const icons = shelf.querySelectorAll('li button[aria-haspopup="dialog"]');
+  assert.equal(icons.length, 6);
+  assert.equal(icons[0].getAttribute('aria-label'), 'Летим! · Swooop');
   assert.doesNotMatch(shelf.textContent, /Swooop/);
   assert.match(shelf.querySelector('img').className, /object-cover/);
-  assert.match(shelf.querySelector('img').previousElementSibling.className, /aspect-\[611\/785\]/);
-  assert.match(shelf.querySelector('a').className, /gap-3.*overflow-hidden.*rounded-3xl/);
-  assert.doesNotMatch(shelf.querySelector('a').className, /outline-purple|outline-pink|outline-2/);
-  assert.equal(shelf.querySelector('a').textContent, 'Летим!Собери импульс');
-  assert.doesNotMatch(shelf.querySelector('img').className, /rounded/);
+  assert.match(shelf.querySelector('img').parentElement.className, /aspect-\[611\/785\].*w-9/);
+  assert.match(icons[0].className, /rounded-2xl/);
+  assert.equal(icons[0].textContent, '');
   assert.ok(shelf.querySelector('[data-icon="IC-app-star"]'), 'an absent cover has a fallback');
   assert.equal(container.querySelector('[role="dialog"]'), null);
-  await act(() => shelf.firstElementChild.click());
-  assert.equal(container.querySelectorAll('[role="dialog"] li').length, 7);
-  assert.equal(container.querySelector('[role="dialog"] img').className, shelf.querySelector('img').className);
+  await act(() => icons[0].click());
+  const dialog = container.querySelector('[role="dialog"]');
+  assert.equal(dialog.querySelectorAll('li').length, 7);
+  assert.equal(dialog.querySelector('a').getAttribute('href'), '/apps/game/3');
+  assert.equal(dialog.querySelector('a').textContent, 'Летим!Собери импульс');
+  assert.doesNotMatch(dialog.querySelector('a').lastElementChild.className, /gap-/);
+  assert.match(dialog.querySelector('img').parentElement.className, /w-11/);
+  assert.match(dialog.querySelector('img').previousElementSibling.className, /aspect-\[611\/785\]/);
   await render(h(ProfileAchievements, { achievements: [] }));
   assert.equal(container.childElementCount, 0);
 }));
