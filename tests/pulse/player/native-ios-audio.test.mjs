@@ -8,10 +8,13 @@ function player() {
   const calls = [];
   const seeks = [];
   const playCommands = [];
+  const loads = [];
   let state = { loadID: 0, step: 0, seekID: 0 };
   const plugin = {
     addListener: async (_, listener) => { send = listener; return { remove() {} }; },
-    loadTrack: async ({ loadID, url }) => {
+    loadTrack: async (options) => {
+      const { loadID, url } = options;
+      loads.push(options);
       calls.push(['load', url]);
       state = { loadID, step: 0, seekID: 0 };
       return state;
@@ -28,7 +31,7 @@ function player() {
   const audio = new NativeIosAudioElement(Promise.resolve({ plugin }));
   audio.src = 'first.mp3';
   audio.load();
-  return { audio, calls, seeks, playCommands, emit: event => send({ ...state, ...event }) };
+  return { audio, calls, seeks, playCommands, loads, emit: event => send({ ...state, ...event }) };
 }
 
 test('Pulse iOS: поздние позиции до и после подтверждения перемотки не возвращают бегунок', async () => {
@@ -207,4 +210,55 @@ test('Pulse iOS: поздняя длительность и подмена по�
   assert.equal(audio.currentTime, 12);
   assert.equal(audio.duration, 190);
   assert.deepEqual(calls, [['load', 'first.mp3'], ['play']]);
+});
+
+test('Pulse iOS: ошибка сети восстанавливает позицию в одном load без промежуточного старта с нуля', async () => {
+  const { audio, calls, loads, emit } = player();
+  await audio.play();
+  emit({ type: 'error', currentTime: 86, duration: 200, paused: true, recoverable: true });
+  const failure = audio.failureVersion;
+  assert.notEqual(failure, undefined);
+  await audio.retryFailedPlayback(failure);
+  assert.equal(audio.currentTime, 86);
+  assert.deepEqual(loads.at(-1), { loadID: 2, url: 'first.mp3', resumeAt: 86, durationHint: 200 });
+  assert.deepEqual(calls.map(([kind]) => kind), ['load', 'play', 'load', 'play']);
+  assert.equal(audio.failureVersion, undefined);
+});
+
+test('Pulse iOS: пауза, новый трек и конец отменяют ретрай; запоздалая ошибка конца не вызывает повтор', async () => {
+  const { audio, calls, emit } = player();
+  await audio.play();
+  emit({ type: 'error', currentTime: 90, paused: true, recoverable: true });
+  const retry = audio.failureVersion;
+  audio.pause();
+  await audio.retryFailedPlayback(retry);
+  emit({ type: 'error', currentTime: 90, paused: true, recoverable: false });
+  assert.equal(audio.failureVersion, undefined);
+  await audio.retryFailedPlayback(retry);
+  audio.src = 'second.mp3';
+  audio.load();
+  await audio.play();
+  const events = [];
+  audio.addEventListener('ended', () => events.push('ended'));
+  audio.addEventListener('error', () => events.push('error'));
+  emit({ type: 'ended', currentTime: 220, duration: 220, revision: 15, ended: true, paused: true });
+  emit({ type: 'error', currentTime: 0, revision: 16, ended: false, recoverable: true });
+  await audio.retryFailedPlayback(retry);
+  assert.equal(audio.currentTime, 220);
+  assert.deepEqual(events, ['ended']);
+  assert.deepEqual(calls.map(([kind]) => kind), ['load', 'play', 'pause', 'load', 'play']);
+});
+
+test('Pulse iOS: обычный снимок новой позиции подтверждает фоновый переход и не принимает устаревшие снимки', async () => {
+  const { audio, emit } = player();
+  await audio.play();
+  const events = [];
+  for (const event of ['advance', 'ended']) audio.addEventListener(event, () => events.push(event));
+  const track = { index: 4, sid: 'five', url: 'five.mp3' };
+  emit({ type: 'ended', track, step: 4, revision: 20, ended: true, paused: true, currentTime: 260, duration: 260 });
+  emit({ type: 'timeupdate', track, step: 4, revision: 19, ended: false, paused: false, currentTime: 0 });
+  assert.equal(audio.advancedTrack.sid, 'five');
+  assert.equal(audio.currentTime, 260);
+  assert.equal(audio.ended, true);
+  assert.deepEqual(events, ['advance', 'ended']);
 });

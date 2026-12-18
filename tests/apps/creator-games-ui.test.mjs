@@ -32,3 +32,9 @@ test('Creators games only submits and displays the current author’s submission
   const api = source('app/creators/creator-games-api.ts');
   assert.doesNotMatch(api, /view=review|can_review|action: 'approve'|action: 'reject'/);
 });
+
+test('Creators text fields reuse the neutral account-settings borders', () => {
+  const styles = source('app/creators/account-form-style.ts');
+  assert.doesNotMatch(styles, /focus[^'\n]*(?:ring|outline)-purple/);
+  assert.match(styles, /settingsPill = '[^']*border-zinc-600\/30/);
+});

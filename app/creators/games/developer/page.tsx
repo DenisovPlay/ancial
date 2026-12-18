@@ -30,13 +30,14 @@ export default function DeveloperWorkspacePage() {
     <section className="flex w-full min-w-0 flex-col gap-3">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className={creatorPageHeading}>{lang?.developer_page_title || 'Страница разработчика'}</h1>
-        {profile !== undefined ? (
-          <Link href={profile ? "/creators/games/developer/edit" : "/creators/games/developer/new"} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black duration-300 hover:bg-zinc-200 active:scale-95">
-            {profile ? lang?.edit || 'Изменить' : lang?.create || 'Создать'}
+        {profile ? (
+          <Link href="/creators/games/developer/edit" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black duration-300 hover:bg-zinc-200 active:scale-95">
+            {lang?.edit || 'Изменить'}
           </Link>
         ) : null}
       </header>
       {failed ? <ErrorState variant="inline" onRetry={() => { setFailed(false); setAttempt(n => n + 1); }} /> : profile === undefined ? <SkeletonRows rows={1} /> : null}
+      {profile === null ? <p className="text-sm text-zinc-400">{lang?.developer_page_empty || 'Страница разработчика ещё не создана.'}</p> : null}
       {profile ? (
         <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-800/40 p-3">
           {profile.logo ? <AppImage width={56} height={56} src={profile.logo} alt="" className="size-14 shrink-0 rounded-full object-cover" /> : (

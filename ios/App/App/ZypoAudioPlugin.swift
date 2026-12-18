@@ -260,6 +260,14 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private var timeControlObservation: NSKeyValueObservation?
     private var endObserver: NSObjectProtocol?
     private var failObserver: NSObjectProtocol?
+    private var interruptionObserver: NSObjectProtocol?
+    private var interrupted = false
+    private var interruptionCheckpoint: (item: AVPlayerItem, seek: Int, time: Double)?
+    private var eventRevision = 0
+    private var failed = false
+    private var recoverableFailure = false
+    private var recoveryPosition: Double?
+    private var lastKnownPosition: Double = 0
     // loadID меняется при ручном выборе, step — при автономном переходе внутри очереди.
     private var loadID = 0
     private var step = 0
@@ -338,6 +346,11 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                     try? FileManager.default.removeItem(at: copy)
                     if let pending = self.localSeek {
                         self.localSeek = nil
+                        if self.recoveryPosition != nil, let item = self.player?.currentItem {
+                            self.failPlayback(item)
+                            pending.call?.resolve(self.snapshot())
+                            return
+                        }
                         self.seeking = false
                         self.resumeAfterSeek()
                         self.emitEvent("canplay")
@@ -444,7 +457,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private var advancing: Bool {
-        guard let player, !seeking, !ended, shouldPlayWhenReady else { return false }
+        guard let player, !seeking, !ended, !failed, !interrupted, shouldPlayWhenReady else { return false }
         return player.timeControlStatus == .playing && player.rate > 0 && player.currentItem?.isPlaybackBufferEmpty == false
     }
 
@@ -465,16 +478,59 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
         if let p = player {
             let currentSec = p.currentTime().seconds
-            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = NSNumber(value: (currentSec.isFinite && currentSec >= 0) ? currentSec : 0.0)
+            let elapsed = recoveryPosition ?? (failed ? lastKnownPosition : (currentSec.isFinite && currentSec >= 0 ? currentSec : lastKnownPosition))
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = NSNumber(value: elapsed)
             info[MPNowPlayingInfoPropertyPlaybackRate] = NSNumber(value: advancing ? Double(p.rate) : 0.0)
         }
         let center = MPNowPlayingInfoCenter.default()
         center.nowPlayingInfo = info
-        center.playbackState = shouldPlayWhenReady ? .playing : .paused
+        center.playbackState = shouldPlayWhenReady && !interrupted ? .playing : .paused
+    }
+
+    private func installInterruptionObserver() {
+        guard interruptionObserver == nil else { return }
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: .main
+        ) { [weak self] notification in
+            guard let self, let info = notification.userInfo,
+                  let raw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            if type == .began {
+                guard !self.interrupted else { return }
+                self.interrupted = true
+                if self.shouldPlayWhenReady, !self.ended, let item = self.player?.currentItem {
+                    self.interruptionCheckpoint = (item, self.seekID, self.lastKnownPosition)
+                }
+                self.player?.pause()
+                if self.shouldPlayWhenReady { self.emitEvent("waiting") }
+                self.syncNowPlayingInfo()
+            } else {
+                guard self.interrupted else { return }
+                self.interrupted = false
+                let options = AVAudioSession.InterruptionOptions(rawValue: info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+                let checkpoint = self.interruptionCheckpoint
+                self.interruptionCheckpoint = nil
+                if options.contains(.shouldResume), let checkpoint, self.player?.currentItem === checkpoint.item,
+                   self.shouldPlayWhenReady, !self.ended, !self.failed, self.activateAudioSession() {
+                    let position = checkpoint.item.currentTime().seconds
+                    if checkpoint.seek == self.seekID, !self.seeking, checkpoint.time > 0,
+                       !position.isFinite || position + 0.75 < checkpoint.time {
+                        self.seekTo(checkpoint.time, restoringPosition: true)
+                    } else {
+                        self.startPlayback()
+                    }
+                } else if self.shouldPlayWhenReady {
+                    self.shouldPlayWhenReady = false
+                    self.emitEvent("pause")
+                }
+                self.syncNowPlayingInfo()
+            }
+        }
     }
 
     private func ensurePlayer() -> AVPlayer {
         installRemoteCommandsIfNeeded()
+        installInterruptionObserver()
         if let existing = player { return existing }
         let avPlayer = AVPlayer()
         avPlayer.actionAtItemEnd = .pause
@@ -484,10 +540,24 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
         timeObserver = avPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] _ in
             guard let self else { return }
-            guard !self.seeking, !self.ended, let item = self.player?.currentItem else { return }
-            // Некоторые потоки достигают конца раньше системного уведомления.
+            guard !self.seeking, !self.ended, !self.failed, !self.interrupted,
+                  let item = self.player?.currentItem else { return }
+            let position = item.currentTime().seconds
             let dur = self.resolvedDurationSeconds()
-            if self.shouldPlayWhenReady, dur > 0, item.currentTime().seconds >= dur {
+            // AVPlayer can rewind a dropped stream without an error notification.
+            // A deliberate seek sets this checkpoint before resuming the timer.
+            if self.shouldPlayWhenReady, position.isFinite, position + 1 < self.lastKnownPosition {
+                if dur > 0, self.lastKnownPosition >= dur - 0.5 {
+                    self.finish(item)
+                } else {
+                    self.player?.pause()
+                    self.seekTo(self.lastKnownPosition, restoringPosition: true)
+                }
+                return
+            }
+            if position.isFinite, position >= 0 { self.lastKnownPosition = position }
+            // Некоторые потоки достигают конца раньше системного уведомления.
+            if self.shouldPlayWhenReady, dur > 0, position >= dur {
                 self.finish(item)
                 return
             }
@@ -498,20 +568,23 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         }
 
         timeControlObservation = avPlayer.observe(\.timeControlStatus, options: [.old, .new]) { [weak self] p, _ in
-            guard let self else { return }
-            switch p.timeControlStatus {
-            case .playing:
-                self.emitEvent("playing")
-                self.syncNowPlayingInfo()
-            case .waitingToPlayAtSpecifiedRate:
-                if self.shouldPlayWhenReady {
-                    self.emitEvent("waiting")
+            DispatchQueue.main.async { [weak self, weak p] in
+                guard let self, let p, self.player === p else { return }
+                switch p.timeControlStatus {
+                case .playing:
+                    guard !self.ended, !self.failed, !self.interrupted, !self.seeking else { return }
+                    self.emitEvent("playing")
                     self.syncNowPlayingInfo()
+                case .waitingToPlayAtSpecifiedRate:
+                    if self.shouldPlayWhenReady {
+                        self.emitEvent("waiting")
+                        self.syncNowPlayingInfo()
+                    }
+                case .paused:
+                    self.syncNowPlayingInfo()
+                @unknown default:
+                    break
                 }
-            case .paused:
-                self.syncNowPlayingInfo()
-            @unknown default:
-                break
             }
         }
 
@@ -570,7 +643,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private func snapshot() -> [String: Any] {
         guard let p = player else {
             return [
-                "loadID": loadID, "step": step, "seekID": seekID, "src": currentSrc,
+                "loadID": loadID, "step": step, "seekID": seekID, "src": currentSrc, "revision": eventRevision,
                 "currentTime": 0.0,
                 "duration": 0.0,
                 "paused": true,
@@ -580,41 +653,55 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             ]
         }
         let currentSec = p.currentTime().seconds
-        let safeCurrent = currentSec.isFinite && currentSec >= 0 ? currentSec : 0
+        let livePosition = currentSec.isFinite && currentSec >= 0 ? currentSec : lastKnownPosition
+        let safeCurrent = recoveryPosition ?? (failed ? lastKnownPosition : livePosition)
         let safeDuration = resolvedDurationSeconds()
         let isPaused = p.rate == 0 && p.timeControlStatus != .waitingToPlayAtSpecifiedRate
-        return [
-            "loadID": loadID, "step": step, "seekID": seekID, "src": currentSrc,
+        var state: [String: Any] = [
+            "loadID": loadID, "step": step, "seekID": seekID, "src": currentSrc, "revision": eventRevision,
             "currentTime": safeCurrent,
             "duration": safeDuration,
             "paused": isPaused && !shouldPlayWhenReady,
             "advancing": advancing,
             "ended": ended,
+            "failed": failed,
+            "recoverable": recoverableFailure,
             "volume": Double(p.volume),
             "rate": Double(desiredRate),
         ]
+        if let track = advancedTrack { state["track"] = track }
+        return state
     }
 
     private func emitEvent(_ type: String) {
+        eventRevision += 1
         var payload = snapshot()
         payload["type"] = type
         notifyListeners("audioEvent", data: payload)
     }
 
-    private func activateAudioSession() {
+    @discardableResult
+    private func activateAudioSession() -> Bool {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .default, options: [])
-        try? session.setActive(true)
+        do {
+            try session.setCategory(.playback, mode: .default, options: [])
+            try session.setActive(true)
+            return true
+        } catch {
+            return false
+        }
     }
 
     @objc func loadTrack(_ call: CAPPluginCall) {
         let rawUrl = call.getString("url") ?? ""
+        let resumeAt = call.getDouble("resumeAt") ?? 0
+        let durationHint = call.getDouble("durationHint") ?? 0
         DispatchQueue.main.async {
             self.loadID = call.getInt("loadID") ?? 0
             self.step = 0
             self.queue = []
             self.shouldPlayWhenReady = false
-            self.replaceTrack(rawUrl)
+            self.replaceTrack(rawUrl, resumeAt: resumeAt, durationHint: durationHint)
             call.resolve(self.snapshot())
         }
     }
@@ -640,7 +727,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func finish(_ item: AVPlayerItem) {
-        guard player?.currentItem === item, !ended, !seeking else { return }
+        guard player?.currentItem === item, !ended, !seeking, !failed else { return }
         ended = true
         // Do not leave a playable tail while the native queue or JS resolves the next item.
         player?.pause()
@@ -658,17 +745,21 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         emitEvent("ended")
     }
 
-    private func replaceTrack(_ rawUrl: String, advance: JSObject? = nil) {
+    private func replaceTrack(_ rawUrl: String, advance: JSObject? = nil, resumeAt: Double = 0, durationHint: Double = 0) {
         // pause синхронно вызывает KVO старого item. Сбрасываем длительность после него.
         let avPlayer = ensurePlayer()
         avPlayer.pause()
         clearSeekFile()
         cleanupItemObservers()
-        lastSyncedNowPlayingDuration = 0
+        lastSyncedNowPlayingDuration = durationHint.isFinite ? max(0, durationHint) : 0
         advancedTrack = advance
         currentSrc = rawUrl
         ended = false
-        seeking = false
+        failed = false
+        recoverableFailure = false
+        recoveryPosition = resumeAt.isFinite && resumeAt > 0 ? resumeAt : nil
+        lastKnownPosition = recoveryPosition ?? 0
+        seeking = recoveryPosition != nil
         seekID += 1
         guard !rawUrl.isEmpty, let url = URL(string: rawUrl) else {
             avPlayer.replaceCurrentItem(with: nil)
@@ -685,7 +776,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         prepared = nil
         asset.loadValuesAsynchronously(forKeys: ["duration"]) { [weak self] in
             DispatchQueue.main.async {
-                guard let self, self.player?.currentItem?.asset === asset else { return }
+                guard let self, self.player?.currentItem?.asset === asset, !self.failed, !self.ended else { return }
                 let dur = asset.duration.seconds
                 if dur.isFinite && dur > 0 {
                     self.lastSyncedNowPlayingDuration = dur
@@ -700,57 +791,61 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
         observeItem(item)
         avPlayer.replaceCurrentItem(with: item)
-        if let advance {
-            var payload = snapshot()
-            payload["type"] = "advance"
-            payload["track"] = advance
-            notifyListeners("audioEvent", data: payload)
-        }
+        if advance != nil { emitEvent("advance") }
         emitEvent("loadstart")
         syncNowPlayingInfo()
     }
 
     private func observeItem(_ item: AVPlayerItem) {
         self.statusObservation = item.observe(\.status, options: [.new]) { [weak self] observedItem, _ in
-            guard let self, self.player?.currentItem === observedItem else { return }
-            switch observedItem.status {
-            case .readyToPlay:
-                NSLog("[ZypoAudio] readyToPlay duration=%.2f shouldPlay=%d", observedItem.duration.seconds, self.shouldPlayWhenReady ? 1 : 0)
-                if !self.eq.isFlatNow {
-                    self.attachAudioMixIfPossible(to: observedItem)
-                }
-                if let pending = self.localSeek, (observedItem.asset as? AVURLAsset)?.url.isFileURL == true {
-                    self.localSeek = nil
+            DispatchQueue.main.async { [weak self, weak observedItem] in
+                guard let self, let observedItem, self.player?.currentItem === observedItem else { return }
+                switch observedItem.status {
+                case .readyToPlay:
+                    guard !self.failed, !self.ended else { return }
+                    NSLog("[ZypoAudio] readyToPlay duration=%.2f shouldPlay=%d", observedItem.duration.seconds, self.shouldPlayWhenReady ? 1 : 0)
+                    if !self.eq.isFlatNow {
+                        self.attachAudioMixIfPossible(to: observedItem)
+                    }
+                    if let pending = self.localSeek, (observedItem.asset as? AVURLAsset)?.url.isFileURL == true {
+                        self.localSeek = nil
+                        if self.recoveryPosition == nil { self.emitEvent("canplay") }
+                        self.performSeek(observedItem, target: pending.target, request: self.seekID, retry: false, call: pending.call)
+                        return
+                    }
+                    if let target = self.recoveryPosition {
+                        let duration = self.resolvedDurationSeconds()
+                        self.performSeek(observedItem, target: duration > 0 ? min(duration, target) : target,
+                                         request: self.seekID, retry: false, call: nil)
+                        return
+                    }
+                    self.emitEvent("loadedmetadata")
                     self.emitEvent("canplay")
-                    self.performSeek(observedItem, target: pending.target, request: self.seekID, retry: false, call: pending.call)
-                    return
-                }
-                self.emitEvent("loadedmetadata")
-                self.emitEvent("canplay")
-                self.syncNowPlayingInfo()
-                if self.shouldPlayWhenReady {
-                    self.startPlayback()
-                    self.emitEvent("play")
                     self.syncNowPlayingInfo()
+                    if self.shouldPlayWhenReady {
+                        self.startPlayback()
+                        if self.player?.currentItem === observedItem, !self.ended, !self.interrupted {
+                            self.emitEvent("play")
+                        }
+                        self.syncNowPlayingInfo()
+                    }
+                case .failed:
+                    NSLog("[ZypoAudio] AVPlayerItem failed: %@", observedItem.error?.localizedDescription ?? "unknown")
+                    self.failPlayback(observedItem)
+                default:
+                    break
                 }
-            case .failed:
-                NSLog("[ZypoAudio] AVPlayerItem failed: %@", observedItem.error?.localizedDescription ?? "unknown")
-                self.shouldPlayWhenReady = false
-                self.seeking = false
-                self.localSeek?.call?.resolve(self.snapshot())
-                self.localSeek = nil
-                self.emitEvent("error")
-            default:
-                break
             }
         }
 
         self.durationObservation = item.observe(\.duration, options: [.new]) { [weak self] observedItem, _ in
-            guard let self, self.player?.currentItem === observedItem else { return }
-            let dur = observedItem.duration.seconds
-            if dur.isFinite && dur > 0 {
-                self.emitEvent("loadedmetadata")
-                self.syncNowPlayingInfo()
+            DispatchQueue.main.async { [weak self, weak observedItem] in
+                guard let self, let observedItem, self.player?.currentItem === observedItem else { return }
+                let dur = observedItem.duration.seconds
+                if dur.isFinite && dur > 0 {
+                    self.emitEvent("loadedmetadata")
+                    self.syncNowPlayingInfo()
+                }
             }
         }
 
@@ -774,27 +869,57 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 self.finish(item)
                 return
             }
-            self.shouldPlayWhenReady = false
-            self.emitEvent("error")
+            self.failPlayback(item)
         }
+    }
+
+    private func failPlayback(_ item: AVPlayerItem) {
+        guard player?.currentItem === item, !ended, !failed else { return }
+        let position = item.currentTime().seconds
+        let duration = resolvedDurationSeconds()
+        // AVFoundation can produce a late failure as the final packet is being read.
+        if !seeking, duration > 0, max(position.isFinite ? position : 0, lastKnownPosition) >= duration - 0.5 {
+            finish(item)
+            return
+        }
+        failed = true
+        recoverableFailure = shouldPlayWhenReady && !interrupted
+        if position.isFinite && position >= 0 { lastKnownPosition = max(lastKnownPosition, position) }
+        shouldPlayWhenReady = false
+        player?.pause()
+        seeking = false
+        localSeek?.call?.resolve(snapshot())
+        localSeek = nil
+        emitEvent("error")
+        syncNowPlayingInfo()
     }
 
     @objc func play(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             guard call.getInt("loadID") == self.loadID, call.getInt("step") == self.step,
-                  !self.ended || call.getBool("restartEnded") == true else {
+                  !self.failed, !self.ended || call.getBool("restartEnded") == true else {
                 call.resolve(self.snapshot())
                 return
             }
-            self.activateAudioSession()
             let avPlayer = self.ensurePlayer()
+            if self.interrupted {
+                self.shouldPlayWhenReady = true
+                if let item = avPlayer.currentItem {
+                    self.interruptionCheckpoint = (item, self.seekID, self.lastKnownPosition)
+                }
+                call.resolve(self.snapshot())
+                return
+            }
+            guard self.activateAudioSession() else { call.resolve(self.snapshot()); return }
             self.shouldPlayWhenReady = true
             if self.ended { self.seekTo(0) }
-            if !self.seeking && avPlayer.currentItem?.status == .readyToPlay {
-                if !self.eq.isFlatNow {
-                    self.attachAudioMixIfPossible(to: avPlayer.currentItem!)
-                }
+            if !self.seeking, let item = avPlayer.currentItem, item.status == .readyToPlay {
+                if !self.eq.isFlatNow { self.attachAudioMixIfPossible(to: item) }
                 self.startPlayback()
+                guard self.player?.currentItem === item, !self.ended else {
+                    call.resolve(self.snapshot())
+                    return
+                }
             } else {
                 // readyToPlay запускает трек один раз, когда AVPlayerItem готов.
                 call.resolve(self.snapshot())
@@ -809,6 +934,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func pause(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.shouldPlayWhenReady = false
+            self.recoverableFailure = false
             self.player?.pause()
             self.emitEvent("pause")
             self.syncNowPlayingInfo()
@@ -831,6 +957,10 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             self.seekID += 1
             self.seeking = false
             self.ended = false
+            self.failed = false
+            self.recoverableFailure = false
+            self.recoveryPosition = nil
+            self.lastKnownPosition = 0
             self.currentSrc = ""
             self.player?.replaceCurrentItem(with: nil)
             call.resolve(self.snapshot())
@@ -847,13 +977,14 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    private func seekTo(_ seconds: Double, call: CAPPluginCall? = nil) {
+    private func seekTo(_ seconds: Double, call: CAPPluginCall? = nil, restoringPosition: Bool = false) {
         guard let item = player?.currentItem else { call?.resolve(snapshot()); return }
         let duration = resolvedDurationSeconds()
         let target = duration > 0 ? min(seconds, duration) : seconds
         seekID += 1
         seeking = true
         ended = false
+        recoveryPosition = restoringPosition ? target : nil
         item.cancelPendingSeeks()
         localSeek?.call?.resolve(snapshot())
         localSeek = nil
@@ -877,7 +1008,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         item.seek(to: time, toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self, weak item] finished in
             DispatchQueue.main.async {
                 guard let self else { call?.resolve(); return }
-                guard let item, self.player?.currentItem === item, self.seekID == request else {
+                guard let item, self.player?.currentItem === item, self.seekID == request, !self.failed else {
                     call?.resolve(self.snapshot())
                     return
                 }
@@ -895,7 +1026,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 // Длительность могла прийти из метаданных позднее, без пробы.
                 // Если поток не дал перейти назад, готовим локальный источник по требованию.
                 if !reached, let asset = item.asset as? AVURLAsset, !asset.url.isFileURL,
-                   position.isFinite, target < position {
+                   self.recoveryPosition != nil || (position.isFinite && target < position) {
                     self.localSeek = (target, call)
                     self.player?.pause()
                     self.emitEvent("waiting")
@@ -904,7 +1035,19 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                     return
                 }
 
+                let recovered = self.recoveryPosition != nil
+                if recovered && !reached {
+                    self.failPlayback(item)
+                    call?.resolve(self.snapshot())
+                    return
+                }
+                if reached { self.lastKnownPosition = position }
+                self.recoveryPosition = nil
                 self.seeking = false
+                if recovered {
+                    self.emitEvent("loadedmetadata")
+                    self.emitEvent("canplay")
+                }
                 let end = self.resolvedDurationSeconds()
                 if reached && self.shouldPlayWhenReady && end > 0 && position >= end {
                     self.finish(item)
@@ -920,9 +1063,14 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func startPlayback() {
-        guard let player, !seeking, !ended, shouldPlayWhenReady,
-              player.currentItem?.status == .readyToPlay else { return }
-        if (player.currentItem?.asset as? AVURLAsset)?.url.isFileURL == true {
+        guard let player, !seeking, !ended, !failed, !interrupted, shouldPlayWhenReady,
+              let item = player.currentItem, item.status == .readyToPlay else { return }
+        let duration = resolvedDurationSeconds()
+        if duration > 0, item.currentTime().seconds >= duration {
+            finish(item)
+            return
+        }
+        if (item.asset as? AVURLAsset)?.url.isFileURL == true {
             player.playImmediately(atRate: desiredRate)
         } else {
             // Для сети AVPlayer сам ждёт достаточного буфера.
@@ -949,9 +1097,11 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let rate = Float(max(0.25, min(4.0, call.getDouble("rate") ?? 1.0)))
         DispatchQueue.main.async {
             self.desiredRate = rate
-            if let avPlayer = self.player, self.shouldPlayWhenReady, !self.seeking, !self.ended,
-               avPlayer.currentItem?.status == .readyToPlay {
-                avPlayer.rate = rate
+            if let avPlayer = self.player, self.shouldPlayWhenReady, !self.seeking, !self.ended, !self.failed, !self.interrupted,
+               avPlayer.timeControlStatus != .paused, let item = avPlayer.currentItem, item.status == .readyToPlay {
+                let duration = self.resolvedDurationSeconds()
+                if duration > 0, item.currentTime().seconds >= duration { self.finish(item) }
+                else { avPlayer.rate = rate }
                 self.syncNowPlayingInfo()
             }
             call.resolve()
@@ -1049,6 +1199,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     deinit {
+        if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
         clearSeekFile()
         cleanupItemObservers()
         if let timeObserver, let player {

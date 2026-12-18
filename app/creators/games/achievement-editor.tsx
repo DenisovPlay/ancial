@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { creatorFormGrid, creatorPageHeading, settingsArea, settingsLabel as label, settingsPill as pill, settingsField as field } from '../account-form-style';
+import { creatorCompactFormGrid, creatorPageHeading, settingsArea, settingsLabel as label, settingsPill as pill, settingsField as field } from '../account-form-style';
 import { publishClass } from './game-image-picker';
 import ErrorState from '../../components/error-state';
 import { SkeletonFields } from '../../components/skeletons';
+import SelectDropdown from '../../components/select-dropdown';
 import { LoadingButton } from '../../components/loading-button';
 import { useAuth } from '../../context/AuthContext';
 import { AncialAPI, AncialAPIError, getApiMessage } from '../../lib/api-v2';
@@ -57,23 +57,24 @@ export default function AchievementEditor({ mode = 'list' }: { mode?: 'list' | '
       <h1 id="achievement-editor-title" className={creatorPageHeading}>
         {mode === 'create' ? lang?.creator_achievement_name_short || 'Достижение' : lang?.creator_achievement_title || 'Достижения'}
       </h1>
-      {mode === 'list' && Boolean(data?.games.length) ? (
-        <Link href="/creators/games/achievements/new" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black duration-300 hover:bg-zinc-200 active:scale-95">{lang?.create || 'Создать'}</Link>
-      ) : null}
     </header>
     {!data && failure ? <ErrorState variant="inline" onRetry={() => { setFailure(undefined); retry((n) => n + 1); }} /> : null}
     {data && failure ? <p role="alert" className="text-sm text-red-300">{getApiMessage(failure, lang, lang?.somethingwrong)}</p> : null}
     {!data && !failure ? <SkeletonFields fields={4} /> : null}
     {data?.games.length === 0 ? <p className="text-sm text-zinc-400">{lang?.creator_achievement_no_games}</p> : null}
     {mode === 'create' && data && data.games.length > 0 ? <form onSubmit={submit} className="flex flex-col gap-3">
-      <fieldset disabled={saving} className={creatorFormGrid}>
-        <div className="flex min-w-0 flex-col">
-          <label htmlFor="achievement-game" className={label}>{lang?.creator_achievement_game}</label>
-          <div className={pill}><select id="achievement-game" required value={draft.app_id} onChange={(e) => update('app_id', e.target.value)} className={field}>
-            <option value="">{lang?.creator_achievement_choose_game}</option>
-            {data.games.map((game) => <option key={game.app_id} value={game.app_id}>{game.title}</option>)}
-          </select></div>
-        </div>
+      <fieldset disabled={saving} className={creatorCompactFormGrid}>
+        <SelectDropdown
+          id="achievement-game"
+          label={lang?.creator_achievement_game || 'Игра'}
+          className="min-w-0"
+          value={draft.app_id}
+          onChange={(value) => update('app_id', value)}
+          options={data.games.map((game) => ({ value: String(game.app_id), label: game.title }))}
+          placeholder={lang?.creators_not_specified || 'Не выбрано'}
+          required
+          disabled={saving}
+        />
         <div className="flex min-w-0 flex-col">
           <label htmlFor="achievement-key" className={label}>{lang?.creator_achievement_key}</label>
           <div className={pill}><input id="achievement-key" required autoComplete="off" maxLength={32} pattern={String.raw`[a-z0-9][a-z0-9_\-]{0,31}`} aria-describedby="achievement-key-help" value={draft.key} onChange={(e) => update('key', e.target.value)} className={field} /></div>
@@ -85,7 +86,7 @@ export default function AchievementEditor({ mode = 'list' }: { mode?: 'list' | '
         </div>
         <div className="flex flex-col sm:col-span-2">
           <label htmlFor="achievement-description" className={label}>{lang?.creator_achievement_description}</label>
-          <textarea id="achievement-description" maxLength={240} rows={3} value={draft.description} onChange={(e) => update('description', e.target.value)} className={`${settingsArea} -mt-2`} />
+          <textarea id="achievement-description" maxLength={240} rows={3} value={draft.description} onChange={(e) => update('description', e.target.value)} className={`${settingsArea} -mt-3`} />
         </div>
       </fieldset>
       <p className="rounded-3xl border border-zinc-600/30 bg-zinc-900/60 p-3 text-xs text-zinc-400">{lang?.creator_achievement_help}</p>

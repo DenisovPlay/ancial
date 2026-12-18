@@ -27,6 +27,7 @@ export interface SelectOption {
  */
 export default function SelectDropdown({
   allowEmpty = true,
+  ariaLabel,
   className,
   compact = false,
   disabled = false,
@@ -35,14 +36,18 @@ export default function SelectDropdown({
   tiny = false,
   narrowMenu = false,
   label,
+  emptyLabel,
   onChange,
   options,
   placeholder,
+  required = false,
   searchable,
+  triggerClassName,
   value,
 }: {
   /** Пункт сброса («Не указан» / «Любой») первым в списке. */
   allowEmpty?: boolean;
+  ariaLabel?: string;
   className?: string;
   /** Компактное поле справа в строке настроек (без подписи над полем). */
   compact?: boolean;
@@ -55,12 +60,17 @@ export default function SelectDropdown({
   /** Узкие строки в выпадающем списке (как в редакторе поста) при обычной высоте триггера. */
   narrowMenu?: boolean;
   label?: string;
+  /** Надпись пункта сброса, если она отличается от placeholder. */
+  emptyLabel?: string;
   onChange: (value: string) => void;
   options: SelectOption[];
-  /** Текст пустого значения (и пункт сброса в списке). */
+  /** Текст пустого поля; также используется для сброса, если emptyLabel не задан. */
   placeholder?: string;
+  /** Пустой пункт виден, но не выбирается. Проверка при отправке остаётся за формой. */
+  required?: boolean;
   /** По умолчанию — при больше чем 12 вариантах. */
   searchable?: boolean;
+  triggerClassName?: string;
   value: string;
 }) {
   const responsive = useAppearanceMotion().menu;
@@ -76,9 +86,15 @@ export default function SelectDropdown({
   const current = options.find((o) => o.value === value);
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
-    return q || !allowEmpty ? list : [{ value: '', label: placeholder ?? '' }, ...list];
-  }, [options, placeholder, query, allowEmpty]);
+    const seen = new Set<string>();
+    const list = options.filter((option) => {
+      if (seen.has(option.value) || (q && !option.label.toLowerCase().includes(q))) return false;
+      seen.add(option.value);
+      return true;
+    });
+    // A caller can already supply the unset choice (for example, track language).
+    return q || !allowEmpty || seen.has('') ? list : [{ value: '', label: emptyLabel ?? placeholder ?? '' }, ...list];
+  }, [options, placeholder, emptyLabel, query, allowEmpty]);
 
   const estimatedRoom = Math.min(320, items.length * (tiny || narrowMenu ? 32 : 44) + 16);
   const place = useFloatingPlace(triggerRef, open, {
@@ -92,7 +108,9 @@ export default function SelectDropdown({
     setOpen(false);
     setQuery('');
   };
+  const isUnavailable = (next: string) => next === '' && (required || (emptyLabel !== undefined && value === ''));
   const pick = (next: string) => {
+    if (isUnavailable(next)) return;
     onChange(next);
     close();
   };
@@ -151,12 +169,21 @@ export default function SelectDropdown({
       event.preventDefault();
       event.stopPropagation();
       close();
-    } else if (event.key === 'ArrowDown') {
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      move(active < 0 ? Math.max(0, items.findIndex((o) => o.value === value)) : Math.min(active + 1, items.length - 1));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      move(active < 0 ? Math.max(0, items.findIndex((o) => o.value === value)) : Math.max(0, active - 1));
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      if (active < 0) {
+        const currentIndex = items.findIndex((item) => item.value === value && !isUnavailable(item.value));
+        const start = currentIndex >= 0 ? currentIndex : items.findIndex((item) => !isUnavailable(item.value));
+        if (start >= 0) move(start);
+      } else {
+        for (let index = active + step; index >= 0 && index < items.length; index += step) {
+          if (!isUnavailable(items[index].value)) {
+            move(index);
+            break;
+          }
+        }
+      }
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const item = items[active];
@@ -171,7 +198,9 @@ export default function SelectDropdown({
         ref={triggerRef}
         id={id}
         role="combobox"
+        aria-label={ariaLabel ?? label}
         aria-expanded={open}
+        aria-required={required || undefined}
         tabIndex={disabled || (open && withSearch) ? -1 : 0}
         onClick={() => (open ? close() : openList())}
         onKeyDown={onKeyDown}
@@ -179,6 +208,7 @@ export default function SelectDropdown({
           'relative z-10 flex w-full cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/90 outline-none duration-300 active:scale-95',
           tiny ? 'h-7 gap-1 bg-zinc-900 pl-2.5 pr-1.5 text-xs shadow hover:bg-zinc-700 lg:text-sm' : compact ? 'h-10 pl-3.5 pr-2.5' : '-mt-3 h-12 px-4',
           disabled && 'cursor-not-allowed opacity-50',
+          triggerClassName,
         )}
       >
         {open && withSearch ? (
@@ -243,12 +273,15 @@ export default function SelectDropdown({
                   <span className="p-2 text-sm text-zinc-500">—</span>
                 ) : items.map((option, index) => (
                   <MenuButton
-                    key={option.value || '__empty'}
+                    key={option.value}
                     dataIndex={index}
+                    aria-disabled={isUnavailable(option.value) || undefined}
+                    tabIndex={isUnavailable(option.value) ? -1 : undefined}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => pick(option.value)}
                     className={cn(
-                      'w-full shrink-0 cursor-pointer border text-left font-medium duration-150 hover:shadow active:scale-95',
+                      'w-full shrink-0 border text-left font-medium duration-150 hover:shadow',
+                      !isUnavailable(option.value) && 'cursor-pointer active:scale-95',
                       (tiny || narrowMenu) ? 'rounded-full px-2.5 py-1 text-sm' : 'rounded-3xl p-2',
                       // Выбранный — фиолетовый фон вместо галочки; клавиатура и наведение — серый.
                       option.value === value && option.value

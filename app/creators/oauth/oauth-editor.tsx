@@ -9,7 +9,7 @@ import { API_BASE, SITE_URL } from '../../config';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { getApiMessage } from '../../lib/api-v2';
-import { creatorFormGrid, creatorPageHeading, settingsField, settingsLabel, settingsPill, settingsPrimary } from '../account-form-style';
+import { creatorCompactFormGrid, creatorPageHeading, settingsArea, settingsField, settingsLabel, settingsPill, settingsPrimary } from '../account-form-style';
 import { developerOAuthApi, type DeveloperOAuthClient } from './oauth-api';
 
 const LIST = '/creators/oauth';
@@ -99,7 +99,7 @@ function EditorForm({ client, csrf }: { client?: DeveloperOAuthClient; csrf: str
   return (
     <>
       <form aria-busy={busy} onSubmit={submit} className="flex w-full flex-col gap-3">
-        <div className={creatorFormGrid}>
+        <div className={creatorCompactFormGrid}>
           <label className="flex w-full min-w-0 flex-col">
             <span className={settingsLabel}>{say('creators_oauth_name', 'Название приложения')}</span>
             <span className={settingsPill}><input className={settingsField} required maxLength={128} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} disabled={busy} /></span>
@@ -108,13 +108,11 @@ function EditorForm({ client, csrf }: { client?: DeveloperOAuthClient; csrf: str
             <span className={settingsLabel}>{say('creators_oauth_site', 'Сайт приложения')}</span>
             <span className={settingsPill}><input className={settingsField} required type="url" maxLength={255} placeholder="https://app.example.com" value={draft.site} onChange={event => setDraft({ ...draft, site: event.target.value })} disabled={busy} /></span>
           </label>
-        </div>
-        <div className="flex w-full min-w-0 flex-col">
-          <label className={settingsLabel} htmlFor="oauth-callbacks">Redirect URI</label>
-          <span className={`${settingsPill} !h-auto !min-h-24 !rounded-3xl`}>
-            <textarea id="oauth-callbacks" className={`${settingsField} resize-y pt-3 pb-2`} aria-describedby="oauth-callback-help" required rows={3} maxLength={2565} placeholder="https://app.example.com/auth/callback" value={draft.callbacks} onChange={event => setDraft({ ...draft, callbacks: event.target.value })} disabled={busy} />
-          </span>
-          <p id="oauth-callback-help" className="px-4 pt-1 text-sm text-zinc-400">{say('creators_oauth_callback_help', 'До пяти точных HTTPS-адресов, по одному на строку. Шаблоны и фрагменты не поддерживаются.')}</p>
+          <div className="flex w-full min-w-0 flex-col sm:col-span-2">
+            <label className={settingsLabel} htmlFor="oauth-callbacks">Redirect URI</label>
+            <textarea id="oauth-callbacks" className={`${settingsArea} -mt-3 placeholder-zinc-500`} required rows={3} maxLength={2565}
+              placeholder={say('creators_oauth_callback_help', 'До 5-ти, с новой строки')} value={draft.callbacks} onChange={event => setDraft({ ...draft, callbacks: event.target.value })} disabled={busy} />
+          </div>
         </div>
         {client ? <p className="px-4 text-sm text-zinc-400">{say('creators_oauth_edit_warning', 'При изменении настроек выданные доступы будут отозваны. Пользователи смогут подключиться снова.')}</p> : null}
         {error ? <p role="alert" className="px-4 text-sm text-rose-300">{error}</p> : null}

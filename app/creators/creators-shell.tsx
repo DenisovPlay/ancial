@@ -14,23 +14,23 @@ import { isCreatorsNavItemActive, isCreatorsNavTabActive, type CreatorsNavTab } 
 const tabAccents = {
   music: {
     icon: 'text-purple-400',
-    active: 'border-purple-400/40 bg-purple-400/15 text-purple-200 shadow',
-    inactive: 'border-zinc-600/30 bg-zinc-900/20 text-zinc-300 hover:border-purple-400/40 hover:bg-purple-400/10 hover:text-purple-100',
+    active: 'bg-purple-400!',
+    hover: 'hover:bg-purple-400!',
   },
   games: {
     icon: 'text-lime-400',
-    active: 'border-lime-400/40 bg-lime-400/15 text-lime-200 shadow',
-    inactive: 'border-zinc-600/30 bg-zinc-900/20 text-zinc-300 hover:border-lime-400/40 hover:bg-lime-400/10 hover:text-lime-100',
+    active: 'bg-lime-400!',
+    hover: 'hover:bg-lime-400!',
   },
   oauth: {
     icon: 'text-blue-400',
-    active: 'border-blue-400/40 bg-blue-400/15 text-blue-200 shadow',
-    inactive: 'border-zinc-600/30 bg-zinc-900/20 text-zinc-300 hover:border-blue-400/40 hover:bg-blue-400/10 hover:text-blue-100',
+    active: 'bg-blue-400!',
+    hover: 'hover:bg-blue-400!',
   },
   support: {
     icon: 'text-sky-400',
-    active: 'border-sky-400/40 bg-sky-400/15 text-sky-200 shadow',
-    inactive: 'border-zinc-600/30 bg-zinc-900/20 text-zinc-300 hover:border-sky-400/40 hover:bg-sky-400/10 hover:text-sky-100',
+    active: 'bg-sky-400!',
+    hover: 'hover:bg-sky-400!',
   },
 } as const;
 
@@ -151,14 +151,17 @@ export default function CreatorsShell({ backHref, backLabel, action, tabs, child
               const isActive = isCreatorsNavTabActive(tab, pathname);
               const accent = tab.accent ? tabAccents[tab.accent] : null;
               const tabClass = cn(
-                'glass-panel [--glass-alpha:0] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center gap-2 border active:scale-95 duration-300 rounded-full',
+                'group/creator-tab flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 px-3 py-2 text-lg shadow transition duration-300 active:scale-95 motion-reduce:transition-none',
                 isActive
-                  ? (accent?.active ?? 'border-zinc-600/30 bg-zinc-700/80 text-white shadow')
-                  : (accent?.inactive ?? 'border-zinc-600/30 bg-zinc-900/20 text-zinc-300 hover:bg-zinc-700 hover:text-white'),
+                  ? cn(accent?.active ?? 'bg-white!', 'text-zinc-800!')
+                  : cn('bg-zinc-900! text-zinc-200! hover:text-zinc-800!', accent?.hover ?? 'hover:bg-white!'),
               );
               const label = (
                 <>
-                  <Icon name={tab.icon} className={cn('h-5 w-5 shrink-0 fill-current', accent?.icon)} />
+                  <Icon name={tab.icon} className={cn(
+                    'h-5 w-5 shrink-0 fill-current transition-colors duration-300 motion-reduce:transition-none',
+                    !isActive && accent && cn(accent.icon, 'group-hover/creator-tab:text-zinc-800'),
+                  )} />
                   {tab.label}
                 </>
               );

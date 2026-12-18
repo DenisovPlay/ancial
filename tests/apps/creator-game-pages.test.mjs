@@ -27,12 +27,14 @@ test('Creator games: independent list, new cover preview and revision from older
   const root = createRoot(el);
   const render = View => act(async () => { root.render(h(View)); });
   const sent = [];
+  const notes = [];
   const calls = [];
   const navigations = [];
   const row = { id: 8, app_id: 3, can_revise: true, status: 'approved', title: 'Hoops', genre: 'adventures', description: 'Sport', launch_url: 'https://example.com/', cover_media_id: 91, cover: '/cover.webp' };
   const auth = { useAuth: () => ({ lang: { creator_games_cover: 'Cover', creator_games_submit: 'New' } }) };
   const images = { default: props => h('img', props) };
   const empty = () => null;
+  const categories = [{ slug: 'adventures', label: 'Приключения' }, { slug: 'races', label: 'Гонки' }];
   const mocks = {
     'next/link': { default: props => h('a', props) },
     'next/navigation': { useRouter: () => ({ replace: path => navigations.push(path) }), useSearchParams: () => new URLSearchParams(window.location.search) },
@@ -41,10 +43,13 @@ test('Creator games: independent list, new cover preview and revision from older
     '../../components/error-state': { default: empty }, '../../../components/error-state': { default: empty },
     '../../components/skeletons': { SkeletonRows: empty }, '../../../components/skeletons': { SkeletonFields: empty },
     '../../../components/loading-button': { LoadingButton: ({ children }) => h('button', { type: 'submit' }, children) },
-    '../../../context/NotificationContext': { useNotification: () => ({ showNote: empty }) },
+    '../../../context/NotificationContext': { useNotification: () => ({ showNote: note => notes.push(note) }) },
     '../../../lib/api-v2': { getApiMessage: String }, '../../../lib/upload': { uploadImageDetailed: () => assert.fail('an existing cover is reused') },
-    '../../../apps/app-categories': { APP_CATEGORIES: [{ slug: 'adventures' }], appCategoryLabel: c => c.slug },
-    '../../account-form-style': { settingsPill: '-mt-2', settingsLabel: 'relative z-20' },
+    '../../../apps/app-categories': { APP_CATEGORIES: categories, appCategoryLabel: c => c.label, getAppCategory: slug => categories.find(c => c.slug === slug) },
+    '../../../components/select-dropdown': { default: ({ id, label, value, onChange, options, required, placeholder, disabled }) =>
+      h('div', { id, 'aria-label': label, 'data-value': value, 'aria-required': String(required), 'data-placeholder': placeholder },
+        options.map(option => h('button', { key: option.value, disabled, type: 'button', onClick: () => onChange(option.value) }, option.label))) },
+    '../../account-form-style': { settingsPill: '-mt-3', settingsLabel: 'relative z-20', creatorCompactFormGrid: 'gap-x-3 gap-y-0.5' },
     '../creator-games-api': { creatorGamesApi: {
       list: async cursor => { calls.push(cursor); return { submissions: [row] }; },
       change: async payload => { sent.push(payload); },
@@ -56,20 +61,32 @@ test('Creator games: independent list, new cover preview and revision from older
     await render(component('creator-games-content', mocks).default);
     assert.equal(el.querySelector('form'), null);
     assert.ok(el.querySelector('#creator-game-8'));
-    for (const path of ['new', 'new?edit=8']) {
+    for (const path of ['new?edit=8']) {
       assert.ok(el.querySelector(`a[href="/creators/games/${path}"]`));
     }
-    for (const path of ['achievements', 'developer']) {
+    for (const path of ['new', 'achievements', 'developer']) {
       assert.equal(el.querySelector(`a[href="/creators/games/${path}"]`), null);
     }
     const Form = component('new/game-submission', mocks).default;
     dom.window.history.pushState(null, '', '/creators/games/new');
     await render(Form);
     assert.equal(el.querySelectorAll('form').length, 1);
+    assert.equal(el.querySelector('select'), null);
+    const genre = el.querySelector('#creator-game-genre');
+    assert.equal(genre.dataset.value, '');
+    assert.equal(genre.dataset.placeholder, 'Не выбрано');
+    assert.equal(genre.getAttribute('aria-required'), 'true');
+    await act(() => el.querySelector('form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true })));
+    assert.equal(notes.at(-1).content, 'Выберите категорию игры');
+    assert.deepEqual(sent, []);
     const picker = el.querySelector('input[type=file]');
     assert.equal(picker.required, true);
     assert.ok(picker.classList.contains('opacity-0'));
-    assert.equal(el.querySelector('[name=title]').parentElement.className, '-mt-2');
+    assert.equal(el.querySelector('[name=title]').parentElement.className, '-mt-3');
+    const fields = el.querySelector('[name=title]').closest('label').parentElement;
+    assert.ok(fields.classList.contains('gap-x-3'));
+    assert.ok(fields.classList.contains('gap-y-0.5'));
+    assert.ok(fields.querySelector('[name=description]').classList.contains('-mt-3'));
     Object.defineProperty(picker, 'files', { value: [new Blob(['sample'], { type: 'image/png' })] });
     await act(() => picker.dispatchEvent(new dom.window.Event('change', { bubbles: true })));
     assert.match(el.querySelector('img').src, /^blob:/);
@@ -79,8 +96,10 @@ test('Creator games: independent list, new cover preview and revision from older
     assert.equal(el.querySelector('input[type=file]').required, false);
     assert.equal(el.querySelector('[name=title]').value, 'Hoops');
     assert.equal(el.querySelector('img').getAttribute('src'), '/cover.webp');
+    assert.equal(el.querySelector('#creator-game-genre').dataset.value, 'adventures');
+    await act(() => el.querySelector('#creator-game-genre button:nth-child(2)').click());
     await act(async () => { el.querySelector('form').requestSubmit(); });
-    assert.deepEqual(sent, [{ action: 'submit', app_id: 3, title: 'Hoops', description: 'Sport', genre: 'adventures', launch_url: 'https://example.com/', cover_media_id: 91 }]);
+    assert.deepEqual(sent, [{ action: 'submit', app_id: 3, title: 'Hoops', description: 'Sport', genre: 'races', launch_url: 'https://example.com/', cover_media_id: 91 }]);
     assert.deepEqual(navigations, ['/creators/games']);
   } finally {
     await act(() => root.unmount());

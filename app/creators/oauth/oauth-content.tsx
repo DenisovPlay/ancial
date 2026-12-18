@@ -87,10 +87,6 @@ function CreatorOAuthManager() {
     <main className="flex w-full flex-col gap-3 text-white">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-zinc-100">{say('creators_oauth_heading', 'OAuth-приложения')}</h1>
-        <Link href="/creators/oauth/new" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black shadow duration-300 hover:bg-zinc-200 active:scale-95">
-          <Icon name="IC-plus" className="h-4 w-4 fill-current" />
-          {say('creators_oauth_new', 'Новое приложение')}
-        </Link>
       </header>
 
       {!snapshot && !loadError ? <SkeletonRows rows={3} mediaClassName="h-14 w-14" /> : null}

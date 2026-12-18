@@ -369,6 +369,7 @@ export function PulsePlayerProvider({
   const currentSongIdRef = useRef(0);
   /** Счётчик авто-ретраев при сбое ЗАГРУЗКИ трека (сеть/таймаут), чтобы не путать с регион-блоком. */
   const loadErrorRetryRef = useRef(0);
+  const nativeRetryPositionRef = useRef(0);
   const currentCollectionIdRef = useRef('0');
   const currentIsPlaylistRef = useRef(false);
   const playlistRef = useRef<PulseTrack[]>([]);
@@ -1296,6 +1297,8 @@ export function PulsePlayerProvider({
     if (retryCount === 0 && externalKey) resolveExternalTrack(externalKey);
     if (retryCount === 0) {
       playbackSessionRef.current += 1;
+      loadErrorRetryRef.current = 0;
+      nativeRetryPositionRef.current = 0;
       listenReportedSessionRef.current = null;
       setListenCounted(false);
       preloadStartedRef.current = false;
@@ -1449,7 +1452,7 @@ export function PulsePlayerProvider({
         if (audioRef.current?.paused) {
           try {
             const audio = audioRef.current;
-            if (isNativeIosEqualizer() && audio.ended) {
+            if (isNativeIosEqualizer()) {
               await (audio as unknown as NativeIosAudioElement).play(true);
             } else {
               await audio.play();
@@ -1770,7 +1773,7 @@ export function PulsePlayerProvider({
         queueDirtyRef.current = true;
         await fillRadioWave();
       } else {
-        audio.currentTime = 0;
+        if (!isNativeIosEqualizer() || !audio.ended) audio.currentTime = 0;
         audio.pause();
       }
       return;
@@ -1794,7 +1797,7 @@ export function PulsePlayerProvider({
 
     // На устройстве закончились треки офлайн-очереди — сетевое радио не подставляем.
     if (offlineCollectionRef.current && navigator.onLine === false) {
-      audio.currentTime = 0;
+      if (!isNativeIosEqualizer() || !audio.ended) audio.currentTime = 0;
       audio.pause();
       return;
     }
@@ -1831,7 +1834,7 @@ export function PulsePlayerProvider({
       return;
     }
 
-    audio.currentTime = 0;
+    if (!isNativeIosEqualizer() || !audio.ended) audio.currentTime = 0;
     audio.pause();
   };
 
@@ -1848,7 +1851,7 @@ export function PulsePlayerProvider({
       void playLoadedTrack(track);
       return;
     }
-    const playback = isNativeIosEqualizer() && audio.ended
+    const playback = isNativeIosEqualizer()
       ? (audio as unknown as NativeIosAudioElement).play(true)
       : audio.play();
     void playback.catch(() => {
@@ -2214,7 +2217,7 @@ export function PulsePlayerProvider({
       const previous = playlistRef.current[indexRef.current];
       const previousCollection = currentCollectionIdRef.current;
       const radio = preparedRadio.current;
-      if (radio && radio.seed === previous && next.index >= playlistRef.current.length &&
+      if (radio && String(radio.seed.sid) === String(previous?.sid) && next.index >= playlistRef.current.length &&
           String(radio.tracks[next.index - playlistRef.current.length]?.sid) === next.sid) {
         const name = getTrackDisplayTitle(previous, langRef.current);
         radioSeedNameRef.current = name;
@@ -2231,8 +2234,16 @@ export function PulsePlayerProvider({
         setPlaylistState([...playlistRef.current, ...radio.tracks]);
       }
       preparedRadio.current = null;
-      const track = playlistRef.current[next.index];
-      if (!track || String(track.sid) !== next.sid) return;
+      // The WebView can miss several steps or the user may have reordered the playlist.
+      const nextIndex = String(playlistRef.current[next.index]?.sid) === next.sid
+        ? next.index : playlistRef.current.findIndex(track => String(track.sid) === next.sid);
+      const track = playlistRef.current[nextIndex];
+      if (!track) {
+        audio.pause();
+        setIsPlaying(false);
+        setLoading(false);
+        return;
+      }
       const songId = currentSongIdRef.current;
       const externalId = songId > 0 ? '' : pulseExternalKeyOf(previous?.sid);
       if (songId > 0 || externalId) {
@@ -2244,16 +2255,18 @@ export function PulsePlayerProvider({
       activeBlobUrlRef.current = releaseObjectUrl(activeBlobUrlRef.current);
       if (preloadedNextRef.current?.isBlobUrl) releaseObjectUrl(preloadedNextRef.current.src);
       preloadedNextRef.current = null;
-      setPlaylistIndex(next.index);
+      setPlaylistIndex(nextIndex);
       currentSongIdRef.current = songIdWith(getResolvedExternalIds(), track.sid);
       const key = pulseExternalKeyOf(track.sid);
       if (key) resolveExternalTrack(key);
       playbackSessionRef.current++;
+      loadErrorRetryRef.current = 0;
+      nativeRetryPositionRef.current = 0;
       listenReportedSessionRef.current = null;
       setListenCounted(false);
       if (next.url.startsWith('http') && cache.audio.getAutoSaveMode() === 'listened') cacheCurrentTrackInBackground(track);
       syncTrackProgress({ forceProgressUpdate: true });
-      if (isRadioModeRef.current && next.index >= playlistRef.current.length - 3) void prefetchInfiniteQueue();
+      if (isRadioModeRef.current && nextIndex >= playlistRef.current.length - 3) void prefetchInfiniteQueue();
     };
     const handleLoadStart = () => {
       if (nativeAudioReady) setNativeLoad({ sid: String(playlistRef.current[indexRef.current]?.sid) });
@@ -2276,8 +2289,9 @@ export function PulsePlayerProvider({
     const handleCanPlay = () => {
       setStatusAudio('Ready');
       setLoading(false);
-      // Трек догрузился — сбрасываем счётчик сетевых ретраев.
-      loadErrorRetryRef.current = 0;
+      // AVPlayer can be ready and fail before a single sample plays. A native retry
+      // only earns a fresh budget once it has actually advanced past the checkpoint.
+      if (!nativeAudioReady) loadErrorRetryRef.current = 0;
     };
 
     const handlePlay = () => {
@@ -2336,7 +2350,9 @@ export function PulsePlayerProvider({
       setIsPlaying(false);
 
       if (repeatModeRef.current === 'one') {
-        if (audioRef.current) {
+        if (nativeAudioReady) {
+          void (audio as unknown as NativeIosAudioElement).play(true).catch(() => {});
+        } else if (audioRef.current) {
           audioRef.current.currentTime = 0;
           void audioRef.current.play().catch(() => {});
         }
@@ -2369,6 +2385,10 @@ export function PulsePlayerProvider({
     };
 
     const handleTimeUpdate = () => {
+      if (nativeAudioReady && !audio.paused && !audio.ended && loadErrorRetryRef.current > 0 &&
+          audio.currentTime > nativeRetryPositionRef.current + 2) {
+        loadErrorRetryRef.current = 0;
+      }
       reconcilePlaying();
       // Во время воспроизведения на экране прогресс ведёт таймер (4 раза в секунду) — timeupdate его
       // только дублировал бы. В фоне таймеры браузер душит, а события аудио нет: там (и на паузе,
@@ -2394,21 +2414,26 @@ export function PulsePlayerProvider({
       // ТОЛЬКО сбои загрузки/сети/декодирования — их НЕ показываем как «недоступен в регионе».
       // Ретраим несколько раз с бэкоффом, перезагружая источник.
       const session = playbackSessionRef.current;
-      const resumeAt = nativeAudioReady ? audio.currentTime : 0;
+      const native = nativeAudioReady ? audio as unknown as NativeIosAudioElement : null;
+      const failureVersion = native?.failureVersion;
+      if (native && (native.ended || failureVersion === undefined)) return;
       if (loadErrorRetryRef.current < 3) {
+        if (native) nativeRetryPositionRef.current = native.currentTime;
         loadErrorRetryRef.current += 1;
         const attempt = loadErrorRetryRef.current;
         window.setTimeout(() => {
           const current = playlistRef.current[indexRef.current] ?? null;
           const el = audioRef.current;
-          if (session === playbackSessionRef.current && el && current && String(current.sid) === String(track.sid)) {
-            try {
-              el.load();
-              if (resumeAt > 0) el.currentTime = resumeAt;
-              void el.play().catch(() => {});
-            } catch {
-              // повторный сбой придёт новым error-событием
-            }
+          if (session !== playbackSessionRef.current || el !== audio || !current || String(current.sid) !== String(track.sid)) return;
+          if (native && failureVersion !== undefined) {
+            void native.retryFailedPlayback(failureVersion).catch(() => {});
+            return;
+          }
+          try {
+            el.load();
+            void el.play().catch(() => {});
+          } catch {
+            // повторный сбой придёт новым error-событием
           }
         }, 1200 * attempt);
         return;

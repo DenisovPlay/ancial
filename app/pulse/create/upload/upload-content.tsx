@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
@@ -11,6 +11,14 @@ import { PulseArtistLinkPicker } from '../pulse-artist-link-picker';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
 import { LoadingButton } from '../../../components/loading-button';
+import { LiquidSegmented } from '../../../components/liquid-segmented';
+import SelectDropdown from '../../../components/select-dropdown';
+
+const hasExplicitChoice = (value: string) => value === '0' || value === '1';
+const GENRE_OPTIONS = PULSE_GENRES.map(genre => ({ value: genre, label: genre }));
+const LANGUAGE_OPTIONS = PULSE_TRACK_LANGUAGES
+  .filter(language => language.code !== '')
+  .map(language => ({ value: language.code, label: language.label }));
 
 const MEDIA_TAGS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js';
 
@@ -58,9 +66,36 @@ export default function UploadContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Mode: 'single' | 'album'
-  const initialMode = searchParams.get('mode') === 'album' ? 'album' : 'single';
-  const [mode, setMode] = useState<'single' | 'album'>(initialMode);
+  const mode = searchParams.get('mode') === 'album' ? 'album' : 'single';
+  const setMode = (next: 'single' | 'album') => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('mode') === next) return;
+    url.searchParams.set('mode', next);
+    // Next synchronizes useSearchParams with native history without remounting the form.
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  };
+  const singleModeLabel = lang?.creators_single_mode || 'Сингл (1 трек)';
+  const albumModeLabel = lang?.creators_album_mode || 'Альбом / EP';
+  const releaseModeSegmentClass = 'whitespace-nowrap px-3 text-sm font-semibold sm:px-4';
+  const releaseModeOptions = useMemo(() => [
+    { value: 'single', label: singleModeLabel, className: releaseModeSegmentClass },
+    { value: 'album', label: albumModeLabel, className: releaseModeSegmentClass },
+  ] as const, [singleModeLabel, albumModeLabel]);
+
+
+  const moodOptions = useMemo(() => PULSE_MOODS.map(mood => ({ value: mood.id, label: lang?.[mood.labelKey] || mood.id })), [lang]);
+  const explicitOptions = [
+    { value: '0', label: lang?.trackexpN || 'Нет (0+)' },
+    { value: '1', label: lang?.trackexpY || 'Да (18+)' },
+  ];
+  const statusOptions = [
+    { value: '1', label: lang?.creators_status_public || 'Публичный' },
+    { value: '0', label: lang?.creators_status_hidden || 'Скрытый' },
+  ];
+  const unspecified = lang?.creators_not_specified || 'Не выбрано';
+  const moodLabel = lang?.pulse_mood_label || 'Настроение';
+  const trackLanguageLabel = lang?.tracklang || 'Язык трека';
+  const explicitLabel = lang?.trackexp || '18+';
 
   // User artist profiles for smart auto-linking
   const [userArtists, setUserArtists] = useState<UserArtist[]>([]);
@@ -231,6 +266,10 @@ export default function UploadContent() {
 
   // Publish Single
   const handlePublishSingle = async () => {
+    if (!hasExplicitChoice(singleExplicit)) {
+      showNote({ content: lang?.creators_err_track_explicit || 'Укажите, есть ли в треке плохие слова', type: 'error', time: 5 });
+      return;
+    }
     if (!singleUploadedId) {
       showNote({ content: lang?.creators_err_audio_required || 'Выберите аудиофайл и дождитесь окончания загрузки', type: 'error', time: 5 });
       return;
@@ -381,6 +420,12 @@ export default function UploadContent() {
   };
 
   const handlePublishAlbum = async () => {
+    const missingExplicitIndex = albumTracks.findIndex((track) => !hasExplicitChoice(track.exp));
+    if (missingExplicitIndex !== -1) {
+      const message = lang?.creators_err_album_track_explicit || 'Укажите, есть ли плохие слова в треке №{number}';
+      showNote({ content: message.replace('{number}', String(missingExplicitIndex + 1)), type: 'error', time: 5 });
+      return;
+    }
     if (!albumCover) {
       showNote({ content: lang?.albumcoverupload || 'Загрузите обложку альбома!', type: 'error', time: 5 });
       return;
@@ -448,28 +493,13 @@ export default function UploadContent() {
           {lang?.creators_upload_release || 'Новый релиз'}
         </h1>
 
-        <div className="flex items-center gap-1 p-1 rounded-full bg-zinc-800/80 border border-zinc-600/30 shrink-0 w-fit">
-          <button
-            type="button"
-            onClick={() => setMode('single')}
-            className={`px-4 py-2 rounded-full text-sm font-semibold duration-300 active:scale-95 cursor-pointer ${mode === 'single'
-              ? 'bg-white text-black shadow'
-              : 'text-zinc-400 hover:text-white'
-              }`}
-          >
-            {lang?.creators_single_mode || 'Сингл (1 трек)'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('album')}
-            className={`px-4 py-2 rounded-full text-sm font-semibold duration-300 active:scale-95 cursor-pointer ${mode === 'album'
-              ? 'bg-white text-black shadow'
-              : 'text-zinc-400 hover:text-white'
-              }`}
-          >
-            {lang?.creators_album_mode || 'Альбом / EP'}
-          </button>
-        </div>
+        <LiquidSegmented
+          options={releaseModeOptions}
+          value={mode}
+          onChange={setMode}
+          ariaLabel={lang?.creators_upload_release || 'Новый релиз'}
+          className="w-fit max-w-full self-start sm:self-center"
+        />
       </div>
 
       {/* ======================================================== */}
@@ -603,104 +633,20 @@ export default function UploadContent() {
                 onChange={setSingleArtistsIds}
               />
 
-              {/* Genre (Canonical select) */}
-              <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.pulse_genre_label || 'Жанр'}</span>
-                <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
-                  <select
-                    value={singleGenre}
-                    onChange={(e) => setSingleGenre(e.target.value)}
-                    className="w-full bg-transparent pl-2 pr-4 text-zinc-100 placeholder-zinc-600 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
-                  >
-                    <option value="" className="bg-zinc-900 text-zinc-400">
-                      {lang?.creators_not_specified || 'Не выбрано'}
-                    </option>
-                    {PULSE_GENRES.map((g) => (
-                      <option key={g} value={g} className="bg-zinc-900 text-white">
-                        {g}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <SelectDropdown id="single-genre" label={lang?.pulse_genre_label || 'Жанр'} className="-mt-3 min-w-0"
+                value={singleGenre} onChange={setSingleGenre} options={GENRE_OPTIONS} placeholder={unspecified} />
 
-              {/* Mood (Canonical 12 moods select) */}
-              <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.pulse_mood_label || 'Настроение'}</span>
-                <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
-                  <select
-                    value={singleMood}
-                    onChange={(e) => setSingleMood(e.target.value)}
-                    className="w-full bg-transparent pl-2 pr-4 text-zinc-100 placeholder-zinc-600 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
-                  >
-                    <option value="" className="bg-zinc-900 text-zinc-400">
-                      {lang?.creators_not_specified || 'Не выбрано'}
-                    </option>
-                    {PULSE_MOODS.map((m) => (
-                      <option key={m.id} value={m.id} className="bg-zinc-900 text-white">
-                        {lang?.[m.labelKey] || m.id}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <SelectDropdown id="single-mood" label={moodLabel} className="-mt-3 min-w-0"
+                value={singleMood} onChange={setSingleMood} options={moodOptions} placeholder={unspecified} />
 
-              {/* Language */}
-              <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.tracklang || 'Язык трека'}</span>
-                <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
-                  <select
-                    value={singleLang}
-                    onChange={(e) => setSingleLang(e.target.value)}
-                    className="w-full bg-transparent pl-2 pr-4 text-zinc-100 placeholder-zinc-600 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
-                  >
-                    <option value="" className="bg-zinc-900 text-zinc-400">
-                      {lang?.creators_not_specified || 'Не выбрано'}
-                    </option>
-                    {PULSE_TRACK_LANGUAGES.map((l) => (
-                      <option key={l.code} value={l.code} className="bg-zinc-900 text-white">
-                        {l.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <SelectDropdown id="single-language" label={trackLanguageLabel} className="-mt-3 min-w-0"
+                value={singleLang} onChange={setSingleLang} options={LANGUAGE_OPTIONS} placeholder={unspecified} />
 
-              {/* Explicit & Status */}
-              <div className="grid grid-cols-2 gap-3 -mt-3">
-                <div className="flex w-full flex-col">
-                  <span className="z-20 pl-4 text-zinc-400">{lang?.trackexp || '18+'}</span>
-                  <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
-                    <select
-                      value={singleExplicit}
-                      onChange={(e) => setSingleExplicit(e.target.value)}
-                      className="w-full bg-transparent pl-2 pr-4 text-zinc-100 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
-                    >
-                      <option value="" className="bg-zinc-900 text-zinc-400">
-                        {lang?.creators_not_specified || 'Не выбрано'}
-                      </option>
-                      <option value="0" className="bg-zinc-900">{lang?.trackexpN || 'Нет (0+)'}</option>
-                      <option value="1" className="bg-zinc-900">{lang?.trackexpY || 'Да (18+)'}</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="flex w-full flex-col">
-                  <span className="z-20 pl-4 text-zinc-400">{lang?.creators_status_label || 'Статус'}</span>
-                  <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
-                    <select
-                      value={singleStatus}
-                      onChange={(e) => setSingleStatus(e.target.value)}
-                      className="w-full bg-transparent pl-2 pr-4 text-zinc-100 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
-                    >
-                      <option value="" className="bg-zinc-900 text-zinc-400">
-                        {lang?.creators_not_specified || 'Не выбрано'}
-                      </option>
-                      <option value="1" className="bg-zinc-900">{lang?.creators_status_public || 'Публичный'}</option>
-                      <option value="0" className="bg-zinc-900">{lang?.creators_status_hidden || 'Скрытый'}</option>
-                    </select>
-                  </div>
-                </div>
+              <div className="-mt-3 grid grid-cols-2 gap-3">
+                <SelectDropdown id="single-explicit" required label={explicitLabel} className="min-w-0"
+                  value={singleExplicit} onChange={setSingleExplicit} options={explicitOptions} placeholder={unspecified} />
+                <SelectDropdown id="single-status" label={lang?.creators_status_label || 'Статус'} className="min-w-0"
+                  value={singleStatus} onChange={setSingleStatus} options={statusOptions} placeholder={unspecified} />
               </div>
             </div>
           </div>
@@ -814,47 +760,11 @@ export default function UploadContent() {
                 onChange={setAlbumArtistsIds}
               />
 
-              {/* Album Genre */}
-              <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.pulse_genre_label || 'Жанр релиза'}</span>
-                <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
-                  <select
-                    value={albumGenre}
-                    onChange={(e) => setAlbumGenre(e.target.value)}
-                    className="w-full bg-transparent pl-2 pr-4 text-zinc-100 placeholder-zinc-600 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
-                  >
-                    <option value="" className="bg-zinc-900 text-zinc-400">
-                      {lang?.creators_not_specified || 'Не выбрано'}
-                    </option>
-                    {PULSE_GENRES.map((g) => (
-                      <option key={g} value={g} className="bg-zinc-900 text-white">
-                        {g}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <SelectDropdown id="album-genre" label={lang?.pulse_genre_label || 'Жанр релиза'} className="-mt-3 min-w-0"
+                value={albumGenre} onChange={setAlbumGenre} options={GENRE_OPTIONS} placeholder={unspecified} />
 
-              {/* Album Language */}
-              <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.albumlang || 'Язык альбома'}</span>
-                <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
-                  <select
-                    value={albumLang}
-                    onChange={(e) => setAlbumLang(e.target.value)}
-                    className="w-full bg-transparent pl-2 pr-4 text-zinc-100 placeholder-zinc-600 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
-                  >
-                    <option value="" className="bg-zinc-900 text-zinc-400">
-                      {lang?.creators_not_specified || 'Не выбрано'}
-                    </option>
-                    {PULSE_TRACK_LANGUAGES.map((l) => (
-                      <option key={l.code} value={l.code} className="bg-zinc-900 text-white">
-                        {l.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <SelectDropdown id="album-language" label={lang?.albumlang || 'Язык альбома'} className="-mt-3 min-w-0"
+                value={albumLang} onChange={setAlbumLang} options={LANGUAGE_OPTIONS} placeholder={unspecified} />
 
               {/* Description */}
               <div className="col-span-1 sm:col-span-2 flex w-full flex-col -mt-3">
@@ -924,56 +834,14 @@ export default function UploadContent() {
                     />
                   </div>
 
-                  {/* Mood Select */}
-                  <div className="flex h-10 rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
-                    <select
-                      value={t.mood}
-                      onChange={(e) => updateAlbumTrack(idx, 'mood', e.target.value)}
-                      className="w-full bg-transparent pl-2 pr-4 text-zinc-100 focus:border-0 focus:outline-0 focus:ring-0 text-xs cursor-pointer"
-                    >
-                      <option value="" className="bg-zinc-900 text-zinc-400">
-                        {lang?.creators_not_specified || 'Не выбрано'}
-                      </option>
-                      {PULSE_MOODS.map((m) => (
-                        <option key={m.id} value={m.id} className="bg-zinc-900 text-white">
-                          {lang?.[m.labelKey] || m.id}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <SelectDropdown compact tiny triggerClassName="h-10!" className="w-full! min-w-0 sm:w-32! sm:self-center" ariaLabel={moodLabel}
+                    value={t.mood} onChange={value => updateAlbumTrack(idx, 'mood', value)} options={moodOptions} placeholder={moodLabel} emptyLabel={unspecified} />
 
-                  {/* Language Select */}
-                  <div className="flex h-10 rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
-                    <select
-                      value={t.lang}
-                      onChange={(e) => updateAlbumTrack(idx, 'lang', e.target.value)}
-                      className="w-full bg-transparent pl-2 pr-4 text-zinc-100 focus:border-0 focus:outline-0 focus:ring-0 text-xs cursor-pointer"
-                    >
-                      <option value="" className="bg-zinc-900 text-zinc-400">
-                        {lang?.tracklang || 'Язык трека'}
-                      </option>
-                      {PULSE_TRACK_LANGUAGES.map((l) => (
-                        <option key={l.code} value={l.code} className="bg-zinc-900 text-white">
-                          {l.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <SelectDropdown compact tiny triggerClassName="h-10!" className="w-full! min-w-0 sm:w-32! sm:self-center" ariaLabel={trackLanguageLabel}
+                    value={t.lang} onChange={value => updateAlbumTrack(idx, 'lang', value)} options={LANGUAGE_OPTIONS} placeholder={trackLanguageLabel} emptyLabel={unspecified} />
 
-                  {/* Explicit Select */}
-                  <div className="flex h-10 rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
-                    <select
-                      value={t.exp}
-                      onChange={(e) => updateAlbumTrack(idx, 'exp', e.target.value)}
-                      className="w-full bg-transparent pl-2 pr-4 text-zinc-100 focus:border-0 focus:outline-0 focus:ring-0 text-xs cursor-pointer"
-                    >
-                      <option value="" className="bg-zinc-900 text-zinc-400">
-                        {lang?.trackexp || '18+'}
-                      </option>
-                      <option value="0" className="bg-zinc-900">{lang?.trackexpN || 'Нет (0+)'}</option>
-                      <option value="1" className="bg-zinc-900">{lang?.trackexpY || 'Да (18+)'}</option>
-                    </select>
-                  </div>
+                  <SelectDropdown compact tiny triggerClassName="h-10!" className="w-full! min-w-0 sm:w-32! sm:self-center" ariaLabel={explicitLabel} required
+                    value={t.exp} onChange={value => updateAlbumTrack(idx, 'exp', value)} options={explicitOptions} placeholder={explicitLabel} emptyLabel={unspecified} />
 
                   {/* Audio Upload File Button */}
                   <div className="flex items-center gap-2 shrink-0">

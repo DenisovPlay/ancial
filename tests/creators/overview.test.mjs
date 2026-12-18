@@ -17,6 +17,10 @@ function load(file, mocks = {}) {
   return exports;
 }
 
+const DropdownFixture = { default: ({ id, value, onChange, options, required, placeholder }) =>
+  h('div', { id, 'data-value': value, 'aria-required': required || undefined, 'data-placeholder': placeholder },
+    [...(required ? [] : [{ value: '', label: placeholder }]), ...options].map(option =>
+      h('button', { key: option.value, type: 'button', onClick: () => onChange(option.value) }, option.label))) };
 const Image = { default: ({ src, alt }) => h('img', { src, alt }) };
 const common = {
   react: { ...React, default: React },
@@ -54,6 +58,7 @@ test('both Creators layouts share the same navigation, dropdowns, action and act
     '../context/AuthContext': { useAuth: () => ({ lang: { create: 'Create', back: 'Back' }, isAuthenticated: true }) },
     'next/navigation': { usePathname: () => path, useRouter: () => ({ push: href => visits.push(href) }) },
     '../hooks/useDragScroll': load('hooks/useDragScroll.ts'),
+    '../lib/use-appearance': { useAppearanceMotion: () => ({ menu: true }) },
     './creators-navigation': load('creators/creators-navigation.ts'),
   };
   const noop = () => null;
@@ -72,13 +77,15 @@ test('both Creators layouts share the same navigation, dropdowns, action and act
     '../../context/AuthContext': mocks['../context/AuthContext'],
     '../../creators/creators-workspace': { default: Workspace },
   }).default;
-  const menuLinks = () => Array.from(document.querySelectorAll('[data-dropdown-menu] a'), a => a.getAttribute('href'));
+  const menuLinks = () => Array.from(document.querySelectorAll('[data-dropdown-menu] a'), a => a)
+    .filter(link => !link.closest('[inert]')).map(link => link.getAttribute('href'));
   const toggle = label => act(() => document.querySelector(`[aria-label="${label}"]`).click());
   const navItems = () => Array.from(document.querySelectorAll('nav a, nav button'));
   window.HTMLElement.prototype.scrollTo = function (options) { scrolls.push([this.querySelector('[data-topic-active="true"]')?.textContent, options.behavior]); };
   await render(h(Layout));
   assert.ok(document.querySelector('img[src="/img/logos/creators.svg"]'));
   assert.equal(document.querySelector('nav [aria-current="page"]').getAttribute('href'), '/creators');
+  assert.ok(navItems()[0].classList.contains('bg-white!'));
   assert.deepEqual(navItems().map(tab => tab.textContent), ['Обзор', 'ZYNT', 'PULSE', 'OAuth', 'Поддержка']);
   assert.deepEqual(navItems().map(tab => tab.querySelector('use')?.getAttribute('href')), [
     '#IC-home', '#IC-app-gamepad', '#IC-music', '#IC-link', '#IC-chats',
@@ -87,15 +94,60 @@ test('both Creators layouts share the same navigation, dropdowns, action and act
   assert.deepEqual(visits, ['/apps/library']);
   assert.equal(document.querySelectorAll('[aria-label="Create"]').length, 1);
   await toggle('Create');
-  const actions = menuLinks();
-  for (const href of ['/pulse/create/upload?mode=single', '/pulse/create/upload?mode=album', '/creators/games/new', '/creators/games/achievements/new', '/creators/oauth/new']) {
-    assert.ok(actions.includes(href), href);
-  }
+  const menuButtons = () => Array.from(document.querySelectorAll('[data-dropdown-menu] button'))
+    .filter(button => !button.closest('[inert]'));
+  const clickMenuButton = label => act(() => menuButtons().find(button => button.textContent === label).click());
+  const escapeMenu = () => act(() => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  assert.deepEqual(menuButtons().map(button => button.textContent), ['Музыка', 'Игры']);
+  assert.deepEqual(menuLinks(), ['/creators/oauth/new']);
+
+  const frame = document.querySelector('[data-create-view]');
+  const rootPanel = frame.querySelector('[data-create-panel="root"]');
+  const gamesPanel = frame.querySelector('[data-create-panel="games"]');
+  assert.ok(frame.classList.contains('transition-[height]'));
+  assert.ok(frame.classList.contains('duration-150'));
+  assert.ok(gamesPanel.classList.contains('transition-transform'));
+  assert.ok(gamesPanel.classList.contains('duration-150'));
+  assert.ok(rootPanel.classList.contains('p-1'));
+  assert.ok(gamesPanel.classList.contains('p-1'));
+  assert.ok(frame.classList.contains('h-37'));
+  await clickMenuButton('Игры');
+  assert.equal(document.querySelector('[aria-label="Create"]').getAttribute('aria-expanded'), 'true');
+  assert.equal(document.querySelector('[data-create-view]'), frame);
+  assert.equal(frame.dataset.createView, 'games');
+  assert.ok(rootPanel.hasAttribute('inert'));
+  assert.ok(rootPanel.classList.contains('-translate-x-full'));
+  assert.equal(gamesPanel.getAttribute('aria-hidden'), 'false');
+  assert.deepEqual(menuLinks(), ['/creators/games/new', '/creators/games/achievements/new', '/creators/games/developer/new']);
+  assert.ok(frame.classList.contains('h-49'));
+  assert.ok(gamesPanel.contains(document.activeElement));
+  await clickMenuButton('Back: Игры');
+  assert.equal(frame.dataset.createView, 'root');
+  assert.ok(gamesPanel.hasAttribute('inert'));
+  assert.match(document.activeElement.textContent, /Игры/);
+
+  await clickMenuButton('Музыка');
+  assert.equal(frame.dataset.createView, 'music');
+  assert.ok(frame.classList.contains('h-49'));
+  assert.deepEqual(menuLinks(), ['/pulse/create/upload?mode=single', '/pulse/create/upload?mode=album', '/pulse/create/edit-artist']);
+  await escapeMenu();
+  assert.deepEqual(menuLinks(), ['/creators/oauth/new']);
+  await clickMenuButton('Игры');
   await toggle('Create');
+  await toggle('Create');
+  assert.deepEqual(menuLinks(), ['/creators/oauth/new']);
+  await escapeMenu();
+  assert.equal(document.querySelector('[aria-label="Create"]').getAttribute('aria-expanded'), 'false');
+  path = '/creators/games/overview';
+  await render(h(Layout));
+  assert.equal(document.querySelectorAll('[aria-label="Create"]').length, 1);
   path = '/creators/games/achievements';
   await render(h(Layout));
+  assert.equal(document.querySelectorAll('[aria-label="Create"]').length, 1);
   assert.equal(document.querySelector('nav [data-topic-active="true"]').textContent, 'ZYNT');
-  assert.ok(navItems()[1].classList.contains('bg-lime-400/15'));
+  assert.ok(navItems()[1].classList.contains('bg-lime-400!'));
+  assert.ok(navItems()[1].classList.contains('text-zinc-800!'));
+  assert.ok(!navItems()[1].querySelector('svg').classList.contains('text-lime-400'));
   await toggle('ZYNT');
   assert.deepEqual(menuLinks(), ['/creators/games/overview', '/creators/games', '/creators/games/developer', '/creators/games/achievements']);
   assert.deepEqual(Array.from(document.querySelectorAll('[data-dropdown-menu] [aria-current]'), a => a.getAttribute('href')), ['/creators/games/achievements']);
@@ -106,15 +158,20 @@ test('both Creators layouts share the same navigation, dropdowns, action and act
   await render(h(PulseLayout));
   assert.deepEqual(navItems().map(tab => tab.textContent), ['Обзор', 'ZYNT', 'PULSE', 'OAuth', 'Поддержка']);
   assert.equal(document.querySelector('nav [data-topic-active="true"]').textContent, 'PULSE');
-  assert.ok(navItems()[2].classList.contains('bg-purple-400/15'));
+  assert.ok(navItems()[2].classList.contains('bg-purple-400!'));
   await toggle('PULSE');
   assert.deepEqual(menuLinks(), ['/pulse/create', '/pulse/create/tracks', '/pulse/create/albums', '/pulse/create/artists']);
   assert.deepEqual(Array.from(document.querySelectorAll('[data-dropdown-menu] [aria-current]'), a => a.getAttribute('href')), ['/pulse/create/albums']);
   await toggle('PULSE');
-  await toggle('Create');
-  assert.deepEqual(menuLinks(), actions);
+  assert.equal(document.querySelectorAll('[aria-label="Create"]').length, 1);
   await act(() => new Promise(resolve => setTimeout(resolve, 130)));
   assert.deepEqual(scrolls.at(-1), ['PULSE', 'smooth']);
+  path = '/creators/oauth/edit';
+  await render(h(Layout));
+  assert.ok(navItems()[3].classList.contains('bg-blue-400!'));
+  assert.ok(navItems()[4].classList.contains('hover:bg-sky-400!'));
+  assert.equal(document.querySelectorAll('[aria-label="Create"]').length, 1);
+
 }));
 
 test('one project list: scoped rows, bounded reads, skeleton, partial failure, retry and genuine empty state', () => withDom(async render => {
@@ -217,11 +274,16 @@ test('OAuth keeps list, creation and editing separate and preserves the authoriz
   const { default: Editor, EditOAuthEditor } = load('creators/oauth/oauth-editor.tsx', mocks);
   await render(h(List));
   assert.equal(document.querySelector('form, input, textarea'), null);
-  assert.ok(document.querySelector('a[href="/creators/oauth/new"]'));
+  assert.equal(document.querySelector('a[href="/creators/oauth/new"]'), null);
   assert.ok(document.querySelector('a[href="/creators/oauth/edit?id=client-a"]'));
   path = '/creators/oauth/new';
   await render(h(Editor));
   assert.equal(document.querySelector('form input').value, '');
+  const callbacks = document.querySelector('#oauth-callbacks');
+  assert.equal(callbacks.placeholder, 'До 5-ти, с новой строки');
+  assert.ok(callbacks.classList.contains('-mt-3'));
+  assert.ok(callbacks.parentElement.parentElement.classList.contains('gap-y-0.5'));
+  assert.equal(document.querySelector('#oauth-callback-help'), null);
   assert.ok(document.querySelector('main').classList.contains('w-full'));
   assert.ok(!document.querySelector('main').classList.contains('max-w-3xl'));
   path = '/creators/oauth/edit';
@@ -250,6 +312,7 @@ test('ZYNT management views defer developer and achievement forms to separate de
     'next/link': common['next/link'],
     '../account-form-style': formStyle,
     './game-image-picker': { publishClass: '' },
+    '../../components/select-dropdown': DropdownFixture,
     '../../components/error-state': error,
     '../../components/skeletons': skeletons,
     '../../components/loading-button': { LoadingButton: ({ type, children }) => h('button', { type }, children) },
@@ -258,9 +321,16 @@ test('ZYNT management views defer developer and achievement forms to separate de
   }).default;
   await render(h(Achievement));
   assert.equal(document.querySelector('form'), null);
-  assert.ok(document.querySelector('a[href="/creators/games/achievements/new"]'));
+  assert.equal(document.querySelector('a[href="/creators/games/achievements/new"]'), null);
   await render(h(Achievement, { mode: 'create' }));
-  assert.ok(document.querySelector('form select option[value="7"]'));
+  assert.equal(document.querySelector('form select'), null);
+  const gameDropdown = document.querySelector('#achievement-game');
+  assert.equal(gameDropdown.getAttribute('aria-required'), 'true');
+  assert.equal(gameDropdown.dataset.placeholder, 'Не выбрано');
+  assert.equal(gameDropdown.dataset.value, '');
+  await act(() => gameDropdown.querySelector('button').click());
+  assert.equal(gameDropdown.dataset.value, '7');
+  assert.ok(gameDropdown.closest('fieldset').classList.contains('gap-y-0.5'));
   const Developer = load('creators/games/developer/page.tsx', {
     'next/link': common['next/link'],
     '../../../apps/developer/api': { developerApi: { mine: async () => ({
@@ -277,4 +347,201 @@ test('ZYNT management views defer developer and achievement forms to separate de
   assert.equal(document.querySelector('form, input, textarea'), null);
   assert.ok(document.querySelector('a[href="/creators/games/developer/edit"]'));
   assert.ok(document.querySelector('a[href="/apps/developer/8"]'));
+  assert.equal(document.querySelector('a[href="/creators/games/developer/new"]'), null);
+}));
+
+test('developer creation opens the existing editor if there is already a profile', () => withDom(async render => {
+  const navigations = [];
+  const writes = [];
+  const profile = { id: 8, name: 'Studio', community_id: 12 };
+
+  let groupsLoaded = false;
+  const router = { replace: path => navigations.push(path) };
+  const blank = () => null;
+  const Editor = load('creators/games/developer-editor.tsx', {
+    'next/link': common['next/link'],
+    'next/navigation': { useRouter: () => router },
+    '../account-form-style': load('creators/account-form-style.ts'),
+    '../../components/select-dropdown': DropdownFixture,
+    '../../apps/developer/api': { developerApi: { mine: async () => ({ profile }), save: async input => { writes.push(input); return { ...profile, ...input }; } } },
+    './game-image-picker': { default: blank },
+    '../../components/loading-button': { LoadingButton: blank },
+    '../../components/skeletons': { SkeletonFields: blank },
+    '../../components/error-state': { default: blank },
+    '../../context/AuthContext': { useAuth: () => ({ lang: {} }) },
+    '../../context/NotificationContext': { useNotification: () => ({ showNote: blank }) },
+    '../../lib/api-v2': { AncialAPI: { getManagedCommunities: async () => { groupsLoaded = true; return { communities: [{ id: 12, name: 'First' }, { id: 13, name: 'Second' }] }; } } },
+    '../../lib/upload': {},
+  }).default;
+  await render(h(Editor, { mode: 'new' }));
+  assert.deepEqual(navigations, ['/creators/games/developer/edit']);
+  assert.equal(groupsLoaded, false);
+  assert.equal(document.querySelector('form'), null);
+  await render(h(Editor, { mode: 'edit' }));
+  assert.equal(document.querySelector('select'), null);
+  const community = document.querySelector('#developer-community');
+  assert.equal(community.dataset.value, '12');
+  assert.ok(community.parentElement.classList.contains('gap-y-0.5'));
+  const nativeFormData = globalThis.FormData;
+  globalThis.FormData = window.FormData;
+  try {
+    await act(() => community.querySelector('button:first-child').click());
+    assert.equal(community.dataset.value, '');
+    await act(() => document.querySelector('form').requestSubmit());
+    assert.equal(writes.at(-1).community_id, null);
+    await act(() => document.querySelector('#developer-community button:last-child').click());
+    await act(() => document.querySelector('form').requestSubmit());
+    assert.equal(writes.at(-1).community_id, 13);
+  } finally {
+    globalThis.FormData = nativeFormData;
+  }
+}));
+
+test('Pulse creator pages keep creation centralized without removing existing item actions', () => {
+  const page = path => readFileSync(new URL(`../../app/pulse/create/${path}`, import.meta.url), 'utf8');
+  for (const path of ['page.tsx', 'tracks/page.tsx', 'albums/page.tsx', 'artists/page.tsx']) {
+    assert.doesNotMatch(page(path), /href="\/pulse\/create\/(upload\?|edit-artist")/, path);
+  }
+  for (const [path, route] of [['tracks', 'edit-track'], ['albums', 'edit-album'], ['artists', 'edit-artist']]) {
+    assert.ok(page(`${path}/page.tsx`).includes(`/pulse/create/${route}?id=`), path);
+  }
+});
+
+test('Pulse release editor wires both original modes to the shared Liquid selector', () => withDom(async render => {
+  window.history.replaceState(null, '', '/pulse/create/upload?mode=album&source=creators#release');
+  const replace = window.history.replaceState.bind(window.history);
+  const subscribe = (change) => {
+    window.addEventListener('historychange', change);
+    return () => window.removeEventListener('historychange', change);
+  };
+  window.history.replaceState = (...args) => {
+    replace(...args);
+    window.dispatchEvent(new window.Event('historychange'));
+  };
+
+  const toButton = (option, value, onChange) => h('button', {
+    key: option.value, type: 'button', className: option.className, 'aria-pressed': option.value === value,
+    onClick: () => onChange(option.value),
+  }, option.label);
+  const renderNothing = () => null;
+  const notes = [];
+  const publish = () => [...document.querySelectorAll('button')].find(button => button.textContent.startsWith('Опубликовать'));
+  const Upload = load('pulse/create/upload/upload-content.tsx', {
+    react: common.react,
+    'next/navigation': { useSearchParams: () => new URLSearchParams(React.useSyncExternalStore(subscribe, () => window.location.search)), useRouter: () => ({}) },
+    '../../../context/AuthContext': { useAuth: () => ({ lang: {}, isAuthenticated: true }) },
+    '../../../context/NotificationContext': { useNotification: () => ({ showNote: note => notes.push(note.content) }) },
+    '../../../lib/api-v2': { AncialAPI: { pulseManagement: async () => [] } },
+    '../../../lib/upload': {},
+    '../../pulse-constants': { PULSE_GENRES: ['Rock'], PULSE_MOODS: [{ id: 'happy', labelKey: 'happy' }], PULSE_TRACK_LANGUAGES: [{ code: '', label: '—' }, { code: 'en', label: 'English' }] },
+    '../pulse-artist-link-picker': { PulseArtistLinkPicker: renderNothing },
+    '../../../components/app-image': Image,
+    '../../../components/svg-icon': { default: renderNothing },
+    '../../../components/loading-button': { LoadingButton: ({ children, onClick }) => h('button', { onClick }, children) },
+    '../../../components/select-dropdown': { default: props => h('div', { 'data-select': props.id || 'compact', 'data-value': props.value, 'data-placeholder': props.placeholder, 'data-empty-label': props.emptyLabel, 'data-required': props.required ? 'true' : undefined, 'data-tiny': props.tiny ? 'true' : undefined, 'data-trigger-class': props.triggerClassName },
+      props.options.map(option => h('button', { key: option.value, type: 'button', onClick: () => props.onChange(option.value) }, option.label))) },
+    '../../../components/liquid-segmented': { LiquidSegmented: ({ options, value, onChange }) =>
+      h('div', { 'data-shared-liquid': true }, options.map(option => toButton(option, value, onChange))) },
+  }).default;
+  await render(h(Upload));
+  assert.ok(document.querySelector('#album-cover-file'));
+  assert.equal(document.querySelectorAll('[data-select]').length, 5);
+  assert.equal(document.querySelectorAll('[data-select="compact"][data-tiny="true"][data-trigger-class="h-10!"]').length, 3);
+  assert.equal(document.querySelectorAll('select').length, 0);
+  const language = document.querySelector('[data-select="compact"][data-placeholder="Язык трека"]');
+  assert.equal(document.querySelectorAll('[data-select="compact"][data-empty-label="Не выбрано"]').length, 3);
+  assert.deepEqual([...language.querySelectorAll('button')].map(button => button.textContent), ['English']);
+
+  const explicit = document.querySelector('[data-select="compact"][data-required="true"]');
+  assert.equal(explicit.dataset.value, '');
+  await act(() => publish().click());
+  assert.match(notes.at(-1), /плохие слова в треке №1/);
+  await act(() => explicit.querySelector('button').click());
+  assert.equal(explicit.dataset.value, '0');
+  await act(() => publish().click());
+  assert.match(notes.at(-1), /обложку альбома/);
+
+  const buttons = [...document.querySelectorAll('[data-shared-liquid] button')];
+  assert.deepEqual(buttons.map(button => button.textContent), ['Сингл (1 трек)', 'Альбом / EP']);
+  assert.ok(buttons.every(button => button.classList.contains('px-3') && button.classList.contains('whitespace-nowrap')));
+  assert.equal(buttons[1].getAttribute('aria-pressed'), 'true');
+  await act(() => buttons[0].click());
+  assert.ok(document.querySelector('#single-cover-file'));
+  assert.equal(window.location.search, '?mode=single&source=creators');
+  assert.equal(window.location.hash, '#release');
+  assert.equal(buttons[0].getAttribute('aria-pressed'), 'true');
+  const singleExplicit = document.querySelector('[data-select="single-explicit"][data-required="true"]');
+  await act(() => publish().click());
+  assert.match(notes.at(-1), /в треке плохие слова/);
+  await act(() => singleExplicit.querySelectorAll('button')[1].click());
+  assert.equal(singleExplicit.dataset.value, '1');
+  await act(() => publish().click());
+  assert.match(notes.at(-1), /аудиофайл/);
+  const genre = document.querySelector('[data-select="single-genre"]');
+  const mood = document.querySelector('[data-select="single-mood"]');
+  await act(() => { genre.querySelector('button').click(); mood.querySelector('button').click(); });
+  assert.equal(genre.getAttribute('data-value'), 'Rock');
+  assert.equal(mood.getAttribute('data-value'), 'happy');
+  await act(() => buttons[1].click());
+  assert.ok(document.querySelector('#album-cover-file'));
+  assert.equal(window.location.search, '?mode=album&source=creators');
+  await act(() => buttons[0].click());
+  assert.equal(document.querySelector('[data-select="single-genre"]').getAttribute('data-value'), 'Rock');
+  assert.equal(document.querySelector('[data-select="single-mood"]').getAttribute('data-value'), 'happy');
+}));
+
+test('shared SelectDropdown keeps an explicit empty language choice unique', () => withDom(async render => {
+  const changes = [];
+  const Select = load('components/select-dropdown.tsx', {
+    'framer-motion': { AnimatePresence: React.Fragment },
+    '../hooks/use-floating-place': { useFloatingPlace: () => ({ top: 12, left: 8, width: 200, maxHeight: 320 }) },
+    '../hooks/use-needs-scroll': { useNeedsScroll: () => false },
+    '../lib/cn': common['../lib/cn'],
+    '../lib/use-appearance': { useAppearanceMotion: () => ({ menu: false }) },
+    './menu-button': { default: ({ children, className, 'aria-disabled': disabled, tabIndex, onClick }) => h('button', { 'data-option': true, className, 'aria-disabled': disabled, tabIndex, onClick }, children) },
+    './navigation': { DropdownMenuPanel: ({ children }) => h('div', null, children) },
+    './svg-icon': { default: () => null },
+  }).default;
+  const opts = [{ value: '', label: '—' }, { value: 'en', label: 'English' }];
+  await render(h(Select, { value: '', options: opts, placeholder: 'Язык трека', onChange: value => changes.push(value) }));
+  await act(() => document.querySelector('[role="combobox"]').click());
+  const buttons = [...document.querySelectorAll('[data-option]')];
+  assert.deepEqual(buttons.map(button => button.textContent), ['—', 'English']);
+  await act(() => buttons[0].click());
+  assert.deepEqual(changes, ['']);
+  const props = { options: opts.slice(1), placeholder: 'Язык трека', emptyLabel: 'Не выбрано' };
+  const Harness = () => {
+    const [value, setValue] = React.useState('');
+    return h(Select, { ...props, value, onChange: setValue });
+  };
+  await render(h(Harness));
+  const trigger = document.querySelector('[role="combobox"]');
+  assert.equal(trigger.textContent, 'Язык трека');
+  await act(() => trigger.click());
+  const choices = [...document.querySelectorAll('[data-option]')];
+  assert.deepEqual(choices.map(button => button.textContent), ['Не выбрано', 'English']);
+  assert.equal(choices[0].getAttribute('aria-disabled'), 'true');
+  assert.equal(choices[0].tabIndex, -1);
+  assert.ok(!choices[0].classList.contains('active:scale-95'));
+  assert.ok(choices[1].classList.contains('active:scale-95'));
+  await act(() => choices[0].click());
+  assert.ok(document.body.contains(choices[0]));
+  await act(() => choices[1].click());
+  assert.equal(trigger.textContent, 'English');
+  await act(() => trigger.click());
+  const reset = document.querySelector('[data-option]');
+  assert.equal(reset.getAttribute('aria-disabled'), null);
+  await act(() => reset.click());
+  assert.equal(trigger.textContent, 'Язык трека');
+
+  const requiredChanges = [];
+  await render(h(Select, { ...props, required: true, value: 'en', onChange: value => requiredChanges.push(value) }));
+  const requiredTrigger = document.querySelector('[role="combobox"]');
+  assert.equal(requiredTrigger.getAttribute('aria-required'), 'true');
+  await act(() => requiredTrigger.click());
+  const unavailable = document.querySelector('[data-option]');
+  assert.equal(unavailable.getAttribute('aria-disabled'), 'true');
+  await act(() => unavailable.click());
+  assert.deepEqual(requiredChanges, []);
+  assert.ok(document.body.contains(unavailable));
 }));

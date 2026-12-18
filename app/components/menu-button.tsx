@@ -17,6 +17,7 @@ export default function MenuButton({
   wrapperClassName,
   contentClassName,
   dataIndex,
+  disabled,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode; wrapperClassName?: string; contentClassName?: string; dataIndex?: number }) {
   const responsive = useAppearanceMotion().menu;
@@ -53,7 +54,7 @@ export default function MenuButton({
     mouseY.set(-100);
   };
   const pressStart = () => {
-    if (!responsive) return;
+    if (!responsive || disabled || props['aria-disabled'] === true || props['aria-disabled'] === 'true') return;
     pressX.set(1.01);
     pressY.set(0.97);
   };
@@ -79,7 +80,7 @@ export default function MenuButton({
       // Своя ширина обёртки заменяет w-full целиком (иначе w-full и w-auto конфликтуют в cn без merge).
       className={wrapperClassName ?? 'w-full'}
     >
-      <button type="button" {...props} className={cn('relative overflow-hidden', className)}>
+      <button type="button" {...props} disabled={disabled} className={cn('relative overflow-hidden', className)}>
         {responsive ? (
           <m.span className="pointer-events-none absolute inset-0 z-0 rounded-3xl opacity-75" style={{ background: sheen }} />
         ) : null}

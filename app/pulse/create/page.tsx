@@ -139,69 +139,7 @@ export default function PulseCreateOverviewPage() {
             </Link>
           </div>
 
-          {/* 2. Quick Actions */}
-          <div className="w-full flex flex-col gap-3">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
-              <Link
-                href="/pulse/create/upload?mode=single"
-                className="border border-zinc-600/30 bg-zinc-800/40 hover:bg-zinc-800/70 rounded-full flex flex-col justify-between gap-3 duration-300 active:scale-95 group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-purple-500/20 border border-purple-500/30 flex items-center justify-center shrink-0 group-hover:scale-105 duration-300">
-                    <Icon name="IC-music" className="inline w-6 h-6 fill-purple-400" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-base font-semibold text-white">
-                      {lang?.creators_upload_single || 'Загрузить сингл'}
-                    </span>
-                    <span className="text-xs text-zinc-400">
-                      {lang?.creators_upload_single_desc || 'Опубликуйте один трек со своей обложкой'}
-                    </span>
-                  </div>
-                </div>
-              </Link>
-
-              <Link
-                href="/pulse/create/upload?mode=album"
-                className="border border-zinc-600/30 bg-zinc-800/40 hover:bg-zinc-800/70 rounded-full flex flex-col justify-between gap-3 duration-300 active:scale-95 group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center shrink-0 group-hover:scale-105 duration-300">
-                    <Icon name="IC-album" className="inline w-6 h-6 fill-blue-400" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-base font-semibold text-white">
-                      {lang?.creators_create_album || 'Создать альбом'}
-                    </span>
-                    <span className="text-xs text-zinc-400">
-                      {lang?.creators_create_album_desc || 'Соберите релиз или EP из нескольких треков'}
-                    </span>
-                  </div>
-                </div>
-              </Link>
-
-              <Link
-                href="/pulse/create/edit-artist"
-                className="border border-zinc-600/30 bg-zinc-800/40 hover:bg-zinc-800/70 rounded-full flex flex-col justify-between gap-3 duration-300 active:scale-95 group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0 group-hover:scale-105 duration-300">
-                    <Icon name="IC-user" className="inline w-6 h-6 fill-emerald-400" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-base font-semibold text-white">
-                      {lang?.creators_new_artist || 'Новый артист'}
-                    </span>
-                    <span className="text-xs text-zinc-400">
-                      {lang?.creators_new_artist_desc || 'Создайте карточку артиста для дистрибуции'}
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            </div>
-          </div>
-
-          {/* 3. Recent Tracks */}
+          {/* 2. Recent Tracks */}
           <div className="w-full flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
               <span className="text-2xl font-bold text-zinc-200">
@@ -223,12 +161,6 @@ export default function PulseCreateOverviewPage() {
                 <span className="text-zinc-400 text-sm">
                   {lang?.creators_no_tracks || 'У вас пока нет загруженных треков'}
                 </span>
-                <Link
-                  href="/pulse/create/upload?mode=single"
-                  className="px-4 py-2 rounded-full bg-white text-black font-semibold text-sm hover:bg-zinc-200 active:scale-95 duration-300 shadow"
-                >
-                  {lang?.creators_upload_first_track || 'Загрузить первый трек'}
-                </Link>
               </div>
             ) : (
               <div className="flex flex-col gap-3 w-full">

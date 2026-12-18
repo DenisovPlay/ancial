@@ -17,6 +17,9 @@ type PlaybackID = { loadID: number; step: number };
 
 type AudioEventPayload = PlaybackID & {
   track?: QueueTrack;
+  revision?: number;
+  failed?: boolean;
+  recoverable?: boolean;
   seekID?: number;
   type: string;
   src?: string;
@@ -31,7 +34,7 @@ type AudioEventPayload = PlaybackID & {
 
 type ZypoAudioPluginInterface = {
   setQueue(options: PlaybackID & { tracks: QueueTrack[] }): Promise<void>;
-  loadTrack(options: { url: string; loadID: number }): Promise<AudioEventPayload>;
+  loadTrack(options: { url: string; loadID: number; resumeAt?: number; durationHint?: number }): Promise<AudioEventPayload>;
   play(options: PlaybackID & { restartEnded: boolean }): Promise<AudioEventPayload>;
   pause(): Promise<AudioEventPayload>;
   stop(options: { loadID: number }): Promise<AudioEventPayload>;
@@ -97,6 +100,10 @@ export class NativeIosAudioElement {
 
   private readonly bridge: ReturnType<typeof getPlugin>;
   private confirmedSeek = 0;
+  private receivedRevision = 0;
+  private recoveryVersion = 0;
+  private recoverable = false;
+  get failureVersion() { return this.recoverable ? this.recoveryVersion : undefined; }
 
   constructor(bridge = getPlugin()) {
     this.bridge = bridge;
@@ -111,33 +118,38 @@ export class NativeIosAudioElement {
     if (document.hidden || !this._src) return;
     void this.bridge.then(({ plugin }) => plugin.getState()).then(state => {
       const wasPaused = this._paused;
-      this.receive({ ...state, type: state.ended ? 'ended' : 'timeupdate' });
+      this.receive({ ...state, type: state.ended ? 'ended' : state.failed && (state.step > this.step || !this._error) ? 'error' : 'timeupdate' });
       if (this._paused !== wasPaused && !this._ended) this.dispatch(this._paused ? 'pause' : 'play');
     }).catch((error: unknown) => console.error('Pulse state refresh failed', error));
   };
 
   private receive(data: AudioEventPayload) {
-    if (data.loadID !== this.loadSeq || data.step < this.step) return;
+    if (data.loadID !== this.loadSeq || data.step < this.step ||
+      (data.revision !== undefined && data.revision < this.receivedRevision)) return;
     if (data.seekID !== undefined && data.seekID < this.confirmedSeek) return;
+    const wasEnded = data.step === this.step && this._ended;
+    if (wasEnded && (data.type === 'ended' || data.type === 'error')) return;
     if (data.step > this.step) {
       if (!data.track) return;
       this.step = data.step;
       this.queueSeq++;
       this.seekSeq++;
+      this.recoveryVersion++;
       this.seeking = false;
       this.activeTrack = data.track;
       this.src = data.src ?? data.track.url;
       this._buffering = true;
       this.syncFromPayload(data);
       this.dispatch('advance');
-      if (data.type !== 'advance') {
+      if (data.type !== 'advance' && data.type !== 'loadstart') {
         this.dispatch('loadstart');
         if (this._duration > 0) this.dispatch('canplay');
       }
     }
+    if (data.revision !== undefined) this.receivedRevision = data.revision;
     if (data.type === 'advance') return;
     if (data.seekID !== undefined && !this.seeking) this.confirmedSeek = data.seekID;
-    if (data.type === 'ended' && (this.seeking || this._ended)) return;
+    if (data.type === 'ended' && this.seeking) return;
     this.syncFromPayload(data);
     this.dispatch(data.type);
   }
@@ -189,9 +201,14 @@ export class NativeIosAudioElement {
     }
     if (data.type === 'loadedmetadata' || data.type === 'canplay' || data.type === 'playing') {
       this._readyState = 4;
-      this._error = null;
+      if (data.type !== 'loadedmetadata') {
+        this._error = null;
+        this.recoverable = false;
+      }
     } else if (data.type === 'error') {
       this._buffering = true;
+      this._paused = true;
+      this.recoverable = data.recoverable !== false;
       this._error = { code: 2, message: 'Native audio error' } as MediaError;
     }
   }
@@ -241,6 +258,7 @@ export class NativeIosAudioElement {
     this._syncAtMs = typeof performance !== 'undefined' ? performance.now() : 0;
     this._ended = false;
     const request = ++this.seekSeq;
+    this.recoveryVersion++;
     this.seeking = true;
     this._buffering = true;
     void this.bridge.then(async ({ plugin }) => {
@@ -277,21 +295,33 @@ export class NativeIosAudioElement {
     }
   }
 
-  load() {
+  load() { this.loadAt(0); }
+
+  retryFailedPlayback(version: number): Promise<void> {
+    if (version !== this.failureVersion || !this._error || this._ended || !this._src) return Promise.resolve();
+    this.loadAt(this._currentTime);
+    return this.play();
+  }
+
+  private loadAt(resumeAt: number) {
+    const durationHint = this._duration;
     const loadID = ++this.loadSeq;
     this.playSeq++;
+    this.recoveryVersion++;
     this.seekSeq++;
     this.queueSeq++;
     this.step = 0;
     this.activeTrack = undefined;
     this.confirmedSeek = 0;
+    this.receivedRevision = 0;
     this.seeking = false;
     this._buffering = true;
     this._syncAtMs = 0;
-    this._currentTime = 0;
-    this._duration = 0;
+    this._currentTime = resumeAt;
+    this._duration = resumeAt > 0 ? durationHint : 0;
     this._ended = false;
     this._error = null;
+    this.recoverable = false;
     this._readyState = 0;
     const src = this._src;
     this.pendingLoad = this.bridge.then(async ({ plugin }) => {
@@ -301,18 +331,19 @@ export class NativeIosAudioElement {
         return;
       }
       const url = await this.fileUrl(src);
-      if (loadID === this.loadSeq) await plugin.loadTrack({ url, loadID });
+      if (loadID === this.loadSeq) await plugin.loadTrack({ url, loadID, resumeAt, durationHint: resumeAt > 0 ? durationHint : 0 });
     }).catch((error: unknown) => {
       if (loadID !== this.loadSeq) return;
       this.cachedFile = null;
       console.error('Pulse load failed', error);
-      this.receive({ loadID, step: 0, type: 'error', paused: true });
+      this.receive({ loadID, step: 0, type: 'error', paused: true, recoverable: !this._paused });
     });
   }
 
   async play(restartEnded = false): Promise<void> {
     // Background resume/late play must not rewind the item that just finished.
     if (this._ended && !restartEnded) return;
+    if (this._error && restartEnded) this.loadAt(this._currentTime);
     const request = ++this.playSeq;
     const id = { loadID: this.loadSeq, step: this.step };
     this._paused = false;
@@ -322,11 +353,14 @@ export class NativeIosAudioElement {
       (this._ended && !restartEnded) || this._error || !this._src) return;
     const state = await plugin.play({ ...id, restartEnded });
     if (request === this.playSeq && state.loadID === this.loadSeq && state.step === this.step &&
-      (state.seekID ?? 0) >= this.confirmedSeek) this.syncFromPayload(state);
+      (state.seekID ?? 0) >= this.confirmedSeek &&
+      (state.revision === undefined || state.revision >= this.receivedRevision)) this.syncFromPayload(state);
   }
 
   pause() {
     this.playSeq++;
+    this.recoveryVersion++;
+    this.recoverable = false;
     this._currentTime = this.currentTime;
     this._syncAtMs = 0;
     this._paused = true;

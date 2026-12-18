@@ -13,12 +13,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(handleAudioInterruption(_:)),
-            name: AVAudioSession.interruptionNotification,
-            object: AVAudioSession.sharedInstance()
-        )
-        NotificationCenter.default.addObserver(
-            self,
             selector: #selector(handleMediaServicesReset),
             name: AVAudioSession.mediaServicesWereResetNotification,
             object: AVAudioSession.sharedInstance()
@@ -26,27 +20,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
-    private func configureAudioSession() {
-        let session = AVAudioSession.sharedInstance()
-        do {
-            try session.setCategory(.playback, mode: .default, options: [])
-            try session.setActive(true)
-        } catch {
-            print("[AudioSession] Failed to configure: \(error)")
-        }
-    }
-
-    @objc private func handleAudioInterruption(_ notification: Notification) {
-        guard let info = notification.userInfo,
-              let typeValue = info[AVAudioSessionInterruptionTypeKey] as? UInt,
-              let type = AVAudioSession.InterruptionType(rawValue: typeValue) else { return }
-        if type == .ended {
-            configureAudioSession()
-        }
-    }
-
     @objc private func handleMediaServicesReset() {
-        configureAudioSession()
+        // Restore the category only. The owner of playback decides whether to resume.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
     }
 
     func applicationWillResignActive(_ application: UIApplication) {
@@ -81,10 +57,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
+extension ZypoExportRouter: Router {}
+
 /// Основной экран: WebView занимает только безопасную зону (между статус-баром и индикатором «домой», над клавиатурой),
 /// а вокруг — чёрный контейнер. Так фиксированные элементы страницы (меню, плееры, шапки) стоят на месте и не
 /// «прыгают» при переходах, как это бывает при contentInset, а затемнение под статус-баром работает как на Android.
 class MainViewController: CAPBridgeViewController {
+    override func router() -> Router {
+        return ZypoExportRouter()
+    }
+
     /// Отступ сверху = безопасная зона окна (статус-бар/«остров»); safeAreaLayoutGuide контейнера, подставленного
     /// после загрузки, мог остаться нулевым — страница уезжала под статус-бар.
     private lazy var topConstraint: NSLayoutConstraint = {
