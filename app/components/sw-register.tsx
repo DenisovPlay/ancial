@@ -31,7 +31,7 @@ const EXTENDED_OFFLINE_ROUTES = [
   '/feed/create',
   '/pulse/library/dislikes',
   '/pulse/search',
-  '/pulse/create',
+  '/creators/pulse',
   '/wallet/history',
   '/wallet/merchant',
   '/settings/account',

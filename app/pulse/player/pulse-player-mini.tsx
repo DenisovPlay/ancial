@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject,
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from '../pulse-image';
 import { cn, formatPlaybackTime } from '../player/player-utils';
 import { PulseRangeTrack } from './pulse-range-track';
+import { usesPulseBottomPlayerOnDesktop } from './pulse-player-visibility';
 import { usePulseTint } from './use-pulse-tint';
 import { useIsListenFollower } from './listen-along';
 import { useRemoteDevices } from './remote-devices';
@@ -144,8 +145,7 @@ export function PulsePlayerMini({
   const desktopSeekTime = activeSeekSlider === 'desktop' ? seekValue : currentTime;
 
   // ПК: нижний мини-плеер только в Pulse, на остальных страницах — вертикальный под навигацией.
-  const miniPath = usePathname() ?? '';
-  const isMessages = !(miniPath === '/pulse' || miniPath.startsWith('/pulse/') || miniPath.startsWith('/new/pulse'));
+  const usesDesktopRail = !usesPulseBottomPlayerOnDesktop(usePathname());
   // Телефон: есть место между пилюлями навигации — встаём туда (не в шапке чата).
   const navDockRaw = useSyncExternalStore(subscribeNavDock, getNavDock, getServerNavDock);
   const navDock = docked ? null : navDockRaw;
@@ -431,7 +431,7 @@ export function PulsePlayerMini({
     // короткий сдвиг + лёгкий масштаб (здесь) и растворение (на пилюле).
     // Место в шапке держится и в скрытом состоянии, чтобы лента не прыгала.
     return (
-      <div className={cn('pt-3 lg:pt-1.5', isMessages && 'lg:hidden')}>
+      <div className={cn('pt-3 lg:pt-1.5', usesDesktopRail && 'lg:hidden')}>
         <div
           aria-hidden={!isVisible}
           className={cn(
@@ -461,7 +461,7 @@ export function PulsePlayerMini({
         // (200% от высоты обёртки не перекрывали отступ над навигацией). Уход быстрее появления.
         // ПК, мессенджер: нижний уезжает вниз, его место занимает вертикальный под навигацией.
         // Вертикальный не влез по высоте окна (data-pulse-rail-off) — нижний остаётся.
-        isMessages && 'lg:[html:not([data-pulse-rail-off])_&]:pointer-events-none lg:[html:not([data-pulse-rail-off])_&]:!translate-y-[calc(100%_+_5rem)]',
+        usesDesktopRail && 'lg:[html:not([data-pulse-rail-off])_&]:pointer-events-none lg:[html:not([data-pulse-rail-off])_&]:!translate-y-[calc(100%_+_5rem)]',
         'pulse-player-mini-host fixed inset-x-0 bottom-16 z-[60] flex justify-center px-1.5 pb-2.5 transition-transform motion-reduce:transition-none starting:translate-y-[calc(100%_+_5rem)] lg:bottom-1.5 lg:justify-end lg:pb-1.5',
         MINI_EASE,
         isVisible

@@ -6,7 +6,7 @@ import { uploadImage } from '../../../lib/upload';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { PULSE_GENRES, PULSE_TRACK_LANGUAGES } from '../../pulse-constants';
+import { PULSE_GENRES, PULSE_TRACK_LANGUAGES } from '../../../pulse/pulse-constants';
 import { PulseArtistLinkPicker } from '../pulse-artist-link-picker';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
@@ -164,7 +164,7 @@ function EditAlbumContent() {
     AncialAPI.pulseManagement('album', 'update', data)
       .then(() => {
         showNote({ content: lang?.creators_album_updated || 'Альбом обновлён!', type: 'success', time: 3 });
-        router.push('/pulse/create/albums');
+        router.push('/creators/pulse/albums');
       })
       .catch((err: unknown) => {
         const rawMsg =

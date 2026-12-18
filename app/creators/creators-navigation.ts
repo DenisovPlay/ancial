@@ -24,12 +24,12 @@ export function getCreatorsNavigation(lang?: Record<string, string> | null): Cre
       ],
     },
     {
-      id: 'pulse', root: '/pulse/create', label: 'PULSE', icon: 'IC-music', accent: 'music',
+      id: 'pulse', root: '/creators/pulse', label: 'PULSE', icon: 'IC-music', accent: 'music',
       items: [
-        { href: '/pulse/create', label: overview, icon: 'IC-home' },
-        { href: '/pulse/create/tracks', label: lang?.tracks || 'Треки', icon: 'IC-music', aliases: ['/pulse/create/edit-track', '/pulse/create/lyrics'] },
-        { href: '/pulse/create/albums', label: lang?.albums || 'Альбомы', icon: 'IC-album', aliases: ['/pulse/create/edit-album'] },
-        { href: '/pulse/create/artists', label: lang?.artists || 'Артисты', icon: 'IC-user', aliases: ['/pulse/create/edit-artist'] },
+        { href: '/creators/pulse', label: overview, icon: 'IC-home' },
+        { href: '/creators/pulse/tracks', label: lang?.tracks || 'Треки', icon: 'IC-music', aliases: ['/creators/pulse/edit-track', '/creators/pulse/lyrics'] },
+        { href: '/creators/pulse/albums', label: lang?.albums || 'Альбомы', icon: 'IC-album', aliases: ['/creators/pulse/edit-album'] },
+        { href: '/creators/pulse/artists', label: lang?.artists || 'Артисты', icon: 'IC-user', aliases: ['/creators/pulse/edit-artist'] },
       ],
     },
     { href: '/creators/oauth', label: 'OAuth', icon: 'IC-link', accent: 'oauth', aliases: ['/creators/oauth/new', '/creators/oauth/edit'] },

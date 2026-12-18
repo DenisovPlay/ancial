@@ -41,7 +41,7 @@ export default function GuidesPage() {
             <div className="w-full text-lg text-zinc-200 px-3 lg:px-0 pt-3 flex flex-col">
                 <span>Теперь рассмотрим <b className="text-lime-500">Creators</b> для публикации альбома:</span>
                 <span>1. <Link className="text-blue-500 hover:text-blue-600 cursor-pointer active:scale-95 duration-300" href="/pulse/my">Откройте</Link> вашу страницу в Pulse.</span>
-                <span>2. Найдите кнопку <Link className="text-blue-500 hover:text-blue-600 cursor-pointer active:scale-95 duration-300" href="/pulse/create/">&quot;Creators&quot;</Link> и нажмите на нее.</span>
+                <span>2. Найдите кнопку <Link className="text-blue-500 hover:text-blue-600 cursor-pointer active:scale-95 duration-300" href="/creators/pulse/">&quot;Creators&quot;</Link> и нажмите на нее.</span>
                 <AppImage width={768} height={332} sizes="(max-width: 420px) 100vw, 384px" src="/img/guides/publish-song/pulse-add-track3.png" loading="lazy" className="max-w-sm rounded-2xl shadow border border-zinc-600/30" alt="Guide step 3"/>
                 <span>3. В верхнем меню выберите &quot;Альбомы&quot; и нажмите на &quot;плюсик&quot;.</span>
                 <AppImage width={768} height={332} sizes="(max-width: 420px) 100vw, 384px" src="/img/guides/publish-song/pulse-add-track4.png" loading="lazy" className="max-w-sm rounded-2xl shadow border border-zinc-600/30" alt="Guide step 4"/>

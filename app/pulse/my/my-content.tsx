@@ -305,7 +305,7 @@ export default function PulseMyContent() {
     <PersonalCollectionLayout
       homeHref="/pulse"
       logo={<PulseLogo className="w-32 md:w-48" />}
-      creatorsHref="/pulse/create"
+      creatorsHref="/creators/pulse"
       creatorsLabel="Pulse Creators"
       avatar={<PersonalCollectionAvatar src={user?.img} alt={decodeHtmlEntities(`${user?.fname ?? ''} ${user?.lname ?? ''}`)} pending />}
       profile={

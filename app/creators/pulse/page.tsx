@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AncialAPI } from '../../lib/api-v2';
 import { useAuth } from '../../context/AuthContext';
-import { getPulseBackgroundColorByMood, } from '../pulse-components';
+import { getPulseBackgroundColorByMood, } from '../../pulse/pulse-components';
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
 import BrandLoader from '../../components/brand-loader';
@@ -91,7 +91,7 @@ export default function PulseCreateOverviewPage() {
             </div>
 
             <Link
-              href="/pulse/create/tracks"
+              href="/creators/pulse/tracks"
               className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 duration-300 cursor-pointer active:scale-95"
             >
               <div className="py-3 pl-3 flex flex-col w-full">
@@ -107,7 +107,7 @@ export default function PulseCreateOverviewPage() {
             </Link>
 
             <Link
-              href="/pulse/create/artists"
+              href="/creators/pulse/artists"
               className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 duration-300 cursor-pointer active:scale-95"
             >
               <div className="py-3 pl-3 flex flex-col w-full">
@@ -123,7 +123,7 @@ export default function PulseCreateOverviewPage() {
             </Link>
 
             <Link
-              href="/pulse/create/albums"
+              href="/creators/pulse/albums"
               className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 duration-300 cursor-pointer active:scale-95"
             >
               <div className="py-3 pl-3 flex flex-col w-full">
@@ -147,7 +147,7 @@ export default function PulseCreateOverviewPage() {
               </span>
               <div className="flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 duration-300">
                 <Link
-                  href="/pulse/create/tracks"
+                  href="/creators/pulse/tracks"
                   className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95"
                 >
                   <Icon name="IC-chevron-right" className="inline w-5 h-5 fill-current" />
@@ -187,7 +187,7 @@ export default function PulseCreateOverviewPage() {
                         )}
 
                         <Link
-                          href={`/pulse/create/edit-track?id=${track.id}`}
+                          href={`/creators/pulse/edit-track?id=${track.id}`}
                           className="flex flex-col min-w-0 group/title cursor-pointer"
                         >
                           <span className="text-base font-semibold text-white truncate group-hover/title:text-zinc-200 transition-colors">
@@ -232,7 +232,7 @@ export default function PulseCreateOverviewPage() {
                         </span>
 
                         <Link
-                          href={`/pulse/create/edit-track?id=${track.id}`}
+                          href={`/creators/pulse/edit-track?id=${track.id}`}
                           aria-label={lang?.edittrack || 'Редактировать трек'}
                           className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                         >

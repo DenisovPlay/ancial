@@ -67,15 +67,15 @@ test('both Creators layouts share the same navigation, dropdowns, action and act
     '../lib/use-live-pathname': { useLivePathname: () => path },
     '../lib/api-v2': {}, '../lib/avatar': {}, '../lib/use-appearance': { useAppearanceMotion: () => ({ menu: false }) },
     './motion-provider': {}, '../lib/nav-dock': {}, '../pulse/player/pulse-player-rail': {},
+    '../pulse/player/pulse-player-visibility': load('pulse/player/pulse-player-visibility.ts'),
     'framer-motion': { m: { div: props => h('div', { ref: props.ref, 'data-dropdown-menu': props['data-dropdown-menu'] }, props.children) },
       AnimatePresence: React.Fragment, useMotionValue: noop, useSpring: noop, useMotionTemplate: noop },
   });
   mocks['./creators-shell'] = load('creators/creators-shell.tsx', mocks);
   const Workspace = load('creators/creators-workspace.tsx', mocks).default;
   const Layout = load('creators/layout.tsx', { './creators-workspace': { default: Workspace } }).default;
-  const PulseLayout = load('pulse/create/layout.tsx', {
+  const PulseLayout = load('creators/pulse/layout.tsx', {
     '../../context/AuthContext': mocks['../context/AuthContext'],
-    '../../creators/creators-workspace': { default: Workspace },
   }).default;
   const menuLinks = () => Array.from(document.querySelectorAll('[data-dropdown-menu] a'), a => a)
     .filter(link => !link.closest('[inert]')).map(link => link.getAttribute('href'));
@@ -129,7 +129,7 @@ test('both Creators layouts share the same navigation, dropdowns, action and act
   await clickMenuButton('Музыка');
   assert.equal(frame.dataset.createView, 'music');
   assert.ok(frame.classList.contains('h-49'));
-  assert.deepEqual(menuLinks(), ['/pulse/create/upload?mode=single', '/pulse/create/upload?mode=album', '/pulse/create/edit-artist']);
+  assert.deepEqual(menuLinks(), ['/creators/pulse/upload?mode=single', '/creators/pulse/upload?mode=album', '/creators/pulse/edit-artist']);
   await escapeMenu();
   assert.deepEqual(menuLinks(), ['/creators/oauth/new']);
   await clickMenuButton('Игры');
@@ -154,14 +154,14 @@ test('both Creators layouts share the same navigation, dropdowns, action and act
   await toggle('ZYNT');
   document.querySelector('[aria-label="Back"]').click();
   assert.equal(visits.at(-1), '/creators/games');
-  path = '/pulse/create/albums';
-  await render(h(PulseLayout));
+  path = '/creators/pulse/albums';
+  await render(h(Layout, null, h(PulseLayout)));
   assert.deepEqual(navItems().map(tab => tab.textContent), ['Обзор', 'ZYNT', 'PULSE', 'OAuth', 'Поддержка']);
   assert.equal(document.querySelector('nav [data-topic-active="true"]').textContent, 'PULSE');
   assert.ok(navItems()[2].classList.contains('bg-purple-400!'));
   await toggle('PULSE');
-  assert.deepEqual(menuLinks(), ['/pulse/create', '/pulse/create/tracks', '/pulse/create/albums', '/pulse/create/artists']);
-  assert.deepEqual(Array.from(document.querySelectorAll('[data-dropdown-menu] [aria-current]'), a => a.getAttribute('href')), ['/pulse/create/albums']);
+  assert.deepEqual(menuLinks(), ['/creators/pulse', '/creators/pulse/tracks', '/creators/pulse/albums', '/creators/pulse/artists']);
+  assert.deepEqual(Array.from(document.querySelectorAll('[data-dropdown-menu] [aria-current]'), a => a.getAttribute('href')), ['/creators/pulse/albums']);
   await toggle('PULSE');
   assert.equal(document.querySelectorAll('[aria-label="Create"]').length, 1);
   await act(() => new Promise(resolve => setTimeout(resolve, 130)));
@@ -180,7 +180,7 @@ test('one project list: scoped rows, bounded reads, skeleton, partial failure, r
   let empty = false;
   const limits = [];
   const projects = load('creators/creator-projects.ts', {
-    '../pulse/create/creator-track-page': { listCreatorTracks: async ({ limit }) => {
+    './pulse/creator-track-page': { listCreatorTracks: async ({ limit }) => {
       limits.push(limit);
       return { tracks: empty ? [] : [{ id: 1, name: 'Track', artist: 'Artist', status: '1' }] };
     } },
@@ -211,7 +211,7 @@ test('one project list: scoped rows, bounded reads, skeleton, partial failure, r
   fail = false;
   await act(() => document.querySelector('button').click());
   assert.deepEqual(Array.from(document.querySelectorAll('li a'), a => a.getAttribute('href')), [
-    '/creators/oauth#creator-client-a', '/pulse/create/edit-track?id=1', '/creators/games#creator-game-1',
+    '/creators/oauth#creator-client-a', '/creators/pulse/edit-track?id=1', '/creators/games#creator-game-1',
   ]);
   const ZyntOverview = load('creators/games/overview/page.tsx', {
     '../../../context/AuthContext': mocks['../context/AuthContext'],
@@ -398,17 +398,17 @@ test('developer creation opens the existing editor if there is already a profile
 }));
 
 test('Pulse creator pages keep creation centralized without removing existing item actions', () => {
-  const page = path => readFileSync(new URL(`../../app/pulse/create/${path}`, import.meta.url), 'utf8');
+  const page = path => readFileSync(new URL(`../../app/creators/pulse/${path}`, import.meta.url), 'utf8');
   for (const path of ['page.tsx', 'tracks/page.tsx', 'albums/page.tsx', 'artists/page.tsx']) {
-    assert.doesNotMatch(page(path), /href="\/pulse\/create\/(upload\?|edit-artist")/, path);
+    assert.doesNotMatch(page(path), /href="\/creators\/pulse\/(upload\?|edit-artist")/, path);
   }
   for (const [path, route] of [['tracks', 'edit-track'], ['albums', 'edit-album'], ['artists', 'edit-artist']]) {
-    assert.ok(page(`${path}/page.tsx`).includes(`/pulse/create/${route}?id=`), path);
+    assert.ok(page(`${path}/page.tsx`).includes(`/creators/pulse/${route}?id=`), path);
   }
 });
 
 test('Pulse release editor wires both original modes to the shared Liquid selector', () => withDom(async render => {
-  window.history.replaceState(null, '', '/pulse/create/upload?mode=album&source=creators#release');
+  window.history.replaceState(null, '', '/creators/pulse/upload?mode=album&source=creators#release');
   const replace = window.history.replaceState.bind(window.history);
   const subscribe = (change) => {
     window.addEventListener('historychange', change);
@@ -426,14 +426,14 @@ test('Pulse release editor wires both original modes to the shared Liquid select
   const renderNothing = () => null;
   const notes = [];
   const publish = () => [...document.querySelectorAll('button')].find(button => button.textContent.startsWith('Опубликовать'));
-  const Upload = load('pulse/create/upload/upload-content.tsx', {
+  const Upload = load('creators/pulse/upload/upload-content.tsx', {
     react: common.react,
     'next/navigation': { useSearchParams: () => new URLSearchParams(React.useSyncExternalStore(subscribe, () => window.location.search)), useRouter: () => ({}) },
     '../../../context/AuthContext': { useAuth: () => ({ lang: {}, isAuthenticated: true }) },
     '../../../context/NotificationContext': { useNotification: () => ({ showNote: note => notes.push(note.content) }) },
     '../../../lib/api-v2': { AncialAPI: { pulseManagement: async () => [] } },
     '../../../lib/upload': {},
-    '../../pulse-constants': { PULSE_GENRES: ['Rock'], PULSE_MOODS: [{ id: 'happy', labelKey: 'happy' }], PULSE_TRACK_LANGUAGES: [{ code: '', label: '—' }, { code: 'en', label: 'English' }] },
+    '../../../pulse/pulse-constants': { PULSE_GENRES: ['Rock'], PULSE_MOODS: [{ id: 'happy', labelKey: 'happy' }], PULSE_TRACK_LANGUAGES: [{ code: '', label: '—' }, { code: 'en', label: 'English' }] },
     '../pulse-artist-link-picker': { PulseArtistLinkPicker: renderNothing },
     '../../../components/app-image': Image,
     '../../../components/svg-icon': { default: renderNothing },

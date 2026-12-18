@@ -7,7 +7,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useCopyToClipboard } from '../../../hooks/use-copy-to-clipboard';
 import ConfirmDeleteModal from '../../../components/confirm-delete-modal';
-import { getPulseBackgroundColorByMood, } from '../../pulse-components';
+import { getPulseBackgroundColorByMood, } from '../../../pulse/pulse-components';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
 import { publicUrl } from '../../../lib/api-url';
@@ -295,7 +295,7 @@ export default function PulseCreateTracksPage() {
                   </div>
 
                   <Link
-                    href={`/pulse/create/edit-track?id=${track.id}`}
+                    href={`/creators/pulse/edit-track?id=${track.id}`}
                     className="flex flex-col justify-center min-w-0 flex-1 h-14 cursor-pointer group/title"
                   >
                     <span className="text-base font-semibold text-white leading-tight truncate group-hover/title:text-zinc-200 transition-colors">
@@ -359,7 +359,7 @@ export default function PulseCreateTracksPage() {
                   </Link>
 
                   <Link
-                    href={`/pulse/create/lyrics?id=${track.id}`}
+                    href={`/creators/pulse/lyrics?id=${track.id}`}
                     aria-label={lang?.creators_lyrics || 'Текст песни'}
                     title={lang?.creators_lyrics || 'Текст песни'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
@@ -368,7 +368,7 @@ export default function PulseCreateTracksPage() {
                   </Link>
 
                   <Link
-                    href={`/pulse/create/edit-track?id=${track.id}`}
+                    href={`/creators/pulse/edit-track?id=${track.id}`}
                     aria-label={lang?.edittrack || 'Редактировать трек'}
                     title={lang?.edittrack || 'Редактировать'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"

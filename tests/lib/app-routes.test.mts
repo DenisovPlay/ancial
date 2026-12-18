@@ -69,6 +69,16 @@ test('boot script sends cold starts on deep pages to the shell and back', () => 
   assert.deepEqual(runBoot('https://localhost/apps/game/_/#__app_route=%2Fapps%2Fgame%2F42%2F%3Fq%3Dsnake').replaced, ['replaceState:/apps/game/42/?q=snake']);
 });
 
+test('old Pulse Creators links open the new screens with their query and hash', () => {
+  assert.equal(resolveAppAlias('/pulse/create'), '/creators/pulse/');
+  assert.equal(resolveAppAlias('/pulse/create/edit-track/', '?id=42'), '/creators/pulse/edit-track/?id=42');
+  assert.equal(resolveAppAlias('/creators/pulse/upload'), null);
+  assert.deepEqual(runBoot('https://localhost/pulse/create/upload/?mode=album#files').replaced, [
+    'replace:/creators/pulse/upload/?mode=album#files',
+  ]);
+  assert.deepEqual(runBoot('https://localhost/creators/pulse/edit-track/?id=42').replaced, []);
+});
+
 test('boot script rewrites route data requests to the shell', () => {
   const boot = runBoot('https://localhost/');
   assert.equal(boot.fetch('/pulse/track/489/__next.pulse.track.$d$id.__PAGE__.txt'), '/pulse/track/_/__next.pulse.track.$d$id.__PAGE__.txt');

@@ -41,7 +41,7 @@ const HIDDEN_PATH_PREFIXES = [
   '/cinema',
   '/call',
   '/wallet/qr',
-  '/pulse/create/lyrics',
+  '/creators/pulse/lyrics',
   '/redirect',
 ];
 

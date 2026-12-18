@@ -33,10 +33,10 @@ test('Pulse track page requests bounded data, advances cursor, deduplicates and 
     if (owner === 2) return { tracks: [track(100, 'Other scope')], next_before: null };
     return { tracks: [track(10,'Carried'),track(9,'Second')], next_before: 9 };
   };
-  const helper = load('../../app/pulse/create/creator-track-page.ts', name =>
+  const helper = load('../../app/creators/pulse/creator-track-page.ts', name =>
     name.endsWith('/api-v2') ? { AncialAPI: { pulseManagement } } : null);
   const placeholder = { __esModule: true, default: () => null };
-  const UI = load('../../app/pulse/create/tracks/page.tsx', name => {
+  const UI = load('../../app/creators/pulse/tracks/page.tsx', name => {
     if (name.endsWith('/creator-track-page')) return helper;
     if (name.endsWith('/api-v2')) return { AncialAPI: { pulseManagement }, getApiMessage: () => '' };
     if (name === 'next/link') return { __esModule: true, default: 'a' };

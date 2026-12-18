@@ -143,7 +143,7 @@ export default function EditArtistContent() {
           type: 'success',
           time: 3,
         });
-        router.push('/pulse/create/artists');
+        router.push('/creators/pulse/artists');
       })
       .catch((err) => {
         showNote({

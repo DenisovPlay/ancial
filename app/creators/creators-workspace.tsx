@@ -26,9 +26,9 @@ function CreateMenu() {
       label: lang?.music || 'Музыка',
       icon: 'IC-music',
       items: [
-        { href: '/pulse/create/upload?mode=single', icon: 'IC-music', label: lang?.creator_track_type || 'Трек' },
-        { href: '/pulse/create/upload?mode=album', icon: 'IC-album', label: lang?.creators_create_album_type || 'Альбом' },
-        { href: '/pulse/create/edit-artist', icon: 'IC-user', label: lang?.creators_create_artist_type || 'Артист' },
+        { href: '/creators/pulse/upload?mode=single', icon: 'IC-music', label: lang?.creator_track_type || 'Трек' },
+        { href: '/creators/pulse/upload?mode=album', icon: 'IC-album', label: lang?.creators_create_album_type || 'Альбом' },
+        { href: '/creators/pulse/edit-artist', icon: 'IC-user', label: lang?.creators_create_artist_type || 'Артист' },
       ],
     },
     games: {
@@ -141,7 +141,7 @@ function CreateMenuPanels({ children }: { children: ReactNode }) {
 export default function CreatorsWorkspace({ children }: { children: ReactNode }) {
   const { lang } = useAuth();
   const pathname = usePathname();
-  const isPulse = pathname === '/pulse/create' || pathname?.startsWith('/pulse/create/');
+  const isPulse = pathname === '/creators/pulse' || pathname?.startsWith('/creators/pulse/');
   // Overview screens without a local create action use the grouped menu.
   const backHref = isPulse ? '/pulse/my'
     : pathname?.startsWith('/creators/oauth/') ? '/creators/oauth'

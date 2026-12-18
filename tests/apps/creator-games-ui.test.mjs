@@ -7,8 +7,8 @@ const source = (path) => readFileSync(new URL(`../../${path}`, import.meta.url),
 test('Creators uses the original Pulse publishing flows and the external OAuth area', () => {
   const home = source('app/creators/creators-workspace.tsx');
   const nav = source('app/creators/creators-navigation.ts');
-  assert.match(home, /href: '\/pulse\/create\/upload\?mode=single'/);
-  assert.match(home, /href: '\/pulse\/create\/upload\?mode=album'/);
+  assert.match(home, /href: '\/creators\/pulse\/upload\?mode=single'/);
+  assert.match(home, /href: '\/creators\/pulse\/upload\?mode=album'/);
   assert.match(nav, /href: '\/creators\/oauth'/);
 });
 

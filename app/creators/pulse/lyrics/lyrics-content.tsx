@@ -21,8 +21,8 @@ import {
 } from '../../../lib/lrc';
 import Modal from '../../../components/modal';
 import Icon from '../../../components/svg-icon';
-import { lyricsCacheKey } from '../../player/lyrics-service';
-import { PulseLyricsDesktop, PulseLyricsPlain } from '../../player/pulse-lyrics';
+import { lyricsCacheKey } from '../../../pulse/player/lyrics-service';
+import { PulseLyricsDesktop, PulseLyricsPlain } from '../../../pulse/player/pulse-lyrics';
 import BrandLoader from '../../../components/brand-loader';
 
 type Mode = 'text' | 'sync' | 'preview';
@@ -809,7 +809,7 @@ export default function LyricsContent() {
         <div className="flex min-w-0 flex-col">
           <h1 className="text-2xl font-bold text-zinc-100">{lang?.creators_lyrics || 'Текст песни'}</h1>
           {track ? (
-            <Link href={`/pulse/create/edit-track?id=${id}`} className="truncate text-sm text-zinc-400 duration-300 hover:text-zinc-200">
+            <Link href={`/creators/pulse/edit-track?id=${id}`} className="truncate text-sm text-zinc-400 duration-300 hover:text-zinc-200">
               {track.name} — {track.artist}
             </Link>
           ) : null}

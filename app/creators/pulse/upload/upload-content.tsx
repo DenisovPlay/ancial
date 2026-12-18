@@ -6,7 +6,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { uploadImage } from '../../../lib/upload';
-import { PULSE_GENRES, PULSE_MOODS, PULSE_TRACK_LANGUAGES } from '../../pulse-constants';
+import { PULSE_GENRES, PULSE_MOODS, PULSE_TRACK_LANGUAGES } from '../../../pulse/pulse-constants';
 import { PulseArtistLinkPicker } from '../pulse-artist-link-picker';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
@@ -301,7 +301,7 @@ export default function UploadContent() {
       });
 
       showNote({ content: lang?.creators_single_published || 'Сингл опубликован!', type: 'success', time: 4 });
-      router.push('/pulse/create/tracks');
+      router.push('/creators/pulse/tracks');
     } catch (err) {
       console.error(err);
       showNote({
@@ -470,7 +470,7 @@ export default function UploadContent() {
       });
 
       showNote({ content: lang?.albumUploadS || 'Альбом успешно опубликован!', type: 'success', time: 4 });
-      router.push('/pulse/create/albums');
+      router.push('/creators/pulse/albums');
     } catch (err) {
       console.error(err);
       showNote({

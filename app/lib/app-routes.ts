@@ -147,5 +147,9 @@ export function resolveAppAlias(pathname: string, search = ''): string | null {
   }
   if (parts.length === 1 && parts[0] === 'legal') return `/about/legal/${search}`;
   if (parts[0] === 'security') return `/settings/${parts.join('/')}/${search}`;
+  if (parts[0] === 'pulse' && parts[1] === 'create') {
+    const page = parts.slice(2).join('/');
+    return `/creators/pulse/${page ? page + '/' : ''}${search}`;
+  }
   return null;
 }

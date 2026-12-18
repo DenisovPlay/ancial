@@ -65,6 +65,10 @@ const BOOT_SOURCE = String.raw`(function (ROUTES, PLACEHOLDER) {
     if (parts.length === 2 && parts[0] === 'invite') return '/messages/invite/' + parts[1] + '/';
     if (parts.length === 1 && parts[0] === 'legal') return '/about/legal/' + search;
     if (parts[0] === 'security') return '/settings/' + parts.join('/') + '/' + search;
+    if (parts[0] === 'pulse' && parts[1] === 'create') {
+      var page = parts.slice(2).join('/');
+      return '/creators/pulse/' + (page ? page + '/' : '') + search;
+    }
     return null;
   }
 
@@ -111,7 +115,7 @@ const BOOT_SOURCE = String.raw`(function (ROUTES, PLACEHOLDER) {
   if (dm && !dm.isShell) {
     location.replace(dm.shell + MARK + encodeURIComponent(targetUrl));
   } else if (aliased) {
-    location.replace(aliased);
+    location.replace(aliased + location.hash);
   }
 })`;
 

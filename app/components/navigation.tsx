@@ -15,6 +15,7 @@ import { useMotionReady } from './motion-provider';
 import Icon from './svg-icon';
 import { setNavDock } from '../lib/nav-dock';
 import { PulsePlayerRail } from '../pulse/player/pulse-player-rail';
+import { usesPulseBottomPlayerOnDesktop } from '../pulse/player/pulse-player-visibility';
 
 export const NavItem = ({
   href,
@@ -1136,7 +1137,7 @@ export default function Navigation() {
           </MotionNavItem>
         </m.nav>
       )}
-      {!isCinemaContext ? <PulsePlayerRail top={railTop} active={!isPulseContext && !pathname?.startsWith('/new/pulse')} /> : null}
+      {!isCinemaContext ? <PulsePlayerRail top={railTop} active={!usesPulseBottomPlayerOnDesktop(pathname)} /> : null}
 
 
       {/* Полоса навигации пропускает касания: в промежутке между пилюлями стоит мини-плеер. Пилюли — кликабельны. */}

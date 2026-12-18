@@ -1,4 +1,4 @@
-import { listCreatorTracks } from '../pulse/create/creator-track-page';
+import { listCreatorTracks } from './pulse/creator-track-page';
 import { creatorGamesApi, type CreatorGameSubmission } from './creator-games-api';
 import { developerOAuthApi } from './oauth/oauth-api';
 
@@ -28,7 +28,7 @@ async function recentTracks(): Promise<Project[]> {
   return tracks.slice(0, previewSize).map(track => ({
     type: 'track', key: `track:${track.id}`, title: track.name, subtitle: track.artist, image: track.img,
     status: Number(track.status) === 1 ? 'public' : 'hidden',
-    href: `/pulse/create/edit-track?id=${encodeURIComponent(track.id)}`,
+    href: `/creators/pulse/edit-track?id=${encodeURIComponent(track.id)}`,
   }));
 }
 

@@ -7,7 +7,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { PULSE_GENRES, PULSE_MOODS, PULSE_TRACK_LANGUAGES } from '../../pulse-constants';
+import { PULSE_GENRES, PULSE_MOODS, PULSE_TRACK_LANGUAGES } from '../../../pulse/pulse-constants';
 import { PulseArtistLinkPicker } from '../pulse-artist-link-picker';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
@@ -151,7 +151,7 @@ function EditTrackContent() {
     AncialAPI.pulseManagement('track', 'update', data)
       .then(() => {
         showNote({ content: lang?.changessaved || 'Изменения сохранены!', type: 'success', time: 3 });
-        router.push('/pulse/create/tracks');
+        router.push('/creators/pulse/tracks');
       })
       .catch((err) => {
         showNote({
@@ -210,7 +210,7 @@ function EditTrackContent() {
               )}
 
               <Link
-                href={`/pulse/create/lyrics?id=${id}`}
+                href={`/creators/pulse/lyrics?id=${id}`}
                 className="w-full px-4 py-2 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-200 text-sm font-medium hover:bg-zinc-700 active:scale-95 duration-300 cursor-pointer flex items-center justify-center gap-2"
               >
                 <Icon name="IC-quote" className="inline w-4 h-4 fill-current" />
