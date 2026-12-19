@@ -47,12 +47,39 @@
     </mask>
   </defs>
 
+  <style>
+    .smear-echo {
+      animation: smear-drift 3.2s ease-in-out infinite;
+    }
+    .smear-1 { --dx: -26.1px; --dy: -7.9px; --o-min: 0.08; --o-max: 0.30; animation-delay: 0s; }
+    .smear-2 { --dx: -16.6px; --dy: -5.0px; --o-min: 0.22; --o-max: 0.50; animation-delay: 0.25s; }
+    .smear-3 { --dx: -8.1px;  --dy: -2.5px; --o-min: 0.42; --o-max: 0.72; animation-delay: 0.5s; }
+
+    @keyframes smear-drift {
+      0%, 100% {
+        opacity: var(--o-min);
+        transform: translate(calc(var(--dx) * 0.72), calc(var(--dy) * 0.72));
+      }
+      50% {
+        opacity: var(--o-max);
+        transform: translate(calc(var(--dx) * 1.18), calc(var(--dy) * 1.18));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .smear-echo { animation: none; }
+      .smear-1 { opacity: 0.18; transform: translate(-26.1px, -7.9px); }
+      .smear-2 { opacity: 0.36; transform: translate(-16.6px, -5.0px); }
+      .smear-3 { opacity: 0.58; transform: translate(-8.1px, -2.5px); }
+    }
+  </style>
+
   <g transform="translate(0 7) rotate(-18 112 65)">
     <!-- Directional Motion Smear Trail (Outline) -->
     <g mask="url(#mask-smear-chat-bubble-dots-outline)" filter="url(#filter-blur-chat-bubble-dots-outline)" fill="none" stroke="#9333EA" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z" opacity="0.18" transform="translate(-26.1 -7.9)"/>
-      <path d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z" opacity="0.36" transform="translate(-16.6 -5.0)"/>
-      <path d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z" opacity="0.58" transform="translate(-8.1 -2.5)"/>
+      <path class="smear-echo smear-1" d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z" opacity="0.18" transform="translate(-26.1 -7.9)"/>
+      <path class="smear-echo smear-2" d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z" opacity="0.36" transform="translate(-16.6 -5.0)"/>
+      <path class="smear-echo smear-3" d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z" opacity="0.58" transform="translate(-8.1 -2.5)"/>
     </g>
 
     <!-- Main outline bubble -->
