@@ -29,10 +29,11 @@ function setup({ fetchImpl, cachedBody }) {
   };
 }
 
-function loadSwOfflineHelpers() {
+function loadSwOfflineHelpers(fetchImpl = async () => { throw new Error("unexpected fetch"); }) {
   const start = src.indexOf('const CACHE_STATIC =');
   const end = src.indexOf('// ─── Install');
   const helperCode = src.slice(start, end);
+  const warmCode = src.slice(src.indexOf("async function warmUrlEntry"), src.indexOf("// Клиент: SKIP_WAITING"));
 
   const fallbackStart = src.indexOf('async function navigationOfflineFallback(request)');
   const fallbackEnd = src.indexOf('// ─── Fetch');
@@ -69,10 +70,11 @@ function loadSwOfflineHelpers() {
       this._body = String(body);
       this.status = init.status ?? 200;
       const hdrs = new Map(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
+      this._headers = init.headers;
       this.headers = { get: (k) => hdrs.get(String(k).toLowerCase()) ?? null };
     }
     async text() { return this._body; }
-    clone() { return new MockResponse(this._body, { status: this.status }); }
+    clone() { return new MockResponse(this._body, { status: this.status, headers: this._headers }); }
   }
 
   class MockRequest {
@@ -95,8 +97,11 @@ function loadSwOfflineHelpers() {
     'Response',
     'Request',
     'URL',
-    `${helperCode}\n${fallbackCode}\nreturn { extractBuildInfoFromHtml, syncServerBuildFromHtml, navigationOfflineFallback, CACHE_PAGES, CACHE_RSC, CACHE_STATIC };`,
-  )('105', cachesMock, selfMock, MockResponse, MockRequest, URL);
+    'fetch',
+    'isCacheableResponse',
+    'IS_NATIVE_APP_SW',
+    `${helperCode}\n${warmCode}\n${fallbackCode}\nreturn { extractBuildInfoFromHtml, syncServerBuildFromHtml, handleFreshHtmlResponse, warmUrlOnce, checkServerBuildOnce, navigationOfflineFallback, CACHE_PAGES, CACHE_RSC, CACHE_STATIC };`,
+  )('105', cachesMock, selfMock, MockResponse, MockRequest, URL, fetchImpl, (res) => res.status === 200, false);
 
   return { ...fns, buckets, postedMessages, MockResponse };
 }
@@ -147,6 +152,46 @@ test('смена zypo-build чистит старый HTML/RSC/чанки и у�
   assert.equal(staticMap.has('/_next/static/chunks/new-222.js'), true);
   assert.equal(staticMap.has('/img/zypo/logo-rounded.webp'), true);
   assert.deepEqual(postedMessages, [{ type: 'BUILD_UPDATED', buildId: '2.1.0-b' }]);
+});
+
+test('фоновые страницы другой версии не объявляют новый билд и не сбрасывают кэш', async () => {
+  let networkGets = 0;
+  let resolveNetwork;
+  const { syncServerBuildFromHtml, warmUrlOnce, handleFreshHtmlResponse, postedMessages, buckets, CACHE_PAGES, MockResponse } =
+    loadSwOfflineHelpers(() => { networkGets++; return new Promise((resolve) => { resolveNetwork = resolve; }); });
+  const current = '<meta name="zypo-build" content="current">';
+  const old = '<meta name="zypo-build" content="old">';
+  const html = (body) => new MockResponse(body, { headers: { 'Content-Type': 'text/html' } });
+  await syncServerBuildFromHtml(current, '/', true);
+  buckets.set(CACHE_PAGES, new Map([['/friends', html(current)]]));
+  const pending = warmUrlOnce('/feed?_sw=1', true);
+  assert.equal(warmUrlOnce('https://zypo.cc/feed?_sw=2', false), pending);
+  await Promise.resolve();
+  await Promise.resolve();
+  resolveNetwork(html(old));
+  await pending;
+  await handleFreshHtmlResponse(html(old));
+  assert.equal(warmUrlOnce('/feed', true), undefined);
+  assert.equal(networkGets, 1);
+  assert.deepEqual(postedMessages, []);
+  assert.equal(buckets.get(CACHE_PAGES)?.has('/friends'), true);
+  assert.equal(buckets.get(CACHE_PAGES)?.has('/feed'), false);
+});
+
+test('несколько вкладок используют одну проверку корня, настоящая смена билда работает', async () => {
+  let networkGets = 0;
+  const { syncServerBuildFromHtml, checkServerBuildOnce, postedMessages, MockResponse } =
+    loadSwOfflineHelpers(async () => {
+      networkGets++;
+      return new MockResponse('<meta name="zypo-build" content="new">', { headers: { 'Content-Type': 'text/html' } });
+    });
+  await syncServerBuildFromHtml('<meta name="zypo-build" content="previous">', '/', true);
+  const check = checkServerBuildOnce();
+  assert.equal(checkServerBuildOnce(), check);
+  await check;
+  await checkServerBuildOnce();
+  assert.equal(networkGets, 1);
+  assert.deepEqual(postedMessages, [{ type: 'BUILD_UPDATED', buildId: 'new' }]);
 });
 
 test('offline fallback возвращает нужный раздел (/feed?topic -> /feed, /messages/hash -> /messages) и не подменяет неизвестный маршрут главной', async () => {

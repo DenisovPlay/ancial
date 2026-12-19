@@ -3,7 +3,7 @@
 // заходе сначала показывал страницу прошлого визита (после деплоя мелькала старая версия сайта).
 // v105: синхронизация build-id с сервером (автосброс устаревших HTML/RSC/чанков при деплое),
 // кэширование RSC-переходов с защитой по состоянию роутера, прогрев чанков HTML и честный offline fallback.
-const SW_VERSION = '154';
+const SW_VERSION = '155';
 
 // Нативное приложение (Capacitor) регистрирует SW с ?app=1: там он только кэширует картинки для офлайна.
 // Пуши приложения нативные (FCM через @capacitor/push-notifications), web-push и его скрипты не нужны.
@@ -270,8 +270,9 @@ function syncServerBuildFromHtml(html, currentPageUrlKey, notifyClients = true) 
       return { buildId, changed: false, assetUrls };
     }
 
-    if (stored === buildId) {
-      return { buildId, changed: false, assetUrls };
+    // A fallback asset signature must never replace a known explicit build ID.
+    if (stored === buildId || (buildId.startsWith('assets:') && !stored.startsWith('assets:'))) {
+      return { buildId: stored, changed: false, assetUrls };
     }
 
     await writeStoredBuildId(buildId);
@@ -333,13 +334,16 @@ async function warmStaticAssets(assetUrls) {
   }
 }
 
-async function handleFreshHtmlResponse(cacheKeyReq, responseClone) {
+async function handleFreshHtmlResponse(responseClone) {
   try {
     const contentType = responseClone.headers.get('Content-Type') || '';
     if (!contentType.includes('text/html')) return;
     const html = await responseClone.text();
-    const keyPath = normalizeUrlPathAndSearch(typeof cacheKeyReq === 'string' ? cacheKeyReq : cacheKeyReq.url);
-    const { assetUrls } = await syncServerBuildFromHtml(html, keyPath, true);
+    const { buildId, assetUrls } = extractBuildInfoFromHtml(html);
+    const knownBuild = await readStoredBuildId();
+    // A navigation can be cached or routed to a different build at the edge.
+    // Only the explicit root check may publish a build change.
+    if (buildId && knownBuild && buildId !== knownBuild) return;
     await warmStaticAssets(assetUrls);
   } catch {
     // ignore
@@ -505,7 +509,9 @@ async function warmUrlEntry(rawUrl, { onlyIfMissing = false } = {}) {
     if (!contentType.includes('text/html')) return;
 
     const html = await res.clone().text();
-    const { assetUrls } = await syncServerBuildFromHtml(html, normalizedPath, true);
+    const { buildId, assetUrls } = extractBuildInfoFromHtml(html);
+    const knownBuild = await readStoredBuildId();
+    if (buildId && knownBuild && buildId !== knownBuild) return;
     await pageCache.put(req, res);
     await warmStaticAssets(assetUrls);
   } catch {
@@ -524,6 +530,7 @@ async function checkServerBuild() {
     const html = await res.clone().text();
     const { changed, assetUrls } = await syncServerBuildFromHtml(html, '/', true);
     const pageCache = await caches.open(CACHE_PAGES);
+    if (changed) warmAttemptAt.clear();
     if (changed || !(await pageCache.match('/'))) {
       await pageCache.put(new Request('/', { method: 'GET' }), res);
     }
@@ -531,6 +538,37 @@ async function checkServerBuild() {
   } catch {
     // ignore offline check failures
   }
+}
+
+const warmingUrls = new Map();
+const warmAttemptAt = new Map();
+function warmUrlOnce(rawUrl, onlyIfMissing) {
+  let url;
+  try { url = new URL(rawUrl, self.location.origin); } catch { return; }
+  if (url.origin !== self.location.origin) return;
+  const key = normalizeUrlPathAndSearch(url.href);
+  const active = warmingUrls.get(key);
+  if (active) return active;
+  const now = Date.now();
+  if (now - (warmAttemptAt.get(key) ?? -Infinity) < 30_000) return;
+  warmAttemptAt.delete(key);
+  warmAttemptAt.set(key, now);
+  if (warmAttemptAt.size > 256) warmAttemptAt.delete(warmAttemptAt.keys().next().value);
+
+  const work = warmUrlEntry(key, { onlyIfMissing }).finally(() => warmingUrls.delete(key));
+  warmingUrls.set(key, work);
+  return work;
+}
+
+let buildCheck = null;
+let lastBuildCheckAt = -Infinity;
+function checkServerBuildOnce() {
+  if (buildCheck) return buildCheck;
+  const now = Date.now();
+  if (now - lastBuildCheckAt < 10_000) return Promise.resolve();
+  lastBuildCheckAt = now;
+  buildCheck = checkServerBuild().finally(() => { buildCheck = null; });
+  return buildCheck;
 }
 
 // Клиент: SKIP_WAITING | WARM_URLS | CHECK_BUILD
@@ -542,7 +580,7 @@ self.addEventListener('message', (event) => {
   }
 
   if (data.type === 'CHECK_BUILD') {
-    event.waitUntil(checkServerBuild());
+    event.waitUntil(checkServerBuildOnce());
     return;
   }
 
@@ -551,10 +589,11 @@ self.addEventListener('message', (event) => {
     const onlyIfMissing = data.onlyIfMissing === true;
     event.waitUntil(
       (async () => {
+        const urls = [...new Set(data.urls.filter((url) => typeof url === 'string'))].slice(0, 40);
         const CONCURRENCY = 3;
-        for (let i = 0; i < data.urls.length; i += CONCURRENCY) {
-          const chunk = data.urls.slice(i, i + CONCURRENCY);
-          await Promise.all(chunk.map((rawUrl) => warmUrlEntry(rawUrl, { onlyIfMissing })));
+        for (let i = 0; i < urls.length; i += CONCURRENCY) {
+          const chunk = urls.slice(i, i + CONCURRENCY);
+          await Promise.all(chunk.map((rawUrl) => warmUrlOnce(rawUrl, onlyIfMissing)));
         }
       })(),
     );
@@ -667,7 +706,7 @@ function networkFirstNavigation(event, cacheName, offlineFallback) {
       if (isCacheableResponse(res)) {
         cache.put(cacheKeyReq, res.clone());
         if (typeof handleFreshHtmlResponse === 'function' && typeof event.waitUntil === 'function') {
-          event.waitUntil(handleFreshHtmlResponse(cacheKeyReq, res.clone()));
+          event.waitUntil(handleFreshHtmlResponse(res.clone()));
         }
       }
       return res;

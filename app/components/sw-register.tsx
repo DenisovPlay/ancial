@@ -209,11 +209,15 @@ export default function SWRegister() {
 
     // Реакция на смену билда на сервере: SW уже вычистил старый кэш страниц/RSC/чанков.
     // Прогреваем заново ключевые разделы под новый билд; если текущая вкладка жила со старым билдом — обновляемся.
+    const warmedBuilds = new Set<string>();
     const onSwMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; buildId?: string } | undefined;
       if (data?.type !== 'BUILD_UPDATED' || !data.buildId) return;
 
-      warmOfflineShell(false);
+      if (!warmedBuilds.has(data.buildId)) {
+        warmedBuilds.add(data.buildId);
+        warmOfflineShell(true);
+      }
       if (
         !data.buildId.startsWith('assets:') &&
         CURRENT_BUILD_ID !== 'dev' &&
