@@ -396,9 +396,6 @@ export default function SocialsContent() {
                 <span className="text-sm text-zinc-400">
                   {lang?.connyandextover || 'Подключите аккаунт Яндекс, чтобы подтвердить свою почту и телефон.'}
                 </span>
-                <span id="moreinfoyandex" className="text-xs text-zinc-500">
-                  {lang?.socialnetworksdesc2 || 'Здесь вы можете подключить свой Yandex для более быстрого входа. Для этого нажмите на кнопку ниже!'}
-                </span>
               </div>
             </div>
 
