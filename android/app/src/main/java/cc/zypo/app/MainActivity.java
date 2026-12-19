@@ -17,6 +17,14 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN && getBridge() != null) {
+            getBridge().triggerWindowJSEvent("zypoMemoryWarning");
+        }
+    }
+
+    @Override
     public void onCreate(Bundle savedInstanceState) {
         // Локальные плагины регистрируются до super.onCreate: там Capacitor создаёт мост и грузит страницу.
         registerPlugin(ZypoWebViewPlugin.class);

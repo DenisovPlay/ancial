@@ -3,7 +3,7 @@
 // заходе сначала показывал страницу прошлого визита (после деплоя мелькала старая версия сайта).
 // v105: синхронизация build-id с сервером (автосброс устаревших HTML/RSC/чанков при деплое),
 // кэширование RSC-переходов с защитой по состоянию роутера, прогрев чанков HTML и честный offline fallback.
-const SW_VERSION = '149';
+const SW_VERSION = '151';
 
 // Нативное приложение (Capacitor) регистрирует SW с ?app=1: там он только кэширует картинки для офлайна.
 // Пуши приложения нативные (FCM через @capacitor/push-notifications), web-push и его скрипты не нужны.
@@ -295,6 +295,21 @@ function syncServerBuildFromHtml(html, currentPageUrlKey, notifyClients = true) 
   return run;
 }
 
+// Несколько прогреваемых страниц часто ссылаются на один и тот же чанк.
+const warmingChunks = new Map();
+function warmChunk(staticCache, raw) {
+  if (warmingChunks.has(raw)) return warmingChunks.get(raw);
+  const job = (async () => {
+    const u = new URL(raw, self.location.origin);
+    const req = new Request(u.pathname + u.search, { credentials: 'same-origin' });
+    if (await staticCache.match(req)) return;
+    const res = await fetch(req);
+    if (isCacheableResponse(res)) await staticCache.put(req, res);
+  })().finally(() => warmingChunks.delete(raw));
+  warmingChunks.set(raw, job);
+  return job;
+}
+
 async function warmStaticAssets(assetUrls) {
   if (!Array.isArray(assetUrls) || assetUrls.length === 0) return;
   try {
@@ -311,22 +326,7 @@ async function warmStaticAssets(assetUrls) {
     const BATCH_SIZE = 5;
     for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
       const batch = candidates.slice(i, i + BATCH_SIZE);
-      await Promise.all(
-        batch.map(async (raw) => {
-          try {
-            const u = new URL(raw, self.location.origin);
-            const req = new Request(u.pathname + u.search, { credentials: 'same-origin' });
-            const existing = await staticCache.match(req);
-            if (existing) return;
-            const res = await fetch(req);
-            if (isCacheableResponse(res)) {
-              await staticCache.put(req, res);
-            }
-          } catch {
-            // ignore individual chunk warm failures
-          }
-        }),
-      );
+      await Promise.allSettled(batch.map(raw => warmChunk(staticCache, raw)));
     }
   } catch {
     // ignore
@@ -448,10 +448,6 @@ self.addEventListener('activate', (event) => {
 });
 
 async function warmUrlEntry(rawUrl, { onlyIfMissing = false } = {}) {
-  const pageCache = await caches.open(CACHE_PAGES);
-  const staticCache = await caches.open(CACHE_STATIC);
-  const imageCache = await caches.open(CACHE_IMAGES);
-
   try {
     const url = new URL(String(rawUrl), self.location.origin);
     if (url.origin !== self.location.origin) return;
@@ -471,6 +467,7 @@ async function warmUrlEntry(rawUrl, { onlyIfMissing = false } = {}) {
       /\.(js|css|woff2?|ico)(\?|$)/i.test(path);
 
     if (isImage) {
+      const imageCache = await caches.open(CACHE_IMAGES);
       if (onlyIfMissing && (await imageCache.match(req))) return;
       const res = await fetch(req);
       if (!isCacheableResponse(res)) return;
@@ -480,6 +477,7 @@ async function warmUrlEntry(rawUrl, { onlyIfMissing = false } = {}) {
     }
 
     if (isStatic) {
+      const staticCache = await caches.open(CACHE_STATIC);
       if (onlyIfMissing && (await staticCache.match(req))) return;
       const res = await fetch(req);
       if (!isCacheableResponse(res)) return;
@@ -487,6 +485,7 @@ async function warmUrlEntry(rawUrl, { onlyIfMissing = false } = {}) {
       return;
     }
 
+    const pageCache = await caches.open(CACHE_PAGES);
     if (onlyIfMissing) {
       const existing = await pageCache.match(req);
       if (existing) {
@@ -749,6 +748,17 @@ function cacheFirstImages(event, cacheName) {
   );
 }
 
+// За короткую серию переходов достаточно одной фоновой проверки каждого хеша.
+const staticCheckedAt = new Map();
+function shouldCheckStatic(url) {
+  const now = Date.now();
+  if (now - (staticCheckedAt.get(url) || 0) < 300000) return false;
+  staticCheckedAt.delete(url);
+  staticCheckedAt.set(url, now);
+  if (staticCheckedAt.size > 512) staticCheckedAt.delete(staticCheckedAt.keys().next().value);
+  return true;
+}
+
 /**
  * Cache-First для hashed /_next/static (immutable по URL).
  * Если в кэше есть — отдаём сразу (офлайн + скорость).
@@ -760,6 +770,7 @@ function cacheFirstHashedStatic(event, cacheName) {
     caches.open(cacheName).then((cache) =>
       cache.match(event.request).then((cached) => {
         if (cached) {
+          if (!shouldCheckStatic(event.request.url)) return cached;
           // Фоново обновим; 404 → удалим. Обязательно в event.waitUntil,
           // чтобы SW не завершился до записи в кэш.
           event.waitUntil(
@@ -768,7 +779,9 @@ function cacheFirstHashedStatic(event, cacheName) {
                 if (res && res.status === 404) {
                   return cache.delete(event.request);
                 } else if (isCacheableResponse(res)) {
-                  return cache.put(event.request, res.clone());
+                  const etag = res.headers.get('etag');
+                  if (etag && cached.headers.get('etag') === etag) return;
+                  return cache.put(event.request, res);
                 }
               })
               .catch(() => { })

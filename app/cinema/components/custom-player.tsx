@@ -753,7 +753,7 @@ export default function CustomPlayer({
         />
         {/* TOP HEADER CONTROLS OVERLAY (ALWAYS Z-40 ABOVE PRELOADER) */}
         <div
-          className={`absolute inset-x-0 p-4 lg:p-6 flex items-center justify-between transition-all duration-300 z-40 pointer-events-none ${
+          className={`absolute inset-x-0 p-4 lg:p-6 flex items-center justify-between transition-[top,opacity] duration-300 z-40 pointer-events-none ${
             isCollaps
               ? 'top-10 lg:top-12 bg-gradient-to-b from-transparent via-black/40 to-transparent'
               : 'top-0 bg-gradient-to-b from-black/90 via-black/40 to-transparent'
@@ -765,7 +765,7 @@ export default function CustomPlayer({
               aria-label="Назад"
               tabIndex={0}
               data-tv-player-control="back"
-              className="glass-panel [--glass-alpha:0.8] focusable-tv p-2.5 rounded-full hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] border border-white/20 text-white transition-all active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 shadow-xl"
+              className="glass-panel [--glass-alpha:0.8] focusable-tv p-2.5 rounded-full hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] border border-white/20 text-white transition active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 shadow-xl"
             >
               <Icon name="IC-chevron-left-stroke" className="w-5 h-5 stroke-white fill-none stroke-[2.5]" />
             </button>
@@ -828,7 +828,7 @@ export default function CustomPlayer({
             {/* INTERACTIVE SEEK TIMELINE BAR */}
             <div className="space-y-1">
               <div className="relative w-full h-3.5 group/slider flex items-center cursor-pointer">
-                <div className="absolute inset-0 rounded-full bg-white/20 group-focus-within/slider:ring-2 group-focus-within/slider:ring-indigo-400 group-focus-within/slider:scale-y-125 transition-all" />
+                <div className="absolute inset-0 rounded-full bg-white/20 group-focus-within/slider:ring-2 group-focus-within/slider:ring-indigo-400 group-focus-within/slider:scale-y-125 transition" />
                 <div
                   className="absolute left-0 top-0 bottom-0 rounded-full bg-indigo-500 shadow-md shadow-indigo-500/50 group-focus-within/slider:bg-gradient-to-r group-focus-within/slider:from-indigo-500 group-focus-within/slider:to-violet-400"
                   style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
@@ -868,7 +868,7 @@ export default function CustomPlayer({
                   tabIndex={0}
                   data-tv-player-control="play"
                   aria-label={isPlaying ? 'Пауза' : 'Воспроизведение'}
-                  className="focusable-tv p-3 rounded-3xl bg-white hover:bg-zinc-200 text-black font-extrabold flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-4 focus:ring-white shadow-xl"
+                  className="focusable-tv p-3 rounded-3xl bg-white hover:bg-zinc-200 text-black font-extrabold flex items-center justify-center transition duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-4 focus:ring-white shadow-xl"
                 >
                   {isPlaying ? (
                     <Icon name="IC-pause-solid" className="w-5 h-5 fill-black" />
@@ -884,7 +884,7 @@ export default function CustomPlayer({
                     tabIndex={0}
                     data-tv-player-control="prev-episode"
                     aria-label="Предыдущая серия"
-                    className="hidden md:flex focusable-tv p-2.5 rounded-3xl bg-white/10 hover:bg-white/20 border border-white/10 text-white transition-all duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white items-center gap-1 text-xs font-bold shrink-0"
+                    className="hidden md:flex focusable-tv p-2.5 rounded-3xl bg-white/10 hover:bg-white/20 border border-white/10 text-white transition duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white items-center gap-1 text-xs font-bold shrink-0"
                   >
                     <Icon name="IC-skip-prev" className="w-4 h-4 fill-white" />
                   </button>
@@ -897,7 +897,7 @@ export default function CustomPlayer({
                     tabIndex={0}
                     data-tv-player-control="next-episode"
                     aria-label="Следующая серия"
-                    className="hidden md:flex focusable-tv p-2.5 rounded-3xl bg-white/10 hover:bg-white/20 border border-white/10 text-white transition-all duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white items-center gap-1 text-xs font-bold shrink-0"
+                    className="hidden md:flex focusable-tv p-2.5 rounded-3xl bg-white/10 hover:bg-white/20 border border-white/10 text-white transition duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white items-center gap-1 text-xs font-bold shrink-0"
                   >
                     <Icon name="IC-skip-next" className="w-4 h-4 fill-white" />
                   </button>
@@ -910,7 +910,7 @@ export default function CustomPlayer({
                   tabIndex={0}
                   data-tv-player-control="fullscreen"
                   aria-label="На весь экран"
-                  className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] focusable-tv p-2.5 rounded-full hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] text-white border border-white/10 transition-all active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white"
+                  className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] focusable-tv p-2.5 rounded-full hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] text-white border border-white/10 transition active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white"
                 >
                   <Icon name="IC-fullscreen" className="w-5 h-5 fill-white" />
                 </button>
@@ -993,7 +993,7 @@ export default function CustomPlayer({
             aria-label="Назад"
             tabIndex={0}
             data-tv-player-control="back"
-            className="glass-panel [--glass-alpha:0.8] focusable-tv p-2.5 rounded-3xl hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] border border-white/20 text-white transition-all active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 shadow-xl shrink-0"
+            className="glass-panel [--glass-alpha:0.8] focusable-tv p-2.5 rounded-3xl hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] border border-white/20 text-white transition active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 shadow-xl shrink-0"
           >
             <Icon name="IC-chevron-left-stroke" className="w-5 h-5 stroke-white fill-none stroke-[2.5]" />
           </button>
@@ -1055,10 +1055,10 @@ export default function CustomPlayer({
         <div className="space-y-1">
           <div className="relative w-full h-3.5 group/slider flex items-center cursor-pointer">
             {/* Background Track */}
-            <div className="absolute inset-0 rounded-full bg-white/20 group-focus-within/slider:ring-2 group-focus-within/slider:ring-indigo-400 group-focus-within/slider:scale-y-125 transition-all" />
+            <div className="absolute inset-0 rounded-full bg-white/20 group-focus-within/slider:ring-2 group-focus-within/slider:ring-indigo-400 group-focus-within/slider:scale-y-125 transition" />
             {/* Buffer Track */}
             <div
-              className="absolute left-0 top-0 bottom-0 rounded-full bg-white/30 transition-all duration-200"
+              className="absolute left-0 top-0 bottom-0 rounded-full bg-white/30 transition-[width] duration-200"
               style={{ width: `${buffered}%` }}
             />
             {/* Progress Track */}
@@ -1103,7 +1103,7 @@ export default function CustomPlayer({
               tabIndex={0}
               data-tv-player-control="play"
               aria-label={isPlaying ? 'Пауза' : 'Воспроизведение'}
-              className="focusable-tv p-3 rounded-3xl bg-white hover:bg-zinc-200 text-black font-extrabold flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-4 focus:ring-white shadow-xl"
+              className="focusable-tv p-3 rounded-3xl bg-white hover:bg-zinc-200 text-black font-extrabold flex items-center justify-center transition duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-4 focus:ring-white shadow-xl"
             >
               {isPlaying ? (
                 <Icon name="IC-pause-solid" className="w-5 h-5 fill-black" />
@@ -1119,7 +1119,7 @@ export default function CustomPlayer({
                 tabIndex={0}
                 data-tv-player-control="prev-episode"
                 aria-label="Предыдущая серия"
-                className="hidden md:flex focusable-tv p-2.5 rounded-3xl bg-white/10 hover:bg-white/20 border border-white/10 text-white transition-all duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white items-center gap-1 text-xs font-bold shrink-0"
+                className="hidden md:flex focusable-tv p-2.5 rounded-3xl bg-white/10 hover:bg-white/20 border border-white/10 text-white transition duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white items-center gap-1 text-xs font-bold shrink-0"
               >
                 <Icon name="IC-skip-prev" className="w-4 h-4 fill-white" />
               </button>
@@ -1132,7 +1132,7 @@ export default function CustomPlayer({
                 tabIndex={0}
                 data-tv-player-control="next-episode"
                 aria-label="Следующая серия"
-                className="hidden md:flex focusable-tv p-2.5 rounded-3xl bg-white/10 hover:bg-white/20 border border-white/10 text-white transition-all duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white items-center gap-1 text-xs font-bold shrink-0"
+                className="hidden md:flex focusable-tv p-2.5 rounded-3xl bg-white/10 hover:bg-white/20 border border-white/10 text-white transition duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white items-center gap-1 text-xs font-bold shrink-0"
               >
                 <Icon name="IC-skip-next" className="w-4 h-4 fill-white" />
               </button>
@@ -1147,7 +1147,7 @@ export default function CustomPlayer({
                   onClick={() => setShowQualityDropdown((prev) => !prev)}
                   tabIndex={0}
                   data-tv-player-control="quality"
-                  className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] focusable-tv px-3.5 py-2 rounded-3xl hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] border border-white/20 text-white font-bold text-xs flex items-center gap-1.5 transition-all duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white shadow-lg"
+                  className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] focusable-tv px-3.5 py-2 rounded-3xl hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] border border-white/20 text-white font-bold text-xs flex items-center gap-1.5 transition duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white shadow-lg"
                 >
                   <Icon name="IC-gear" className="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" />
                   <span>
@@ -1177,7 +1177,7 @@ export default function CustomPlayer({
                               if (qBtn) qBtn.focus();
                             }, 50);
                           }}
-                          className={`focusable-tv w-full px-3 py-2 rounded-2xl text-xs font-bold text-left flex items-center justify-between transition-all duration-200 cursor-pointer active:scale-95 outline-none focus:ring-2 focus:ring-white focus:bg-indigo-600 focus:text-white ${
+                          className={`focusable-tv w-full px-3 py-2 rounded-2xl text-xs font-bold text-left flex items-center justify-between transition duration-200 cursor-pointer active:scale-95 outline-none focus:ring-2 focus:ring-white focus:bg-indigo-600 focus:text-white ${
                             isSelected
                               ? 'bg-white text-black shadow-md'
                               : 'text-zinc-300 hover:bg-white/10 hover:text-white'
@@ -1201,7 +1201,7 @@ export default function CustomPlayer({
               tabIndex={0}
               data-tv-player-control="fullscreen"
               aria-label={isFullscreen ? "Выйти из полноэкранного режима" : "Полноэкранный режим"}
-              className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] focusable-tv p-3 rounded-3xl hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] border border-white/10 text-white transition-all duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white shadow-lg shrink-0 flex items-center justify-center"
+              className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] focusable-tv p-3 rounded-3xl hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] border border-white/10 text-white transition duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white shadow-lg shrink-0 flex items-center justify-center"
             >
               <Icon name={isFullscreen ? 'IC-fullscreen-exit' : 'IC-fullscreen'} className="w-5 h-5 fill-white" />
             </button>

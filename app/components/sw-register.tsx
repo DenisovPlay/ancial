@@ -242,7 +242,9 @@ export default function SWRegister() {
     };
 
     // Периодическая проверка обновлений (вкладка открыта долго)
-    const updateInterval = window.setInterval(checkForUpdate, 5 * 60 * 1000);
+    const updateInterval = window.setInterval(() => {
+      if (!document.hidden) checkForUpdate();
+    }, 5 * 60 * 1000);
 
     // При возврате на вкладку — тоже check update + build freshness + soft warm
     const onVisibility = () => {

@@ -406,7 +406,7 @@ export default function InfoContent({ id }: InfoContentProps) {
               data-watch-hero-btn
               tabIndex={0}
               onClick={() => handleWatch(savedProgress?.season || selectedSeason, savedProgress?.episode || selectedEpisode, selectedTranslation, selectedPlayerId)}
-              className="focusable-tv px-8 py-3 rounded-3xl bg-white hover:bg-zinc-200 text-black font-black text-sm flex items-center gap-3 shadow-2xl transition-all duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-4 focus:ring-white focus:scale-105 focus:z-40"
+              className="focusable-tv px-8 py-3 rounded-3xl bg-white hover:bg-zinc-200 text-black font-black text-sm flex items-center gap-3 shadow-2xl transition duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-4 focus:ring-white focus:scale-105 focus:z-40"
             >
               <Icon name="IC-play-solid" className="w-5 h-5 fill-black ml-0.5" />
               <span>
@@ -452,7 +452,7 @@ export default function InfoContent({ id }: InfoContentProps) {
                   }));
                   handleWatch(1, 1, selectedTranslation);
                 }}
-                className="glass-panel [--glass-alpha:0.8] focusable-tv px-6 py-3 rounded-3xl hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-white font-bold text-sm border border-zinc-700/50 transition-all duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white"
+                className="glass-panel [--glass-alpha:0.8] focusable-tv px-6 py-3 rounded-3xl hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-white font-bold text-sm border border-zinc-700/50 transition duration-300 active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-white"
               >
                 {hasEpisodeSelection ? 'Сначала (С1 Е1)' : 'Сначала'}
               </button>
@@ -683,7 +683,7 @@ export default function InfoContent({ id }: InfoContentProps) {
                         key={idx}
                         tabIndex={0}
                         href={`/cinema/person/${encodeURIComponent(String(pid))}?name=${nameQuery}${posterQuery}`}
-                        className="focusable-tv group flex-none w-28 sm:w-32 bg-zinc-900/60 hover:bg-zinc-800/80 border border-white/10 hover:border-indigo-500/50 p-2.5 rounded-2xl flex flex-col items-center text-center gap-2 cursor-pointer transition-all duration-300 active:scale-95 shadow-md outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 focus:z-20"
+                        className="focusable-tv group flex-none w-28 sm:w-32 bg-zinc-900/60 hover:bg-zinc-800/80 border border-white/10 hover:border-indigo-500/50 p-2.5 rounded-2xl flex flex-col items-center text-center gap-2 cursor-pointer transition duration-300 active:scale-95 shadow-md outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 focus:z-20"
                       >
                         <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-zinc-950 border border-white/10 shrink-0">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -715,7 +715,7 @@ export default function InfoContent({ id }: InfoContentProps) {
                       key={idx}
                       tabIndex={0}
                       href={`/cinema/person/${encodeURIComponent(actorName)}`}
-                      className="focusable-tv group flex-none w-28 sm:w-32 bg-zinc-900/60 hover:bg-zinc-800/80 border border-white/10 hover:border-indigo-500/50 p-2.5 rounded-2xl flex flex-col items-center text-center gap-2 cursor-pointer transition-all duration-300 active:scale-95 shadow-md outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 focus:z-20"
+                      className="focusable-tv group flex-none w-28 sm:w-32 bg-zinc-900/60 hover:bg-zinc-800/80 border border-white/10 hover:border-indigo-500/50 p-2.5 rounded-2xl flex flex-col items-center text-center gap-2 cursor-pointer transition duration-300 active:scale-95 shadow-md outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-105 focus:z-20"
                     >
                       <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-zinc-950 border border-white/10 shrink-0 flex items-center justify-center text-zinc-500 font-black text-xl">
                         {actorName.charAt(0)}

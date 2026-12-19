@@ -7,9 +7,10 @@ import React, { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
 
-const requireModule = createRequire(import.meta.url);
 function load(file, mocks = {}) {
-  const { outputText } = ts.transpileModule(readFileSync(new URL(`../../app/${file}`, import.meta.url), 'utf8'), {
+  const path = new URL(`../../app/${file}`, import.meta.url);
+  const requireModule = createRequire(path);
+  const { outputText } = ts.transpileModule(readFileSync(path, 'utf8'), {
     compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext },
   });
   const exports = {};

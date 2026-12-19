@@ -216,7 +216,7 @@ export function PulseCoverFlow({
               else elementsRef.current.delete(index);
             }}
             aria-hidden
-            className="pointer-events-none absolute aspect-square h-[var(--cf-size)] overflow-hidden rounded-3xl border border-zinc-600/30 shadow will-change-transform"
+            className="pointer-events-none absolute aspect-square h-[var(--cf-size)] overflow-hidden rounded-3xl border border-zinc-600/30 shadow"
           >
             <PulseCoverImage alt="" className="rounded-3xl" sizes={PULSE_COVER_IMAGE_SIZES.playerFull} src={getPlayerTrackArtwork(track)} />
           </div>

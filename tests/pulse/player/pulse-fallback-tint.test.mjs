@@ -7,9 +7,9 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
 
-const require = createRequire(import.meta.url);
 function load(file, mocks) {
   const path = new URL('../../../app/pulse/player/' + file, import.meta.url);
+  const require = createRequire(path);
   const { outputText } = ts.transpileModule(readFileSync(path, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext },
   });

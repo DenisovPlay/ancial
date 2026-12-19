@@ -236,7 +236,7 @@ export default function LinkGuardBody({ rawLink, onCancel, onProceed, proceedInN
           <button
             type="button"
             onClick={onCancel}
-            className="cursor-pointer flex h-12 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-900 text-sm font-bold text-white transition-all duration-300 hover:bg-zinc-800 active:scale-95"
+            className="cursor-pointer flex h-12 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-900 text-sm font-bold text-white transition duration-300 hover:bg-zinc-800 active:scale-95"
           >
             {lang?.redirect_go_back || 'Назад'}
           </button>
@@ -245,7 +245,7 @@ export default function LinkGuardBody({ rawLink, onCancel, onProceed, proceedInN
             <a
               href={targetUrl}
               {...(proceedInNewTab ? { onClick: onProceed, rel: 'noopener noreferrer', target: '_blank' } : {})}
-              className="cursor-pointer flex h-12 items-center justify-center rounded-full bg-purple-600 text-sm font-bold text-white shadow-lg transition-all duration-300 hover:bg-purple-500 active:scale-95"
+              className="cursor-pointer flex h-12 items-center justify-center rounded-full bg-purple-600 text-sm font-bold text-white shadow-lg transition duration-300 hover:bg-purple-500 active:scale-95"
             >
               {lang?.redirect_proceed || 'Перейти на сайт'}
             </a>

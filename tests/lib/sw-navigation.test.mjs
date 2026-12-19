@@ -170,3 +170,31 @@ test('offline fallback возвращает нужный раздел (/feed?top
   assert.equal(uncachedBody.includes('/feed'), true);
   assert.equal(uncachedBody.includes('/messages'), true);
 });
+
+test('hashed asset hits share one refresh and skip rewriting identical ETags', async () => {
+  const block = src.slice(src.indexOf('const staticCheckedAt'), src.indexOf('function networkFirstStatic'));
+  const cached = new Response('cached', { headers: { etag: '"same"' } });
+  let fetches = 0, writes = 0, deletes = 0;
+  let now = 1_000_000;
+  const cache = { match: async () => cached, put: () => writes++, delete: () => deletes++ };
+  const handler = new Function('caches', 'fetch', 'isCacheableResponse', 'Date', block + 'return cacheFirstHashedStatic;')(
+    { open: async () => cache },
+    async () => ++fetches === 1 ? cached.clone() : new Response('', { status: 404 }),
+    res => res.ok,
+    { now: () => now },
+  );
+  for (const delay of [0, 100, 300001]) {
+    now += delay;
+    let response, refresh;
+    handler({
+      request: { url: 'https://zypo.cc/_next/static/chunks/abc.js' },
+      respondWith: promise => { response = promise; },
+      waitUntil: promise => { refresh = promise; },
+    }, 'static');
+    assert.equal(await response, cached);
+    await refresh;
+  }
+  assert.equal(fetches, 2);
+  assert.equal(writes, 0);
+  assert.equal(deletes, 1);
+});

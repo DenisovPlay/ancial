@@ -4,6 +4,7 @@ import { genderize } from './genderize.ts';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { AncialAPI } from './api-v2';
+import { createPresenceStore } from './presence-store.ts';
 import { globalWS } from './global-ws';
 import { formatRelativeTime } from './time';
 
@@ -75,16 +76,9 @@ export function getPresenceSection(pathname: string | null | undefined): string 
 
 const PRESENCE_BATCH_SIZE = 100; // лимит presence/Status.php
 
-const presenceById = new Map<number, UserPresence>();
-const storeListeners = new Set<() => void>();
+const store = createPresenceStore<UserPresence>(512);
 const pendingIds = new Set<number>();
 let flushScheduled = false;
-let storeVersion = 0;
-
-function emitStoreChange() {
-  storeVersion += 1;
-  storeListeners.forEach((listener) => listener());
-}
 
 function flushPresenceRequests() {
   flushScheduled = false;
@@ -97,8 +91,7 @@ function flushPresenceRequests() {
       .then((result) => {
         const entries = Object.entries(result?.statuses ?? {});
         if (!entries.length) return;
-        entries.forEach(([id, presence]) => presenceById.set(Number(id), presence));
-        emitStoreChange();
+        store.publish(entries);
       })
       .catch(() => { });
   }
@@ -115,18 +108,8 @@ export function requestPresence(userIds: number[]) {
   }
 }
 
-function subscribeStore(listener: () => void) {
-  storeListeners.add(listener);
-  return () => {
-    storeListeners.delete(listener);
-  };
-}
-
-const getStoreVersion = () => storeVersion;
-const getServerStoreVersion = () => 0;
-
-// WS присылает только сигнал «статус изменился» — сам статус с учётом приватности дозапрашиваем.
-const handleWsPresenceSignal = (userId: number) => requestPresence([userId]);
+const empty: Record<number, UserPresence | undefined> = {};
+const serverSnapshot = () => empty;
 
 function normalizeIds(userIds: Array<number | string | null | undefined>) {
   const unique = new Set<number>();
@@ -139,28 +122,21 @@ function normalizeIds(userIds: Array<number | string | null | undefined>) {
 
 /** Статусы списка пользователей: загрузка пачкой + живое обновление по WS. */
 export function usePresences(userIds: Array<number | string | null | undefined>): Record<number, UserPresence | undefined> {
-  const idsKey = normalizeIds(userIds);
-  const version = useSyncExternalStore(subscribeStore, getStoreVersion, getServerStoreVersion);
+  const idsKey = useMemo(() => normalizeIds(userIds), [userIds]);
+  const ids = useMemo(() => idsKey ? idsKey.split(',').map(Number) : [], [idsKey]);
+  const selection = useMemo(() => store.select(ids), [ids]);
 
   useEffect(() => {
-    if (!idsKey) return;
-    const ids = idsKey.split(',').map(Number);
+    if (!ids.length) return;
+    // Отдельная ссылка для каждого потребителя: отписка одного не снимает остальные.
+    const handleSignal = (id: number) => requestPresence([id]);
     requestPresence(ids);
-    ids.forEach((id) => globalWS.addPresenceListener(id, handleWsPresenceSignal));
+    ids.forEach(id => globalWS.addPresenceListener(id, handleSignal));
     globalWS.subscribePresence(ids);
-    return () => ids.forEach((id) => globalWS.removePresenceListener(id, handleWsPresenceSignal));
-  }, [idsKey]);
+    return () => ids.forEach(id => globalWS.removePresenceListener(id, handleSignal));
+  }, [ids]);
 
-  return useMemo(() => {
-    const result: Record<number, UserPresence | undefined> = {};
-    if (!idsKey) return result;
-    idsKey.split(',').forEach((rawId) => {
-      const id = Number(rawId);
-      result[id] = presenceById.get(id);
-    });
-    return result;
-    // version — сигнал, что стор обновился (Map мутируется на месте).
-  }, [idsKey, version]);
+  return useSyncExternalStore(selection.subscribe, selection.read, serverSnapshot);
 }
 
 export function usePresence(userId: number | string | null | undefined): UserPresence | undefined {

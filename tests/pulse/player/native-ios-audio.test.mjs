@@ -284,3 +284,37 @@ test('Pulse iOS: восстановление на 80% замораживает 
   assert.deepEqual(events, ['waiting', 'advance']);
   assert.deepEqual(calls.map(([name]) => name), ['load', 'play']);
 });
+
+test('offline bridge sends bounded chunks sequentially, including a partial last chunk', async (t) => {
+  const { JSDOM } = await import('jsdom');
+  const { writeOfflineChunks } = await import('../../../app/pulse/player/native-ios-audio.ts');
+  const { window } = new JSDOM();
+  const original = globalThis.FileReader;
+  globalThis.FileReader = window.FileReader;
+  t.after(() => {
+    window.close();
+    if (original) globalThis.FileReader = original;
+    else delete globalThis.FileReader;
+  });
+  const input = Buffer.alloc(2 * 768 * 1024 + 17);
+  for (let i = 0; i < input.length; i++) input[i] = i % 251;
+  let received = 0;
+  let calls = 0;
+  const url = await writeOfflineChunks(new window.Blob([input]), 'track', {
+    async writeTempAudio({ id, base64, offset, final }) {
+      assert.equal(id, 'track');
+      assert.equal(offset, received);
+      assert.ok(base64.length <= 1024 * 1024);
+      const data = Buffer.from(base64, 'base64');
+      assert.deepEqual(data, input.subarray(offset, offset + data.length));
+      await tick();
+      received += data.length;
+      calls++;
+      assert.equal(final, received === input.length);
+      return { url: final ? 'file:///track.mp3' : '' };
+    },
+  });
+  assert.equal(calls, 3);
+  assert.equal(received, input.length);
+  assert.equal(url, 'file:///track.mp3');
+});

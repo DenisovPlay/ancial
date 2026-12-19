@@ -86,10 +86,9 @@ function getInitialUser(): User | null {
   return null;
 }
 
-function getInitialAuth(): boolean {
+function getInitialAuth(cachedUser: User | null): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    const cachedUser = cache.get<User>('user_profile', { category: 'profile' });
     const token = cache.get<string>('token');
     return Boolean((cachedUser && token) || (token && typeof navigator !== 'undefined' && !navigator.onLine));
   } catch {
@@ -110,9 +109,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const langRequestRef = useRef(0);
   const [isLoading, setIsLoading] = useState(true);
   const authStateRef = useRef<{ isAuthenticated: boolean; user: User | null }>({
-    isAuthenticated: getInitialAuth(),
-    user: getInitialUser(),
+    isAuthenticated: false,
+    user: null,
   });
+  useLayoutEffect(() => {
+    const cachedUser = getInitialUser();
+    authStateRef.current = { isAuthenticated: getInitialAuth(cachedUser), user: cachedUser };
+  }, []);
   // Флаг: идёт процесс выхода — блокирует любые повторные checkAuth до явного сброса
   const isLoggingOutRef = useRef(false);
 

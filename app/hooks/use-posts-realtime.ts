@@ -39,7 +39,7 @@ export function usePostsRealtime<T extends RealtimePost>(posts: T[], setPosts: D
   }, [user?.id]);
 
   const idsKey = useMemo(
-    () => Array.from(new Set(posts.map((post) => Number(post.id)).filter((id) => id > 0))).sort((a, b) => a - b).join(','),
+    () => Array.from(new Set(posts.map((post) => Number(post.id)).filter((id) => id > 0))).join(','),
     [posts],
   );
 

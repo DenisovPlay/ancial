@@ -46,7 +46,7 @@ export default function MovieCard({
           onClick();
         }
       }}
-      className="group focusable-tv relative w-full aspect-[2/3] rounded-3xl overflow-hidden bg-zinc-950 border border-white/10 hover:border-indigo-500/80 cursor-pointer transition-all duration-300 active:scale-95 shadow-lg outline-none focus:outline-none focus-visible:outline-none focus:ring-4 focus:ring-white focus:scale-105 focus:z-20 focus:border-white focus:shadow-2xl"
+      className="group focusable-tv relative w-full aspect-[2/3] rounded-3xl overflow-hidden bg-zinc-950 border border-white/10 hover:border-indigo-500/80 cursor-pointer transition duration-300 active:scale-95 shadow-lg outline-none focus:outline-none focus-visible:outline-none focus:ring-4 focus:ring-white focus:scale-105 focus:z-20 focus:border-white focus:shadow-2xl"
     >
       {/* POSTER IMAGE WITH NO-REFERRER & KP FALLBACK */}
       {/* eslint-disable-next-line @next/next/no-img-element */}

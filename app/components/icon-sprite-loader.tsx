@@ -29,6 +29,7 @@ export default function IconSpriteLoader() {
       if (!root) return;
       root.innerHTML = markup;
       spriteApplied = true;
+      spriteFetchPromise = null; // Строка SVG больше не нужна после вставки в DOM.
     });
     return () => {
       cancelled = true;

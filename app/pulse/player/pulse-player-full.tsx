@@ -408,7 +408,6 @@ export function PulsePlayerFull({
                       className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-3xl lg:hidden"
                       style={{
                         transform: `translate3d(calc(-100% - 12px + ${swipeX}px), 0, 0)`,
-                        willChange: 'transform',
                         transition: isSwiping ? 'transform 0.25s cubic-bezier(0.25, 1, 0.5, 1)' : 'none',
                       }}
                     >
@@ -425,7 +424,6 @@ export function PulsePlayerFull({
                     className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-3xl"
                     style={{
                       transform: `translate3d(${swipeX}px, 0, 0)`,
-                      willChange: 'transform, opacity',
                       opacity: 1 - Math.abs(swipeX) / 800,
                       transition: isSwiping ? 'transform 0.25s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.25s' : 'none',
                     }}
@@ -497,7 +495,6 @@ export function PulsePlayerFull({
                       className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-3xl lg:hidden"
                       style={{
                         transform: `translate3d(calc(100% + 12px + ${swipeX}px), 0, 0)`,
-                        willChange: 'transform',
                         transition: isSwiping ? 'transform 0.25s cubic-bezier(0.25, 1, 0.5, 1)' : 'none',
                       }}
                     >

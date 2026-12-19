@@ -1,5 +1,6 @@
 'use client';
 
+import { BoundedMap } from '../../lib/bounded-map.ts';
 import { useEffect, useState } from 'react';
 
 import { apiUrl } from '../../lib/api-url';
@@ -7,7 +8,7 @@ import { canOptimizeImage } from '../../lib/image-hosts';
 import { IS_NATIVE_APP } from '../../lib/platform';
 
 const SIZE = 24;
-const cache = new Map<string, string>();
+const cache = new BoundedMap<string, string>(512);
 const retryAfter = new Map<string, number>();
 const pending = new Map<string, Promise<string | null>>();
 

@@ -285,7 +285,7 @@ export default function WatchContent({ id }: WatchContentProps) {
               onClick={handleGoBack}
               aria-label="Назад"
               tabIndex={0}
-              className="glass-panel [--glass-alpha:0.8] focusable-tv p-2.5 rounded-full hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] border border-zinc-600/30 text-white transition-all active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 shadow-xl"
+              className="glass-panel [--glass-alpha:0.8] focusable-tv p-2.5 rounded-full hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] border border-zinc-600/30 text-white transition active:scale-95 cursor-pointer outline-none focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 shadow-xl"
             >
               <Icon name="IC-chevron-left-stroke" className="w-5 h-5 stroke-white fill-none stroke-[2.5]" />
             </button>

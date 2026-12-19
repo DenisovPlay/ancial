@@ -88,7 +88,7 @@ export default function PostWidgetPoll({
                 type="button"
                 onClick={() => void handleVote(index)}
                 disabled={!isAuthenticated || loading}
-                className={`relative w-full text-left rounded-3xl overflow-hidden border transition-all duration-300 active:scale-[0.98] ${isChosen
+                className={`relative w-full text-left rounded-3xl overflow-hidden border transition duration-300 active:scale-[0.98] ${isChosen
                   ? 'border-purple-500/80 bg-purple-900/20'
                   : 'border-zinc-600/30 bg-zinc-800/50 hover:border-zinc-600'
                   } ${(!isAuthenticated || loading) ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
@@ -96,7 +96,7 @@ export default function PostWidgetPoll({
               >
                 {/* Progress bar */}
                 <div
-                  className={`absolute inset-y-0 left-0 transition-all duration-500 ease-out rounded-3xl ${isChosen ? 'bg-purple-500/25' : 'bg-zinc-600/30'
+                  className={`absolute inset-y-0 left-0 transition-[width,background-color] duration-500 ease-out rounded-3xl ${isChosen ? 'bg-purple-500/25' : 'bg-zinc-600/30'
                     }`}
                   style={{ width: `${pct}%` }}
                 />

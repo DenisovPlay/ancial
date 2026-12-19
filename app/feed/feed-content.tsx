@@ -10,7 +10,6 @@ import DeletePostModal from '../components/delete-post-modal';
 import { EmptyIllustration } from '../components/profile-ui';
 import ReportModal from '../components/report-modal';
 import { buildPostReportReasons } from '../lib/report-reasons';
-import ShareModal from '../components/share-modal';
 import { CommentsModal, type FeedComment } from '../components/comments-modal';
 import { type CommentSubmitOptions } from '../components/comment-composer';
 import { useComments } from '../hooks/use-comments';
@@ -20,6 +19,7 @@ import PostsRenderer, {
   type PostCardLang,
   type PostData,
 } from '../components/posts-renderer';
+import { useStableCallbacks } from '../lib/use-stable-callbacks';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { useDragScroll } from '../hooks/useDragScroll';
@@ -193,12 +193,10 @@ export default function FeedContent() {
   const [errorMessage, setErrorMessage] = useState('');
 
   const [isTopicsModalOpen, setIsTopicsModalOpen] = useState(false);
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isCommentsModalOpen, setIsCommentsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
-  const [shareUrl, setShareUrl] = useState('');
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [commentInput, setCommentInput] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
@@ -235,7 +233,6 @@ export default function FeedContent() {
       bookmarkremoved: 'Удалено из закладок',
       bookmarks: 'Закладки',
       candidimage: 'Откровенное изображение',
-      copylink: 'Скопировать ссылку',
       delete: 'Удалить',
       deletepost: 'Удалить пост',
       emptycomments: 'Комментариев пока нет',
@@ -249,7 +246,6 @@ export default function FeedContent() {
       it: 'IT',
       langname: 'en',
       less: 'Скрыть',
-      linkcopied: 'Ссылка скопирована',
       logintoreact: 'Войдите, чтобы взаимодействовать с публикациями',
       more: 'Подробнее',
       music: 'Музыка',
@@ -285,7 +281,6 @@ export default function FeedContent() {
       bookmarkremoved: lang?.bookmarkremoved || fb.bookmarkremoved,
       bookmarks: lang?.bookmarks || fb.bookmarks,
       candidimage: lang?.candidimage || fb.candidimage,
-      copylink: lang?.copylink || fb.copylink,
       delete: lang?.delete || fb.delete,
       deletepost: lang?.deletepost || fb.deletepost,
       emptycomments: lang?.emptycomments || fb.emptycomments,
@@ -299,7 +294,6 @@ export default function FeedContent() {
       it: lang?.it || fb.it,
       langname: lang?.langname || fb.langname,
       less: lang?.less || fb.less,
-      linkcopied: lang?.linkcopied || fb.linkcopied,
       logintoreact: lang?.logintoreact || fb.logintoreact,
       more: lang?.more || fb.more,
       music: lang?.music || fb.music,
@@ -330,7 +324,7 @@ export default function FeedContent() {
     };
   }, [lang]);
 
-  const postCardLang: Partial<PostCardLang> = {
+  const postCardLang = useMemo<Partial<PostCardLang>>(() => ({
     adultContentWarning:
       lang?.adult_content_warning || 'Изображение может содержать контент 18+',
     bookmarked: strings.bookmarked,
@@ -342,7 +336,7 @@ export default function FeedContent() {
     share: strings.share,
     tobookmarks: strings.tbookmark,
     translate: lang?.translate || 'Перевести',
-  };
+  }), [lang, strings]);
 
   const topicOptions: TopicConfig[] = [
     { value: 'it', label: strings.it, icon: 'IC-it' },
@@ -605,27 +599,19 @@ export default function FeedContent() {
       const postsLine = postsLineRef.current;
       if (!topicBar || !postsLine) return false;
 
+      // На телефоне обе подложки скрыты. Карточки идут по вертикали без перекрытий.
+      if (!leftGradRef.current?.getClientRects().length) return false;
       const cards = postsLine.querySelectorAll<HTMLElement>('[id^="postdiv"], .loading-skeleton');
-      if (!cards.length) return false;
-
       const topicRect = topicBar.getBoundingClientRect();
-      const firstCardRect = cards[0].getBoundingClientRect();
-      const lastCardRect = cards[cards.length - 1].getBoundingClientRect();
-
-      if (firstCardRect.top >= topicRect.bottom || lastCardRect.bottom <= topicRect.top) {
-        return false;
+      let low = 0;
+      let high = cards.length;
+      while (low < high) {
+        const mid = (low + high) >>> 1;
+        const rect = cards[mid].getBoundingClientRect();
+        if (rect.bottom <= topicRect.top) low = mid + 1;
+        else if (rect.top >= topicRect.bottom) high = mid;
+        else return true;
       }
-
-      for (let i = 0; i < cards.length; i++) {
-        const cardRect = cards[i].getBoundingClientRect();
-        if (cardRect.top < topicRect.bottom && cardRect.bottom > topicRect.top) {
-          return true;
-        }
-        if (cardRect.top >= topicRect.bottom) {
-          break;
-        }
-      }
-
       return false;
     };
 
@@ -739,11 +725,6 @@ export default function FeedContent() {
     }
   };
 
-  const openShareModal = (url: string) => {
-    setShareUrl(url);
-    setIsShareModalOpen(true);
-  };
-
   const openReportModal = (id: Id, type: number) => {
     setReportTarget({ id, type });
     setIsReportModalOpen(true);
@@ -757,6 +738,18 @@ export default function FeedContent() {
     setIsCommentsModalOpen(true);
     void loadComments(post.id);
   };
+
+  const postActions = useStableCallbacks({
+    onBookmark: handleBookmark,
+    onComment: openCommentsModal,
+    onDelete: (post: PostData) => {
+      setDeleteTarget(post);
+      setIsDeleteModalOpen(true);
+    },
+    onNavigate: (href: string) => router.push(href),
+    onReport: (post: PostData) => openReportModal(post.id, 2),
+    onVote: handleVote,
+  });
 
   const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
     if (!activeCommentsPost) return false;
@@ -1076,15 +1069,7 @@ export default function FeedContent() {
             <PostsRenderer
               currentUserId={user?.id ?? null}
               lang={postCardLang}
-              onBookmark={handleBookmark}
-              onComment={openCommentsModal}
-              onDelete={(post) => {
-                setDeleteTarget(post);
-                setIsDeleteModalOpen(true);
-              }}
-              onNavigate={(href) => router.push(href)}
-              onReport={(post) => openReportModal(post.id, 2)}
-              onVote={handleVote}
+              {...postActions}
               posts={posts}
             />
           ) : (
@@ -1133,74 +1118,58 @@ export default function FeedContent() {
         </div>
       </Modal>
 
-      <ReportModal
-        isOpen={isReportModalOpen}
-        onClose={() => setIsReportModalOpen(false)}
-        onReport={(reason) => void handleReport(reason)}
-        reasons={buildPostReportReasons(strings)}
-        title={strings.report}
-      />
+      {reportTarget ? (
+        <ReportModal
+          isOpen={isReportModalOpen}
+          onClose={() => setIsReportModalOpen(false)}
+          onReport={(reason) => void handleReport(reason)}
+          reasons={buildPostReportReasons(strings)}
+          title={strings.report}
+        />
+      ) : null}
 
-      <CommentsModal
-        isOpen={isCommentsModalOpen}
-        onClose={() => setIsCommentsModalOpen(false)}
-        title={strings.postcomments}
-        comments={comments}
-        isLoading={isCommentsLoading}
-        isAuthenticated={isAuthenticated}
-        commentInput={commentInput}
-        onCommentInputChange={setCommentInput}
-        replyTo={replyTo}
-        onReply={setReplyTo}
-        onCancelReply={() => setReplyTo(null)}
-        onSubmit={handleCreateComment}
-        sort={commentsList.sort}
-        onSortChange={commentsList.changeSort}
-        hasMore={commentsList.hasMore}
-        isLoadingMore={commentsList.isLoadingMore}
-        onLoadMore={() => void commentsList.loadMore()}
-        reveal={commentsList.revealTarget}
-        onDelete={handleDeleteComment}
-        onReport={(targetComment) => openReportModal(targetComment.id, 4)}
-        onNavigateToUser={(username) => {
-          setIsCommentsModalOpen(false);
-          router.push(`/@${username}`);
-        }}
-        deleteLabel={strings.delete}
-        reportLabel={strings.report}
-        emptyTitle={strings.emptycomments}
-        emptyDescription={strings.emptycommentsdesc}
-        writeCommentPlaceholder={strings.writecomment}
-      />
+      {activeCommentsPost ? (
+        <CommentsModal
+          isOpen={isCommentsModalOpen}
+          onClose={() => setIsCommentsModalOpen(false)}
+          title={strings.postcomments}
+          comments={comments}
+          isLoading={isCommentsLoading}
+          isAuthenticated={isAuthenticated}
+          commentInput={commentInput}
+          onCommentInputChange={setCommentInput}
+          replyTo={replyTo}
+          onReply={setReplyTo}
+          onCancelReply={() => setReplyTo(null)}
+          onSubmit={handleCreateComment}
+          sort={commentsList.sort}
+          onSortChange={commentsList.changeSort}
+          hasMore={commentsList.hasMore}
+          isLoadingMore={commentsList.isLoadingMore}
+          onLoadMore={() => void commentsList.loadMore()}
+          reveal={commentsList.revealTarget}
+          onDelete={handleDeleteComment}
+          onReport={(targetComment) => openReportModal(targetComment.id, 4)}
+          onNavigateToUser={(username) => {
+            setIsCommentsModalOpen(false);
+            router.push(`/@${username}`);
+          }}
+          deleteLabel={strings.delete}
+          reportLabel={strings.report}
+          emptyTitle={strings.emptycomments}
+          emptyDescription={strings.emptycommentsdesc}
+          writeCommentPlaceholder={strings.writecomment}
+        />
+      ) : null}
 
-      <ShareModal
-        isOpen={isShareModalOpen}
-        onClose={() => setIsShareModalOpen(false)}
-        title={strings.share}
-        shareUrl={shareUrl}
-        copyLabel={strings.copylink}
-        onCopied={() => {
-          showNote({
-            content: strings.linkcopied,
-            type: 'success',
-            time: 5,
-          });
-        }}
-        onCopyFailed={() => {
-          showNote({
-            content: strings.somethingwrong,
-            type: 'error',
-            time: 5,
-          });
-        }}
-      />
-
-      <DeletePostModal
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={() => void handleDeletePost()}
-        strings={strings}
-      />
+      {deleteTarget ? (
+        <DeletePostModal
+          isOpen={isDeleteModalOpen}
+          onClose={() => setIsDeleteModalOpen(false)}
+          onConfirm={() => void handleDeletePost()}
+          strings={strings}
+        />
+      ) : null}
     </div>
   );
 }

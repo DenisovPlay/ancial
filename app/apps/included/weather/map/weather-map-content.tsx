@@ -421,7 +421,6 @@ export default function WeatherMapContent({ hideHeaderBackButton = false }: Weat
             height: '100%',
             transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0px) scale(${fractionalScale})`,
             transformOrigin: 'center center',
-            willChange: 'transform',
           }}
         >
           {/* Map Center Tile Grid Layer */}

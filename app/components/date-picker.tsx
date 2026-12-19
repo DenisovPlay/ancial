@@ -70,7 +70,7 @@ export default function DatePicker({
   const [view, setView] = useState<View>('days');
   const [cursor, setCursor] = useState(() => ({ y: selected?.y ?? maxDate.y, m: selected?.m ?? 0 }));
   // Ширина как у поля, но не уже 288px (на телефоне поле — полстроки, годы не помещались).
-  const place = useFloatingPlace(triggerRef, open, { room: 400, width: Math.max(288, triggerRef.current?.offsetWidth ?? 0) });
+  const place = useFloatingPlace(triggerRef, open, { room: 400, minWidth: 288 });
 
   const openPicker = () => {
     setCursor({ y: selected?.y ?? maxDate.y, m: selected?.m ?? 0 });
@@ -93,7 +93,7 @@ export default function DatePicker({
       }
     };
     document.addEventListener('mousedown', onDown);
-    document.addEventListener('touchstart', onDown);
+    document.addEventListener('touchstart', onDown, { passive: true });
     document.addEventListener('keydown', onKey, true);
     return () => {
       document.removeEventListener('mousedown', onDown);
@@ -122,22 +122,20 @@ export default function DatePicker({
     yearsCenteredRef.current = true;
   }, [open, view, place]);
 
-  const monthNames = useMemo(
-    () => Array.from({ length: 12 }, (_, m) => cap(new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2000, m, 1)))),
-    [locale],
-  );
-  const monthShort = useMemo(
-    () => Array.from({ length: 12 }, (_, m) => cap(new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(2000, m, 1)).replace('.', ''))),
-    [locale],
-  );
-  const weekdays = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => cap(new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(2024, 0, 1 + i))).slice(0, 2)),
-    [locale],
-  );
+  const { monthNames, monthShort, weekdays, dateFormat } = useMemo(() => {
+    const long = new Intl.DateTimeFormat(locale, { month: 'long' });
+    const short = new Intl.DateTimeFormat(locale, { month: 'short' });
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+    const months = Array.from({ length: 12 }, (_, m) => new Date(2000, m, 1));
+    return {
+      monthNames: months.map(date => cap(long.format(date))),
+      monthShort: months.map(date => cap(short.format(date).replace('.', ''))),
+      weekdays: Array.from({ length: 7 }, (_, i) => cap(weekday.format(new Date(2024, 0, 1 + i))).slice(0, 2)),
+      dateFormat: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }),
+    };
+  }, [locale]);
 
-  const displayLabel = selected
-    ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(selected.y, selected.m, selected.d))
-    : '';
+  const displayLabel = selected ? dateFormat.format(new Date(selected.y, selected.m, selected.d)) : '';
 
   // Только нужные недели месяца (4–6), без пустой строки снизу.
   const offset = (new Date(cursor.y, cursor.m, 1).getDay() + 6) % 7;

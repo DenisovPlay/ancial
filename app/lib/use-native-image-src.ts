@@ -1,25 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 
+import { createBlobUrlCache } from './blob-url-cache';
 import { isBackendPath, toBackendUrl } from './api-url';
 import { backendFetch } from './auth-fetch';
 import { isPrivateMediaSrc } from './image-host-match';
 import { TRANSPARENT_PIXEL } from './image-loading';
 import { IS_NATIVE_APP } from './platform';
 
-/** Сколько blob-адресов приватных картинок держим в памяти (старые освобождаются). */
-const PRIVATE_BLOB_LIMIT = 120;
-const privateBlobUrls = new Map<string, string>();
+const privateBlobUrls = createBlobUrlCache(120, 24 * 1024 * 1024);
 const privateBlobRequests = new Map<string, Promise<string>>();
 
-function rememberBlob(src: string, objectUrl: string) {
-  privateBlobUrls.set(src, objectUrl);
-  while (privateBlobUrls.size > PRIVATE_BLOB_LIMIT) {
-    const [oldestSrc, oldestUrl] = privateBlobUrls.entries().next().value as [string, string];
-    privateBlobUrls.delete(oldestSrc);
-    URL.revokeObjectURL(oldestUrl);
-  }
+if (IS_NATIVE_APP && typeof window !== 'undefined') {
+  window.addEventListener('zypoMemoryWarning', privateBlobUrls.clearUnused);
 }
 
 /** Приватная картинка бэкенда: запрос с Bearer (у <img> заголовков нет) → blob: URL. */
@@ -31,9 +25,7 @@ function loadPrivateImage(src: string): Promise<string> {
     request = backendFetch(src)
       .then(async (response) => {
         if (!response.ok) throw new Error(`Private image request failed with status ${response.status}`);
-        const objectUrl = URL.createObjectURL(await response.blob());
-        rememberBlob(src, objectUrl);
-        return objectUrl;
+        return privateBlobUrls.put(src, await response.blob());
       })
       .finally(() => {
         privateBlobRequests.delete(src);
@@ -48,26 +40,47 @@ function loadPrivateImage(src: string): Promise<string> {
  * медиа авторизует кука). Приложение: пути бэкенда — абсолютные, приватные медиа (вложения чатов) —
  * через blob, пока грузится — прозрачный пиксель (AppImage держит скелетон).
  */
-export function useNativeImageSrc(src: string | null | undefined): string | null | undefined {
+export function useNativeImageSrc(src: string | null | undefined, image: RefObject<HTMLImageElement | null>, eager: boolean): string | null | undefined {
   const isPrivate = IS_NATIVE_APP && Boolean(src) && isPrivateMediaSrc(String(src));
   const [resolved, setResolved] = useState<{ src: string; url: string } | null>(null);
 
   useEffect(() => {
     if (!isPrivate || !src) return undefined;
     let active = true;
-    loadPrivateImage(src)
-      .then((url) => {
-        if (active) setResolved({ src, url });
-      })
-      .catch((error: unknown) => {
-        console.error('Failed to load private image', error);
-        // Ошибка: отдаём прямой адрес — AppImage покажет фолбэк/заглушку.
-        if (active) setResolved({ src, url: toBackendUrl(src) });
-      });
+    let release: (() => void) | undefined;
+    const load = () => {
+      if (!active || release) return;
+      release = privateBlobUrls.retain(src);
+      void loadPrivateImage(src)
+        .then((url) => {
+          if (active) setResolved({ src, url });
+        })
+        .catch((error: unknown) => {
+          console.error('Failed to load private image', error);
+          // Ошибка: отдаём прямой адрес — AppImage покажет фолбэк/заглушку.
+          if (active) setResolved({ src, url: toBackendUrl(src) });
+        });
+    };
+    // Заранее запускаем Bearer-запрос за экран до появления вложения.
+    const element = image.current;
+    let observer: IntersectionObserver | undefined;
+    if (eager || !element || privateBlobUrls.get(src) || typeof IntersectionObserver === 'undefined') {
+      load();
+    } else {
+      observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          observer?.disconnect();
+          load();
+        }
+      }, { rootMargin: '900px' });
+      observer.observe(element);
+    }
     return () => {
       active = false;
+      observer?.disconnect();
+      release?.();
     };
-  }, [isPrivate, src]);
+  }, [isPrivate, src, image, eager]);
 
   if (!IS_NATIVE_APP || !src) return src;
   if (isPrivate) {

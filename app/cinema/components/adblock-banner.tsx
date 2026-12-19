@@ -75,7 +75,7 @@ export default function AdblockBanner() {
       <div className="flex justify-end pt-2">
         <button
           onClick={() => setIsDismissed(true)}
-          className="focusable-tv px-5 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-full text-sm font-bold transition-all active:scale-95 outline-none focus:ring-4 focus:ring-white shadow-lg shadow-red-600/30"
+          className="focusable-tv px-5 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-full text-sm font-bold transition active:scale-95 outline-none focus:ring-4 focus:ring-white shadow-lg shadow-red-600/30"
         >
           Я отключил
         </button>

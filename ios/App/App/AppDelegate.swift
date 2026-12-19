@@ -74,6 +74,11 @@ class MainViewController: CAPBridgeViewController {
         return web.topAnchor.constraint(equalTo: view.topAnchor)
     }()
 
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        if isViewLoaded { bridge?.triggerWindowJSEvent(eventName: "zypoMemoryWarning") }
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let top = max(view.window?.safeAreaInsets.top ?? 0, view.safeAreaInsets.top)

@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import ImageIO
 import MediaPlayer
 import MediaToolbox
 import UIKit
@@ -1147,21 +1148,41 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
 
+    // Каталог принадлежит только этому плагину. Инициализируется один раз на процесс,
+    // поэтому незавершённые копии прошлого запуска можно удалить до первого чтения.
+    private static let offlineDir: URL = {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("zypo-offline-audio", isDirectory: true)
+        try? FileManager.default.removeItem(at: dir)
+        return dir
+    }()
+
     @objc func writeTempAudio(_ call: CAPPluginCall) {
-        let id = (call.getString("id") ?? "offline").replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
-        let base64 = call.getString("base64") ?? ""
+        guard let id = call.getString("id"), id.count == 32, id.allSatisfy({ $0.isHexDigit }),
+              let offset = call.getInt("offset"), offset >= 0,
+              let base64 = call.getString("base64"), !base64.isEmpty else {
+            call.reject("Invalid audio chunk")
+            return
+        }
+        let final = call.getBool("final") ?? false
         DispatchQueue.global(qos: .userInitiated).async {
-            guard !base64.isEmpty, let data = Data(base64Encoded: base64) else {
-                call.reject("Invalid base64 audio payload")
-                return
-            }
-            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("zypo-offline-audio", isDirectory: true)
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let fileUrl = dir.appendingPathComponent("\(id).mp3")
+            let dir = Self.offlineDir
+            let part = dir.appendingPathComponent("\(id).part")
+            let file = dir.appendingPathComponent("\(id).mp3")
             do {
-                try data.write(to: fileUrl, options: .atomic)
-                call.resolve(["url": fileUrl.absoluteString])
+                guard let data = Data(base64Encoded: base64) else { throw CocoaError(.fileReadCorruptFile) }
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                if offset == 0 {
+                    try data.write(to: part, options: .withoutOverwriting)
+                } else {
+                    let handle = try FileHandle(forWritingTo: part)
+                    defer { try? handle.close() }
+                    guard try handle.seekToEnd() == UInt64(offset) else { throw CocoaError(.fileReadCorruptFile) }
+                    try handle.write(contentsOf: data)
+                }
+                if final { try FileManager.default.moveItem(at: part, to: file) }
+                call.resolve(["url": final ? file.absoluteString : ""])
             } catch {
+                try? FileManager.default.removeItem(at: part)
                 call.reject("Failed to write temp audio file: \(error.localizedDescription)")
             }
         }
@@ -1169,9 +1190,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func getState(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            var state = self.snapshot()
-            if let track = self.advancedTrack { state["track"] = track }
-            call.resolve(state)
+            call.resolve(self.snapshot())
         }
     }
 
@@ -1189,6 +1208,21 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // Обложка экрана блокировки: не декодируем многомегапиксельный оригинал целиком.
+    private static func lockScreenImage(_ data: Data) -> UIImage? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1024,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        if let source = CGImageSourceCreateWithData(data as CFData, nil),
+           let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+            return UIImage(cgImage: image)
+        }
+        return UIImage(data: data)
+    }
+
     private func updateMetadata(title: String, artist: String, album: String, artworkUrl: String) {
         self.nowPlayingTitle = title
         self.nowPlayingArtist = artist
@@ -1201,7 +1235,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             self.nowPlayingArtwork = self.loadFallbackArtwork()
             if !artworkUrl.isEmpty && !artworkUrl.hasSuffix("/img/pulse/track.png"), let url = URL(string: artworkUrl) {
                 let task = URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
-                    guard let self, let data, let image = UIImage(data: data) else { return }
+                    guard let self, let data, let image = Self.lockScreenImage(data) else { return }
                     let art = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
                     DispatchQueue.main.async {
                         if self.nowPlayingArtworkUrl == artworkUrl {

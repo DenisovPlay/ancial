@@ -508,7 +508,6 @@ export default function ImageViewerModal({
           ? 'grabbing'
           : 'grab'
         : 'zoom-in',
-    willChange: 'transform',
   };
 
   return (
@@ -580,7 +579,7 @@ export default function ImageViewerModal({
 
           <div
             ref={stageRef}
-            className="w-full h-full flex flex-row items-center touch-none select-none will-change-transform"
+            className="w-full h-full flex flex-row items-center touch-none select-none"
             style={swipeStyle}
             onClick={(event) => {
               if (event.target === event.currentTarget && !wasDraggedRef.current) onClose();

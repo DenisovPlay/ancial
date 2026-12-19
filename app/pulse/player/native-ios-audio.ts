@@ -42,7 +42,7 @@ type ZypoAudioPluginInterface = {
   setVolume(options: { volume: number }): Promise<void>;
   setRate(options: { rate: number }): Promise<void>;
   setEqBands(options: { gains: number[] }): Promise<void>;
-  writeTempAudio(options: { id: string; base64: string }): Promise<{ url: string }>;
+  writeTempAudio(options: { id: string; base64: string; offset: number; final: boolean }): Promise<{ url: string }>;
   getState(): Promise<AudioEventPayload>;
   addListener(eventName: 'audioEvent', listenerFunc: (data: AudioEventPayload) => void): Promise<PluginListenerHandle>;
 };
@@ -57,14 +57,26 @@ function getPlugin(): Promise<{ plugin: ZypoAudioPluginInterface }> {
   return pluginPromise;
 }
 
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  const chunkSize = 0x8000;
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+// Один вызов моста удерживает только часть трека. Ждём записи перед чтением следующей.
+export async function writeOfflineChunks(blob: Blob, id: string, plugin: Pick<ZypoAudioPluginInterface, 'writeTempAudio'>) {
+  const chunkSize = 768 * 1024;
+  if (!blob.size) throw new Error('Empty offline audio');
+  let url = '';
+  for (let offset = 0; offset < blob.size; offset += chunkSize) {
+    const chunk = blob.slice(offset, offset + chunkSize);
+    const base64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(reader.error);
+      reader.onload = () => {
+        const data = String(reader.result);
+        resolve(data.slice(data.indexOf(',') + 1));
+      };
+      reader.readAsDataURL(chunk);
+    });
+    const final = offset + chunk.size === blob.size;
+    ({ url } = await plugin.writeTempAudio({ id, base64, offset, final }));
   }
-  return btoa(binary);
+  return url;
 }
 
 /**
@@ -158,12 +170,14 @@ export class NativeIosAudioElement {
     if (!src.startsWith('blob:')) return Promise.resolve(apiUrl(src));
     if (this.cachedFile?.src === src) return this.cachedFile.url;
     const url = (async () => {
-      const buffer = await (await fetch(src)).arrayBuffer();
+      const blob = await (await fetch(src)).blob();
       const { plugin } = await this.bridge;
-      const id = src.replace(/[^a-zA-Z0-9]/g, '').slice(-16);
-      return (await plugin.writeTempAudio({ id, base64: arrayBufferToBase64(buffer) })).url;
+      // crypto.randomUUID недоступен в старых WebView.
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+      return writeOfflineChunks(blob, id, plugin);
     })();
     this.cachedFile = { src, url };
+    void url.catch(() => { if (this.cachedFile?.url === url) this.cachedFile = null; });
     return url;
   }
 

@@ -238,6 +238,9 @@ function ExpandablePostContent({
     if (!el) return;
 
     const measure = () => {
+      // Не заставляем браузер раскладывать пропущенные cv-auto поддеревья.
+      // При появлении текста ResizeObserver повторит измерение.
+      if (el.checkVisibility?.({ contentVisibilityAuto: true }) === false) return;
       const fullHeight = el.scrollHeight;
       const MAX_HEIGHT = 260;
       // Сворачиваем только по-настоящему длинные посты: карусель с подписью (~450px) прятать за
@@ -388,10 +391,10 @@ const PostCardInner = memo(function PostCardInner({
   const canPin = Boolean(onPin) && flag(post.can_pin);
   const initialBookmarked = flag(post.is_bookmarked);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
-  const [bookmarkedAmount, setBookmarkedAmount] = useState(toNumber(post.bookmarked_amount));
+  const [bookmarkedAmount, setBookmarkedAmount] = useState(() => toNumber(post.bookmarked_amount));
   const [isBookmarked, setIsBookmarked] = useState(initialBookmarked);
-  const [rating, setRating] = useState(toNumber(post.rating));
-  const [userVote, setUserVote] = useState<UserVoteState>(getInitialVote(post));
+  const [rating, setRating] = useState(() => toNumber(post.rating));
+  const [userVote, setUserVote] = useState<UserVoteState>(() => getInitialVote(post));
   const [closingImageIndex, setClosingImageIndex] = useState<number | null>(null);
   const closingImageTimerRef = useRef<number | null>(null);
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -569,6 +572,8 @@ const PostCardInner = memo(function PostCardInner({
       if (!container || container.querySelector('table')) return;
 
       isDragging = true;
+      window.addEventListener('mouseup', handleMouseUpOrLeave);
+      window.addEventListener('mousemove', handleMouseMove);
       activeContainer = container;
       startX = e.pageX - container.offsetLeft;
       scrollLeft = container.scrollLeft;
@@ -596,6 +601,8 @@ const PostCardInner = memo(function PostCardInner({
       activeContainer.style.scrollBehavior = '';
 
       isDragging = false;
+      window.removeEventListener('mouseup', handleMouseUpOrLeave);
+      window.removeEventListener('mousemove', handleMouseMove);
       activeContainer = null;
     };
 
@@ -615,8 +622,6 @@ const PostCardInner = memo(function PostCardInner({
     };
 
     postEl.addEventListener('mousedown', handleMouseDown);
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUpOrLeave);
     postEl.addEventListener('click', handleClickCapture, true);
     postEl.addEventListener('dragstart', handleDragStart);
 
@@ -1031,6 +1036,7 @@ const PostCardInner = memo(function PostCardInner({
           <iframe
             className="w-full h-48 sm:h-54 md:h-64 lg:h-96 rounded-3xl shadow"
             src={`https://www.youtube.com/embed/${post.youtube_video_id}`}
+            loading="lazy"
             title="YouTube video player"
             frameBorder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -1185,7 +1191,7 @@ const PostCardInner = memo(function PostCardInner({
   );
 });
 
-export default function PostsRenderer({
+function PostsRenderer({
   className,
   currentUserId,
   hideComments,
@@ -1209,7 +1215,7 @@ export default function PostsRenderer({
 
   if (!posts.length) return null;
 
-  const handleDonatePost = onDonate || ((post: PostData) => setDonatePost(post));
+  const handleDonatePost = onDonate ?? setDonatePost;
 
   return (
     <>
@@ -1250,3 +1256,4 @@ export default function PostsRenderer({
   );
 }
 
+export default memo(PostsRenderer);

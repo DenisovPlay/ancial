@@ -173,6 +173,11 @@ function chatRowSizeStyle(height: number | undefined): React.CSSProperties | und
   return height === undefined ? undefined : ({ '--chat-row-size': `${height}px` } as React.CSSProperties);
 }
 
+function getDialogCounterpartId(dialog: DialogListItem, myId: number) {
+  const creatorId = toNumber(dialog.creator_id);
+  return creatorId === myId ? toNumber(dialog.recipient_id) : creatorId;
+}
+
 export default function MessagesContent() {
   const router = useRouter();
   const pathname = usePathname();
@@ -317,14 +322,11 @@ export default function MessagesContent() {
   }, [orderedDialogs, dialogFilter, dialogSearchQuery, currentUserId, lang]);
 
   // Собеседник личного диалога — тот из creator/recipient, кто не текущий пользователь.
-  const getDialogCounterpartId = (dialog: DialogListItem, myId: number) => {
-    const creatorId = toNumber(dialog.creator_id);
-    return creatorId === myId ? toNumber(dialog.recipient_id) : creatorId;
-  };
-  // Статусы собеседников для списка (кольцо «в сети», нота «слушает») — с учётом их приватности.
-  const dialogPresences = usePresences(
-    dialogs.filter((dialog) => dialog.type !== 'group').map((dialog) => getDialogCounterpartId(dialog, currentUserId)),
-  );
+  // Ввод сообщения и прокрутка не меняют состав списка собеседников.
+  const counterpartIds = useMemo(() => dialogs
+    .filter(dialog => dialog.type !== 'group')
+    .map(dialog => getDialogCounterpartId(dialog, currentUserId)), [dialogs, currentUserId]);
+  const dialogPresences = usePresences(counterpartIds);
 
   const [isPlusVisible, setIsPlusVisible] = useState(true);
   const lastDialogsScrollTopRef = useRef(0);
@@ -1108,7 +1110,7 @@ export default function MessagesContent() {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const blocks = Array.from(el.querySelectorAll<HTMLElement>(':scope > div'));
       const targets = blocks.length > 0 ? blocks : [el];
-      const highlightClasses = ['ring-2', 'ring-purple-400/80', 'brightness-125', 'transition-all', 'duration-300'];
+      const highlightClasses = ['ring-2', 'ring-purple-400/80', 'brightness-125', 'transition', 'duration-300'];
       for (const target of targets) {
         target.classList.add(...highlightClasses);
       }
@@ -2961,7 +2963,7 @@ export default function MessagesContent() {
                   type="button"
                   onClick={() => setCreateGroupModalOpen(true)}
                   className={cn(
-                    'fixed right-3 lg:absolute z-20 flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 text-white shadow-2xl hover:bg-purple-500 active:scale-95 duration-300 border border-zinc-600/30 cursor-pointer transition-all ease-in-out',
+                    'fixed right-3 lg:absolute z-20 flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 text-white shadow-2xl hover:bg-purple-500 active:scale-95 duration-300 border border-zinc-600/30 cursor-pointer transition-[background-color,scale,opacity,translate,bottom] ease-in-out',
                     routeHash && 'hidden lg:flex',
                     IS_NATIVE_APP
                       ? 'chat-create-button bottom-21 lg:bottom-3'
@@ -3190,7 +3192,7 @@ export default function MessagesContent() {
                     ) : (
                       <div id="msgbox" className="flex min-h-full shrink-0 flex-col">
                         <div
-                          className="mt-auto transition-all duration-200"
+                          className="mt-auto transition-[padding-bottom] duration-200"
                           style={{ paddingBottom: `${composerHeight + (replyingTo ? 54 : 12)}px` }}
                         >
                           {loadingOlder ? (
@@ -3336,7 +3338,7 @@ export default function MessagesContent() {
                     onClick={() => scrollToLatest('smooth')}
                     style={{ bottom: `${composerHeight + (replyingTo ? 54 : 12)}px` }}
                     className={cn(
-                      "glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:16px] [--glass-sat:2] cursor-pointer absolute right-3 z-10 flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:0.7] active:scale-95 duration-300 transition-all",
+                      "glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:16px] [--glass-sat:2] cursor-pointer absolute right-3 z-10 flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:0.7] active:scale-95 duration-300 transition-[background-color,scale,opacity,translate,bottom]",
                       !isAtBottom ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10 pointer-events-none"
                     )}
                   >
@@ -3351,7 +3353,7 @@ export default function MessagesContent() {
                   <div
                     style={{ bottom: `${composerHeight + 4}px` }}
                     className={cn(
-                      "glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:8px] [--glass-sat:2] absolute inset-x-3 z-10 flex items-center justify-between rounded-3xl border-x border-t border-zinc-600/30 p-1 shadow-lg transition-all duration-300",
+                      "glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:8px] [--glass-sat:2] absolute inset-x-3 z-10 flex items-center justify-between rounded-3xl border-x border-t border-zinc-600/30 p-1 shadow-lg transition-[bottom,opacity,translate,transform] duration-300",
                       replyingTo ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10 pointer-events-none"
                     )}
                   >

@@ -106,7 +106,7 @@ export default function HeroSlider({ heroMovies = [], onPlayMovie }: HeroSliderP
             tabIndex={0}
             onFocus={handleHeroFocus}
             onClick={() => onPlayMovie(currentHero)}
-            className="focusable-tv px-8 py-3.5 rounded-3xl bg-white hover:bg-zinc-200 text-black font-extrabold text-sm flex items-center gap-3 transition-all duration-300 active:scale-95 shadow-2xl cursor-pointer outline-none focus:outline-none focus:ring-4 focus:ring-white focus:scale-105 focus:z-40"
+            className="focusable-tv px-8 py-3.5 rounded-3xl bg-white hover:bg-zinc-200 text-black font-extrabold text-sm flex items-center gap-3 transition duration-300 active:scale-95 shadow-2xl cursor-pointer outline-none focus:outline-none focus:ring-4 focus:ring-white focus:scale-105 focus:z-40"
           >
             <Icon name="IC-play-solid" className="w-5 h-5 fill-black ml-0.5" />
             <span>{lang?.frame_watch_now || 'Смотреть'}</span>
@@ -116,7 +116,7 @@ export default function HeroSlider({ heroMovies = [], onPlayMovie }: HeroSliderP
             tabIndex={0}
             onFocus={handleHeroFocus}
             onClick={() => goToMovieInfo(router, currentHero.id, currentHero)}
-            className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] [--glass-blur:24px] focusable-tv p-3 rounded-full hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] text-white font-bold text-sm flex items-center gap-3 transition-all duration-300 active:scale-95 border border-white/20 cursor-pointer outline-none focus:outline-none focus:ring-4 focus:ring-white focus:scale-105 focus:z-40"
+            className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] [--glass-blur:24px] focusable-tv p-3 rounded-full hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] text-white font-bold text-sm flex items-center gap-3 transition duration-300 active:scale-95 border border-white/20 cursor-pointer outline-none focus:outline-none focus:ring-4 focus:ring-white focus:scale-105 focus:z-40"
           >
             <Icon name="IC-info-outline" className="w-5 h-5 fill-white" />
           </button>

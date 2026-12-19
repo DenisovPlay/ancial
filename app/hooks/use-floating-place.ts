@@ -41,7 +41,7 @@ export function useFloatingPlace(
     const desired = optAlign === 'end' ? rect.right - width : rect.left;
     const left = Math.max(gutter, Math.min(desired, window.innerWidth - gutter - width));
     // На телефонах внизу плавающая навигация (и мини-плеер) — список не должен на неё залезать.
-    const bottomBars = Array.from(document.querySelectorAll<HTMLElement>('[data-app-nav="mobile"] > *, [data-bottom-bar] > *'))
+    const bottomBars = window.innerWidth >= 1024 ? window.innerHeight : Array.from(document.querySelectorAll<HTMLElement>('[data-app-nav="mobile"] > *, [data-bottom-bar] > *'))
       .map((node) => node.getBoundingClientRect())
       .filter((box) => box.height > 0 && box.top > window.innerHeight / 2)
       .reduce((top, box) => Math.min(top, box.top), window.innerHeight);

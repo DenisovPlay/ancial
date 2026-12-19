@@ -962,6 +962,12 @@ export default function Navigation() {
       else frame = 0;
     };
     const startFollow = () => {
+      if (window.innerWidth >= 1024) {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        setNavDock(null);
+        return;
+      }
       until = performance.now() + 700;
       if (!frame) frame = requestAnimationFrame(follow);
     };

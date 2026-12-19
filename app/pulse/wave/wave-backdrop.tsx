@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '../../lib/cn';
 import { usePulseLayerTint } from '../player/use-pulse-tint';
@@ -80,7 +80,8 @@ export default function WaveBackdrop({ playing, live, artwork, pageTone, mood, g
     return undefined;
   }, [tint.color, tint.mode]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const targetRef = useRef<WaveTarget>(waveTarget({ playing, mood, genre, palette }));
+  const [initialTarget] = useState(() => waveTarget({ playing, mood, genre, palette }));
+  const targetRef = useRef<WaveTarget>(initialTarget);
   const stateRef = useRef<WaveState | null>(null);
   const lastTrackRef = useRef(trackKey);
 
@@ -114,11 +115,14 @@ export default function WaveBackdrop({ playing, live, artwork, pageTone, mood, g
     let running = false;
 
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      // Под blur 16–22px достаточно одного пикселя на CSS-пиксель. Чёткие волны остаются Retina.
+      const ratio = variant === 'liquid' ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
+      const w = Math.round(width * ratio);
+      const h = Math.round(height * ratio);
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       if (motion.matches) stateRef.current = initialWaveState(targetRef.current);
       paint(ctx, width, height, stateRef.current ?? state);

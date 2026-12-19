@@ -16,10 +16,8 @@ export type BlockAction = BlockKind | 'remove';
  */
 const states = new Map<number, BlockKind>();
 const listeners = new Set<() => void>();
-let version = 0;
 
 function emit() {
-  version += 1;
   listeners.forEach((listener) => listener());
 }
 
@@ -67,8 +65,7 @@ export function getLocalBlockState(userId: number | string | null | undefined): 
 /** true — посты и комментарии этого человека скрыть. */
 export function useIsUserHidden(userId: number | string | null | undefined) {
   const id = Number(userId) || 0;
-  useSyncExternalStore(subscribe, () => version, () => 0);
-  return id > 0 && states.has(id);
+  return useSyncExternalStore(subscribe, () => id > 0 && states.has(id), () => false);
 }
 
 /** Действие «в чёрный список / игнорировать / убрать» с уведомлением о результате. */

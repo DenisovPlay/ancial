@@ -3,16 +3,20 @@ import { effectiveAmp, rgbCss, type WaveState } from './wave-motion.ts';
 type Point = { x: number; y: number };
 const mixPoint = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
+const directions = Array.from({ length: 28 }, (_, i) => {
+  const angle = i * Math.PI / 14;
+  return { angle, x: Math.cos(angle), y: Math.sin(angle) };
+});
+
 /** High-energy tracks get narrow peaks rather than just a faster version of the same blob. */
 export function liquidOutline(phase: number, amp: number, layer = 0): { points: Point[]; corner: number } {
   const edge = Math.max(0, Math.min(1, (amp - 0.53) / 0.31));
-  const points = Array.from({ length: 28 }, (_, i) => {
-    const angle = i * Math.PI / 14;
+  const points = directions.map(({ angle, x, y }) => {
     const flow = (0.13 + amp * 0.17) * Math.sin(3 * angle + phase * (layer ? -0.75 : 0.7))
       + 0.13 * Math.cos(2 * angle - phase * 0.62 + 0.7 + layer);
     const crest = Math.pow(Math.max(0, Math.cos(7 * angle + phase * 1.4)), 4) * edge * 0.22;
     const radius = 0.76 + flow + crest;
-    return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+    return { x: x * radius, y: y * radius };
   });
   return { points, corner: 0.49 - edge * 0.325 };
 }

@@ -1,3 +1,4 @@
+import { BoundedMap } from '../../lib/bounded-map.ts';
 import type { ImageViewerSlide } from '../../components/image-viewer-modal';
 import type { CommunityPermissionMap } from '../../group/[link]/lib/community-types';
 import { AncialAPI } from '../../lib/api-v2';
@@ -286,7 +287,7 @@ type SevenTvStickerSearchCacheEntry = {
   updatedAt: number;
 };
 
-export const sevenTvStickerCache = new Map<string, SevenTvSticker | null>();
+export const sevenTvStickerCache = new BoundedMap<string, SevenTvSticker | null>(1024);
 const sevenTvStickerPromiseCache = new Map<string, Promise<SevenTvSticker | null>>();
 const sevenTvStickerSearchCache = new Map<string, SevenTvStickerSearchCacheEntry>();
 let sevenTvStickerSearchCacheHydrated = false;

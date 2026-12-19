@@ -14,7 +14,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
   children, 
   ...props 
 }, ref) => {
-  const baseStyles = 'cursor-pointer inline-flex items-center justify-center font-bold rounded-full transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none';
+  const baseStyles = 'cursor-pointer inline-flex items-center justify-center font-bold rounded-full transition duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none';
   
   const variants = {
     primary: 'bg-white text-zinc-900 hover:bg-zinc-200', // Белая кнопка

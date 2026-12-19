@@ -109,7 +109,7 @@ export default function PostWidgetPollModal({ isOpen, onClose, onAdd }: PostWidg
           type="button"
           onClick={handleAdd}
           disabled={!isValid}
-          className="w-full rounded-3xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white py-3 px-4 text-sm font-medium transition-all duration-300 cursor-pointer active:scale-95"
+          className="w-full rounded-3xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white py-3 px-4 text-sm font-medium transition duration-300 cursor-pointer active:scale-95"
         >
           {lang?.attach_poll || "Прикрепить опрос"}
         </button>

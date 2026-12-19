@@ -945,7 +945,7 @@ export function PulsePlayerProvider({
       forceUpdateMediaPositionState();
     }
 
-    syncVisualProgress();
+    if (!document.hidden) syncVisualProgress();
   };
 
 
@@ -958,6 +958,7 @@ export function PulsePlayerProvider({
 
   const startProgressLoop = () => {
     stopProgressLoop();
+    if (document.hidden) return;
 
     const tick = () => {
       syncTrackProgress();
@@ -2461,6 +2462,16 @@ export function PulsePlayerProvider({
       });
     };
 
+    // В фоне timeupdate сохраняет предзагрузку, историю и Media Session без второго таймера.
+    const handleVisibility = () => {
+      if (document.hidden) {
+        stopProgressLoop();
+        return;
+      }
+      syncVisualProgress();
+      if (!nativeAudioReady && !audio.paused && !audio.ended) startProgressLoop();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
     audio.addEventListener('loadstart', handleLoadStart);
     audio.addEventListener('waiting', handleWaiting);
     audio.addEventListener('playing', handlePlaying);
@@ -2477,6 +2488,8 @@ export function PulsePlayerProvider({
     return () => {
       cancelLoadingEnd?.();
       document.documentElement.removeAttribute('data-pulse-loading');
+      document.removeEventListener('visibilitychange', handleVisibility);
+      stopProgressLoop();
       audio.removeEventListener('loadstart', handleLoadStart);
       audio.removeEventListener('waiting', handleWaiting);
       audio.removeEventListener('playing', handlePlaying);

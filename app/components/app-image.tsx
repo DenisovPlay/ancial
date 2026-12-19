@@ -4,6 +4,7 @@ import NextImage, { type ImageProps } from 'next/image';
 import {
   useCallback,
   useState,
+  useRef,
   useSyncExternalStore,
   type AnimationEvent,
   type CSSProperties,
@@ -210,16 +211,19 @@ export default function AppImage({
   ...rest
 }: AppImageProps) {
   // Приложение: пути бэкенда — абсолютные, приватные медиа — через Bearer (на сайте src как есть).
-  const nativeSrc = useNativeImageSrc(src);
+  const image = useRef<HTMLImageElement | null>(null);
+  const nativeSrc = useNativeImageSrc(src, image, Boolean(rest.priority || rest.preload || rest.loading === 'eager'));
   const loader = useImageLoader({ src: nativeSrc, fallbackSrc, className, style, pendingStyle, skeleton, onLoad, onError, onAnimationEnd });
   const loaderRef = loader.props.ref;
   const { skeletonRef } = loader;
   const mergedRef = useCallback((img: HTMLImageElement) => {
+    image.current = img;
     loaderRef(img);
     assignRef(ref, img);
     const stopSkeleton = skeletonRef(img);
     return () => {
       stopSkeleton?.();
+      image.current = null;
       assignRef(ref, null);
       // Страницу закрыли, а картинка ещё едет — запрос сбрасываем (иначе занимает соединения новой странице).
       if (img) abortImageLoadIfDetached(img);

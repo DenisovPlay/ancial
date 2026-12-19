@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { APPEARANCE_CHANGE_EVENT, type LyricsMotion, type PulseColorSetting } from './appearance';
 
@@ -21,15 +21,37 @@ export type AppearanceMotion = {
 };
 
 // SSR не знает настроек устройства: рендерим как «по умолчанию на ПК», клиент уточнит после гидратации.
-const SERVER_SNAPSHOT = 'on|on|smooth|words|on|off|cover|off';
+const SERVER_SNAPSHOT = parseMotion('on|on|smooth|words|on|off|cover|off');
+const listeners = new Set<() => void>();
+let current: AppearanceMotion | undefined;
+let lastKey: string | undefined;
+
+function refresh() {
+  const key = readKey();
+  if (key === lastKey) return;
+  lastKey = key;
+  current = parseMotion(key);
+  listeners.forEach(notify => notify());
+}
 
 function subscribe(onChange: () => void) {
-  window.addEventListener(APPEARANCE_CHANGE_EVENT, onChange);
-  return () => window.removeEventListener(APPEARANCE_CHANGE_EVENT, onChange);
+  if (!listeners.size) {
+    window.addEventListener(APPEARANCE_CHANGE_EVENT, refresh);
+    refresh();
+  }
+  listeners.add(onChange);
+  return () => {
+    listeners.delete(onChange);
+    if (!listeners.size) {
+      window.removeEventListener(APPEARANCE_CHANGE_EVENT, refresh);
+      lastKey = undefined;
+      current = undefined;
+    }
+  };
 }
 
 /** Флаги пишет на <html> applyAppearance (inline-скрипт и сохранение настроек) — читаем их оттуда. */
-function getSnapshot() {
+function readKey() {
   const root = document.documentElement;
   return [
     root.getAttribute('data-motion-nav') ?? 'on',
@@ -43,20 +65,27 @@ function getSnapshot() {
   ].join('|');
 }
 
-/** Настройки анимаций интерфейса для JS-эффектов (framer-motion, подсказки, текст песен). */
+function parseMotion(snapshot: string): AppearanceMotion {
+  const [nav, menu, tooltips, lyrics, expand, scrollHide, pulseColor, snow] = snapshot.split('|');
+  return {
+    snow: snow === 'on',
+    nav: nav === 'on',
+    menu: menu === 'on',
+    tooltips: tooltips === 'instant' ? 'instant' : 'smooth',
+    lyrics: lyrics === 'lines' ? 'lines' : 'words',
+    expand: expand !== 'off',
+    scrollHide: scrollHide === 'on',
+    pulseColor: pulseColor === 'mood' || pulseColor === 'off' ? pulseColor : 'cover',
+  };
+}
+
+// Все карточки используют один снимок. До первой подписки читаем актуальные флаги
+// при каждом вызове, чтобы не потерять изменения между рендером и подпиской.
+function getSnapshot() {
+  if (!listeners.size) refresh();
+  return current!;
+}
+
 export function useAppearanceMotion(): AppearanceMotion {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT);
-  return useMemo(() => {
-    const [nav, menu, tooltips, lyrics, expand, scrollHide, pulseColor, snow] = snapshot.split('|');
-    return {
-      snow: snow === 'on',
-      nav: nav === 'on',
-      menu: menu === 'on',
-      tooltips: tooltips === 'instant' ? 'instant' : 'smooth',
-      lyrics: lyrics === 'lines' ? 'lines' : 'words',
-      expand: expand !== 'off',
-      scrollHide: scrollHide === 'on',
-      pulseColor: pulseColor === 'mood' || pulseColor === 'off' ? pulseColor : 'cover',
-    };
-  }, [snapshot]);
+  return useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT);
 }

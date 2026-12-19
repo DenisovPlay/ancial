@@ -43,7 +43,7 @@ export function useVisualAudioProgress(
 
     [mobileSeekInputRef.current, desktopSeekInputRef.current].forEach((slider) => {
       if (!slider) return;
-      slider.max = max;
+      if (slider.max !== max) slider.max = max;
       slider.value = value;
       // Нативный инпут невидим — видимую дорожку двигает эта переменная.
       setRangeProgressVar(slider, smoothMs);
