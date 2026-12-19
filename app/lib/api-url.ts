@@ -28,6 +28,20 @@ export function apiUrl(path: string): string {
   return `${API_ORIGIN}${path}`;
 }
 
+/** Serve first-party web audio via the existing same-origin Next rewrite. */
+export function webTrackProxyUrl(source: string, pageOrigin?: string): string {
+  if (!pageOrigin) return source;
+  try {
+    const url = new URL(source);
+    if (url.origin !== API_ORIGIN || url.pathname !== '/track.php' || url.username || url.password) {
+      return source;
+    }
+    return new URL(url.pathname + url.search + url.hash, pageOrigin).href;
+  } catch {
+    return source;
+  }
+}
+
 /** То же для чистой функции без флага сборки (тесты, загрузчик картинок). */
 export function toBackendUrl(path: string): string {
   return isBackendPath(path) ? `${API_ORIGIN}${path}` : path;

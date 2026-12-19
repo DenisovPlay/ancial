@@ -22,6 +22,7 @@ export { cn } from '../../lib/cn';
 
 import { normalizeText, parseToInt as toNumber } from '../../lib/convert';
 import { IS_NATIVE_APP } from '../../lib/platform';
+import { webTrackProxyUrl } from '../../lib/api-url';
 
 export { normalizeText, toNumber };
 
@@ -83,7 +84,8 @@ export function normalizeTrackSource(trackSource: string | null | undefined) {
     if (next === 'offline-indexeddb') return '';
     return '';
   }
-  return next;
+  const webOrigin = !IS_NATIVE_APP && typeof window !== 'undefined' ? window.location.origin : undefined;
+  return webTrackProxyUrl(next, webOrigin);
 }
 
 export function isTrackPlayable(track: PlayerTrack | null, userCountry: string) {
