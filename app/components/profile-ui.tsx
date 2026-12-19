@@ -46,7 +46,7 @@ export function UserMiniCard({
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-col gap-0.5 cursor-pointer duration-500 group overflow-hidden justify-center items-center w-full active:scale-95"
+      className="flex flex-col gap-0.5 cursor-pointer transition-transform ease-[ease] duration-500 group overflow-hidden justify-center items-center w-full active:scale-95"
     >
       <span className="relative block">
         <AppImage
@@ -80,7 +80,7 @@ export function GroupMiniCard({
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-col gap-0.5 cursor-pointer duration-300 group overflow-hidden justify-center items-center w-full active:scale-95"
+      className="flex flex-col gap-0.5 cursor-pointer transition-transform ease-[ease] duration-300 group overflow-hidden justify-center items-center w-full active:scale-95"
     >
       <AppImage
         alt="Group"
@@ -94,7 +94,7 @@ export function GroupMiniCard({
   );
 }
 
-const coverTileClass = 'flex w-16 cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden duration-300 group active:scale-95';
+const coverTileClass = 'flex w-16 cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden transition-transform ease-[ease] duration-300 group active:scale-95';
 const coverTileImageClass = 'h-16 w-16 rounded-3xl border border-zinc-600/30 bg-cover bg-center object-cover shadow transition-colors duration-300 group-hover:border-purple-500';
 
 export function ProfileCoverTile({
@@ -158,7 +158,7 @@ export function PeopleSection({
         aria-haspopup={opensDialog ? 'dialog' : undefined}
         className="flex justify-start items-start w-full px-3 md:pt-3 cursor-pointer text-left"
       >
-        <span className="text-zinc-300 text-lg font-thin hover:text-zinc-200 duration-300 hover:font-bold">
+        <span className="text-zinc-300 text-lg font-thin hover:text-zinc-200 transition-colors ease-[ease] duration-300 hover:font-bold">
           {title} {'->'}
         </span>
       </button>
@@ -491,7 +491,7 @@ export function ProfileSkeleton() {
         <div className="animate-pulse bg-zinc-700 h-8 w-48 rounded-md mt-3"></div>
       </div>
 
-      <div className="bg-zinc-900 border border-zinc-600/30 rounded-3xl flex flex-col w-full md:shadow duration-300">
+      <div className="bg-zinc-900 border border-zinc-600/30 rounded-3xl flex flex-col w-full md:shadow transition-[box-shadow] ease-[ease] duration-300">
         <div className="animate-pulse bg-zinc-700 h-32 lg:h-48 w-full rounded-t-3xl"></div>
         <div className="p-3 flex flex-col md:flex-row gap-3">
           <div className="flex gap-1.5 items-center flex-grow">

@@ -136,7 +136,7 @@ export function PlaybackStatusBar({ className }: { className?: string }) {
             <button
               type="button"
               onClick={leaveListenAlong}
-              className="ml-auto shrink-0 cursor-pointer rounded-full border border-transparent px-3 py-1 text-xs text-zinc-300 duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/80 hover:text-white active:scale-95"
+              className="ml-auto shrink-0 cursor-pointer rounded-full border border-transparent px-3 py-1 text-xs text-zinc-300 transition-[background-color,border-color,color,scale,transform] ease-[ease] duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/80 hover:text-white active:scale-95"
             >
               {lang?.listen_along_leave || 'Отключиться'}
             </button>
@@ -144,7 +144,7 @@ export function PlaybackStatusBar({ className }: { className?: string }) {
             <button
               type="button"
               onClick={transferPlaybackHere}
-              className="ml-auto shrink-0 cursor-pointer rounded-full border border-transparent px-3 py-1 text-xs text-zinc-300 duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/80 hover:text-white active:scale-95"
+              className="ml-auto shrink-0 cursor-pointer rounded-full border border-transparent px-3 py-1 text-xs text-zinc-300 transition-[background-color,border-color,color,scale,transform] ease-[ease] duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/80 hover:text-white active:scale-95"
             >
               {lang?.pulse_device_play_here || 'Перенести сюда'}
             </button>

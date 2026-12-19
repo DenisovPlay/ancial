@@ -37,7 +37,7 @@ export default function AppsOverlay({ gameId }: AppsOverlayProps) {
       <div className="apps-overlay-route no-mobile-nav-padding no-pc-nav-padding min-h-screen w-full relative bg-black">
         <Link
           aria-label="Назад"
-          className="glass-panel [--glass-alpha:0.4] [--glass-sat:2] p-1.5 flex items-center group justify-center rounded-full fixed top-3 left-3 cursor-pointer active:scale-95 duration-300 border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] h-10 w-10 z-[9999]"
+          className="glass-panel [--glass-alpha:0.4] [--glass-sat:2] p-1.5 flex items-center group justify-center rounded-full fixed top-3 left-3 cursor-pointer active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] h-10 w-10 z-[9999]"
           href={game.backHref || '/'}
         >
           <Icon name="IC-chevron-left" className="w-6 h-6 fill-white inline shrink-0" />
@@ -74,7 +74,7 @@ function GameOverlayShell({ backHref, children }: { backHref: string; children: 
               width={358}
               height={154}
               alt="Zynt"
-              className="group-hover:ml-1.5 shrink-0 w-0 group-hover:w-16 duration-300"
+              className="group-hover:ml-1.5 shrink-0 w-0 group-hover:w-16 transition-[margin,opacity,width] ease-[ease] duration-300"
               src="/img/logos/zynt.svg"
             />
           )}

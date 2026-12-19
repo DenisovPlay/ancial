@@ -26,14 +26,14 @@ function ReminderCard({ href, icon, iconBgClass, text, title }: { href: string; 
   return (
     <Link
       href={href}
-      className="rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 flex h-full items-center gap-3 outline-none focus-visible:border-zinc-400 hover:bg-zinc-800/60 active:scale-95 duration-300 cursor-pointer group"
+      className="rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 flex h-full items-center gap-3 outline-none focus-visible:border-zinc-400 hover:bg-zinc-800/60 active:scale-95 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 cursor-pointer group"
     >
       <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${iconBgClass}`}>{icon}</span>
       <div className="flex flex-col flex-grow min-w-0">
         <span className="truncate text-base font-semibold text-white">{title}</span>
         <span className={'line-clamp-2 text-sm leading-5 text-zinc-400'}>{text}</span>
       </div>
-      <Icon name="IC-chevron-right" className="w-6 h-6 fill-zinc-500 group-hover:fill-zinc-600 duration-300 shrink-0" />
+      <Icon name="IC-chevron-right" className="w-6 h-6 fill-zinc-500 group-hover:fill-zinc-600 transition-[fill,opacity] ease-[ease] duration-300 shrink-0" />
     </Link>
   );
 }

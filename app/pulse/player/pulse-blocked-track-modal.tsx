@@ -40,7 +40,7 @@ export function PulseBlockedTrackModal({
         <button
           type="button"
           onClick={onClose}
-          className="w-full p-3 rounded-full bg-zinc-800 hover:bg-zinc-700 active:scale-95 duration-300 border border-zinc-600/30 text-white font-medium cursor-pointer"
+          className="w-full p-3 rounded-full bg-zinc-800 hover:bg-zinc-700 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 border border-zinc-600/30 text-white font-medium cursor-pointer"
         >
           {lang?.pulse_track_blocked_region_btn || 'Окей'}
         </button>

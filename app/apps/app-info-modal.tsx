@@ -225,7 +225,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
       >
         {/* Кнопка закрытия для ПК / десктопа */}
         <button
-          className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.8] [--glass-blur:8px] hidden sm:flex absolute top-3 right-3 z-50 p-2 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] text-zinc-300 hover:text-white rounded-full cursor-pointer active:scale-95 border border-zinc-600/30 duration-300 shadow-md"
+          className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.8] [--glass-blur:8px] hidden sm:flex absolute top-3 right-3 z-50 p-2 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] text-zinc-300 hover:text-white rounded-full cursor-pointer active:scale-95 border border-zinc-600/30 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 shadow-md"
           onClick={handleModalClose}
           type="button"
           aria-label={lang?.close ?? 'Закрыть'}
@@ -271,7 +271,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
 
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <button
-                    className="border border-zinc-600/30 cursor-pointer bg-purple-500 hover:bg-purple-600 text-lg font-bold px-4 py-2 active:scale-95 duration-300 flex-1 lg:flex-none shadow rounded-full disabled:cursor-not-allowed disabled:opacity-50"
+                    className="border border-zinc-600/30 cursor-pointer bg-purple-500 hover:bg-purple-600 text-lg font-bold px-4 py-2 active:scale-95 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 flex-1 lg:flex-none shadow rounded-full disabled:cursor-not-allowed disabled:opacity-50"
                     onClick={handlePlay}
                     disabled={!playDestination}
                     type="button"
@@ -283,7 +283,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                       aria-haspopup="dialog"
                       aria-label={lang?.share || 'Поделиться'}
                       data-tip={lang?.share || 'Поделиться'}
-                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 text-white duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
+                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
                       onClick={() => setSharingGameId(gameId)}
                       type="button"
                     >
@@ -372,7 +372,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
                   {screenshots.map((image, index) => (
                     <button
                       aria-label={`${app.name} screenshot ${index + 1}`}
-                      className="shrink-0 cursor-pointer active:scale-95 duration-300 rounded-3xl overflow-hidden focus:outline-none"
+                      className="shrink-0 cursor-pointer active:scale-95 transition-[outline-color,scale,transform] ease-[ease] duration-300 rounded-3xl overflow-hidden focus:outline-none"
                       key={`${image}-${index}`}
                       onClick={() => openScreenshot(index)}
                       type="button"

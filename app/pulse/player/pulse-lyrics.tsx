@@ -412,7 +412,7 @@ export function PulseLyricsMobileSheet({
   const { activeIndex, activeLineRef } = useActiveLyric<HTMLButtonElement>(audioRef, lines, initialIndex);
   const { containerRef, handleUserScroll } = useLyricsAutoScroll(activeIndex, activeLineRef);
   // Точка, от которой «раскрывается» список, фиксируется при монтировании.
-  const [expandOrigin] = React.useState(Math.max(initialIndex, 0));
+  const [expandOrigin] = React.useState(() => Math.max(initialIndex, 0));
 
   // Маска только на прокручиваемом тексте; подложку с блюром держит родитель.
   return (

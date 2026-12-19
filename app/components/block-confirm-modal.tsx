@@ -31,14 +31,14 @@ export default function BlockConfirmModal() {
           <button
             type="button"
             onClick={() => resolveBlockConfirm(false)}
-            className="h-10 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 duration-300 hover:bg-zinc-700/70 active:scale-95"
+            className="h-10 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/70 active:scale-95"
           >
             {lang?.cancel || 'Отмена'}
           </button>
           <button
             type="button"
             onClick={() => resolveBlockConfirm(true)}
-            className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-zinc-700 text-white duration-300 hover:bg-zinc-700/70 active:scale-95"
+            className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-zinc-700 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/70 active:scale-95"
           >
             <Icon name="IC-block" className="h-5 w-5 fill-white" />
             {lang?.block_user || 'В чёрный список'}

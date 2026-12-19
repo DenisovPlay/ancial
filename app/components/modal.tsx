@@ -342,7 +342,7 @@ export default function Modal({
                           aria-hidden={!onBack}
                           tabIndex={onBack ? 0 : -1}
                           onClick={onBack}
-                          className="cursor-pointer flex items-center justify-center w-9 h-9 rounded-full border border-zinc-600/30 hover:bg-zinc-800/50 duration-300 active:scale-95 shrink-0"
+                          className="cursor-pointer flex items-center justify-center w-9 h-9 rounded-full border border-zinc-600/30 hover:bg-zinc-800/50 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 shrink-0"
                       >
                           <Icon name="IC-chevron-left" className="w-4 h-4 fill-zinc-300" />
                       </button>
@@ -353,7 +353,7 @@ export default function Modal({
                       type="button"
                       aria-label={closeLabel}
                       onClick={onClose}
-                      className="cursor-pointer hidden sm:flex p-1.5 rounded-full border border-transparent hover:bg-zinc-800/50 hover:border-zinc-600/30 duration-300 active:scale-95 ml-2 shrink-0"
+                      className="cursor-pointer hidden sm:flex p-1.5 rounded-full border border-transparent hover:bg-zinc-800/50 hover:border-zinc-600/30 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 active:scale-95 ml-2 shrink-0"
                   >
                       <Icon name="IC-times" className="w-5 h-5 fill-zinc-300" />
                   </button>

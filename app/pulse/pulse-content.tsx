@@ -93,10 +93,10 @@ function FriendListeningTile({
   const coListeners = (meta?.listen_listeners || []).slice(0, 3);
 
   return (
-    <div className="group relative h-32 w-32 shrink-0 overflow-hidden rounded-2xl border border-zinc-600/30 shadow duration-300 active:scale-95 lg:h-48 lg:w-48">
+    <div className="group relative h-32 w-32 shrink-0 overflow-hidden rounded-2xl border border-zinc-600/30 shadow transition-[height,scale,transform,width] ease-[ease] duration-300 active:scale-95 lg:h-48 lg:w-48">
       <PulseCoverImage
         alt={trackTitle}
-        className="duration-300 group-hover:scale-105"
+        className="transition-[opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-105"
         sizes={PULSE_COVER_IMAGE_SIZES.playlistTile}
         src={getImageUrl(meta?.cover, DEFAULT_TRACK_IMAGE)}
       />
@@ -114,7 +114,7 @@ function FriendListeningTile({
         onClick={onOpenProfile}
         title={friendName}
         aria-label={friendName}
-        className="absolute left-1.5 top-1.5 z-[3] h-10 w-10 cursor-pointer overflow-hidden rounded-full border border-zinc-600/30 shadow duration-300 active:scale-95"
+        className="absolute left-1.5 top-1.5 z-[3] h-10 w-10 cursor-pointer overflow-hidden rounded-full border border-zinc-600/30 shadow transition-transform ease-[ease] duration-300 active:scale-95"
       >
         <AppImage width={40} height={40} fallbackSrc="/img/placeholders/user.png" src={getImageUrl(item.user.img, '/img/placeholders/user.png')} alt="" className="h-full w-full object-cover" />
       </button>
@@ -274,17 +274,17 @@ function PulseArtistCard({
     <button
       type="button"
       onClick={onOpen}
-      className="group relative flex shrink-0 cursor-pointer flex-col items-center justify-center duration-300 active:scale-95"
+      className="group relative flex shrink-0 cursor-pointer flex-col items-center justify-center transition-transform ease-[ease] duration-300 active:scale-95"
     >
-      <div className="relative z-[2] h-32 w-32 overflow-hidden rounded-full opacity-0 blur-sm duration-300 group-hover:opacity-100 lg:h-48 lg:w-48">
-        <div className="h-full w-full bg-cover bg-center duration-300 group-hover:scale-110" style={{ backgroundImage: `url(${apiUrl(imageUrl)})` }} />
+      <div className="relative z-[2] h-32 w-32 overflow-hidden rounded-full opacity-0 blur-sm transition-[height,opacity,width] ease-[ease] duration-300 group-hover:opacity-100 lg:h-48 lg:w-48">
+        <div className="h-full w-full bg-cover bg-center transition-[opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-110" style={{ backgroundImage: `url(${apiUrl(imageUrl)})` }} />
       </div>
 
       <div className="absolute top-0 z-[4] h-32 w-32 overflow-hidden rounded-full border border-zinc-600/30 shadow lg:h-48 lg:w-48">
-        <AppImage width={192} height={192} src={imageUrl} fallbackSrc={DEFAULT_ARTIST_IMAGE} alt="" className="block h-full w-full object-cover duration-300 group-hover:scale-110" />
+        <AppImage width={192} height={192} src={imageUrl} fallbackSrc={DEFAULT_ARTIST_IMAGE} alt="" className="block h-full w-full object-cover transition-[opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-110" />
       </div>
 
-      <span className="z-[1] flex max-w-32 items-center gap-1 truncate text-sm font-medium text-zinc-100 duration-300 lg:-translate-y-24 lg:group-hover:translate-y-0 lg:max-w-48">
+      <span className="z-[1] flex max-w-32 items-center gap-1 truncate text-sm font-medium text-zinc-100 transition-[max-width,opacity,transform,translate] ease-[ease] duration-300 lg:-translate-y-24 lg:group-hover:translate-y-0 lg:max-w-48">
         <span className="truncate">{decodeHtmlEntities(artist.name) || (lang?.artist || 'Артист')}</span>
       </span>
     </button>
@@ -315,8 +315,8 @@ function RecentlyListenedPill({
           sizes={PULSE_COVER_IMAGE_SIZES.playlistPill}
           src={getImageUrl(card.img, DEFAULT_TRACK_IMAGE)}
         />
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-black/0 duration-300 hover:bg-black/20">
-          <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className="inline fill-current h-7 w-7 opacity-0 duration-300 hover:opacity-100" />
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-black/0 transition-colors ease-[ease] duration-300 hover:bg-black/20">
+          <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className="inline fill-current h-7 w-7 opacity-0 transition-opacity ease-[ease] duration-300 hover:opacity-100" />
         </span>
       </button>
 
@@ -346,8 +346,8 @@ function OfflineDownloadsPill({
         <span className="flex h-full w-full items-center justify-center bg-zinc-800">
           <Icon name="IC-bookmark-filled" className="inline fill-current h-7 w-7" />
         </span>
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-black/0 duration-300 hover:bg-black/20">
-          <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className="inline fill-current h-7 w-7 opacity-0 duration-300 hover:opacity-100" />
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-black/0 transition-colors ease-[ease] duration-300 hover:bg-black/20">
+          <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className="inline fill-current h-7 w-7 opacity-0 transition-opacity ease-[ease] duration-300 hover:opacity-100" />
         </span>
       </button>
 
@@ -1001,7 +1001,7 @@ export default function PulseContent() {
                 {yourTitle}
               </span>
             </div>
-            <div className="relative flex h-full min-h-72 flex-col items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-center text-zinc-300 duration-300">
+            <div className="relative flex h-full min-h-72 flex-col items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-center text-zinc-300 transition ease-[ease] duration-300">
               <div className="relative">
                 <div className="absolute -right-24 top-0 flex items-center justify-center rounded-2xl rounded-bl-lg bg-purple-500 p-1 text-xs text-white 2xl:-right-32 2xl:text-base">
                   {lang?.whatareyoulistening || 'Что ты вообще слушаешь?'}

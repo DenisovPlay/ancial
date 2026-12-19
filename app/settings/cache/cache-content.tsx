@@ -120,7 +120,7 @@ const DonutChart = ({ segments }: { segments: { color: string; value: number }[]
         fill="transparent"
         strokeDasharray={`${strokeLength} ${c}`}
         strokeDashoffset={strokeOffset}
-        className="transition-all duration-500 ease-out"
+        className="transition-colors duration-500 ease-out"
       />
     );
   });
@@ -696,13 +696,13 @@ export default function CacheSettingsPage() {
       {/* Sticky Header */}
       <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent" style={{ zIndex: 99 }}>
         <div className="w-full max-w-3xl flex items-center justify-between gap-3">
-          <Link href="/settings" className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer">
+          <Link href="/settings" className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[background-color,border-color,color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer">
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             {lang?.cache_settings || 'Память'}
           </Link>
           <button
             onClick={() => setIsTtlModalOpen(true)}
-            className="w-10 h-10 flex items-center justify-center rounded-full bg-zinc-800/50 hover:bg-zinc-700/50 duration-300 active:scale-95 cursor-pointer text-zinc-300 border border-zinc-600/30"
+            className="w-10 h-10 flex items-center justify-center rounded-full bg-zinc-800/50 hover:bg-zinc-700/50 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer text-zinc-300 border border-zinc-600/30"
           >
             <Icon name="IC-gear-material" className="w-6 h-6 fill-current" />
           </button>
@@ -823,9 +823,9 @@ export default function CacheSettingsPage() {
               const subKeys = Object.keys(catData.subcategories).filter(subId => catData.subcategories[subId].size > 0);
 
               return (
-                <div key={catId} className="flex flex-col bg-zinc-900/60 rounded-3xl border border-zinc-800/80 overflow-hidden transition-all duration-300">
+                <div key={catId} className="flex flex-col bg-zinc-900/60 rounded-3xl border border-zinc-800/80 overflow-hidden transition-colors duration-300">
                   {/* Category Header */}
-                  <div className="flex items-center justify-between p-3 gap-3 select-none hover:bg-zinc-800/40 duration-300">
+                  <div className="flex items-center justify-between p-3 gap-3 select-none hover:bg-zinc-800/40 transition-colors ease-[ease] duration-300">
                     <div className="flex items-center gap-3 flex-1">
                       {/* Checkbox merged with colored circle */}
                       <div
@@ -833,7 +833,7 @@ export default function CacheSettingsPage() {
                           e.stopPropagation();
                           toggleSelectCat(catId);
                         }}
-                        className="w-5 h-5 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-300 active:scale-95"
+                        className="w-5 h-5 rounded-full border-2 flex items-center justify-center cursor-pointer transition-[background-color,border-color,scale,transform] duration-300 active:scale-95"
                         style={{
                           borderColor: meta.color,
                           backgroundColor: isSelected ? meta.color : 'transparent'
@@ -854,7 +854,7 @@ export default function CacheSettingsPage() {
                         <div className="flex items-center gap-3">
                           <span className="text-zinc-400 font-mono text-sm">{formatSize(catData.size)}</span>
                           {subKeys.length > 0 && (
-                            <div className="p-1 hover:bg-zinc-800/50 rounded-full duration-300">
+                            <div className="p-1 hover:bg-zinc-800/50 rounded-full transition-colors ease-[ease] duration-300">
                               <Icon name="IC-chevron-down" className={`w-6 h-6 fill-zinc-400 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
                             </div>
                           )}
@@ -883,12 +883,12 @@ export default function CacheSettingsPage() {
                             <div key={subId} className="flex flex-col">
                               <div
                                 onClick={() => toggleSelectSub(catId, subId)}
-                                className="flex items-center justify-between p-3 pl-9 gap-3 hover:bg-zinc-900/30 duration-300 cursor-pointer select-none"
+                                className="flex items-center justify-between p-3 pl-9 gap-3 hover:bg-zinc-900/30 transition-colors ease-[ease] duration-300 cursor-pointer select-none"
                               >
                                 <div className="flex items-center gap-3">
                                   {/* Subcategory checkbox merged with dot outline */}
                                   <div
-                                    className="w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all duration-300 active:scale-95"
+                                    className="w-4 h-4 rounded-full border-2 flex items-center justify-center transition-[background-color,border-color,scale,transform] duration-300 active:scale-95"
                                     style={{
                                       borderColor: meta.color,
                                       backgroundColor: isSubSelected ? meta.color : 'transparent'
@@ -932,7 +932,7 @@ export default function CacheSettingsPage() {
                                                 console.error('Failed to delete single track', err);
                                               }
                                             }}
-                                            className="p-1.5 hover:bg-zinc-800 rounded-full text-zinc-400 hover:text-red-400 duration-300 active:scale-90 cursor-pointer"
+                                            className="p-1.5 hover:bg-zinc-800 rounded-full text-zinc-400 hover:text-red-400 transition-[background-color,border-color,color,scale,transform] ease-[ease] duration-300 active:scale-90 cursor-pointer"
                                             aria-label={lang?.delete_from_device || 'Удалить из устройства'}
                                             data-tip={lang?.delete_from_device || 'Удалить из устройства'}
                                           >

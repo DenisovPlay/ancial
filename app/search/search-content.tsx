@@ -257,7 +257,7 @@ export default function SearchContent() {
         <div className="flex w-full flex-col items-center gap-3 lg:flex-row">
           {/* Логотип и строка «переезжают» сюда с главной (общие layoutId с home-content.tsx). */}
           <m.div layoutId="home-logo" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="shrink-0">
-            <Link href="/" className="block cursor-pointer duration-300 hover:opacity-90 active:scale-95" aria-label="Zypo">
+            <Link href="/" className="block cursor-pointer transition-[opacity,scale,transform] ease-[ease] duration-300 hover:opacity-90 active:scale-95" aria-label="Zypo">
               <AppImage width={158} height={48} loading="eager" src="/img/zypo/letter.svg" alt="Zypo" className="h-12 w-auto" />
             </Link>
           </m.div>

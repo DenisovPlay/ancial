@@ -62,7 +62,7 @@ export default function ErrorState({
             <button
               type="button"
               onClick={onRetry}
-              className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2 text-zinc-100 duration-300 hover:bg-purple-600 active:scale-95"
+              className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2 text-zinc-100 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95"
             >
               {retryLabel || lang?.retry || 'Повторить'}
             </button>
@@ -70,7 +70,7 @@ export default function ErrorState({
           {actionHref ? (
             <Link
               href={actionHref}
-              className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-zinc-100 duration-300 hover:bg-zinc-700 active:scale-95"
+              className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-zinc-100 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
             >
               {actionLabel}
             </Link>

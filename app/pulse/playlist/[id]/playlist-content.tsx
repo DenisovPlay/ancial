@@ -484,7 +484,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   // Плейлиста нет (удалён, чужой приватный): только «назад» и пояснение — без обложки, кнопок и счётчиков.
   if (isMissing) {
     return (
-      <div className="pulse-playlist-page flex flex-col items-center justify-center gap-3 pb-0 duration-300 lg:pb-64">
+      <div className="pulse-playlist-page flex flex-col items-center justify-center gap-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
         {backHeader}
         <div className="w-full max-w-screen-2xl px-3 lg:px-0">
           <ErrorState
@@ -500,7 +500,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   }
 
   return (
-    <div className="pulse-playlist-page flex flex-col items-center justify-center gap-3 pb-0 duration-300 lg:pb-64">
+    <div className="pulse-playlist-page flex flex-col items-center justify-center gap-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
       {backHeader}
 
       <div className="flex w-full flex-col items-center justify-center gap-3">
@@ -594,7 +594,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                         <button
                           type="button"
                           onClick={openPlaylistEditor}
-                          className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-900/20 shadow duration-300 hover:bg-zinc-700 active:scale-95"
+                          className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-900/20 shadow transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
                         >
                           <Icon name="IC-edit" className="inline fill-current h-10 w-10" />
                         </button>
@@ -605,7 +605,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                         <button
                           type="button"
                           onClick={showSoon}
-                          className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-900/20 shadow duration-300 hover:bg-zinc-700 active:scale-95"
+                          className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-900/20 shadow transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
                         >
                           <Icon name="IC-download" className="inline fill-current h-10 w-10" />
                         </button>
@@ -641,7 +641,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                       <button
                         type="button"
                         onClick={openUploadTrack}
-                        className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-900/20 shadow duration-300 hover:bg-zinc-700 active:scale-95"
+                        className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-900/20 shadow transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
                       >
                         <Icon name="IC-plus" className="inline fill-current h-10 w-10 rotate-180" />
                       </button>
@@ -684,7 +684,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
           </div>
         </div>
 
-        <div className="relative z-[19] h-full w-full max-w-screen-2xl rounded-3xl rounded-b-none border-t lg:border border-zinc-600/30 bg-zinc-900 duration-300 lg:rounded-b-3xl">
+        <div className="relative z-[19] h-full w-full max-w-screen-2xl rounded-3xl rounded-b-none border-t lg:border border-zinc-600/30 bg-zinc-900 transition-[border-radius] ease-[ease] duration-300 lg:rounded-b-3xl">
           <div className="flex h-full w-full max-w-screen-2xl flex-col gap-3 p-3 lg:pb-3">
             {isLoading ? <TracksPanelSkeleton rows={6} /> : null}
 

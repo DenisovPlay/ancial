@@ -128,14 +128,16 @@ export default function PulseWaveSettingsModal({
   // Фильтруем по каталогу, только если сервер вернул данные; не ответил или пусто — показываем весь словарь,
   // иначе разделы остались бы пустыми.
   const hasOptions = Object.keys(options?.genres ?? {}).length > 0 || Object.keys(options?.moods ?? {}).length > 0;
+  const genres = useMemo(() => new Set(draft.genres), [draft.genres]);
+  const moods = useMemo(() => new Set(draft.moods), [draft.moods]);
   const genreList = useMemo(() => {
     const counts = options?.genres ?? {};
-    return PULSE_GENRES.filter((genre) => !hasOptions || (counts[genre] ?? 0) > 0 || draft.genres.includes(genre));
-  }, [draft.genres, hasOptions, options?.genres]);
+    return PULSE_GENRES.filter((genre) => !hasOptions || (counts[genre] ?? 0) > 0 || genres.has(genre));
+  }, [genres, hasOptions, options?.genres]);
   const moodList = useMemo(() => {
     const counts = options?.moods ?? {};
-    return PULSE_MOODS.filter((mood) => !hasOptions || (counts[mood.id] ?? 0) > 0 || draft.moods.includes(mood.id));
-  }, [draft.moods, hasOptions, options?.moods]);
+    return PULSE_MOODS.filter((mood) => !hasOptions || (counts[mood.id] ?? 0) > 0 || moods.has(mood.id));
+  }, [moods, hasOptions, options?.moods]);
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={lang?.pulse_wave || 'Вейв'} showHeader={false} width="md" swipeable={false}>
@@ -154,7 +156,7 @@ export default function PulseWaveSettingsModal({
             type="button"
             aria-label={lang?.close || 'Закрыть'}
             onClick={onClose}
-            className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.35] [--glass-blur:10px] relative z-10 flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 duration-300 hover:[--glass-alpha:0.55] active:scale-95"
+            className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.35] [--glass-blur:10px] relative z-10 flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 hover:[--glass-alpha:0.55] active:scale-95"
           >
             <Icon name="IC-times" className="h-6 w-6 fill-white" />
           </button>
@@ -184,7 +186,7 @@ export default function PulseWaveSettingsModal({
                 {moodList.map((mood) => (
                   <VibeTile
                     key={mood.id}
-                    active={draft.moods.includes(mood.id)}
+                    active={moods.has(mood.id)}
                     glyph={mood.id}
                     label={lang?.[mood.labelKey] || mood.id}
                     tone={MOOD_TONE[mood.id] ?? 'purple'}
@@ -200,7 +202,7 @@ export default function PulseWaveSettingsModal({
             <Label>{lang?.pulse_wave_genres || 'Жанры'}</Label>
             <div className="flex flex-wrap gap-3">
               {genreList.map((genre) => (
-                <Pill key={genre} active={draft.genres.includes(genre)} onClick={() => setDraft((d) => ({ ...d, genres: toggleInList(d.genres, genre) }))}>
+                <Pill key={genre} active={genres.has(genre)} onClick={() => setDraft((d) => ({ ...d, genres: toggleInList(d.genres, genre) }))}>
                   {genre}
                 </Pill>
               ))}
@@ -264,7 +266,7 @@ export default function PulseWaveSettingsModal({
             data-tip={lang?.pulse_wave_reset || 'Сбросить'}
             disabled={isDefaultWave(draft)}
             onClick={() => setDraft({ ...DEFAULT_WAVE })}
-            className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 duration-300 hover:bg-zinc-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Icon name="IC-repeat" className="h-6 w-6 fill-white" />
           </button>
@@ -272,7 +274,7 @@ export default function PulseWaveSettingsModal({
           <button
             type="button"
             onClick={() => onSave({ ...draft, explicit: true })}
-            className="h-12 flex-grow cursor-pointer rounded-full bg-white px-4 text-base font-semibold text-black duration-300 hover:bg-zinc-200 active:scale-95"
+            className="h-12 flex-grow cursor-pointer rounded-full bg-white px-4 text-base font-semibold text-black transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-200 active:scale-95"
           >
             {lang?.pulse_wave_done || 'Готово'}
           </button>

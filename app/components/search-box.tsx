@@ -117,7 +117,7 @@ export default function SearchBox({
           autoComplete="off"
           enterKeyHint="search"
         />
-        <button type="submit" aria-label={lang?.search || 'Поиск'} className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95">
+        <button type="submit" aria-label={lang?.search || 'Поиск'} className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95">
           <Icon name="IC-search" className="inline h-8 w-8 fill-white" />
         </button>
       </form>
@@ -161,7 +161,7 @@ export default function SearchBox({
                     }}
                     data-tip={lang?.search_remove_history || 'Удалить из истории'}
                     aria-label={lang?.search_remove_history || 'Удалить из истории'}
-                    className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95"
+                    className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
                   >
                     <Icon name="IC-times" className="h-4 w-4 fill-zinc-400" />
                   </button>

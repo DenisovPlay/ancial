@@ -103,9 +103,7 @@ export function useChatWindow(rowIds: readonly string[], resetKey: string) {
   const observeScroller = useCallback((scroller: HTMLDivElement) => {
     scrollerRef.current = scroller;
     captureReadingAnchor();
-    scroller.addEventListener('scroll', captureReadingAnchor, { passive: true });
     return () => {
-      scroller.removeEventListener('scroll', captureReadingAnchor);
       if (scrollerRef.current === scroller) {
         scrollerRef.current = null;
         readingAnchorRef.current = null;
@@ -213,5 +211,5 @@ export function useChatWindow(rowIds: readonly string[], resetKey: string) {
     return true;
   }, [resetKey]);
 
-  return { getKnownHeight, getPlaceholderHeight, observeRow, observeScroller, reveal };
+  return { captureReadingAnchor, getKnownHeight, getPlaceholderHeight, observeRow, observeScroller, reveal };
 }

@@ -171,7 +171,7 @@ export default function TwoFactorContent() {
         <div className="w-full max-w-3xl flex items-center gap-3">
           <Link
             href="/settings/security"
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
+            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
           >
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             {lang?.twofa_title || 'Двухфакторная защита'}
@@ -207,7 +207,7 @@ export default function TwoFactorContent() {
               <button
                 type="button"
                 onClick={finishRecovery}
-                className="w-full rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 cursor-pointer"
+                className="w-full rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 cursor-pointer"
               >
                 {lang?.twofa_saved_codes || 'Я сохранил коды'}
               </button>
@@ -233,12 +233,12 @@ export default function TwoFactorContent() {
 
               {/* Ручной ввод — ненавязчиво, для тех, кто не может отсканировать. */}
               <details className="group text-center">
-                <summary className="cursor-pointer list-none text-xs text-zinc-500 hover:text-zinc-300 duration-300">
+                <summary className="cursor-pointer list-none text-xs text-zinc-500 hover:text-zinc-300 transition-colors ease-[ease] duration-300">
                   {lang?.twofa_cant_scan || 'Не получается отсканировать?'}
                 </summary>
                 <div className="mt-3 flex flex-col gap-2">
                   <div className="select-all font-mono text-sm tracking-widest text-zinc-200 break-all">{formatSecret(secret)}</div>
-                  <a href={otpauth} className="text-xs text-purple-400 hover:text-purple-300 duration-300">
+                  <a href={otpauth} className="text-xs text-purple-400 hover:text-purple-300 transition-colors ease-[ease] duration-300">
                     {lang?.twofa_open_app || 'Открыть в приложении'}
                   </a>
                 </div>
@@ -257,7 +257,7 @@ export default function TwoFactorContent() {
                 <button
                   type="button"
                   onClick={() => { resetForms(); setView('idle'); }}
-                  className="flex-1 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-300 duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
+                  className="flex-1 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-300 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
                 >
                   {lang?.cancel || 'Отмена'}
                 </button>
@@ -265,7 +265,7 @@ export default function TwoFactorContent() {
                   loading={busy}
                   disabled={code.length < 6}
                   onClick={() => void confirmSetup()}
-                  className="flex-1 flex items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40 cursor-pointer"
+                  className="flex-1 flex items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40 cursor-pointer"
                 >
                   {lang?.twofa_confirm || 'Подтвердить'}
                 </LoadingButton>
@@ -300,7 +300,7 @@ export default function TwoFactorContent() {
                 <button
                   type="button"
                   onClick={() => { resetForms(); setView('idle'); }}
-                  className="flex-1 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-300 duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
+                  className="flex-1 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-300 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
                 >
                   {lang?.cancel || 'Отмена'}
                 </button>
@@ -308,7 +308,7 @@ export default function TwoFactorContent() {
                   loading={busy}
                   disabled={!password || (view === 'disable' && !code)}
                   onClick={() => (view === 'disable' ? void disable() : void startSetup())}
-                  className="flex-1 flex items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40 cursor-pointer"
+                  className="flex-1 flex items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40 cursor-pointer"
                 >
                   {lang?.continue_btn || 'Продолжить'}
                 </LoadingButton>
@@ -337,7 +337,7 @@ export default function TwoFactorContent() {
                   <button
                     type="button"
                     onClick={() => { resetForms(); setView('disable'); }}
-                    className="w-full rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-200 duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
+                    className="w-full rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-200 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
                   >
                     {lang?.twofa_disable || 'Отключить 2FA'}
                   </button>
@@ -346,7 +346,7 @@ export default function TwoFactorContent() {
                 <button
                   type="button"
                   onClick={() => { resetForms(); setView('enable_password'); }}
-                  className="w-full rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 cursor-pointer"
+                  className="w-full rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 cursor-pointer"
                 >
                   {lang?.twofa_enable || 'Включить 2FA'}
                 </button>

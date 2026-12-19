@@ -25,7 +25,7 @@ function StickerBtn({ sticker, onClick, disabled }: { sticker: StickerItem; onCl
       onClick={onClick}
       disabled={disabled}
       title={sticker.shortcode}
-      className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-3xl duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
+      className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-3xl transition-[background-color,border-radius,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
     >
       {err ? (
         <span className="text-zinc-600 text-[9px]">{sticker.code.slice(0, 4)}</span>
@@ -149,7 +149,7 @@ export default function StickerPickerDropdownContent({
             type="button"
             onClick={() => { if (activeTab !== 'native') setActiveTab('native'); setTimeout(() => scrollToRef(recentRef.current), 0); }}
             title={lang?.recent_stickers || 'Недавние'}
-            className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900/60 hover:bg-zinc-800 duration-300 cursor-pointer active:scale-95"
+            className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900/60 hover:bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
           >
             <Icon name="IC-recent" className="w-4 h-4 fill-zinc-300" />
           </button>
@@ -161,7 +161,7 @@ export default function StickerPickerDropdownContent({
             type="button"
             onClick={() => { if (activeTab !== 'native') setActiveTab('native'); setTimeout(() => scrollToRef(packRefs.current[pack.id]), 0); }}
             title={pack.title}
-            className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900/60 hover:bg-zinc-800 duration-300 cursor-pointer active:scale-95"
+            className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900/60 hover:bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
           >
             <AppImage width={20} height={20} src={pack.icon_url} alt={pack.title} unoptimized loading="lazy" draggable={false} className="w-5 h-5 object-contain rounded-full" />
           </button>
@@ -249,7 +249,7 @@ export default function StickerPickerDropdownContent({
                   onClick={() => onSendSevenTvSticker(sticker)}
                   disabled={isSending}
                   title={sticker.name}
-                  className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-3xl duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
+                  className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-3xl transition-[background-color,border-radius,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
                 >
                   <AppImage src={sticker.url} alt={sticker.name} unoptimized width={64} height={64} className="h-14 w-14 object-contain" />
                 </button>
@@ -275,7 +275,7 @@ export default function StickerPickerDropdownContent({
           onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
           placeholder={activeTab === '7tv' ? (lang?.search_7tv || 'Поиск 7TV') : (lang?.search_stickers || 'Поиск стикеров')}
           autoComplete="off"
-          className="glass-input [--glass-tint:var(--color-zinc-950)] [--glass-alpha:0.8] [--glass-blur:16px] [--glass-sat:2] h-10 w-full rounded-3xl border border-zinc-600/30 px-3 text-sm text-white placeholder-zinc-500 outline-none duration-300 focus:border-zinc-500/50"
+          className="glass-input [--glass-tint:var(--color-zinc-950)] [--glass-alpha:0.8] [--glass-blur:16px] [--glass-sat:2] h-10 w-full rounded-3xl border border-zinc-600/30 px-3 text-sm text-white placeholder-zinc-500 outline-none transition-[backdrop-filter,background-color,border-color] ease-[ease] duration-300 focus:border-zinc-500/50"
         />
       </div>
     </div>

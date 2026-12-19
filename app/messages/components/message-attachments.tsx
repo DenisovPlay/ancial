@@ -33,7 +33,7 @@ export default function MessageAttachments({
         <button
           type="button"
           onClick={() => onOpenImage?.(imageKey)}
-          className="group relative block overflow-hidden rounded-3xl cursor-pointer duration-300 active:scale-95 text-left max-w-full focus:outline-none"
+          className="group relative block overflow-hidden rounded-3xl cursor-pointer transition-[outline-color,scale,transform] ease-[ease] duration-300 active:scale-95 text-left max-w-full focus:outline-none"
         >
           <ChatImage
             src={imgSrc}

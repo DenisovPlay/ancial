@@ -1,5 +1,6 @@
 'use client';
 
+import { usePreviewUrl } from '../lib/use-preview-url';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '../context/AuthContext';
@@ -127,7 +128,7 @@ export default function PulseUploadTrackModal({
   showNote,
 }: PulseUploadTrackModalProps) {
   const { lang } = useAuth();
-  const coverObjectUrlRef = useRef('');
+  const preview = usePreviewUrl();
   const [artist, setArtist] = useState('');
   const [coverPreview, setCoverPreview] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
@@ -141,29 +142,11 @@ export default function PulseUploadTrackModal({
   const [name, setName] = useState('');
   const [statusText, setStatusText] = useState('');
   const [trackId, setTrackId] = useState('');
-  const [genre, setGenre] = useState('');
-  const [status, setStatus] = useState('1');
+  const metadata = useRef({ genre: '', status: '1' });
   const isEditingExistingTrack = Boolean(track);
 
-  const setPreviewUrl = useCallback((url: string) => {
-    if (coverObjectUrlRef.current) {
-      URL.revokeObjectURL(coverObjectUrlRef.current);
-      coverObjectUrlRef.current = '';
-    }
-
-    if (url.startsWith('blob:')) {
-      coverObjectUrlRef.current = url;
-    }
-
-    setCoverPreview(url);
-  }, []);
-
   const reset = useCallback(() => {
-    if (coverObjectUrlRef.current) {
-      URL.revokeObjectURL(coverObjectUrlRef.current);
-      coverObjectUrlRef.current = '';
-    }
-
+    preview.clear();
     setArtist('');
     setCoverPreview('');
     setCoverUrl('');
@@ -177,9 +160,8 @@ export default function PulseUploadTrackModal({
     setName('');
     setStatusText('');
     setTrackId('');
-    setGenre('');
-    setStatus('1');
-  }, []);
+    metadata.current = { genre: '', status: '1' };
+  }, [preview]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -191,10 +173,7 @@ export default function PulseUploadTrackModal({
       return;
     }
 
-    if (coverObjectUrlRef.current) {
-      URL.revokeObjectURL(coverObjectUrlRef.current);
-      coverObjectUrlRef.current = '';
-    }
+    preview.clear();
 
     const initialState = getPulseTrackEditInitialState(track);
     setArtist(initialState.artist);
@@ -210,18 +189,9 @@ export default function PulseUploadTrackModal({
     setName(initialState.name);
     setStatusText(lang?.ready || 'Готово');
     setTrackId(initialState.trackId);
-    setGenre(initialState.genre);
-    setStatus(initialState.status);
+    metadata.current = { genre: initialState.genre, status: initialState.status };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- init формы только при открытии: lang?.ready не должен ресетить форму при смене языка
-  }, [isOpen, reset, track]);
-
-  useEffect(() => {
-    return () => {
-      if (coverObjectUrlRef.current) {
-        URL.revokeObjectURL(coverObjectUrlRef.current);
-      }
-    };
-  }, []);
+  }, [isOpen, preview, reset, track]);
 
   const saveTrack = useCallback(async (nextTrackId: string, nextName: string, nextArtist: string, nextCoverUrl: string, nextLang: string, nextExplicit: string) => {
     setIsSaving(true);
@@ -259,6 +229,7 @@ export default function PulseUploadTrackModal({
 
   const updateTrack = useCallback(async () => {
     if (!trackId) return;
+    const { genre, status } = metadata.current;
 
     setIsSaving(true);
     setStatusText(lang?.savingchanges || 'Сохраняю изменения...');
@@ -294,7 +265,7 @@ export default function PulseUploadTrackModal({
     } finally {
       setIsSaving(false);
     }
-  }, [artist, coverUrl, explicit, isEditingExistingTrack, lang, trackLang, name, onClose, onUploaded, showNote, trackId, genre, status]);
+  }, [artist, coverUrl, explicit, isEditingExistingTrack, lang, trackLang, name, onClose, onUploaded, showNote, trackId]);
 
   const handleAudioChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -320,15 +291,15 @@ export default function PulseUploadTrackModal({
 
       const pictureBlob = getPictureBlob(tags.picture);
       if (pictureBlob) {
-        const objectUrl = URL.createObjectURL(pictureBlob);
-        setPreviewUrl(objectUrl);
+        const objectUrl = preview.replace(pictureBlob);
+        setCoverPreview(objectUrl);
         setIsCoverUploading(true);
 
         try {
           nextCoverUrl = await uploadImageBlob(pictureBlob);
-          if (nextCoverUrl) {
+          if (nextCoverUrl && preview.finish(objectUrl)) {
             setCoverUrl(nextCoverUrl);
-            setPreviewUrl(nextCoverUrl);
+            setCoverPreview(nextCoverUrl);
           }
         } catch {
           showNote(lang?.failedtouploadcoverwithout || 'Не удалось загрузить обложку, трек сохранится без неё', 'info', 4);
@@ -346,21 +317,22 @@ export default function PulseUploadTrackModal({
     } finally {
       setIsAudioUploading(false);
     }
-  }, [explicit, lang, trackLang, saveTrack, setPreviewUrl, showNote]);
+  }, [explicit, lang, trackLang, saveTrack, preview, showNote]);
 
   const handleCoverChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    const { genre, status } = metadata.current;
     setIsCoverUploading(true);
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
+    const objectUrl = preview.replace(file);
+    setCoverPreview(objectUrl);
 
     try {
       const nextCoverUrl = await uploadImageBlob(file);
-      if (nextCoverUrl) {
+      if (nextCoverUrl && preview.finish(objectUrl)) {
         setCoverUrl(nextCoverUrl);
-        setPreviewUrl(nextCoverUrl);
+        setCoverPreview(nextCoverUrl);
         showNote(lang?.coveruploaded || 'Обложка загружена', 'success', 3);
 
         if (trackId && isSaved && !isEditingExistingTrack) {
@@ -400,7 +372,7 @@ export default function PulseUploadTrackModal({
     } finally {
       setIsCoverUploading(false);
     }
-  }, [artist, explicit, isEditingExistingTrack, isSaved, lang, trackLang, name, onUploaded, setPreviewUrl, showNote, trackId, genre, status]);
+  }, [artist, explicit, isEditingExistingTrack, isSaved, lang, trackLang, name, onUploaded, preview, showNote, trackId]);
 
   const canUpdate = Boolean(trackId) && isSaved && !isSaving && !isAudioUploading && !isCoverUploading;
   const cover = coverPreview || coverUrl;
@@ -418,7 +390,7 @@ export default function PulseUploadTrackModal({
       title={isEditingExistingTrack ? (lang?.edittrack || 'Редактирование трека') : (lang?.uploadtrack || 'Загрузка трека')}
     >
       {showUploadDropzone ? (
-        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-600 p-4 duration-300 hover:bg-zinc-800/60 active:scale-95">
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-600 p-4 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800/60 active:scale-95">
           <input
             key={fileInputKey}
             accept=".mp3"
@@ -442,7 +414,7 @@ export default function PulseUploadTrackModal({
       {trackId ? (
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-zinc-600/30 bg-zinc-800 duration-300 hover:bg-zinc-700/80 active:scale-95">
+            <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-zinc-600/30 bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/80 active:scale-95">
               <input accept="image/*" className="hidden" disabled={isBusy} onChange={handleCoverChange} type="file" />
               {cover ? (
                 <PulseCoverImage
@@ -599,7 +571,7 @@ export function PulseDeleteTrackModal({
             type="button"
             onClick={onClose}
             disabled={isDeleting}
-            className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-4 py-2.5 font-medium text-zinc-100 duration-300 hover:bg-zinc-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-4 py-2.5 font-medium text-zinc-100 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {lang?.cancel || 'Отмена'}
           </button>
@@ -607,7 +579,7 @@ export function PulseDeleteTrackModal({
             type="button"
             onClick={() => void deleteTrack()}
             disabled={isDeleting}
-            className="flex cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-red-700 px-4 py-2.5 font-medium text-zinc-100 duration-300 hover:bg-red-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-red-700 px-4 py-2.5 font-medium text-zinc-100 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-red-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isDeleting ? <Icon name="IC-loader" className="inline fill-current h-4 w-4 animate-spin" /> : <Icon name="IC-trash" className="inline fill-current h-4 w-4" />}
             <span>{lang?.delete || 'Удалить'}</span>

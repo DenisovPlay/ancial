@@ -175,7 +175,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
   }, [category, lang, mode, query]);
 
   return (
-    <div className="flex flex-col jusitify-center items-center gap-3 pb-64 duration-300">
+    <div className="flex flex-col jusitify-center items-center gap-3 pb-64 transition ease-[ease] duration-300">
       <div
         className="w-full max-w-screen-2xl flex items-center px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent"
         style={{ zIndex: 99 }}
@@ -185,7 +185,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
           className={`shrink-0 overflow-hidden duration-300 active:scale-95 ${focused ? 'w-0 opacity-0 scale-95' : 'mr-3 w-28 opacity-100 scale-100'}`}
           href="/apps"
         >
-          <ZyntLogo className="cursor-pointer duration-300 hover:opacity-80" />
+          <ZyntLogo className="cursor-pointer transition-opacity ease-[ease] duration-300 hover:opacity-80" />
         </Link>
         <form
           className="glass-input [--glass-sat:2] flex items-center justify-center border border-zinc-600/30 rounded-full w-full p-1 h-12"
@@ -202,12 +202,12 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
             placeholder={lang?.appssearchplaceholder ?? 'Найти игру'}
             value={query}
           />
-          <button className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full hover:bg-zinc-700" type="submit">
+          <button className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700" type="submit">
             <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
           </button>
         </form>
         {!authLoading && isAuthenticated ? <Link
-          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] ml-3 cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 duration-300 rounded-full"
+          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] ml-3 cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full"
           aria-label={lang?.apps_library || 'Игровой профиль'}
           href="/apps/library"
         >

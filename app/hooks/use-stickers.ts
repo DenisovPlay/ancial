@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useIsClient } from '../lib/use-is-client';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import { backendFetch } from '../lib/auth-fetch';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -106,7 +107,9 @@ export function useStickers(scope: StickerScope = 'all'): UseStickersResult {
   const [packs, setPacks] = useState<StickerPack[]>(() => packsCache[scope] ?? []);
   const [loading, setLoading] = useState<boolean>(!packsCache[scope]);
   const [error, setError] = useState(false);
-  const [recentStickers, setRecentStickers] = useState<StickerItem[]>([]);
+  const isClient = useIsClient();
+  const [updatedRecent, setRecentStickers] = useState<StickerItem[] | null>(null);
+  const recentStickers = useMemo(() => updatedRecent ?? (isClient ? getRecentStickers() : []), [isClient, updatedRecent]);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -115,11 +118,6 @@ export function useStickers(scope: StickerScope = 'all'): UseStickersResult {
   }, []);
 
   // load recent from localStorage on client
-  useEffect(() => {
-    // Гидратация недавних стикеров из localStorage на клиенте — сеттлер источник правды (SSR не знает localStorage).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setRecentStickers(getRecentStickers());
-  }, []);
 
   const load = useCallback(async () => {
     if (packsCache[scope]) {

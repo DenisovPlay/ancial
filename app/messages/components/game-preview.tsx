@@ -62,7 +62,7 @@ export default function GamePreview({ gameId, onAvailabilityChange }: {
         href={href}
         prefetch={false}
         aria-label={`${detailsLabel}: ${preview.name}`}
-        className="group flex w-72 max-w-full cursor-pointer flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-zinc-200 duration-300 hover:bg-zinc-800 active:scale-95 focus-visible:outline-2 focus-visible:outline-purple-400"
+        className="group flex w-72 max-w-full cursor-pointer flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-zinc-200 transition-[background-color,outline-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95 focus-visible:outline-2 focus-visible:outline-purple-400"
       >
         <div className="flex min-w-0 items-center gap-3">
           {cover ? (
@@ -73,7 +73,7 @@ export default function GamePreview({ gameId, onAvailabilityChange }: {
             {preview.desk ? <span className="line-clamp-2 text-xs text-zinc-400">{preview.desk}</span> : null}
           </div>
         </div>
-        <span className="inline-flex w-fit items-center justify-center rounded-full border border-zinc-600/30 bg-purple-600 px-4 py-2 text-sm font-semibold text-white duration-300 group-hover:bg-purple-500">
+        <span className="inline-flex w-fit items-center justify-center rounded-full border border-zinc-600/30 bg-purple-600 px-4 py-2 text-sm font-semibold text-white transition-[background-color,opacity] ease-[ease] duration-300 group-hover:bg-purple-500">
           {detailsLabel}
         </span>
       </Link>

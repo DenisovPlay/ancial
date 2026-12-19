@@ -49,7 +49,7 @@ export function useDislikeActions() {
           <button
             type="button"
             onClick={() => void unmarkTrack(track)}
-            className="cursor-pointer rounded-full border border-zinc-600/30 px-3 py-1.5 text-xs font-medium text-white duration-300 hover:bg-zinc-700 active:scale-95"
+            className="cursor-pointer rounded-full border border-zinc-600/30 px-3 py-1.5 text-xs font-medium text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
           >
             {lang?.pulse_dislike_undo || 'Отменить'}
           </button>

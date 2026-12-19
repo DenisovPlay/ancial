@@ -540,7 +540,7 @@ export default function ImageViewerModal({
                 event.stopPropagation();
                 onPrev();
               }}
-              className="cursor-pointer hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 duration-300 active:scale-95"
+              className="cursor-pointer hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
               aria-label="Previous image"
             >
               <Icon name="IC-chevron-left" className="w-7 h-7 fill-white" />
@@ -553,7 +553,7 @@ export default function ImageViewerModal({
               event.stopPropagation();
               onClose();
             }}
-            className="hidden sm:flex cursor-pointer absolute top-3 right-3 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 duration-300 active:scale-95"
+            className="hidden sm:flex cursor-pointer absolute top-3 right-3 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
             aria-label="Close image"
           >
             <Icon name="IC-times" className="w-6 h-6 fill-white" />
@@ -565,7 +565,7 @@ export default function ImageViewerModal({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(event) => event.stopPropagation()}
-            className="hidden sm:flex cursor-pointer absolute top-3 right-16 z-10 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 duration-300 active:scale-95"
+            className="hidden sm:flex cursor-pointer absolute top-3 right-16 z-10 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
             aria-label="Download image"
           >
             <Icon name="IC-download" className="w-5 h-5 fill-white" />
@@ -631,7 +631,7 @@ export default function ImageViewerModal({
                 event.stopPropagation();
                 onNext();
               }}
-              className="cursor-pointer hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 duration-300 active:scale-95"
+              className="cursor-pointer hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
               aria-label="Next image"
             >
               <Icon name="IC-chevron-right" className="w-7 h-7 fill-white" />

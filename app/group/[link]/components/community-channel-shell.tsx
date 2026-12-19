@@ -58,7 +58,7 @@ export default function CommunityChannelShell({ failed, structure }: Props) {
       <button
         type="button"
         onClick={() => setMobileOpen(true)}
-        className="w-full cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-800 p-3 text-zinc-100 duration-300 hover:bg-zinc-700 active:scale-95 lg:hidden"
+        className="w-full cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-800 p-3 text-zinc-100 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 lg:hidden"
       >
         {lang?.community_channels_open}
       </button>

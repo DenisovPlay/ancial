@@ -543,7 +543,7 @@ export default function CallClient() {
   }, [dialogInfo]);
 
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
-  const signalQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const signalQueueRef = useRef<Promise<void> | null>(null);
 
   // Положить трубку: сервер закроет звонок и запишет его в чат (пропущенный / отклонён / длительность).
   const sendHangup = () => {
@@ -566,7 +566,7 @@ export default function CallClient() {
       window.setTimeout(() => router.back(), 1500);
       return;
     }
-    signalQueueRef.current = signalQueueRef.current.then(async () => {
+    signalQueueRef.current = (signalQueueRef.current ?? Promise.resolve()).then(async () => {
       const pc = pcRef.current;
       if (!pc) return;
 
@@ -965,7 +965,7 @@ export default function CallClient() {
         <div className="absolute left-0 right-0 top-0 p-3 bg-gradient-to-b from-black via-black/90 to-transparent">
           <div className="max-w-screen-md mx-auto flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <button style={{ zIndex: 999 }} onClick={() => router.back()} className="cursor-pointer duration-300 active:scale-95" type="button">
+              <button style={{ zIndex: 999 }} onClick={() => router.back()} className="cursor-pointer transition-transform ease-[ease] duration-300 active:scale-95" type="button">
                 <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
               </button>
               <div className="flex items-start gap-2">
@@ -980,12 +980,12 @@ export default function CallClient() {
         </div>
 
         {/* Локальное превью */}
-        <div className="absolute inset-x-0 top-14 lg:top-3 flex items-center justify-center px-3 w-full duration-300">
+        <div className="absolute inset-x-0 top-14 lg:top-3 flex items-center justify-center px-3 w-full transition-[top] ease-[ease] duration-300">
           <div className="flex justify-end w-full max-w-screen-md h-full">
             <div className="relative">
               <video
                 ref={localVideoRef}
-                className="duration-300 w-28 sm:w-32 md:w-48 rounded-2xl overflow-hidden shadow border border-zinc-600/30 bg-zinc-900"
+                className="transition-[width] ease-[ease] duration-300 w-28 sm:w-32 md:w-48 rounded-2xl overflow-hidden shadow border border-zinc-600/30 bg-zinc-900"
                 autoPlay
                 playsInline
                 muted
@@ -1014,14 +1014,14 @@ export default function CallClient() {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={initCall}
-                  className="w-full rounded-3xl bg-purple-600 hover:bg-purple-500 duration-150 px-3 py-2 active:scale-95 border border-zinc-600/30"
+                  className="w-full rounded-3xl bg-purple-600 hover:bg-purple-500 transition-[background-color,scale,transform] ease-[ease] duration-150 px-3 py-2 active:scale-95 border border-zinc-600/30"
                   type="button"
                 >
                   {lang?.allow || 'Разрешить'}
                 </button>
                 <button
                   onClick={() => router.back()}
-                  className="w-full rounded-3xl bg-zinc-700 hover:bg-zinc-600 duration-150 px-3 py-2 active:scale-95 border border-zinc-600/30"
+                  className="w-full rounded-3xl bg-zinc-700 hover:bg-zinc-600 transition-[background-color,scale,transform] ease-[ease] duration-150 px-3 py-2 active:scale-95 border border-zinc-600/30"
                   type="button"
                 >
                   {lang?.decline || 'Отклонить'}

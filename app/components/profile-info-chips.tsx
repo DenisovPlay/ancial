@@ -51,7 +51,7 @@ export default function ProfileInfoChips({ info, className }: { info?: ProfileIn
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-zinc-300 duration-300 hover:text-white active:scale-95"
+          className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 hover:text-white active:scale-95"
         >
           {lang?.profile_about_more || 'Подробнее'}
           <Icon name="IC-chevron-right" className="h-4 w-4 shrink-0 fill-current" />

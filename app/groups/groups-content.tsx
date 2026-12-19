@@ -137,7 +137,7 @@ function GroupsContent() {
               setQuery('');
               router.push('/groups');
             }}
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
           >
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             <span>{lang?.groups || 'Сообщества'}</span>
@@ -154,19 +154,19 @@ function GroupsContent() {
             placeholder={lang?.groups_search || 'Поиск сообществ...'}
             autoComplete="off"
           />
-          <button type="submit" className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full hover:bg-zinc-700">
+          <button type="submit" className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700">
             <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
           </button>
         </form>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 duration-300 rounded-full"
+          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full"
         >
           <Icon name="IC-plus" className="inline w-8 h-8 fill-white" />
         </button>
       </div>
 
-      <div className="overflow-hidden border border-transparent md:border-zinc-600/30 md:bg-zinc-900 md:rounded-3xl md:shadow w-full max-w-3xl duration-300">
+      <div className="overflow-hidden border border-transparent md:border-zinc-600/30 md:bg-zinc-900 md:rounded-3xl md:shadow w-full max-w-3xl transition-[background-color,border-color,border-radius,box-shadow] ease-[ease] duration-300">
         {isLoading ? (
           <div className="w-full flex flex-col">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -194,7 +194,7 @@ function GroupsContent() {
               {(index + 1) % 6 === 0 && <YandexRtb className="" />}
               <Link
                 href={`/$${group.slnk}`}
-                className="relative flex p-3 flex-grow hover:bg-zinc-800 duration-300 justify-center gap-3 cursor-pointer active:scale-95 active:rounded-3xl min-w-0"
+                className="relative flex p-3 flex-grow hover:bg-zinc-800 transition-[background-color,border-radius,scale,transform] ease-[ease] duration-300 justify-center gap-3 cursor-pointer active:scale-95 active:rounded-3xl min-w-0"
               >
                 <AppImage
                   width={64}
@@ -236,7 +236,7 @@ function GroupsContent() {
           />
           <button
             type="submit"
-            className="cursor-pointer w-full rounded-3xl flex items-center justify-center bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 px-3 py-2 text-white font-medium h-12 border border-zinc-600/30"
+            className="cursor-pointer w-full rounded-3xl flex items-center justify-center bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 px-3 py-2 text-white font-medium h-12 border border-zinc-600/30"
           >
             {lang?.create || 'Создать'}
           </button>

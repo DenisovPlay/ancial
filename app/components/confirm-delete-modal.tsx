@@ -31,14 +31,14 @@ export default function ConfirmDeleteModal({
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer flex-1 py-2 rounded-3xl bg-zinc-800/80 hover:bg-zinc-700/80 text-white duration-300 active:scale-95 border border-zinc-600/30"
+            className="cursor-pointer flex-1 py-2 rounded-3xl bg-zinc-800/80 hover:bg-zinc-700/80 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="cursor-pointer flex-1 py-2 rounded-3xl bg-red-600/80 hover:bg-red-500/80 text-white duration-300 active:scale-95 border border-zinc-600/30"
+            className="cursor-pointer flex-1 py-2 rounded-3xl bg-red-600/80 hover:bg-red-500/80 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30"
           >
             {confirmLabel}
           </button>

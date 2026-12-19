@@ -54,7 +54,7 @@ export default function VideoPlayerModal({ playingData, onClose }: VideoPlayerMo
         <div className="flex items-center gap-3">
           <button
             onClick={onClose}
-            className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] [--glass-blur:24px] p-3 rounded-full hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] text-white border border-white/20 transition-all active:scale-95 cursor-pointer shadow-lg"
+            className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] [--glass-blur:24px] p-3 rounded-full hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] text-white border border-white/20 transition-[backdrop-filter,background-color,scale,transform] active:scale-95 cursor-pointer shadow-lg"
           >
             ←
           </button>
@@ -130,7 +130,7 @@ export default function VideoPlayerModal({ playingData, onClose }: VideoPlayerMo
           <div className="flex items-center gap-3">
             <button
               onClick={togglePlayPause}
-              className="p-3 rounded-full bg-white text-black hover:bg-zinc-200 transition-all active:scale-95 cursor-pointer"
+              className="p-3 rounded-full bg-white text-black hover:bg-zinc-200 transition-[background-color,scale,transform] active:scale-95 cursor-pointer"
             >
               <Icon name={isPlaying ? 'IC-pause-solid' : 'IC-play-solid'} className="w-6 h-6 fill-black" />
             </button>
@@ -147,7 +147,7 @@ export default function VideoPlayerModal({ playingData, onClose }: VideoPlayerMo
                 document.documentElement.requestFullscreen();
               }
             }}
-            className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] [--glass-blur:24px] p-3 rounded-full hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] text-white border border-white/20 cursor-pointer shadow-lg transition-all active:scale-95"
+            className="glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.1] [--glass-blur:24px] p-3 rounded-full hover:[--glass-tint:var(--color-white)] hover:[--glass-alpha:0.2] text-white border border-white/20 cursor-pointer shadow-lg transition-[backdrop-filter,background-color,scale,transform] active:scale-95"
           >
             ⛶
           </button>

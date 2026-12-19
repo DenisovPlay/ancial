@@ -26,13 +26,13 @@ export default function PersonalCollectionLayout({
   cover, avatar, profile, children, after,
 }: Props) {
   return (
-    <Container className="flex flex-col items-center justify-center gap-3 pb-64 duration-300">
+    <Container className="flex flex-col items-center justify-center gap-3 pb-64 transition ease-[ease] duration-300">
       <header className="sticky top-0 z-20 flex w-full items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent pt-3">
         <div className="flex w-full max-w-screen-2xl items-center px-3 lg:px-0">
           <Link
             href={homeHref}
             aria-label={backLabel}
-            className="flex w-fit cursor-pointer items-center gap-3 duration-300 hover:opacity-80 active:scale-95"
+            className="flex w-fit cursor-pointer items-center gap-3 transition-[opacity,scale,transform] ease-[ease] duration-300 hover:opacity-80 active:scale-95"
           >
             <span className="hidden lg:block">
               <Icon name="IC-chevron-left" className="inline h-8 w-8 fill-current" />
@@ -42,7 +42,7 @@ export default function PersonalCollectionLayout({
           <div className="flex-grow" />
           {creatorsHref ? <Link
             href={creatorsHref}
-            className="block cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-900/20 p-1 duration-300 hover:bg-zinc-700 active:scale-95"
+            className="block cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-900/20 p-1 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
             aria-label={creatorsLabel}
           >
             <AppImage width={190} height={32} src="/img/logos/creators.svg" alt="" className="h-6 w-auto lg:h-8" />
@@ -52,7 +52,7 @@ export default function PersonalCollectionLayout({
 
       <div className="flex w-full max-w-screen-2xl flex-col gap-3">
         {cover}
-        <div className="flex flex-col items-center justify-center gap-3 px-3 duration-300 lg:flex-row lg:justify-start lg:px-0" style={{ zIndex: 10 }}>
+        <div className="flex flex-col items-center justify-center gap-3 px-3 transition-[padding] ease-[ease] duration-300 lg:flex-row lg:justify-start lg:px-0" style={{ zIndex: 10 }}>
           {avatar}
           <div className="flex min-w-0 flex-col gap-3 text-center lg:text-left">
             {profile}

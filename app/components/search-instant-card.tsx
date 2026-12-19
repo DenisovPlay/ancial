@@ -51,7 +51,7 @@ function CopyIconButton({
       }
       data-tip={copied ? (lang?.search_copied || 'Скопировано') : (lang?.search_copy || 'Копировать')}
       aria-label={copied ? (lang?.search_copied || 'Скопировано') : (lang?.search_copy || 'Копировать')}
-      className="relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800/80 duration-300 hover:bg-zinc-700 active:scale-95"
+      className="relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800/80 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
     >
       <span
         className={cn(
@@ -228,7 +228,7 @@ export function SearchInstantCard({
         onMouseDown={(event) => {
           event.preventDefault();
         }}
-        className="glass-menu [--glass-blur:16px] [--glass-alpha:0.9] flex w-full items-center justify-between gap-3 rounded-3xl border border-zinc-600/30 px-3 py-2 text-white shadow duration-300"
+        className="glass-menu [--glass-blur:16px] [--glass-alpha:0.9] flex w-full items-center justify-between gap-3 rounded-3xl border border-zinc-600/30 px-3 py-2 text-white shadow transition-[backdrop-filter,background-color] ease-[ease] duration-300"
       >
         <div className="flex min-w-0 items-baseline gap-3">
           <span className="truncate text-sm text-zinc-400">{item.expression} =</span>
@@ -244,7 +244,7 @@ export function SearchInstantCard({
   }
 
   return (
-    <div className="flex w-full items-center justify-between gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-white duration-300">
+    <div className="flex w-full items-center justify-between gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-white transition ease-[ease] duration-300">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-3">
           <span className="text-sm text-zinc-400">{item.expression} =</span>

@@ -95,7 +95,7 @@ export function TransactionItem({ trans, ownedIds, systemLabel = '\u0421\u0438\u
   return (
     <div
       onClick={() => onClick(trans)}
-      className="hover:bg-zinc-700/50 relative shrink-0 flex items-center gap-3 justify-between active:rounded-3xl active:scale-95 duration-300 cursor-pointer w-full p-3"
+      className="hover:bg-zinc-700/50 relative shrink-0 flex items-center gap-3 justify-between active:rounded-3xl active:scale-95 transition-[background-color,border-radius,scale,transform] ease-[ease] duration-300 cursor-pointer w-full p-3"
     >
       <div className="flex items-center gap-3 min-w-0">
         {icon}
@@ -201,13 +201,13 @@ export function TransactionDetailsModal({ transaction, isOpen, onClose, ownedIds
                   openBackendDocument(`/api/V2/wallet/Transaction.php?action=receipt&id=${transaction.id}`, lang?.receipt || 'Чек')
                     .catch((error: unknown) => console.error('Failed to open receipt', error));
                 }}
-                className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold"
+                className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold"
               >
                 {lang?.receipt || 'Чек'}
               </button>
               <button
                 onClick={onClose}
-                className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-3xl cursor-pointer font-semibold border border-zinc-700"
+                className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-3xl cursor-pointer font-semibold border border-zinc-700"
               >
                 {lang?.close || 'Закрыть'}
               </button>

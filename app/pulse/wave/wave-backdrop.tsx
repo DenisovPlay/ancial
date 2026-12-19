@@ -111,7 +111,8 @@ export default function WaveBackdrop({ playing, live, artwork, pageTone, mood, g
     let width = 0;
     let height = 0;
     let frame = 0;
-    let last = 0;
+    let lastPaint: number | null = null;
+    let nextPaintAt = 0;
     let running = false;
 
     const resize = () => {
@@ -128,16 +129,23 @@ export default function WaveBackdrop({ playing, live, artwork, pageTone, mood, g
       paint(ctx, width, height, stateRef.current ?? state);
     };
     const tick = (now: number) => {
-      const dt = last ? (now - last) / 1000 : 0;
-      last = now;
-      stateRef.current = stepWave(stateRef.current ?? state, targetRef.current, dt);
-      paint(ctx, width, height, stateRef.current);
+      // The blurred mobile layer doesn't need to follow the display's refresh rate.
+      // Keep the phase tied to elapsed time, not to the number of drawn frames.
+      const interval = variant === 'liquid' && !wide.matches ? 1000 / (playing ? 30 : 15) : 0;
+      if (interval === 0 || now >= nextPaintAt - 1) {
+        const dt = lastPaint === null ? 0 : (now - lastPaint) / 1000;
+        lastPaint = now;
+        nextPaintAt = interval === 0 || now - nextPaintAt >= interval ? now + interval : nextPaintAt + interval;
+        stateRef.current = stepWave(stateRef.current ?? state, targetRef.current, dt);
+        paint(ctx, width, height, stateRef.current);
+      }
       frame = requestAnimationFrame(tick);
     };
     const start = () => {
       if (running || motion.matches || !live || document.visibilityState !== 'visible') return;
       running = true;
-      last = 0;
+      lastPaint = null;
+      nextPaintAt = 0;
       frame = requestAnimationFrame(tick);
     };
     const stop = () => {

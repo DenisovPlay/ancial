@@ -91,14 +91,14 @@ function YandexRtbBanner({
         rel="noopener noreferrer"
         className="relative block w-full h-full overflow-hidden group transition-opacity duration-300 bg-black"
       >
-        <div className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:1] [--glass-blur:16px] z-[1] duration-300 opacity-50 group-hover:opacity-100 absolute top-0 right-0 px-1.5 text-[10px] text-white rounded-bl-3xl">Реф. программа</div>
+        <div className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:1] [--glass-blur:16px] z-[1] transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300 opacity-50 group-hover:opacity-100 absolute top-0 right-0 px-1.5 text-[10px] text-white rounded-bl-3xl">Реф. программа</div>
         <AppImage
           width={728}
           height={90}
           sizes="(max-width: 768px) 100vw, 768px"
           src={selectedBanner.image}
           alt={selectedBanner.alt}
-          className="w-full h-auto max-h-24 object-cover select-none pointer-events-none duration-300 group-hover:opacity-80"
+          className="w-full h-auto max-h-24 object-cover select-none pointer-events-none transition-opacity ease-[ease] duration-300 group-hover:opacity-80"
           loading="lazy"
           draggable={false}
         />

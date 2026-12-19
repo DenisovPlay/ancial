@@ -87,9 +87,9 @@ export default function SecretSpoiler({ notification, lang }: { notification: Ri
           onClick={() => void reveal()}
           disabled={busy}
           aria-label={lang?.notif_show_code || 'Показать код'}
-          className="group/spoiler flex cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-60"
+          className="group/spoiler flex cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-60"
         >
-          <span aria-hidden="true" className="select-none font-mono text-xl font-bold tracking-[0.3em] text-zinc-200 blur-[5px] duration-300 group-hover/spoiler:blur-[3px]">000000</span>
+          <span aria-hidden="true" className="select-none font-mono text-xl font-bold tracking-[0.3em] text-zinc-200 blur-[5px] transition-[filter] ease-[ease] duration-300 group-hover/spoiler:blur-[3px]">000000</span>
           <span className="text-sm font-medium text-purple-300">{lang?.notif_show_code || 'Показать код'}</span>
         </button>
       )}

@@ -104,7 +104,7 @@ function QueueList({
                     data-tip={lang?.pulse_queue_move_up || 'Переместить выше'}
                     disabled={i === 0}
                     onClick={() => onMoveTrack(i, i - 1)}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-transparent duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/60 active:scale-95 disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:border-transparent disabled:hover:bg-transparent"
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-transparent transition-[background-color,border-color,opacity,scale,transform] ease-[ease] duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/60 active:scale-95 disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:border-transparent disabled:hover:bg-transparent"
                   >
                     <Icon name="IC-chevron-down" className="h-5 w-5 rotate-180 fill-white" />
                   </button>
@@ -114,7 +114,7 @@ function QueueList({
                     data-tip={lang?.pulse_queue_move_down || 'Переместить ниже'}
                     disabled={i === playlist.length - 1}
                     onClick={() => onMoveTrack(i, i + 1)}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-transparent duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/60 active:scale-95 disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:border-transparent disabled:hover:bg-transparent"
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-transparent transition-[background-color,border-color,opacity,scale,transform] ease-[ease] duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/60 active:scale-95 disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:border-transparent disabled:hover:bg-transparent"
                   >
                     <Icon name="IC-chevron-down" className="h-5 w-5 fill-white" />
                   </button>
@@ -123,7 +123,7 @@ function QueueList({
                     aria-label={lang?.pulse_queue_remove || 'Удалить из очереди'}
                     data-tip={lang?.pulse_queue_remove || 'Удалить из очереди'}
                     onClick={() => onRemoveTrack(i)}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-transparent duration-300 hover:border-zinc-600/30 hover:bg-rose-500/20 active:scale-95"
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-transparent transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 hover:border-zinc-600/30 hover:bg-rose-500/20 active:scale-95"
                   >
                     <Icon name="IC-trash" className="h-5 w-5 fill-white" />
                   </button>

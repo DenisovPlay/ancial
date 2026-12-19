@@ -122,7 +122,7 @@ export default function MerchantContent() {
       <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
         <Link
           href="/wallet"
-          className="w-fit text-2xl lg:text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
+          className="w-fit text-2xl lg:text-3xl font-extralight hover:text-zinc-300 transition-[color,font-size,line-height,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
         >
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
           <span>{lang?.merchant || 'Мерчант'}</span>
@@ -162,7 +162,7 @@ export default function MerchantContent() {
                 <Link
                   key={merchant.id}
                   href={`/wallet/merchant/about?id=${merchant.id}`}
-                  className="flex flex-col gap-3 justify-between w-full p-3 border border-zinc-600/30 bg-zinc-800/70 hover:bg-zinc-700/70 duration-300 cursor-pointer active:scale-95 rounded-3xl text-left shadow-lg"
+                  className="flex flex-col gap-3 justify-between w-full p-3 border border-zinc-600/30 bg-zinc-800/70 hover:bg-zinc-700/70 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95 rounded-3xl text-left shadow-lg"
                 >
                   <div className="flex items-center gap-3">
                     <AppImage

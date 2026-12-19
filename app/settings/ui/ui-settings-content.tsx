@@ -16,6 +16,7 @@ import {
   APPEARANCE_CHANGE_EVENT,
   APPEARANCE_STORAGE_KEY,
   DEFAULT_APPEARANCE,
+  cloneAppearance,
   GLASS_ROLES,
   applyAppearance,
   parseAppearanceSettings,
@@ -171,7 +172,7 @@ export default function UiSettingsContent() {
   const resolved = useMemo(() => (stored === '' ? null : applyAppearance(settings, false)), [settings, stored]);
 
   const update = (mutate: (draft: AppearanceSettings) => void) => {
-    const draft: AppearanceSettings = JSON.parse(JSON.stringify(settings));
+    const draft: AppearanceSettings = cloneAppearance(settings);
     mutate(draft);
     saveAppearance(draft);
   };
@@ -186,7 +187,7 @@ export default function UiSettingsContent() {
         draft.glass.blur = current.blur;
         draft.glass.clarity = current.clarity;
         draft.glass.saturate = current.saturate;
-        draft.glass.roles = JSON.parse(JSON.stringify(DEFAULT_APPEARANCE.glass.roles));
+        draft.glass.roles = cloneAppearance().glass.roles;
       }
       mutate(draft.glass);
     });
@@ -247,7 +248,7 @@ export default function UiSettingsContent() {
         <div className="w-full max-w-3xl flex items-center gap-3">
           <Link
             href="/settings"
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
+            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
           >
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             {lang?.interface_settings || 'Интерфейс'}
@@ -317,7 +318,7 @@ export default function UiSettingsContent() {
             type="button"
             onClick={() => setFinetuneOpen((open) => !open)}
             aria-expanded={finetuneOpen}
-            className="flex cursor-pointer items-center justify-between gap-3 py-2 text-sm text-zinc-300 duration-300 hover:text-white"
+            className="flex cursor-pointer items-center justify-between gap-3 py-2 text-sm text-zinc-300 transition-colors ease-[ease] duration-300 hover:text-white"
           >
             <span className="flex items-center gap-3">
               {lang?.glass_finetune || 'Тонкая настройка'}
@@ -343,7 +344,7 @@ export default function UiSettingsContent() {
                 type="button"
                 onClick={() => setRolesOpen((open) => !open)}
                 aria-expanded={rolesOpen}
-                className="flex cursor-pointer items-center justify-between gap-3 py-2 text-sm text-zinc-300 duration-300 hover:text-white"
+                className="flex cursor-pointer items-center justify-between gap-3 py-2 text-sm text-zinc-300 transition-colors ease-[ease] duration-300 hover:text-white"
               >
                 {lang?.glass_by_element || 'По элементам'}
                 <Icon name="IC-chevron-down" className={cn('h-5 w-5 fill-current duration-300', rolesOpen && 'rotate-180')} />
@@ -381,8 +382,8 @@ export default function UiSettingsContent() {
 
               <button
                 type="button"
-                onClick={() => update((draft) => { draft.glass = JSON.parse(JSON.stringify(DEFAULT_APPEARANCE.glass)); })}
-                className="w-full cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-200 duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
+                onClick={() => update((draft) => { draft.glass = cloneAppearance().glass; })}
+                className="w-full cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-200 transition-[background-color,color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
               >
                 {lang?.glass_reset || 'Сбросить'}
               </button>

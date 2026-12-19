@@ -97,7 +97,7 @@ export default function CallInviteClient() {
           </p>
           <Link
             href="/messages"
-            className="flex w-full cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 p-3 text-sm font-medium text-white duration-300 hover:bg-zinc-700 active:scale-95"
+            className="flex w-full cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 p-3 text-sm font-medium text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
           >
             {lang?.messages || 'Сообщения'}
           </Link>
@@ -143,14 +143,14 @@ export default function CallInviteClient() {
             <button
               type="button"
               onClick={handleJoinAsUser}
-              className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-purple-600 p-3 font-medium text-white shadow-lg duration-300 hover:bg-purple-500 active:scale-95"
+              className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-purple-600 p-3 font-medium text-white shadow-lg transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-500 active:scale-95"
             >
               <span>{lang?.voice_invite_join_as || 'Войти как'} {userDisplayName}</span>
             </button>
             <button
               type="button"
               onClick={() => setEnterAsGuest(true)}
-              className="cursor-pointer text-xs text-zinc-400 duration-300 hover:text-white"
+              className="cursor-pointer text-xs text-zinc-400 transition-colors ease-[ease] duration-300 hover:text-white"
             >
               {lang?.voice_invite_as_guest || 'Войти под другим именем'}
             </button>
@@ -169,14 +169,14 @@ export default function CallInviteClient() {
                 autoFocus
                 onChange={(event) => setName(event.target.value)}
                 placeholder={lang?.voice_invite_name_placeholder || 'Ваше имя'}
-                className="w-full rounded-full border border-zinc-600/30 bg-black/60 p-3 text-sm text-white outline-none duration-300 focus:border-purple-500 placeholder:text-zinc-600"
+                className="w-full rounded-full border border-zinc-600/30 bg-black/60 p-3 text-sm text-white outline-none transition-colors ease-[ease] duration-300 focus:border-purple-500 placeholder:text-zinc-600"
               />
             </div>
 
             <button
               type="submit"
               disabled={!canJoin || joining}
-              className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-purple-600 px-3 py-2 font-medium text-white shadow-lg duration-300 hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-purple-600 px-3 py-2 font-medium text-white shadow-lg transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {joining ? (lang?.voice_invite_connecting || 'Подключение…') : (lang?.voice_invite_join || 'Присоединиться')}
             </button>
@@ -186,7 +186,7 @@ export default function CallInviteClient() {
                 <span>{lang?.voice_invite_have_account || 'Уже есть аккаунт?'} </span>
                 <Link
                   href={`/login?return=${encodeURIComponent(`/call/invite/${code}`)}`}
-                  className="text-purple-400 underline underline-offset-2 duration-300 hover:text-purple-300"
+                  className="text-purple-400 underline underline-offset-2 transition-colors ease-[ease] duration-300 hover:text-purple-300"
                 >
                   {lang?.voice_invite_sign_in || 'Войти'}
                 </Link>
@@ -195,7 +195,7 @@ export default function CallInviteClient() {
               <button
                 type="button"
                 onClick={() => setEnterAsGuest(false)}
-                className="cursor-pointer text-xs text-zinc-400 duration-300 hover:text-white"
+                className="cursor-pointer text-xs text-zinc-400 transition-colors ease-[ease] duration-300 hover:text-white"
               >
                 <span>{lang?.voice_invite_join_as || 'Войти как'} {userDisplayName}</span>
               </button>

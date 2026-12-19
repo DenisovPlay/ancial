@@ -358,7 +358,7 @@ export default function CommentCard<T extends CommentCardData>({
         <button
           type="button"
           onClick={() => onNavigateToUser(c.user.username)}
-          className="h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-3xl shadow duration-300 active:scale-95"
+          className="h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-3xl shadow transition-transform ease-[ease] duration-300 active:scale-95"
           aria-label={c.user.name}
         >
           <AppImage width={40} height={40} src={c.user.img} fallbackSrc="/img/placeholders/user.png" alt="" className="block h-full w-full object-cover" />
@@ -368,7 +368,7 @@ export default function CommentCard<T extends CommentCardData>({
           <button
             type="button"
             onClick={() => onNavigateToUser(c.user.username)}
-            className="flex min-w-0 cursor-pointer items-center gap-1.5 text-left font-medium duration-300 hover:text-zinc-100"
+            className="flex min-w-0 cursor-pointer items-center gap-1.5 text-left font-medium transition-colors ease-[ease] duration-300 hover:text-zinc-100"
           >
             <AccountName user={c.user} nameClassName="font-medium" />
           </button>
@@ -384,7 +384,7 @@ export default function CommentCard<T extends CommentCardData>({
             data-tip={actions[0].label}
             aria-label={actions[0].label}
             onClick={actions[0].onClick}
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-800/50 active:scale-95"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800/50 active:scale-95"
           >
             <Icon name={actions[0].icon} className="h-5 w-5 fill-white" />
           </button>
@@ -399,12 +399,12 @@ export default function CommentCard<T extends CommentCardData>({
             menuClassName="-mt-8 min-w-44 rounded-2xl"
           >
             {actions.map((action) => {
-              if (editingActions.length === 2 && editingActions.includes(action)) {
+              if (editingActions.length === 2 && (action.key === 'edit' || action.key === 'delete')) {
                 return action.key === 'edit' ? (
                   <DropdownIconActions key="editing" actions={editingActions.map((entry) => ({ ...entry, danger: entry.key === 'delete' }))} />
                 ) : null;
               }
-              if (moderation.length === 2 && moderation.includes(action)) return null;
+              if (moderation.length === 2 && (action.key === 'ignore' || action.key === 'block')) return null;
               return (
                 <DropdownItem key={action.key} onClick={action.onClick} icon={action.icon} className="p-1 text-sm" iconClassName="w-5 h-5">
                   {action.label}
@@ -422,7 +422,7 @@ export default function CommentCard<T extends CommentCardData>({
         <button
           type="button"
           onClick={() => document.getElementById(`comment${c.reply_to?.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-          className="mt-3 flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-900/60 px-3 py-1.5 text-left duration-300 hover:bg-zinc-900 active:scale-[0.99]"
+          className="mt-3 flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-900/60 px-3 py-1.5 text-left transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-900 active:scale-[0.99]"
         >
           <Icon name="IC-reply" className="h-4 w-4 shrink-0 fill-purple-300" />
           <span className="max-w-[40%] shrink-0 truncate text-sm font-semibold text-purple-300">{c.reply_to.name}</span>
@@ -452,7 +452,7 @@ export default function CommentCard<T extends CommentCardData>({
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1.5 text-sm text-white duration-300 hover:bg-zinc-600 active:scale-95"
+              className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1.5 text-sm text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-600 active:scale-95"
             >
               {lang?.comment_cancel || 'Отмена'}
             </button>
@@ -460,7 +460,7 @@ export default function CommentCard<T extends CommentCardData>({
               type="button"
               disabled={saving || (!editValue.trim() && !c.img)}
               onClick={() => void saveEdit()}
-              className="cursor-pointer rounded-full bg-purple-500 px-3 py-1.5 text-sm text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+              className="cursor-pointer rounded-full bg-purple-500 px-3 py-1.5 text-sm text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {lang?.comment_save || 'Сохранить'}
             </button>
@@ -484,7 +484,7 @@ export default function CommentCard<T extends CommentCardData>({
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="mt-1 w-fit cursor-pointer text-sm font-semibold text-purple-300 duration-300 hover:text-purple-200 active:scale-95"
+          className="mt-1 w-fit cursor-pointer text-sm font-semibold text-purple-300 transition-[color,scale,transform] ease-[ease] duration-300 hover:text-purple-200 active:scale-95"
         >
           {expanded ? (lang?.less || 'Скрыть') : `… ${lang?.comment_more || 'Ещё'}`}
         </button>
@@ -607,7 +607,7 @@ export default function CommentCard<T extends CommentCardData>({
               type="button"
               disabled={repliesLoading}
               onClick={() => void loadReplies(true)}
-              className="flex w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 duration-300 hover:text-purple-200 active:scale-95 disabled:opacity-60"
+              className="flex w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 transition-[color,opacity,scale,transform] ease-[ease] duration-300 hover:text-purple-200 active:scale-95 disabled:opacity-60"
             >
               <span className="h-px w-6 bg-purple-300/50" />
               {lang?.comment_more_replies || 'Показать ещё ответы'}
@@ -631,7 +631,7 @@ export function ReplyBar({ name, onCancel }: { name: string; onCancel: () => voi
         type="button"
         aria-label={lang?.comment_reply_cancel || 'Отменить ответ'}
         onClick={onCancel}
-        className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95"
+        className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
       >
         <Icon name="IC-times" className="h-4 w-4 fill-zinc-300" />
       </button>

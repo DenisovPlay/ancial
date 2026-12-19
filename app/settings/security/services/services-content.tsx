@@ -134,7 +134,7 @@ function ServicesPanel() {
     <div className="flex flex-col items-center gap-3 pb-24 lg:pb-3 w-full">
       <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-40">
         <div className="w-full max-w-3xl flex items-center gap-3">
-          <Link href="/settings/security" className="w-fit text-3xl font-extralight leading-tight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer">
+          <Link href="/settings/security" className="w-fit text-3xl font-extralight leading-tight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer">
             <Icon name="IC-chevron-left" className="w-8 h-8 shrink-0 fill-white inline" />
             {lang?.connected_services}
           </Link>
@@ -156,7 +156,7 @@ function ServicesPanel() {
               const authorized = formatDateTime(service.authorized_at, lang?.langname);
               return (
                 <button key={key} type="button" aria-haspopup="dialog" onClick={() => setSelectedKey(key)}
-                  className="flex w-full items-center gap-3 p-3 border-b border-zinc-600/30 last:border-b-0 text-left hover:bg-zinc-800 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-indigo-400 cursor-pointer duration-300">
+                  className="flex w-full items-center gap-3 p-3 border-b border-zinc-600/30 last:border-b-0 text-left hover:bg-zinc-800 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-indigo-400 cursor-pointer transition-[background-color,border-color,outline-color] ease-[ease] duration-300">
                   <ServiceIcon key={service.icon_url} iconUrl={service.icon_url} isGame={service.service_type === 'game'} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-base font-semibold text-white">{service.client_name}</span>
@@ -171,7 +171,7 @@ function ServicesPanel() {
 
         {services.length > 0 ? (
           <button type="button" aria-haspopup="dialog" onClick={() => setConfirmAll(true)}
-            className="w-full cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-200 duration-300 hover:bg-red-500/15 hover:text-red-300 active:scale-95">
+            className="w-full cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-[background-color,color,scale,transform] ease-[ease] duration-300 hover:bg-red-500/15 hover:text-red-300 active:scale-95">
             {lang?.services_revoke_all}
           </button>
         ) : null}
@@ -200,7 +200,7 @@ function ServicesPanel() {
           </div>
           {selected.service_type === 'game' ? <p className="text-sm text-zinc-400">{lang?.game_access_external_progress}</p> : null}
           <LoadingButton onClick={() => void revoke(selected)} loading={pendingAction === 'one'} disabled={pendingAction === 'all'}
-            className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-red-300 duration-300 hover:bg-red-500/15 active:scale-95">
+            className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-red-300 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500/15 active:scale-95">
             {lang?.services_revoke}
           </LoadingButton>
         </div> : null}
@@ -210,7 +210,7 @@ function ServicesPanel() {
         <div className="flex flex-col gap-3">
           <p className="text-sm text-zinc-300">{lang?.services_revoke_all_confirmation}</p>
           <LoadingButton onClick={() => void revoke()} loading={pendingAction === 'all'} disabled={pendingAction === 'one'}
-            className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-red-300 duration-300 hover:bg-red-500/15 active:scale-95">
+            className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-red-300 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500/15 active:scale-95">
             {lang?.services_revoke_all}
           </LoadingButton>
         </div>

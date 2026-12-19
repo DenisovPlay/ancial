@@ -240,7 +240,7 @@ export default function CommunityManageModal({ communityDescription, communityId
         <button
           key={tab}
           type="button"
-          className="group flex w-full cursor-pointer items-center gap-1.5 p-1.5 text-left duration-300 hover:bg-zinc-800/60 active:scale-95 active:rounded-3xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-400"
+          className="group flex w-full cursor-pointer items-center gap-1.5 p-1.5 text-left transition-[background-color,border-radius,outline-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800/60 active:scale-95 active:rounded-3xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-400"
           onClick={() => selectTab(tab)}
         >
           <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', TAB_ICONS[tab].bg)}>

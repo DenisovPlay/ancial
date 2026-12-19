@@ -13,39 +13,22 @@ export default function WeatherMarkerOnboarding({ children }: WeatherMarkerOnboa
   const [isFadingOut, setIsFadingOut] = useState<boolean>(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || window.innerWidth < 768) return () => {};
-
-    let startTimer: ReturnType<typeof setTimeout> | null = null;
-    let fadeTimer: ReturnType<typeof setTimeout> | null = null;
-    let removeTimer: ReturnType<typeof setTimeout> | null = null;
-
+    if (window.innerWidth < 768) return;
     try {
-      const alreadyShown = localStorage.getItem('ancial_weather_onboarding_shown');
-      if (!alreadyShown) {
-        // Mark as shown in localStorage immediately
-        localStorage.setItem('ancial_weather_onboarding_shown', 'true');
-
-        // Delay start slightly for smooth page load
-        startTimer = setTimeout(() => {
-          setShowOnboarding(true);
-
-          // Fade out after 4.5 seconds
-          fadeTimer = setTimeout(() => {
-            setIsFadingOut(true);
-            removeTimer = setTimeout(() => {
-              setShowOnboarding(false);
-            }, 800);
-          }, 4500);
-        }, 700);
-      }
+      if (localStorage.getItem('ancial_weather_onboarding_shown')) return;
+      localStorage.setItem('ancial_weather_onboarding_shown', 'true');
     } catch (e) {
       console.error('Failed to read weather onboarding cache:', e);
+      return;
     }
 
+    const start = window.setTimeout(() => setShowOnboarding(true), 700);
+    const fade = window.setTimeout(() => setIsFadingOut(true), 5200);
+    const remove = window.setTimeout(() => setShowOnboarding(false), 6000);
     return () => {
-      if (startTimer) clearTimeout(startTimer);
-      if (fadeTimer) clearTimeout(fadeTimer);
-      if (removeTimer) clearTimeout(removeTimer);
+      window.clearTimeout(start);
+      window.clearTimeout(fade);
+      window.clearTimeout(remove);
     };
   }, []);
 
@@ -55,7 +38,7 @@ export default function WeatherMarkerOnboarding({ children }: WeatherMarkerOnboa
 
       {showOnboarding && (
         <div
-          className={`absolute inset-0 pointer-events-none z-30 flex items-center transition-all duration-700 ${isFadingOut ? 'opacity-0 -translate-x-2' : 'opacity-100 translate-x-0'
+          className={`absolute inset-0 pointer-events-none z-30 flex items-center transition-[opacity,translate] duration-700 ${isFadingOut ? 'opacity-0 -translate-x-2' : 'opacity-100 translate-x-0'
             }`}
         >
           {/* HAND-DRAWN MARKER STROKE SVG OVERLAY */}

@@ -612,10 +612,10 @@ export default function GroupInfoModal({
                   fallbackSrc={FALLBACK_AVATAR}
                   src={normalizeAssetUrl(currentAvatar || avatar, FALLBACK_AVATAR)}
                   alt=""
-                  className="h-28 w-28 rounded-full object-cover shadow group-hover:opacity-85 duration-300"
+                  className="h-28 w-28 rounded-full object-cover shadow group-hover:opacity-85 transition-opacity ease-[ease] duration-300"
                 />
                 {canManageChannel && (
-                  <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 duration-300 group-hover:opacity-100">
+                  <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity ease-[ease] duration-300 group-hover:opacity-100">
                     {uploadingAvatar ? (
                       <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-white" />
                     ) : (
@@ -693,7 +693,7 @@ export default function GroupInfoModal({
               type="button"
               onClick={handleLeaveGroup}
               disabled={loadingAction}
-              className="glass-panel [--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2.5 text-red-300 duration-300 active:scale-95 disabled:opacity-50"
+              className="glass-panel [--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2.5 text-red-300 transition-[backdrop-filter,background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:opacity-50"
             >
               <Icon name="IC-exit" className="h-5 w-5 fill-current" />
               {lang?.leave || 'Покинуть'}
@@ -708,7 +708,7 @@ export default function GroupInfoModal({
               <button
                 type="button"
                 onClick={handleOpenAddMembers}
-                className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-white duration-300 hover:bg-zinc-700 active:scale-95"
+                className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
               >
                 <Icon name="IC-plus" className="h-5 w-5 fill-current" />
                 {lang?.add_member_btn || 'Добавить участника'}
@@ -726,7 +726,7 @@ export default function GroupInfoModal({
                 };
                 const communityRoleLabel = getCommunityRoleLabel(member.community_role, lang);
                 return (
-                  <div key={member.id} className="flex items-center justify-between gap-3 rounded-3xl p-1.5 duration-300 hover:bg-zinc-800/40">
+                  <div key={member.id} className="flex items-center justify-between gap-3 rounded-3xl p-1.5 transition-colors ease-[ease] duration-300 hover:bg-zinc-800/40">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <AppImage
                         width={48}
@@ -793,10 +793,10 @@ export default function GroupInfoModal({
                   fallbackSrc={FALLBACK_AVATAR}
                   src={normalizeAssetUrl(currentAvatar || avatar, FALLBACK_AVATAR)}
                   alt=""
-                  className="w-20 h-20 rounded-full object-cover shadow-lg border border-zinc-600/30 group-hover:opacity-85 duration-300"
+                  className="w-20 h-20 rounded-full object-cover shadow-lg border border-zinc-600/30 group-hover:opacity-85 transition-opacity ease-[ease] duration-300"
                 />
                 {canManageChannel && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 duration-300">
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity ease-[ease] duration-300">
                     {uploadingAvatar ? (
                       <Icon name="IC-loader" className="w-6 h-6 animate-spin fill-white" />
                     ) : (
@@ -826,7 +826,7 @@ export default function GroupInfoModal({
                   type="button"
                   onClick={handleResetInviteCode}
                   disabled={loadingAction}
-                  className="w-full p-3 rounded-3xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-white text-sm duration-300 active:scale-95 cursor-pointer border border-zinc-600/30"
+                  className="w-full p-3 rounded-3xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-white text-sm transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer border border-zinc-600/30"
                 >
                   {lang?.reset_link || 'Сбросить ссылку'}
                 </button>
@@ -835,7 +835,7 @@ export default function GroupInfoModal({
                 type="button"
                 onClick={handleSaveTitle}
                 disabled={loadingAction || !editTitle.trim()}
-                className="w-full p-3 rounded-3xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-sm duration-300 active:scale-95 cursor-pointer border border-zinc-600/30"
+                className="w-full p-3 rounded-3xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-sm transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer border border-zinc-600/30"
               >
                 {loadingAction ? (lang?.saving || 'Сохранение...') : (lang?.save || 'Сохранить')}
               </button>
@@ -927,7 +927,7 @@ export default function GroupInfoModal({
                         onChange={(event) => setVoiceEnabled(event.target.checked)}
                         className="peer sr-only"
                       />
-                      <span className="group h-6 w-10 rounded-full bg-zinc-800 duration-300 after:absolute after:left-0 after:top-0 after:flex after:h-6 after:w-6 after:items-center after:justify-center after:rounded-full after:bg-red-500 after:duration-300 peer-checked:after:translate-x-4 peer-checked:after:bg-green-500 peer-hover:after:scale-105" />
+                      <span className="group h-6 w-10 rounded-full bg-zinc-800 transition-[background-color,border-radius,height,left,scale,top,transform,translate,width] ease-[ease] duration-300 after:absolute after:left-0 after:top-0 after:flex after:h-6 after:w-6 after:items-center after:justify-center after:rounded-full after:bg-red-500 after:transition after:ease-[ease] after:duration-300 peer-checked:after:translate-x-4 peer-checked:after:bg-green-500 peer-hover:after:scale-105" />
                     </span>
                   </span>
                 </label>
@@ -936,7 +936,7 @@ export default function GroupInfoModal({
                   type="button"
                   onClick={() => void saveCommunitySettings()}
                   disabled={loadingAction}
-                  className="w-full cursor-pointer rounded-3xl border border-zinc-600/30 bg-purple-600 p-3 text-sm text-white duration-300 hover:bg-purple-500 active:scale-95 disabled:opacity-50"
+                  className="w-full cursor-pointer rounded-3xl border border-zinc-600/30 bg-purple-600 p-3 text-sm text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-500 active:scale-95 disabled:opacity-50"
                 >
                   {loadingAction ? (lang?.saving || 'Сохранение...') : (lang?.save || 'Сохранить')}
                 </button>
@@ -964,14 +964,14 @@ export default function GroupInfoModal({
                     onClick={() => void moderateJoinRequest(request.id, 'approve')}
                     disabled={loadingAction}
                     aria-label={lang?.approve || 'Одобрить'}
-                    className="h-9 w-9 cursor-pointer rounded-full bg-emerald-600 text-lg duration-300 active:scale-95 disabled:opacity-50"
+                    className="h-9 w-9 cursor-pointer rounded-full bg-emerald-600 text-lg transition-[opacity,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:opacity-50"
                   >✓</button>
                   <button
                     type="button"
                     onClick={() => void moderateJoinRequest(request.id, 'reject')}
                     disabled={loadingAction}
                     aria-label={lang?.decline || 'Отклонить'}
-                    className="h-9 w-9 cursor-pointer rounded-full bg-red-600 text-lg duration-300 active:scale-95 disabled:opacity-50"
+                    className="h-9 w-9 cursor-pointer rounded-full bg-red-600 text-lg transition-[opacity,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:opacity-50"
                   >×</button>
                 </div>
               )) : (
@@ -998,7 +998,7 @@ export default function GroupInfoModal({
                 />
                 <button
                   type="button"
-                  className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full hover:bg-zinc-700"
+                  className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700"
                 >
                   <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
                 </button>
@@ -1058,7 +1058,7 @@ export default function GroupInfoModal({
                 type="button"
                 onClick={handleAddMembersSubmit}
                 disabled={loadingAction || !selectedAddUserIds.size}
-                className="w-full p-3 rounded-3xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-800 disabled:text-zinc-300 text-white text-sm duration-300 active:scale-95 cursor-pointer border border-zinc-600/30 mt-1"
+                className="w-full p-3 rounded-3xl bg-purple-600 hover:bg-purple-500 disabled:bg-purple-800 disabled:text-zinc-300 text-white text-sm transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer border border-zinc-600/30 mt-1"
               >
                 {loadingAction ? (lang?.adding || 'Добавление...') : `${lang?.add || 'Добавить'} (${selectedAddUserIds.size})`}
               </button>

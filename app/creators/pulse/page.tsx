@@ -29,6 +29,8 @@ type RecentTrack = {
   mood?: string;
 };
 
+const numberFormat = new Intl.NumberFormat('ru-RU');
+
 export default function PulseCreateOverviewPage() {
   const { lang, isAuthenticated } = useAuth();
   const [stats, setStats] = useState<StatsData | null>(null);
@@ -58,7 +60,7 @@ export default function PulseCreateOverviewPage() {
   }, [isAuthenticated]);
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('ru-RU').format(num || 0);
+    return numberFormat.format(num || 0);
   };
 
   if (!isAuthenticated) return null;
@@ -92,7 +94,7 @@ export default function PulseCreateOverviewPage() {
 
             <Link
               href="/creators/pulse/tracks"
-              className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 duration-300 cursor-pointer active:scale-95"
+              className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
             >
               <div className="py-3 pl-3 flex flex-col w-full">
                 <div className="flex items-center justify-between gap-3">
@@ -108,7 +110,7 @@ export default function PulseCreateOverviewPage() {
 
             <Link
               href="/creators/pulse/artists"
-              className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 duration-300 cursor-pointer active:scale-95"
+              className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
             >
               <div className="py-3 pl-3 flex flex-col w-full">
                 <div className="flex items-center justify-between gap-3">
@@ -124,7 +126,7 @@ export default function PulseCreateOverviewPage() {
 
             <Link
               href="/creators/pulse/albums"
-              className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 duration-300 cursor-pointer active:scale-95"
+              className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
             >
               <div className="py-3 pl-3 flex flex-col w-full">
                 <div className="flex items-center justify-between gap-3">
@@ -145,10 +147,10 @@ export default function PulseCreateOverviewPage() {
               <span className="text-2xl font-bold text-zinc-200">
                 {lang?.creators_recent_tracks || 'Недавние треки'}
               </span>
-              <div className="flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 duration-300">
+              <div className="flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 transition-[padding] ease-[ease] duration-300">
                 <Link
                   href="/creators/pulse/tracks"
-                  className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95"
+                  className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95"
                 >
                   <Icon name="IC-chevron-right" className="inline w-5 h-5 fill-current" />
                   <span>{lang?.all || 'Все'}</span>
@@ -169,7 +171,7 @@ export default function PulseCreateOverviewPage() {
                   return (
                     <div
                       key={track.id}
-                      className="border border-zinc-600/30 pr-3 bg-zinc-800/50 hover:bg-zinc-800/80 rounded-full flex items-center justify-between gap-3 duration-300"
+                      className="border border-zinc-600/30 pr-3 bg-zinc-800/50 hover:bg-zinc-800/80 rounded-full flex items-center justify-between gap-3 transition-colors ease-[ease] duration-300"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {track.img ? (
@@ -234,7 +236,7 @@ export default function PulseCreateOverviewPage() {
                         <Link
                           href={`/creators/pulse/edit-track?id=${track.id}`}
                           aria-label={lang?.edittrack || 'Редактировать трек'}
-                          className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
+                          className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                         >
                           <Icon name="IC-edit" className="inline w-4 h-4 fill-current" />
                         </Link>

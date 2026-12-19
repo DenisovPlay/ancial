@@ -143,7 +143,7 @@ export default function DialogSearch({ dialogId, onSelect }: { dialogId: number;
               key={item.id}
               type="button"
               onClick={() => onSelect(item.id)}
-              className="glass-panel flex cursor-pointer flex-col gap-3 rounded-3xl border border-zinc-600/30 p-3 text-left duration-300 active:scale-95"
+              className="glass-panel flex cursor-pointer flex-col gap-3 rounded-3xl border border-zinc-600/30 p-3 text-left transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
             >
               <span className="text-xs text-zinc-400">{item.date}</span>
               <span className="line-clamp-3 break-words text-sm text-white">
@@ -159,7 +159,7 @@ export default function DialogSearch({ dialogId, onSelect }: { dialogId: number;
               type="button"
               disabled={loading}
               onClick={() => void loadMore()}
-              className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 duration-300 active:scale-95 disabled:opacity-50"
+              className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 transition-[opacity,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:opacity-50"
             >
               {lang?.chat_search_more || 'Показать ещё'}
             </button>

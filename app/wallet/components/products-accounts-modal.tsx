@@ -67,7 +67,7 @@ export function ProductsAccountsModal({
           {productsView === 'list' && (
             <div className="flex flex-col gap-3">
               {accounts.map((acc) => (
-                <div key={acc.id} className="border border-zinc-600/30 shadow relative flex rounded-3xl p-3 flex-grow text-zinc-100 bg-zinc-900 hover:bg-zinc-700 duration-300 cursor-pointer justify-center">
+                <div key={acc.id} className="border border-zinc-600/30 shadow relative flex rounded-3xl p-3 flex-grow text-zinc-100 bg-zinc-900 hover:bg-zinc-700 transition-colors ease-[ease] duration-300 cursor-pointer justify-center">
                   <div className="flex flex-col flex-grow">
                     <span className="text-lg">{acc.name} <span className="text-sm">({acc.id})</span></span>
                     <span className="text-2xl font-extrabold">
@@ -78,7 +78,7 @@ export function ProductsAccountsModal({
                   <button
                     type="button"
                     onClick={(e) => handleDeleteAccountClick(e, acc)}
-                    className="flex items-center px-1.5 duration-300 rounded-3xl cursor-pointer"
+                    className="flex items-center px-1.5 transition ease-[ease] duration-300 rounded-3xl cursor-pointer"
                   >
                     <Icon name="IC-times" className="fill-white w-8 h-8" />
                   </button>
@@ -88,26 +88,26 @@ export function ProductsAccountsModal({
                 <button
                   type="button"
                   onClick={() => setProductsView('create')}
-                  className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] shadow border border-zinc-600/30 active:scale-95 shadow relative flex rounded-3xl p-2 flex-grow text-zinc-100 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] duration-300 cursor-pointer justify-center"
+                  className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] shadow border border-zinc-600/30 active:scale-95 shadow relative flex rounded-3xl p-2 flex-grow text-zinc-100 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 cursor-pointer justify-center"
                 >
                   <div className="flex flex-col flex-grow text-left">
                     <span className="text-lg lg:text-2xl font-extrabold">{lang?.t_account || 'Товарный счёт'}</span>
                     <span className="text-xs lg:text-lg">{lang?.t_account_desc || 'Откройте новый счёт'}</span>
                   </div>
-                  <div className="flex items-center px-1.5 duration-300">
+                  <div className="flex items-center px-1.5 transition ease-[ease] duration-300">
                     <Icon name="IC-plus-circle" className="fill-white w-10 h-10" />
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => { onClose(); handleTopage('/wallet/merchant'); }}
-                  className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] shadow border border-zinc-600/30 active:scale-95 shadow relative flex rounded-3xl p-2 flex-grow text-zinc-100 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] duration-300 cursor-pointer justify-center"
+                  className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] shadow border border-zinc-600/30 active:scale-95 shadow relative flex rounded-3xl p-2 flex-grow text-zinc-100 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 cursor-pointer justify-center"
                 >
                   <div className="flex flex-col flex-grow text-left">
                     <span className="text-lg lg:text-2xl font-extrabold">{lang?.merchant || 'Мерчант'}</span>
                     <span className="text-xs lg:text-lg">{lang?.merchant_desc || 'Подключение сайтов'}</span>
                   </div>
-                  <div className="flex items-center px-1.5 duration-300">
+                  <div className="flex items-center px-1.5 transition ease-[ease] duration-300">
                     <Icon name="IC-plus-circle" className="fill-white w-10 h-10" />
                   </div>
                 </button>
@@ -130,7 +130,7 @@ export function ProductsAccountsModal({
                 type="button"
                 onClick={handleConfirmDeleteAccount}
                 loading={deleteAccountLoading}
-                className="w-full flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 bg-red-600 hover:bg-red-500 disabled:bg-red-800/50 disabled:text-zinc-400 text-zinc-100 rounded-full font-bold"
+                className="w-full flex items-center justify-center gap-3 px-4 py-3 text-base transition-colors ease-[ease] duration-300 bg-red-600 hover:bg-red-500 disabled:bg-red-800/50 disabled:text-zinc-400 text-zinc-100 rounded-full font-bold"
               >
                 {lang?.closeaccount || 'Закрыть счёт'}
               </LoadingButton>
@@ -161,7 +161,7 @@ export function ProductsAccountsModal({
               <LoadingButton
                 type="submit"
                 loading={createAccountLoading}
-                className="w-full flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-purple-800/50 disabled:text-zinc-400 text-zinc-100 rounded-full shadow font-bold"
+                className="w-full flex items-center justify-center gap-3 px-4 py-3 text-base transition-colors ease-[ease] duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-purple-800/50 disabled:text-zinc-400 text-zinc-100 rounded-full shadow font-bold"
               >
                 {lang?.createaccount || 'Создать счёт'}
               </LoadingButton>

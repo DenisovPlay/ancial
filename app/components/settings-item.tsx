@@ -31,7 +31,7 @@ export function SettingsItem({
       {rightContent ? (
         rightContent
       ) : (href || onClick) ? (
-        <Icon name="IC-chevron-right" className="w-6 h-6 fill-zinc-500 mr-1.5 group-hover:fill-zinc-600 duration-300" />
+        <Icon name="IC-chevron-right" className="w-6 h-6 fill-zinc-500 mr-1.5 group-hover:fill-zinc-600 transition-[fill,opacity] ease-[ease] duration-300" />
       ) : null}
     </div>
   );

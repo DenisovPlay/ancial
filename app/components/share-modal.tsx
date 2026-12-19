@@ -268,7 +268,7 @@ export default function ShareModal({
               <button
                 type="button"
                 onClick={() => setSelectedDialog(null)}
-                className="cursor-pointer ml-auto w-8 h-8 flex items-center justify-center rounded-full bg-zinc-700 hover:bg-zinc-600 text-zinc-300 duration-300 active:scale-95 shrink-0"
+                className="cursor-pointer ml-auto w-8 h-8 flex items-center justify-center rounded-full bg-zinc-700 hover:bg-zinc-600 text-zinc-300 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 shrink-0"
               >
                 <Icon name="IC-chevron-left" className="w-4 h-4 fill-current" />
               </button>
@@ -279,7 +279,7 @@ export default function ShareModal({
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={lang?.comment || 'Ваш комментарий (необязательно)'}
-                className="w-full bg-zinc-900/50 text-white text-sm rounded-3xl px-4 py-3 outline-none resize-none border border-zinc-600/30 focus:border-purple-500 duration-300"
+                className="w-full bg-zinc-900/50 text-white text-sm rounded-3xl px-4 py-3 outline-none resize-none border border-zinc-600/30 focus:border-purple-500 transition-colors ease-[ease] duration-300"
                 rows={2}
               />
             )}
@@ -331,7 +331,7 @@ export default function ShareModal({
               <button
                 type="button"
                 onClick={() => setIsReplying(false)}
-                className="cursor-pointer ml-auto shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-zinc-700 hover:bg-zinc-600 text-zinc-300 duration-300 active:scale-95"
+                className="cursor-pointer ml-auto shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-zinc-700 hover:bg-zinc-600 text-zinc-300 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
               >
                 <Icon name="IC-chevron-left" className="w-4 h-4 fill-current" />
               </button>
@@ -342,7 +342,7 @@ export default function ShareModal({
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder={lang?.comment || 'Ваш комментарий (необязательно)'}
-                className="w-full bg-zinc-900/50 text-white text-sm rounded-3xl px-4 py-3 outline-none resize-none border border-zinc-600/30 focus:border-purple-500 duration-300"
+                className="w-full bg-zinc-900/50 text-white text-sm rounded-3xl px-4 py-3 outline-none resize-none border border-zinc-600/30 focus:border-purple-500 transition-colors ease-[ease] duration-300"
                 rows={2}
               />
             )}
@@ -383,7 +383,7 @@ export default function ShareModal({
                 <button
                   type="button"
                   onClick={() => setIsReplying(true)}
-                  className="w-16 h-16 shrink-0 rounded-3xl bg-purple-500 hover:bg-purple-500/80 cursor-pointer active:scale-95 duration-300 flex items-center justify-center shadow border border-zinc-600/30"
+                  className="w-16 h-16 shrink-0 rounded-3xl bg-purple-500 hover:bg-purple-500/80 cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 flex items-center justify-center shadow border border-zinc-600/30"
                 >
                   <Icon name="IC-reply" className="w-10 h-10 fill-white" />
                 </button>
@@ -402,21 +402,21 @@ export default function ShareModal({
               <button
                 type="button"
                 onClick={() => handleShareTo('vk')}
-                className="w-16 h-16 shrink-0 rounded-3xl bg-blue-500 hover:bg-blue-500/80 cursor-pointer active:scale-95 duration-300 flex items-center justify-center shadow border border-zinc-600/30"
+                className="w-16 h-16 shrink-0 rounded-3xl bg-blue-500 hover:bg-blue-500/80 cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 flex items-center justify-center shadow border border-zinc-600/30"
               >
                 <AppImage skeleton={false} src="/img/socials/vk.png" alt="VK" width={48} height={48} className="w-12 h-12" />
               </button>
               <button
                 type="button"
                 onClick={() => handleShareTo('tg')}
-                className="w-16 h-16 shrink-0 rounded-3xl bg-sky-400 hover:bg-sky-400/80 cursor-pointer active:scale-95 duration-300 flex items-center justify-center shadow border border-zinc-600/30"
+                className="w-16 h-16 shrink-0 rounded-3xl bg-sky-400 hover:bg-sky-400/80 cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 flex items-center justify-center shadow border border-zinc-600/30"
               >
                 <AppImage skeleton={false} src="/img/socials/tg.png" alt="Telegram" width={48} height={48} className="w-12 h-12" />
               </button>
               <button
                 type="button"
                 onClick={() => handleShareTo('x')}
-                className="w-16 h-16 shrink-0 rounded-3xl bg-slate-800 hover:bg-slate-800/80 cursor-pointer active:scale-95 duration-300 flex items-center justify-center shadow border border-zinc-600/30"
+                className="w-16 h-16 shrink-0 rounded-3xl bg-slate-800 hover:bg-slate-800/80 cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 flex items-center justify-center shadow border border-zinc-600/30"
               >
                 <AppImage skeleton={false} src="/img/socials/x.png" alt="X" width={48} height={48} className="w-12 h-12" />
               </button>

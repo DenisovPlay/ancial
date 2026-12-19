@@ -11,7 +11,8 @@ import PersonalCollectionLayout, {
 import { useAuth } from '../../context/AuthContext';
 import { AncialAPI } from '../../lib/api-v2';
 import { cache } from '../../lib/cache.ts';
-import { decodeHtmlEntities } from '../../lib/convert';
+import { useIsClient } from '../../lib/use-is-client';
+import { decodeBrowserEntities } from '../../lib/convert';
 import { AppsHomeRecent } from '../apps-home-discovery';
 import { parseRecentAppIds, readRecentAppStore, recentAppStorageKey } from '../app-home-model';
 import type { LegacyAppSummary } from '../apps-model';
@@ -29,7 +30,9 @@ export default function GameLibraryContent() {
   const [loadedRecentKey, setLoadedRecentKey] = useState<string | null>(null);
   const recentKey = recentAppStorageKey(user?.id, isLoading || (isAuthenticated && !user?.id));
   const login = user?.login || user?.username;
-  const displayName = decodeHtmlEntities(`${user?.fname ?? ''} ${user?.lname ?? ''}`) || login;
+  const isClient = useIsClient();
+  const fullName = `${user?.fname ?? ''} ${user?.lname ?? ''}`.trim();
+  const displayName = (isClient && fullName.includes('&') ? decodeBrowserEntities(fullName) : fullName) || login;
   const title = lang?.apps_library || 'Игровой профиль';
 
   useEffect(() => {

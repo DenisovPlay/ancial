@@ -12,7 +12,7 @@ import React, {
   useSyncExternalStore,
   type ComponentType,
 } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -454,7 +454,6 @@ export function PulsePlayerProvider({
   // их замыкание держит громкость с момента загрузки страницы.
   const volumeRef = useRef(volume);
   const [lyricsLines, setLyricsLines] = useState<PulseLyricsLine[]>([]);
-  const [lyricsSource, setLyricsSource] = useState('');
   const lyricsEnabled = useSyncExternalStore(
     subscribeLyricsEnabled,
     () => readLyricsEnabled(),
@@ -912,6 +911,7 @@ export function PulsePlayerProvider({
         // после ended WebKit замораживает страницу, async-переход обрывается).
         const nextTrackId = toNumber(nextTrack.sid);
         const nextSource = normalizeTrackSource(nextTrack.src);
+        const request = sourceRequest.current;
         void (async () => {
           try {
             let resolved = nextSource;
@@ -924,6 +924,12 @@ export function PulsePlayerProvider({
                 isBlobUrl = true;
               }
             }
+            // Пока читали IndexedDB, мог смениться трек, очередь или сам плеер.
+            if (request !== sourceRequest.current || playlistRef.current[indexRef.current + 1] !== nextTrack) {
+              if (isBlobUrl) releaseObjectUrl(resolved);
+              return;
+            }
+            if (preloadedNextRef.current?.isBlobUrl) releaseObjectUrl(preloadedNextRef.current.src);
             preloadedNextRef.current = { trackId: nextTrackId, src: resolved, isBlobUrl };
             // Прогреваем сетевой источник в отдельном аудио-элементе,
             // чтобы при переходе данные уже были в HTTP-кэше WebKit.
@@ -1125,7 +1131,6 @@ export function PulsePlayerProvider({
       setListenCounted(false);
       listenReportedSessionRef.current = null;
       setLyricsLines([]);
-      setLyricsSource('');
       setIsMounted(false);
       clearMediaSession();
       syncWindowState();
@@ -1314,7 +1319,6 @@ export function PulsePlayerProvider({
       }
       if (isNewTrack) {
         setLyricsLines([]);
-        setLyricsSource('');
       }
     }
     setStatusAudio('Loading');
@@ -2186,31 +2190,32 @@ export function PulsePlayerProvider({
 
     // Трек грузится/буферизуется — дорожка перемотки пульсирует (CSS по атрибуту на <html>, без перерисовок React).
     // Выключаем не сразу, а в конце текущего витка пульса: на границе витка дорожка в исходном цвете — исчезает без скачка.
-    let cancelLoadingEnd: (() => void) | null = null;
+    let loadingEndTimer: number | undefined;
+    let loadingEndListener: ((event: AnimationEvent) => void) | null = null;
+    const cancelLoadingEnd = () => {
+      window.clearTimeout(loadingEndTimer);
+      loadingEndTimer = undefined;
+      if (loadingEndListener) document.removeEventListener('animationiteration', loadingEndListener, true);
+      loadingEndListener = null;
+    };
     const setLoading = (loading: boolean) => {
       const root = document.documentElement;
-      cancelLoadingEnd?.();
-      cancelLoadingEnd = null;
+      cancelLoadingEnd();
       if (loading) {
         root.setAttribute('data-pulse-loading', '');
         return;
       }
       if (!root.hasAttribute('data-pulse-loading')) return;
       const finish = () => {
-        cancelLoadingEnd?.();
-        cancelLoadingEnd = null;
+        cancelLoadingEnd();
         root.removeAttribute('data-pulse-loading');
       };
-      const onIteration = (event: AnimationEvent) => {
+      loadingEndListener = (event: AnimationEvent) => {
         if (event.animationName === 'pulse-seek-loading') finish();
       };
       // Дорожки на экране нет (анимация не идёт) — событие не придёт, гасим по таймеру.
-      const timer = window.setTimeout(finish, 1300);
-      document.addEventListener('animationiteration', onIteration, true);
-      cancelLoadingEnd = () => {
-        window.clearTimeout(timer);
-        document.removeEventListener('animationiteration', onIteration, true);
-      };
+      loadingEndTimer = window.setTimeout(finish, 1300);
+      document.addEventListener('animationiteration', loadingEndListener, true);
     };
     const handleAdvance = () => {
       const next = (audio as unknown as NativeIosAudioElement).advancedTrack;
@@ -2486,7 +2491,8 @@ export function PulsePlayerProvider({
     audio.addEventListener('error', handleSettled);
 
     return () => {
-      cancelLoadingEnd?.();
+      window.clearTimeout(loadingEndTimer);
+      if (loadingEndListener) document.removeEventListener('animationiteration', loadingEndListener, true);
       document.documentElement.removeAttribute('data-pulse-loading');
       document.removeEventListener('visibilitychange', handleVisibility);
       stopProgressLoop();
@@ -2530,7 +2536,6 @@ export function PulsePlayerProvider({
       // Сброс лирики для пустого трека — терминальное состояние, сеттлер здесь источник правды.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLyricsLines([]);
-      setLyricsSource('');
       clearMediaSession();
       syncWindowState();
       return;
@@ -2570,7 +2575,6 @@ export function PulsePlayerProvider({
 
     // Immediately clear lyrics for the old track so it never bleeds onto the new one
     setLyricsLines([]);
-    setLyricsSource('');
 
     // Текст выключен настройкой — не тратим запрос, и rAF-цикл прогресса тоже не стартует.
     if (!isFullPlayerActive || !lyricsEnabled) {
@@ -2590,7 +2594,6 @@ export function PulsePlayerProvider({
         const lyricsData = await loadPulseLyrics({ ...capturedTrack, sid: currentSongId }, controller.signal);
         if (cancelled) return;
         setLyricsLines(lyricsData.lines);
-        setLyricsSource(lyricsData.source);
       } catch (e) {
         if (e instanceof Error && e.name === 'AbortError') return;
         console.error('Failed to load lyrics', e);

@@ -106,7 +106,7 @@ export default function ChatWallpaperPicker({
   );
   const [saving, setSaving] = useState(false);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
-  const [localFile, setLocalFile] = useState<File | null>(null);
+  const localFileRef = useRef<File | null>(null);
 
   const [selection, setSelection] = useState<DraftSelection>(() => {
     if (currentPresetId && currentPresetId !== 'none') {
@@ -132,7 +132,7 @@ export default function ChatWallpaperPicker({
     if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
     const nextUrl = URL.createObjectURL(file);
     setLocalPreviewUrl(nextUrl);
-    setLocalFile(file);
+    localFileRef.current = file;
     setSelection({ kind: 'custom', url: nextUrl, file });
   };
 
@@ -227,7 +227,7 @@ export default function ChatWallpaperPicker({
           onClick={onBack}
           disabled={busy}
           aria-label={lang?.back || 'Назад'}
-          className="w-fit min-w-0 text-3xl font-extralight text-white hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer disabled:opacity-50"
+          className="w-fit min-w-0 text-3xl font-extralight text-white hover:text-zinc-300 transition-[color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer disabled:opacity-50"
         >
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline shrink-0" />
           <span className="truncate">{lang?.chat_info_background || 'Фон чата'}</span>
@@ -237,7 +237,7 @@ export default function ChatWallpaperPicker({
           type="button"
           onClick={() => void handleDone()}
           disabled={busy}
-          className="glass-panel [--glass-tint:var(--color-purple-600)] [--glass-alpha:0.45] [--glass-sat:2] flex shrink-0 cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2 text-sm font-semibold text-white shadow duration-300 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.75] active:scale-95 disabled:opacity-60"
+          className="glass-panel [--glass-tint:var(--color-purple-600)] [--glass-alpha:0.45] [--glass-sat:2] flex shrink-0 cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2 text-sm font-semibold text-white shadow transition-[backdrop-filter,background-color,opacity,scale,transform] ease-[ease] duration-300 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.75] active:scale-95 disabled:opacity-60"
         >
           {busy ? <Icon name="IC-loader" className="h-4 w-4 animate-spin fill-white" /> : null}
           <span>{lang?.done || 'Готово'}</span>
@@ -296,7 +296,7 @@ export default function ChatWallpaperPicker({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={busy}
-            className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 duration-300 active:scale-95 disabled:opacity-50"
+            className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 transition-[opacity,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:opacity-50"
           >
             <span className="glass-panel [--glass-tint:var(--color-zinc-900)] [--glass-alpha:0.75] [--glass-sat:2] flex h-24 w-20 items-center justify-center rounded-3xl border border-zinc-600/30 shadow hover:[--glass-tint:var(--color-zinc-800)]">
               <Icon name="IC-plus" className="h-7 w-7 fill-white" />
@@ -315,10 +315,10 @@ export default function ChatWallpaperPicker({
                 setSelection({
                   kind: 'custom',
                   url: customTileUrl,
-                  file: localPreviewUrl ? localFile ?? undefined : undefined,
+                  file: localPreviewUrl ? localFileRef.current ?? undefined : undefined,
                 })
               }
-              className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 duration-300 active:scale-95"
+              className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 transition-transform ease-[ease] duration-300 active:scale-95"
             >
               <span
                 className={cn(
@@ -356,7 +356,7 @@ export default function ChatWallpaperPicker({
                 type="button"
                 data-wallpaper-active={active ? 'true' : 'false'}
                 onClick={() => setSelection({ kind: 'preset', id: preset.id })}
-                className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 duration-300 active:scale-95"
+                className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 transition-transform ease-[ease] duration-300 active:scale-95"
               >
                 <span
                   className={cn(

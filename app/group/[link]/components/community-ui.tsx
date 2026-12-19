@@ -140,7 +140,7 @@ export function Switch({ checked, disabled, label, onChange }: { checked: boolea
       <span className="min-w-0 flex-1 text-sm text-zinc-200">{label}</span>
       <span className="relative inline-flex items-center">
         <input className="peer sr-only" type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-        <span className="group peer relative h-6 w-10 rounded-full bg-zinc-800 duration-300 after:absolute after:left-0 after:top-0 after:flex after:h-6 after:w-6 after:items-center after:justify-center after:rounded-full after:bg-red-500 after:duration-300 peer-checked:after:translate-x-4 peer-checked:after:bg-green-500 peer-hover:after:scale-105" />
+        <span className="group peer relative h-6 w-10 rounded-full bg-zinc-800 transition-[background-color,border-radius,height,left,scale,top,transform,translate,width] ease-[ease] duration-300 after:absolute after:left-0 after:top-0 after:flex after:h-6 after:w-6 after:items-center after:justify-center after:rounded-full after:bg-red-500 after:transition after:ease-[ease] after:duration-300 peer-checked:after:translate-x-4 peer-checked:after:bg-green-500 peer-hover:after:scale-105" />
       </span>
     </label>
   );
@@ -201,7 +201,7 @@ export function Select<T extends string>({ ariaLabel, label, onChange, options, 
             aria-label={ariaLabel ?? label}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1 pl-3 text-left duration-300 hover:bg-zinc-700/60 active:scale-95"
+            className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1 pl-3 text-left transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/60 active:scale-95"
           >
             {selected?.color ? <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: selected.color }} /> : null}
             <span className={cn('min-w-0 flex-1 truncate', selected ? 'text-zinc-100' : 'text-zinc-600')}>{selected?.label ?? placeholder ?? ''}</span>

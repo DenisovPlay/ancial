@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Movie, PlayerOption, MovieFile } from '../../types';
@@ -34,7 +34,7 @@ export default function WatchContent({ id }: WatchContentProps) {
   const [currentSeason, setCurrentSeason] = useState<number>(season ? Number(season) : 1);
   const [videoHubStreamUrl, setVideoHubStreamUrl] = useState<string | undefined>(undefined);
   const [videoHubQualities, setVideoHubQualities] = useState<Array<{ label: string; url: string }>>([]);
-  const [entryUrl, setEntryUrl] = useState<string | null>(null);
+  const entryUrlRef = useRef<string | null>(null);
 
   // Capture real entry referrer (page user came from before entering /cinema/watch)
   useEffect(() => {
@@ -43,8 +43,7 @@ export default function WatchContent({ id }: WatchContentProps) {
         const refUrl = new URL(document.referrer);
         if (refUrl.origin === window.location.origin && !refUrl.pathname.includes('/cinema/watch')) {
           // Запоминаем URL входа при монтировании — сеттлер здесь источник правды.
-          // eslint-disable-next-line react-hooks/set-state-in-effect
-          setEntryUrl(refUrl.pathname + refUrl.search);
+          entryUrlRef.current = refUrl.pathname + refUrl.search;
         }
       } catch {}
     }
@@ -53,9 +52,9 @@ export default function WatchContent({ id }: WatchContentProps) {
   const handleGoBack = () => {
     const targetId = id || movie?.id;
 
-    // 1. If entryUrl was explicitly an info page, use replace to erase watch from history stack
-    if (entryUrl && entryUrl.includes('/cinema/info/')) {
-      router.replace(entryUrl);
+    // 1. If entryUrlRef.current was explicitly an info page, use replace to erase watch from history stack
+    if (entryUrlRef.current && entryUrlRef.current.includes('/cinema/info/')) {
+      router.replace(entryUrlRef.current);
       return;
     }
 
@@ -66,8 +65,8 @@ export default function WatchContent({ id }: WatchContentProps) {
     }
 
     // 3. Fallback
-    if (entryUrl) {
-      router.replace(entryUrl);
+    if (entryUrlRef.current) {
+      router.replace(entryUrlRef.current);
     } else {
       router.replace('/cinema');
     }

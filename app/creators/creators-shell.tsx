@@ -111,7 +111,7 @@ export default function CreatorsShell({ backHref, backLabel, action, tabs, child
   }, [pathname, navScrollRef]);
 
   return (
-    <div className="flex flex-col justify-start items-center gap-3 pb-24 duration-300 min-h-screen">
+    <div className="flex flex-col justify-start items-center gap-3 pb-24 transition ease-[ease] duration-300 min-h-screen">
       <div
         className="w-full flex items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent pt-3"
         style={{ zIndex: 20 }}
@@ -122,7 +122,7 @@ export default function CreatorsShell({ backHref, backLabel, action, tabs, child
               type="button"
               onClick={() => goBackOr(router, backHref)}
               aria-label={backLabel}
-              className="flex items-center gap-3 hover:opacity-80 duration-300 cursor-pointer active:scale-95"
+              className="flex items-center gap-3 hover:opacity-80 transition-[opacity,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
             >
               <Icon name="IC-chevron-left" className="inline w-8 h-8 fill-white shrink-0" />
               <AppImage width={166} height={28} src="/img/logos/creators.svg" alt="Creators" className="h-6 w-auto sm:h-7 object-contain shrink-0" />
@@ -133,7 +133,7 @@ export default function CreatorsShell({ backHref, backLabel, action, tabs, child
         </div>
       </div>
 
-      <div className="flex flex-col w-full gap-3 duration-300 max-w-screen-2xl">
+      <div className="flex flex-col w-full gap-3 transition ease-[ease] duration-300 max-w-screen-2xl">
         <nav aria-label="Creators" className="w-full sticky top-0 py-3 -my-3 bg-gradient-to-b from-black via-black/90 to-transparent z-40 flex items-center">
           <div
             ref={leftGradRef}

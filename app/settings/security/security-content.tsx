@@ -35,7 +35,7 @@ export default function SecuritySettingsContent() {
         <div className="w-full max-w-3xl flex items-center gap-3">
           <Link
             href="/settings"
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
           >
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             {lang?.security || 'Безопасность'}

@@ -224,7 +224,7 @@ export function PulsePageHeader({
         <button
           type="button"
           onClick={onBack}
-          className="flex w-fit cursor-pointer items-center gap-3 duration-300 hover:opacity-80 active:scale-95"
+          className="flex w-fit cursor-pointer items-center gap-3 transition-[opacity,scale,transform] ease-[ease] duration-300 hover:opacity-80 active:scale-95"
         >
           <Icon name="IC-chevron-left" className="inline fill-current h-8 w-8" />
           <PulseLogo className="w-32 sm:w-48" />
@@ -268,7 +268,7 @@ export function PulseSectionHeader({
       <button
         type="button"
         onClick={onAll}
-        className="flex shrink-0 cursor-pointer items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900/20 px-3 py-1.5 text-zinc-300 shadow duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
+        className="flex shrink-0 cursor-pointer items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900/20 px-3 py-1.5 text-zinc-300 shadow transition-[background-color,color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
       >
         <Icon name="IC-chevron-right" className="inline fill-current h-5 w-5" />
         <span>{allLabel}</span>
@@ -385,7 +385,7 @@ export function PulsePlaylistTile({
     >
       <button type="button" onClick={onOpen} aria-label={showCoverTitle ? title : undefined} className="h-full w-full cursor-pointer">
         {covers && covers.length > 0 ? (
-          <div className="grid h-full w-full grid-cols-2 grid-rows-2 duration-300 group-hover:scale-105">
+          <div className="grid h-full w-full grid-cols-2 grid-rows-2 transition-[opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-105">
             {[0, 1, 2, 3].map((index) => (
               <div key={index} className="relative overflow-hidden">
                 <PulseCoverImage
@@ -399,7 +399,7 @@ export function PulsePlaylistTile({
         ) : (
           <PulseCoverImage
             alt={showCoverTitle ? '' : title}
-            className="duration-300 group-hover:scale-105"
+            className="transition-[opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-105"
             sizes={variant === 'big' ? PULSE_COVER_IMAGE_SIZES.playlistTileBig : PULSE_COVER_IMAGE_SIZES.playlistTile}
             src={coverUrl}
           />
@@ -475,10 +475,10 @@ export function PulseArtistTile({
       <button
         type="button"
         onClick={onOpen}
-        className="group flex w-full min-w-0 cursor-pointer flex-col items-center gap-3 duration-300 active:scale-95"
+        className="group flex w-full min-w-0 cursor-pointer flex-col items-center gap-3 transition-transform ease-[ease] duration-300 active:scale-95"
       >
         <div className="aspect-square w-full overflow-hidden rounded-full border border-zinc-600/30 shadow">
-          <AppImage width={192} height={192} src={imageUrl} fallbackSrc={DEFAULT_ARTIST_IMAGE} alt="" className="block h-full w-full object-cover duration-300 group-hover:scale-110" />
+          <AppImage width={192} height={192} src={imageUrl} fallbackSrc={DEFAULT_ARTIST_IMAGE} alt="" className="block h-full w-full object-cover transition-[opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-110" />
         </div>
         <span className="w-full truncate text-center text-sm font-medium text-zinc-100 lg:text-base">{name}</span>
       </button>
@@ -489,17 +489,17 @@ export function PulseArtistTile({
     <button
       type="button"
       onClick={onOpen}
-      className="group relative flex shrink-0 cursor-pointer flex-col items-center justify-center duration-300 active:scale-95"
+      className="group relative flex shrink-0 cursor-pointer flex-col items-center justify-center transition-transform ease-[ease] duration-300 active:scale-95"
     >
-      <div className="relative z-[2] h-32 w-32 overflow-hidden rounded-full opacity-0 blur-sm duration-300 group-hover:opacity-100 lg:h-48 lg:w-48">
-        <div className="h-full w-full bg-cover bg-center duration-300 group-hover:scale-110" style={{ backgroundImage: `url(${apiUrl(imageUrl)})` }} />
+      <div className="relative z-[2] h-32 w-32 overflow-hidden rounded-full opacity-0 blur-sm transition-[height,opacity,width] ease-[ease] duration-300 group-hover:opacity-100 lg:h-48 lg:w-48">
+        <div className="h-full w-full bg-cover bg-center transition-[opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-110" style={{ backgroundImage: `url(${apiUrl(imageUrl)})` }} />
       </div>
 
       <div className="absolute top-0 z-[4] h-32 w-32 overflow-hidden rounded-full border border-zinc-600/30 shadow lg:h-48 lg:w-48">
-        <AppImage width={192} height={192} src={imageUrl} fallbackSrc={DEFAULT_ARTIST_IMAGE} alt="" className="block h-full w-full object-cover duration-300 group-hover:scale-110" />
+        <AppImage width={192} height={192} src={imageUrl} fallbackSrc={DEFAULT_ARTIST_IMAGE} alt="" className="block h-full w-full object-cover transition-[opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-110" />
       </div>
 
-      <span className="z-[1] flex max-w-32 items-center gap-1 truncate text-sm font-medium text-zinc-100 duration-300 lg:-translate-y-24 lg:max-w-48 lg:group-hover:translate-y-0">
+      <span className="z-[1] flex max-w-32 items-center gap-1 truncate text-sm font-medium text-zinc-100 transition-[max-width,opacity,transform,translate] ease-[ease] duration-300 lg:-translate-y-24 lg:max-w-48 lg:group-hover:translate-y-0">
         <span className="truncate">{name}</span>
       </span>
     </button>
@@ -562,7 +562,7 @@ export function PulseArtistsModal({
                 onClose();
                 onOpenArtist(id);
               }}
-              className="flex cursor-pointer items-center gap-3 rounded-full p-1.5 pr-3 text-left duration-300 hover:bg-zinc-800 active:scale-95"
+              className="flex cursor-pointer items-center gap-3 rounded-full p-1.5 pr-3 text-left transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95"
             >
               <AppImage
                 width={40}
@@ -857,7 +857,7 @@ export const PulseTrackRow = React.memo(function PulseTrackRow({
         type="button"
         onClick={handlePlay}
         // isolate: z-20 значков (корона, офлайн, 18+) действует только внутри обложки и не лезет поверх липкого хедера.
-        className="relative isolate h-16 w-16 shrink-0 cursor-pointer active:scale-95 duration-300"
+        className="relative isolate h-16 w-16 shrink-0 cursor-pointer active:scale-95 transition-transform ease-[ease] duration-300"
       >
         {isOwnTrack ? (
           <Icon name="IC-crown" className="glass-panel [--glass-tint:var(--color-pink-500)] [--glass-blur:8px] [--glass-sat:2] inline fill-current absolute -left-1.5 -top-1.5 z-20 h-6 w-6 rounded-full border border-zinc-600/30 stroke-white p-1" />
@@ -896,10 +896,10 @@ export const PulseTrackRow = React.memo(function PulseTrackRow({
         ) : null}
 
         {isTrackExplicit(track) ? (
-          <div className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-blur:8px] [--glass-sat:2] group absolute -bottom-1.5 -right-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-zinc-600/30 p-1 text-xs text-white duration-300 group-hover:duration-300 group-hover:w-7">
+          <div className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-blur:8px] [--glass-sat:2] group absolute -bottom-1.5 -right-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-zinc-600/30 p-1 text-xs text-white transition-[backdrop-filter,background-color,opacity,width] ease-[ease] duration-300 group-hover:duration-300 group-hover:w-7">
             <div className="relative flex items-center justify-center">
-              <span className="group-hover:opacity-0 duration-300">E</span>
-              <span className="absolute opacity-0 group-hover:opacity-100 duration-300">18+</span>
+              <span className="group-hover:opacity-0 transition-opacity ease-[ease] duration-300">E</span>
+              <span className="absolute opacity-0 group-hover:opacity-100 transition-opacity ease-[ease] duration-300">18+</span>
             </div>
           </div>
         ) : null}
@@ -953,7 +953,7 @@ export const PulseTrackRow = React.memo(function PulseTrackRow({
                 type="button"
                 aria-label={action.label}
                 onClick={action.onClick}
-                className="flex h-10 w-full cursor-pointer items-center justify-center rounded-3xl border border-transparent bg-zinc-700/0 text-white duration-150 hover:border-zinc-600/30 hover:bg-zinc-700/95 hover:shadow active:scale-95"
+                className="flex h-10 w-full cursor-pointer items-center justify-center rounded-3xl border border-transparent bg-zinc-700/0 text-white transition-[background-color,border-color,box-shadow,scale,transform] ease-[ease] duration-150 hover:border-zinc-600/30 hover:bg-zinc-700/95 hover:shadow active:scale-95"
               >
                 <Icon name={action.icon} className="inline fill-current h-6 w-6" />
               </button>
@@ -1054,7 +1054,7 @@ export function PulseLegalFooter({ className }: { className?: string }) {
           <br />
           Уведомления о нарушениях авторских прав, пропаганде наркотиков или иной противоправной информации направляйте на{' '}
           <a
-            className="cursor-pointer text-sm text-zinc-200 duration-300 hover:text-zinc-300 active:scale-95"
+            className="cursor-pointer text-sm text-zinc-200 transition-[color,scale,transform] ease-[ease] duration-300 hover:text-zinc-300 active:scale-95"
             href="mailto:contact@zypo.cc?subject=[Авторские права]"
           >
             contact@zypo.cc
@@ -1062,7 +1062,7 @@ export function PulseLegalFooter({ className }: { className?: string }) {
           с темой &quot;[Авторские права]&quot; или &quot;[Противоправный контент]&quot; - блокируем в течение 24 часов с момента получения обоснованного требования, если нам не требуются пояснения. Подробнее — в{' '}
           <Link
             href="/about/legal/pulse-rules"
-            className="cursor-pointer text-sm text-zinc-200 duration-300 hover:text-zinc-300 active:scale-95"
+            className="cursor-pointer text-sm text-zinc-200 transition-[color,scale,transform] ease-[ease] duration-300 hover:text-zinc-300 active:scale-95"
           >
             Правилах публикации в Pulse
           </Link>.
@@ -1113,7 +1113,7 @@ export function TrackCollectionPanel({
     <div className="flex flex-col justify-center gap-3 rounded-3xl shadow">
       <div className="flex items-center gap-3 px-3 lg:px-0">
         {canClickTitle ? (
-          <button type="button" onClick={onOpenCollection} className="flex-grow cursor-pointer text-left text-2xl font-black cutetext duration-300 hover:text-zinc-300 active:scale-95 lg:text-3xl xl:text-4xl">
+          <button type="button" onClick={onOpenCollection} className="flex-grow cursor-pointer text-left text-2xl font-black cutetext transition-[color,font-size,line-height,scale,transform] ease-[ease] duration-300 hover:text-zinc-300 active:scale-95 lg:text-3xl xl:text-4xl">
             {title}
           </button>
         ) : (
@@ -1137,7 +1137,7 @@ export function TrackCollectionPanel({
         ) : null}
       </div>
 
-      <div className="relative h-full rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 duration-300">
+      <div className="relative h-full rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 transition ease-[ease] duration-300">
         {isLoading ? <TracksPanelSkeleton /> : null}
         {!isLoading && tracks?.length ? (
           <div className="flex flex-col gap-3">

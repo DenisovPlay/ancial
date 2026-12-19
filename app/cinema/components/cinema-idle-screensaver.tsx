@@ -12,8 +12,13 @@ interface CinemaIdleScreensaverProps {
   disabled?: boolean;
 }
 
+const dateOptions = { weekday: 'long', day: 'numeric', month: 'long' } as const;
+const englishDate = new Intl.DateTimeFormat('en-US', dateOptions);
+const russianDate = new Intl.DateTimeFormat('ru-RU', dateOptions);
+const EMPTY_MOVIES: Movie[] = [];
+
 export default function CinemaIdleScreensaver({
-  movies = [],
+  movies = EMPTY_MOVIES,
   idleTimeoutMs = 45000, // 45 seconds default idle time
   disabled = false,
 }: CinemaIdleScreensaverProps) {
@@ -67,12 +72,7 @@ export default function CinemaIdleScreensaver({
   // кино постоянно, и ежесекундный рендер часов шёл впустую.
   useEffect(() => {
     if (!isIdle) return undefined;
-    const locale = langCode === 'en' ? 'en-US' : 'ru-RU';
-    const formatter = new Intl.DateTimeFormat(locale, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    });
+    const formatter = langCode === 'en' ? englishDate : russianDate;
 
     const updateClock = () => {
       const now = new Date();

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useAuth } from '../../../context/AuthContext';
@@ -13,6 +13,9 @@ import Modal from '../../../components/modal';
 import Icon from '../../../components/svg-icon';
 import { SkeletonPage, SkeletonSettings } from '../../../components/skeletons';
 import { LoadingButton } from '../../../components/loading-button';
+
+const subscribeSupport = () => () => {};
+const getServerSupport = () => null;
 
 function PasskeysSkeleton() {
   return (
@@ -38,7 +41,8 @@ export default function PasskeysContent() {
   const [passkeys, setPasskeys] = useState<Passkey[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [supported, setSupported] = useState(true);
+  // До гидратации поддержка неизвестна: не показываем ни кнопку, ни предупреждение.
+  const supported = useSyncExternalStore(subscribeSupport, isPasskeySupported, getServerSupport);
   // Модалка ввода названия: mode 'add' — назвать перед добавлением, 'rename' — переименовать.
   const [nameModal, setNameModal] = useState<{ mode: 'add' | 'rename'; id: number } | null>(null);
   const [nameValue, setNameValue] = useState('');
@@ -48,12 +52,6 @@ export default function PasskeysContent() {
       router.replace('/login?backurl=/settings/security/passkeys');
     }
   }, [isAuthenticated, isLoading, router]);
-
-  useEffect(() => {
-    // navigator недоступен на сервере: определяем поддержку на клиенте, сеттлер здесь источник правды.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSupported(isPasskeySupported());
-  }, []);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -156,7 +154,7 @@ export default function PasskeysContent() {
         <div className="w-full max-w-3xl flex items-center gap-3">
           <Link
             href="/settings/security"
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
+            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
           >
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             {lang?.passkeys_title || 'Passkeys'}
@@ -165,7 +163,7 @@ export default function PasskeysContent() {
       </div>
 
       <div className="flex flex-col gap-3 w-full max-w-3xl px-3 lg:px-0">
-        {!supported ? (
+        {supported === false ? (
           <div className="rounded-3xl border border-zinc-600/30 bg-zinc-900 p-6 text-center text-sm text-zinc-400">
             {lang?.passkeys_unsupported || 'Этот браузер не поддерживает passkey.'}
           </div>
@@ -195,7 +193,7 @@ export default function PasskeysContent() {
                   onClick={() => openRenameModal(passkey.id, passkey.nickname)}
                   aria-label={lang?.passkey_rename || 'Переименовать'}
                   data-tip={lang?.passkey_rename || 'Переименовать'}
-                  className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-zinc-300 duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/80 hover:text-white active:scale-95"
+                  className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-zinc-300 transition-[background-color,border-color,color,scale,transform] ease-[ease] duration-300 hover:border-zinc-600/30 hover:bg-zinc-700/80 hover:text-white active:scale-95"
                 >
                   <Icon name="IC-edit" className="w-5 h-5 fill-current" />
                 </button>
@@ -204,7 +202,7 @@ export default function PasskeysContent() {
                   onClick={() => void revoke(passkey.id)}
                   aria-label={lang?.passkey_delete || 'Удалить'}
                   data-tip={lang?.passkey_delete || 'Удалить'}
-                  className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-red-400 duration-300 hover:border-red-500/30 hover:bg-red-500/15 active:scale-95"
+                  className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-red-400 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 hover:border-red-500/30 hover:bg-red-500/15 active:scale-95"
                 >
                   <Icon name="IC-trash" className="w-5 h-5 fill-current" />
                 </button>
@@ -218,7 +216,7 @@ export default function PasskeysContent() {
             onClick={openAddModal}
             loading={busy}
             loadingText={lang?.loading || 'Загрузка...'}
-            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40"
+            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40"
           >
             {lang?.passkey_add || 'Добавить passkey'}
           </LoadingButton>
@@ -247,13 +245,13 @@ export default function PasskeysContent() {
             <button
               type="button"
               onClick={() => setNameModal(null)}
-              className="flex-1 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-300 duration-300 hover:bg-zinc-700 active:scale-95"
+              className="flex-1 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-300 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
             >
               {lang?.cancel || 'Отмена'}
             </button>
             <button
               type="submit"
-              className="flex-1 cursor-pointer rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white duration-300 hover:bg-purple-600 active:scale-95"
+              className="flex-1 cursor-pointer rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95"
             >
               {nameModal?.mode === 'rename' ? (lang?.save || 'Сохранить') : (lang?.passkey_add || 'Добавить passkey')}
             </button>

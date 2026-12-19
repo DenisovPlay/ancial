@@ -141,13 +141,11 @@ export default function CommentComposer({
     // macOS-скриншоты (Cmd+Shift+4 → Cmd+V) видны только через Async Clipboard API.
     if (typeof navigator === 'undefined' || typeof navigator.clipboard?.read !== 'function') return;
     navigator.clipboard.read().then(async (items) => {
-      for (const item of items) {
-        const type = item.types.find((t) => t.startsWith('image/'));
-        if (!type) continue;
-        const blob = await item.getType(type);
-        void handleFile(new File([blob], `paste.${type.split('/')[1] || 'png'}`, { type }));
-        return;
-      }
+      const item = items.find(entry => entry.types.some(type => type.startsWith('image/')));
+      const type = item?.types.find(t => t.startsWith('image/'));
+      if (!item || !type) return;
+      const blob = await item.getType(type);
+      void handleFile(new File([blob], `paste.${type.split('/')[1] || 'png'}`, { type }));
     }).catch(() => undefined);
   };
 
@@ -195,7 +193,7 @@ export default function CommentComposer({
                 type="button"
                 aria-label={lang?.comment_photo_remove || 'Убрать фото'}
                 onClick={removePhoto}
-                className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white duration-300 hover:bg-red-500 active:scale-95"
+                className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500 active:scale-95"
               >
                 <Icon name="IC-times" className="h-3.5 w-3.5 fill-white" />
               </button>
@@ -247,9 +245,9 @@ export default function CommentComposer({
               type="button"
               aria-label={lang?.comment_photo_attach || 'Прикрепить фото'}
               onClick={() => fileRef.current?.click()}
-              className="group relative z-[1] mb-[1px] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95"
+              className="group relative z-[1] mb-[1px] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
             >
-              <Icon name="IC-image" className="h-6 w-6 fill-zinc-400 duration-300 group-hover:fill-zinc-300" />
+              <Icon name="IC-image" className="h-6 w-6 fill-zinc-400 transition-[fill,opacity] ease-[ease] duration-300 group-hover:fill-zinc-300" />
             </button>
 
             <CommentStickerButton onSelect={(shortcode) => insertAtCursor(inputRef.current, value, shortcode, onChange)} />
@@ -262,7 +260,7 @@ export default function CommentComposer({
           type="submit"
           disabled={!canSend}
           aria-label={sendLabel || lang?.send || 'Отправить'}
-          className="relative z-[1] mb-[1px] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:bg-zinc-500/50 disabled:opacity-70"
+          className="relative z-[1] mb-[1px] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:bg-zinc-500/50 disabled:opacity-70"
         >
           {textOnly && sending
             ? <Icon name="IC-loader" className="h-5 w-5 animate-spin fill-white" />

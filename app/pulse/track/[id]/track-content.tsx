@@ -244,7 +244,7 @@ export default function PulseTrackContent({ trackId: rawTrackId }: { trackId: st
   }, [lang, openAddToPlaylist, requireAuth, trackNumericId]);
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3 pb-0 duration-300 lg:pb-64">
+    <div className="flex flex-col items-center justify-center gap-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
       <PulseHeader
         className="hidden md:flex"
         isAuthenticated={isAuthenticated}

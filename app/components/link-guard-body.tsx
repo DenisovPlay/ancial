@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 import { useAuth } from '../context/AuthContext';
 import { AncialAPI, getApiMessage, type LinkGuardAnalysis } from '../lib/api-v2';
@@ -25,7 +25,6 @@ function getCachedLinkGuard(rawLink: string): LinkGuardAnalysis | null {
     memoryCache.delete(key);
   }
 
-  if (typeof window === 'undefined') return null;
   try {
     const raw = window.sessionStorage.getItem(LINK_GUARD_CACHE_KEY);
     if (!raw) return null;
@@ -87,12 +86,11 @@ interface LinkGuardBodyProps {
 /** Проверка безопасности внешней ссылки: используется и на странице /redirect, и в модальном окне. */
 export default function LinkGuardBody({ rawLink, onCancel, onProceed, proceedInNewTab = false }: LinkGuardBodyProps) {
   const { lang } = useAuth();
-  const initialCached = rawLink ? getCachedLinkGuard(rawLink) : null;
-  const [loading, setLoading] = useState(!initialCached && Boolean(rawLink));
-  const [analysis, setAnalysis] = useState<LinkGuardAnalysis | null>(initialCached);
+  const [loading, setLoading] = useState(Boolean(rawLink));
+  const [analysis, setAnalysis] = useState<LinkGuardAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let isMounted = true;
     if (!rawLink) {
       // Нет ссылки — терминальное состояние, снимаем лоадер сразу.

@@ -88,6 +88,13 @@ export const INTEREST_KEYS = INTERESTS.map(([key]) => key);
 
 export const LANGUAGE_KEYS = ['ru', 'en', 'be', 'uk', 'kk', 'de', 'fr', 'es', 'it', 'pt', 'pl', 'cs', 'tr', 'ar', 'zh', 'ja', 'ko', 'hi', 'hy', 'ka', 'uz', 'az', 'fi', 'sv', 'nl'];
 
+const birthdayOptions = { day: 'numeric', month: 'long' } as const;
+const birthdayFormats = {
+  ru: new Intl.DateTimeFormat('ru', birthdayOptions),
+  be: new Intl.DateTimeFormat('be', birthdayOptions),
+  en: new Intl.DateTimeFormat('en', birthdayOptions),
+};
+
 function uiLocale(lang: Record<string, string> | null | undefined): 'ru' | 'en' | 'be' {
   const code = (lang?.langname || 'ru').toLowerCase();
   return code === 'en' || code === 'be' ? code : 'ru';
@@ -116,7 +123,7 @@ export function languageLabel(code: string, lang: Record<string, string> | null 
 export function formatBirthday(birthday: NonNullable<ProfileInfo['birthday']>, lang: Record<string, string> | null | undefined): string {
   const locale = uiLocale(lang);
   const date = new Date(2000, birthday.month - 1, birthday.day);
-  const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(date);
+  const dayMonth = birthdayFormats[locale].format(date);
   if (typeof birthday.age !== 'number') return dayMonth;
   return `${dayMonth} · ${formatAge(birthday.age, locale)}`;
 }

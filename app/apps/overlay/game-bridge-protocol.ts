@@ -17,9 +17,10 @@ export function parseBridgeRequest(raw: unknown, enabledScopes: readonly GameAcc
   const request = raw as Record<string, unknown>;
   const action = request.action;
   if (action === 'request-access') {
+    const enabled = new Set(enabledScopes);
     if (!Array.isArray(request.scopes) || !request.scopes.length || request.scopes.length > 3
-      || request.scopes.some((scope) => (scope !== 'player_id' && scope !== 'player_login' && scope !== 'achievements') || !enabledScopes.includes(scope))
-      || !enabledScopes.includes('player_id')) return null;
+      || request.scopes.some((scope) => (scope !== 'player_id' && scope !== 'player_login' && scope !== 'achievements') || !enabled.has(scope))
+      || !enabled.has('player_id')) return null;
     return { id, action, scopes: [...new Set<GameAccessScope>(['player_id', ...request.scopes])] };
   }
   if (action === 'identity' && enabledScopes.includes('player_id')) return { id, action, scope: 'player_id', arguments: {} };

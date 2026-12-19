@@ -129,7 +129,7 @@ export default function TrackPreview({ trackId, onLoadSuccess, className }: Trac
       <button
         type="button"
         onClick={handlePlayPause}
-        className="cursor-pointer w-8 h-8 flex items-center justify-center rounded-full bg-purple-600 hover:bg-purple-500 text-white shadow shrink-0 mr-1 active:scale-95 duration-300"
+        className="cursor-pointer w-8 h-8 flex items-center justify-center rounded-full bg-purple-600 hover:bg-purple-500 text-white shadow shrink-0 mr-1 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300"
       >
         {isThisTrackPlaying ? (
           <Icon name="IC-pause" className="w-4 h-4 fill-current" />

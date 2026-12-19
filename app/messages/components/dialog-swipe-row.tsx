@@ -115,12 +115,12 @@ export default function DialogSwipeRow({
     >
       {/* Подложки под строкой (телефон): справа открывается «закрепить», слева — «звук». */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden lg:hidden">
-        <div data-swipe-side="queue" className="track-swipe-side bg-purple-500/25 duration-200 data-[armed]:bg-purple-500/50">
+        <div data-swipe-side="queue" className="track-swipe-side bg-purple-500/25 transition-colors ease-[ease] duration-200 data-[armed]:bg-purple-500/50">
           <span className="track-swipe-icon absolute inset-y-0 left-0 flex w-20 items-center justify-center">
             <span className="text-white"><PinIcon off={pinned} className="h-7 w-7" /></span>
           </span>
         </div>
-        {onMute ? <div data-swipe-side="favorite" className="track-swipe-side bg-sky-500/25 duration-200 data-[armed]:bg-sky-500/50">
+        {onMute ? <div data-swipe-side="favorite" className="track-swipe-side bg-sky-500/25 transition-colors ease-[ease] duration-200 data-[armed]:bg-sky-500/50">
           <span className="track-swipe-icon absolute inset-y-0 right-0 flex w-20 items-center justify-center text-white">
             {muted ? <Icon name="IC-notification" className="h-7 w-7 fill-white" /> : <MutedBell className="h-7 w-7" />}
           </span>
@@ -160,7 +160,7 @@ export default function DialogSwipeRow({
                   type="button"
                   role="menuitem"
                   onClick={() => { setMenu(null); onPin(); }}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-full px-3 py-2 text-left text-white duration-300 hover:bg-white/10 active:scale-95"
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-full px-3 py-2 text-left text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-white/10 active:scale-95"
                 >
                   <PinIcon off={pinned} className="h-5 w-5" />
                   {pinLabel}
@@ -169,7 +169,7 @@ export default function DialogSwipeRow({
                   type="button"
                   role="menuitem"
                   onClick={() => { setMenu(null); onMute(); }}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-full px-3 py-2 text-left text-white duration-300 hover:bg-white/10 active:scale-95"
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-full px-3 py-2 text-left text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-white/10 active:scale-95"
                 >
                   {muted ? <Icon name="IC-notification" className="h-5 w-5 shrink-0 fill-current" /> : <MutedBell className="h-5 w-5" />}
                   {muteLabel}

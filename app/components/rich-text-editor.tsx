@@ -394,9 +394,9 @@ export default function RichTextEditor({ value, onChange, placeholder, className
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkText, setLinkText] = useState('');
-  const [savedRange, setSavedRange] = useState<Range | null>(null);
+  const savedRangeRef = useRef<Range | null>(null);
 
-  const [editingBlockElement, setEditingBlockElement] = useState<HTMLElement | null>(null);
+  const editingBlockElementRef = useRef<HTMLElement | null>(null);
   const [isTableModalOpen, setIsTableModalOpen] = useState(false);
   const [tableModalBBCode, setTableModalBBCode] = useState('');
 
@@ -454,7 +454,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
 
       try {
         const bbcode = decodeURIComponent(rawBBCode);
-        setEditingBlockElement(blockEl);
+        editingBlockElementRef.current = blockEl;
 
         if (bbcode.startsWith('[table]')) {
           setTableModalBBCode(bbcode);
@@ -474,15 +474,15 @@ export default function RichTextEditor({ value, onChange, placeholder, className
   };
 
   const handleInsertOrUpdateBlock = (newBBCode: string) => {
-    if (editingBlockElement) {
+    if (editingBlockElementRef.current) {
       const parsedHtml = sanitizeUserHtml(parsePostContentToHtml(newBBCode, true));
       // template + replaceWith вместо прямой записи в outerHTML:
       // семантика замены узла та же, но без мутации свойства существующего элемента.
       const tpl = document.createElement('template');
       tpl.innerHTML = parsedHtml;
       lockMentions(tpl.content);
-      editingBlockElement.replaceWith(...tpl.content.childNodes);
-      setEditingBlockElement(null);
+      editingBlockElementRef.current.replaceWith(...tpl.content.childNodes);
+      editingBlockElementRef.current = null;
       triggerChange();
     }
   };
@@ -840,7 +840,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
       }
     }
 
-    setSavedRange(targetRange);
+    savedRangeRef.current = targetRange;
     setLinkText(initialText);
     setLinkUrl(initialUrl);
     setIsLinkModalOpen(true);
@@ -855,11 +855,11 @@ export default function RichTextEditor({ value, onChange, placeholder, className
 
     const text = linkText.trim() || url;
 
-    if (savedRange) {
+    if (savedRangeRef.current) {
       const selection = window.getSelection();
       if (selection) {
         selection.removeAllRanges();
-        selection.addRange(savedRange);
+        selection.addRange(savedRangeRef.current);
       }
     } else {
       editorRef.current?.focus();
@@ -1301,7 +1301,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
         {/* ── Тянулка (Resizer Handle) ── */}
         <div
           onMouseDown={handleResizeMouseDown}
-          className="hidden lg:absolute right-3 z-20 cursor-ns-resize flex items-center justify-center w-6 h-6 text-zinc-500 hover:text-zinc-300 active:scale-95 duration-300 select-none bg-zinc-950/40 hover:bg-zinc-950/80 rounded-full border border-zinc-600/30"
+          className="hidden lg:absolute right-3 z-20 cursor-ns-resize flex items-center justify-center w-6 h-6 text-zinc-500 hover:text-zinc-300 active:scale-95 transition-[background-color,bottom,color,scale,transform] ease-[ease] duration-300 select-none bg-zinc-950/40 hover:bg-zinc-950/80 rounded-full border border-zinc-600/30"
           style={{ bottom: `calc(${getBottomOffset()} + 6px)` }}
           data-tip={strings?.editor_resize || 'Растянуть поле ввода'}
           aria-label={strings?.editor_resize || 'Растянуть поле ввода'}
@@ -1349,7 +1349,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
 
           <button
             type="submit"
-            className="w-full flex items-center justify-center gap-3 px-4 py-3 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold"
+            className="w-full flex items-center justify-center gap-3 px-4 py-3 text-lg transition-[background-color,bottom,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold"
           >
             {strings?.editor_link_insert_btn || 'Вставить'}
           </button>
@@ -1361,10 +1361,10 @@ export default function RichTextEditor({ value, onChange, placeholder, className
         isOpen={isTableModalOpen}
         onClose={() => {
           setIsTableModalOpen(false);
-          setEditingBlockElement(null);
+          editingBlockElementRef.current = null;
         }}
         onInsert={(bbcode) => {
-          if (editingBlockElement) {
+          if (editingBlockElementRef.current) {
             handleInsertOrUpdateBlock(bbcode);
           } else {
             const html = sanitizeUserHtml(parsePostContentToHtml(bbcode, true));
@@ -1381,10 +1381,10 @@ export default function RichTextEditor({ value, onChange, placeholder, className
         isOpen={isMediaModalOpen}
         onClose={() => {
           setIsMediaModalOpen(false);
-          setEditingBlockElement(null);
+          editingBlockElementRef.current = null;
         }}
         onInsert={(bbcode) => {
-          if (editingBlockElement) {
+          if (editingBlockElementRef.current) {
             handleInsertOrUpdateBlock(bbcode);
           } else {
             const html = parsePostContentToHtml(bbcode, true);

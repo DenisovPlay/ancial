@@ -36,6 +36,11 @@ export function decodeHtmlEntities(value: string | null | undefined): string {
     return nextValue;
   }
 
+  return decodeBrowserEntities(nextValue);
+}
+
+/** Только после гидратации, для уже нормализованного текста. */
+export function decodeBrowserEntities(nextValue: string): string {
   const textarea = document.createElement('textarea');
   textarea.innerHTML = nextValue;
   return textarea.value;

@@ -81,7 +81,7 @@ export default function BlockedUsersContent() {
         <div className="w-full max-w-3xl flex items-center gap-3">
           <Link
             href="/settings/security/privacy"
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
           >
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             {lang?.blocked_users_title || 'Чёрный список'}
@@ -131,7 +131,7 @@ export default function BlockedUsersContent() {
                   className="border-b border-zinc-600/30 last:border-b-0"
                 >
                   <div className="flex items-center gap-3 p-3">
-                    <Link href={`/profile/${encodeURIComponent(person.username)}`} className="flex min-w-0 flex-grow items-center gap-3 duration-300 active:scale-[0.98]">
+                    <Link href={`/profile/${encodeURIComponent(person.username)}`} className="flex min-w-0 flex-grow items-center gap-3 transition-transform ease-[ease] duration-300 active:scale-[0.98]">
                       <AppImage
                         width={48}
                         height={48}
@@ -149,7 +149,7 @@ export default function BlockedUsersContent() {
                       type="button"
                       disabled={busyId === person.id}
                       onClick={() => void remove(person)}
-                      className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1.5 text-sm duration-300 hover:bg-zinc-700/70 active:scale-95 disabled:opacity-60"
+                      className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1.5 text-sm transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/70 active:scale-95 disabled:opacity-60"
                     >
                       {busyId === person.id ? <Icon name="IC-loader" className="h-4 w-4 animate-spin fill-white" /> : null}
                       {tab === 'block' ? (lang?.unblock_user || 'Разблокировать') : (lang?.unignore_user || 'Не игнорировать')}

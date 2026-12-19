@@ -122,7 +122,7 @@ export default function SearchWeather({ lang }: { lang: Lang }) {
       </div>
       <Link
         href="/apps/overlay/weather"
-        className="shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-4 py-2 text-sm font-semibold text-white duration-300 hover:bg-zinc-600 lg:px-5 lg:text-base active:scale-95"
+        className="shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-4 py-2 text-sm font-semibold text-white transition-[background-color,font-size,line-height,padding,scale,transform] ease-[ease] duration-300 hover:bg-zinc-600 lg:px-5 lg:text-base active:scale-95"
       >
         {lang?.search_weather_open || 'Открыть'}
       </Link>

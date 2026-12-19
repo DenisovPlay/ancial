@@ -211,7 +211,7 @@ export default function CreateGroupModal({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <button className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full hover:bg-zinc-700">
+            <button className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700">
               <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
             </button>
           </div>
@@ -272,7 +272,7 @@ export default function CreateGroupModal({
             type="button"
             onClick={handleCreate}
             disabled={creating || !title.trim()}
-            className="w-full p-3 rounded-3xl bg-purple-600 hover:bg-purple-500 text-white text-sm duration-300 active:scale-95 cursor-pointer shadow-lg disabled:bg-purple-800 disabled:text-zinc-300 border border-zinc-600/30"
+            className="w-full p-3 rounded-3xl bg-purple-600 hover:bg-purple-500 text-white text-sm transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer shadow-lg disabled:bg-purple-800 disabled:text-zinc-300 border border-zinc-600/30"
           >
             {creating ? (lang?.creating || 'Создание...') : `${lang?.create_chat || 'Создать беседу'}${selectedUserIds.size ? ` (${selectedUserIds.size})` : ''}`}
           </button>

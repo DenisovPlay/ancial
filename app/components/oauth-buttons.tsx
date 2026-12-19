@@ -25,7 +25,7 @@ type OAuthButtonsProps = {
 
 const subscribeNothing = () => () => {};
 
-const BUTTON_CLASS = 'flex-1 min-w-0 rounded-3xl border border-zinc-600/30 shadow flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-medium cursor-pointer text-zinc-200';
+const BUTTON_CLASS = 'flex-1 min-w-0 rounded-3xl border border-zinc-600/30 shadow flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 active:scale-95 disabled:opacity-50 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 px-3 py-2 font-medium cursor-pointer text-zinc-200';
 
 /** Вход и регистрация через Яндекс ID и Telegram. Telegram — только вне России. */
 export default function OAuthButtons({ action, disabled, signupFields, onToken, onChallenge, onError }: OAuthButtonsProps) {

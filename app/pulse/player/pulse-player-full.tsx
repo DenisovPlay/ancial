@@ -188,6 +188,8 @@ export type PulsePlayerFullProps = {
  * Full-screen player shell.
  * All state and callbacks are owned by PulsePlayerProvider — this component is purely presentational.
  */
+const EMPTY_PLAYLIST: PulseTrack[] = [];
+
 export function PulsePlayerFull({
   audioRef,
   mobileCurrentTimeLabelRef,
@@ -203,7 +205,7 @@ export function PulsePlayerFull({
   trackKey,
 
   repeatMode = 'none',
-  playlist = [],
+  playlist = EMPTY_PLAYLIST,
   currentIndex = 0,
   isRadioMode,
   radioSeedName,
@@ -542,7 +544,7 @@ export function PulsePlayerFull({
                     type="button"
                     onClick={onLike}
                     aria-label={activeLike ? (lang?.pulse_unlike || 'Убрать из избранного') : (lang?.pulse_like || 'В избранное')}
-                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-transparent duration-300 active:scale-95 hover:border-zinc-600/30 hover:bg-white/10"
+                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-transparent transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 active:scale-95 hover:border-zinc-600/30 hover:bg-white/10"
                   >
                     <FavoriteIcon trackId={favoriteTrackId} liked={activeLike} size="h-6 w-6" likedClassName="fill-pink-400" />
                   </button>
@@ -554,7 +556,7 @@ export function PulsePlayerFull({
                   align={isLandscapePhone ? 'center' : 'end'}
                   menuClassName={isLandscapePhone ? 'max-h-[calc(100dvh-1.5rem)] overflow-y-auto' : undefined}
                   triggerSize="sm"
-                  triggerNode={<Icon name="IC-more" className="h-6 w-6 fill-white duration-300" />}
+                  triggerNode={<Icon name="IC-more" className="h-6 w-6 fill-white transition ease-[ease] duration-300" />}
                   triggerClassName="flex !h-10 !w-10 items-center justify-center rounded-full !bg-transparent !p-0 hover:!bg-white/10 cursor-pointer duration-300 active:scale-95"
                 >
                   <DropdownItem

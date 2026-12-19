@@ -103,7 +103,7 @@ export default function CinemaHeader({
               tabIndex={0}
               data-cinema-search="true"
               aria-label="Поиск"
-              className="focusable-tv flex items-center justify-center p-2.5 rounded-full bg-zinc-900/80 border border-zinc-700/60 hover:bg-zinc-800 text-white transition-all duration-200 outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-110 shadow-lg cursor-pointer"
+              className="focusable-tv flex items-center justify-center p-2.5 rounded-full bg-zinc-900/80 border border-zinc-700/60 hover:bg-zinc-800 text-white transition-[background-color,box-shadow,outline-color,scale,transform] duration-200 outline-none focus:outline-none focus:ring-2 focus:ring-white focus:scale-110 shadow-lg cursor-pointer"
             >
               <Icon name="IC-search-material" className="w-5 h-5 fill-current" />
             </Link>

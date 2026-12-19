@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useRef } from 'react';
+import { usePreviewUrl } from '../../../lib/use-preview-url';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { uploadImage } from '../../../lib/upload';
 import { useAuth } from '../../../context/AuthContext';
@@ -41,20 +42,7 @@ export default function EditArtistContent() {
   const [isVerified, setIsVerified] = useState(false);
   const [autoLinks, setAutoLinks] = useState<AutoLinkedTrack[]>([]);
   const [linkBusy, setLinkBusy] = useState(false);
-  const blobUrlRef = useRef<string | null>(null);
-
-  const cleanupBlobUrl = () => {
-    if (blobUrlRef.current && blobUrlRef.current.startsWith('blob:')) {
-      URL.revokeObjectURL(blobUrlRef.current);
-      blobUrlRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      cleanupBlobUrl();
-    };
-  }, []);
+  const preview = usePreviewUrl();
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -101,15 +89,12 @@ export default function EditArtistContent() {
     if (!e.target.files || e.target.files.length === 0) return;
     const file = e.target.files[0];
 
-    cleanupBlobUrl();
-    const tempUrl = URL.createObjectURL(file);
-    blobUrlRef.current = tempUrl;
+    const tempUrl = preview.replace(file);
     setImg(tempUrl);
 
     uploadImage(file, { type: 'avatar', targetType: 'artist' })
       .then((uploadedUrl) => {
-        if (uploadedUrl) {
-          cleanupBlobUrl();
+        if (uploadedUrl && preview.finish(tempUrl)) {
           setImg(uploadedUrl);
         }
       })
@@ -196,12 +181,12 @@ export default function EditArtistContent() {
             <input type="file" id="artistcover" accept="image/*" onChange={handleImageUpload} className="hidden" />
             <label
               htmlFor="artistcover"
-              className="w-44 h-44 rounded-full bg-zinc-800/70 border border-zinc-600/30 flex flex-col items-center justify-center gap-2 shadow cursor-pointer duration-300 active:scale-95 hover:bg-zinc-700/70 overflow-hidden relative group"
+              className="w-44 h-44 rounded-full bg-zinc-800/70 border border-zinc-600/30 flex flex-col items-center justify-center gap-2 shadow cursor-pointer transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 hover:bg-zinc-700/70 overflow-hidden relative group"
             >
               {img ? (
                 <>
                   <AppImage width={176} height={176} className="w-full h-full object-cover" src={img} alt="Preview" />
-                  <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 duration-300">
+                  <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300">
                     <span className="text-white text-xs font-medium px-3 py-1.5 rounded-full bg-zinc-800 border border-zinc-600/30">
                       {lang?.creators_replace_photo || 'Заменить фото'}
                     </span>
@@ -288,11 +273,11 @@ export default function EditArtistContent() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="font-medium text-zinc-300">{lang?.pulse_autolink_list || 'Привязаны автоматически'} · {autoLinks.length}</span>
                   <div className="flex gap-3">
-                    <button type="button" disabled={linkBusy} onClick={() => void runLinkAction('relink')} className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-white duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50">
+                    <button type="button" disabled={linkBusy} onClick={() => void runLinkAction('relink')} className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50">
                       {lang?.pulse_autolink_relink || 'Пересчитать'}
                     </button>
                     {autoLinks.length > 0 ? (
-                      <button type="button" disabled={linkBusy} onClick={() => void runLinkAction('unlink_all')} className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-white duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50">
+                      <button type="button" disabled={linkBusy} onClick={() => void runLinkAction('unlink_all')} className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50">
                         {lang?.pulse_autolink_unlink_all || 'Отвязать все'}
                       </button>
                     ) : null}
@@ -308,7 +293,7 @@ export default function EditArtistContent() {
                           <span className="truncate text-sm font-medium text-white">{track.title}</span>
                           <span className="truncate text-xs text-zinc-400">{track.artist}</span>
                         </div>
-                        <button type="button" disabled={linkBusy} onClick={() => void runLinkAction('unlink', track.id)} className="shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-white duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50">
+                        <button type="button" disabled={linkBusy} onClick={() => void runLinkAction('unlink', track.id)} className="shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50">
                           {lang?.pulse_autolink_unlink || 'Отвязать'}
                         </button>
                       </div>

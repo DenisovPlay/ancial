@@ -80,20 +80,7 @@ export async function extractImagesFromClipboard(
     ) {
       try {
         const items = await navigator.clipboard.read();
-        for (const clipItem of items) {
-          for (const type of clipItem.types) {
-            if (type.startsWith('image/')) {
-              try {
-                const blob = await clipItem.getType(type);
-                const ext = type.split('/')[1] || 'png';
-                const file = new File([blob], `pasted_${Date.now()}.${ext}`, { type });
-                imageFiles.push(file);
-              } catch {
-                // Конкретный тип недоступен — пропускаем
-              }
-            }
-          }
-        }
+        imageFiles.push(...await readClipboardImages(items));
       } catch {
         // Пользователь не дал разрешение или браузер не поддерживает
       }
@@ -101,4 +88,19 @@ export async function extractImagesFromClipboard(
   }
 
   return imageFiles;
+}
+
+export async function readClipboardImages(items: ClipboardItem[]): Promise<File[]> {
+  const files = await Promise.all(items.flatMap(item => item.types
+    .filter(type => type.startsWith('image/'))
+    .map(async type => {
+      try {
+        const blob = await item.getType(type);
+        const ext = type.split('/')[1] || 'png';
+        return new File([blob], `pasted_${Date.now()}.${ext}`, { type });
+      } catch {
+        return null;
+      }
+    })));
+  return files.filter((file): file is File => file !== null);
 }

@@ -121,14 +121,14 @@ export default function NotificationsPage() {
         <button
           type="button"
           onClick={() => void feed.clearAll().catch((error: unknown) => console.error('Error clearing notifications:', error))}
-          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] shrink-0 h-10 px-4 py-2 flex items-center active:scale-95 duration-300 cursor-pointer shadow rounded-full text-zinc-100"
+          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] shrink-0 h-10 px-4 py-2 flex items-center active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 cursor-pointer shadow rounded-full text-zinc-100"
         >
           {lang?.clear || 'Очистить'}
         </button>
         <Link
           href="/settings/notifications"
           aria-label={lang?.settings || 'Настройки'}
-          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] cursor-pointer shrink-0 h-10 w-10 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 duration-300 rounded-full"
+          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] cursor-pointer shrink-0 h-10 w-10 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full"
         >
           <Icon name="IC-settings" className="w-6 h-6 fill-white" />
         </Link>
@@ -137,7 +137,7 @@ export default function NotificationsPage() {
       <div className="relative max-w-3xl w-full flex items-center justify-center sticky top-14 -my-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[25]">
         <div ref={leftGradRef} className="pointer-events-none absolute left-0 top-0 bottom-0 z-10 hidden w-16 bg-gradient-to-r from-black to-transparent opacity-0 transition-opacity duration-300 lg:block" />
         <div ref={rightGradRef} className="pointer-events-none absolute right-0 top-0 bottom-0 z-10 hidden w-16 bg-gradient-to-l from-black to-transparent opacity-0 transition-opacity duration-300 lg:block" />
-        <div ref={filtersRef} role="tablist" aria-label={lang?.notif || 'Уведомления'} className="drag-scroll overflow-x-auto p-3 md:px-0 flex flex-nowrap viewport duration-300 w-full">
+        <div ref={filtersRef} role="tablist" aria-label={lang?.notif || 'Уведомления'} className="drag-scroll overflow-x-auto p-3 md:px-0 flex flex-nowrap viewport transition-[padding] ease-[ease] duration-300 w-full">
           <div className="flex flex-row flex-nowrap gap-3 flex-shrink-0">
             {FILTERS.map((item) => (
               <button
@@ -161,7 +161,7 @@ export default function NotificationsPage() {
       <div className="w-full flex flex-col gap-3 max-w-3xl px-3 lg:px-0">
         {feed.isLoading ? (
           Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="bg-zinc-900/70 rounded-3xl p-3 flex items-center gap-3 w-full shadow duration-300 border border-zinc-600/30">
+            <div key={i} className="bg-zinc-900/70 rounded-3xl p-3 flex items-center gap-3 w-full shadow transition ease-[ease] duration-300 border border-zinc-600/30">
               <div className="w-12 h-12 rounded-full bg-zinc-800 shrink-0 animate-pulse"></div>
               <div className="flex flex-col gap-3 w-full">
                 <div className="h-4 w-1/2 bg-zinc-800 rounded-full animate-pulse"></div>
@@ -193,7 +193,7 @@ export default function NotificationsPage() {
           feed.error ? (
             <ErrorState onRetry={feed.retry} />
           ) : (
-            <div className="text-center w-full flex flex-col gap-0.5 justify-center items-center duration-300">
+            <div className="text-center w-full flex flex-col gap-0.5 justify-center items-center transition ease-[ease] duration-300">
               <AppImage skeleton={false} width={224} height={224} src="/img/load-placeholders/nothingfound.webp" className="h-56 w-auto" alt="Nothing found" />
               <span className="text-base text-zinc-100 w-full text-center font-black">
                 {lang?.notification_empty || 'Ничего нет'}

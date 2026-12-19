@@ -1,6 +1,6 @@
 export default function FeedPostSkeleton() {
   return (
-    <div className="loading-skeleton border border-zinc-600/30 p-3 duration-300 rounded-3xl bg-zinc-900 flex flex-col w-full shadow gap-3">
+    <div className="loading-skeleton border border-zinc-600/30 p-3 transition ease-[ease] duration-300 rounded-3xl bg-zinc-900 flex flex-col w-full shadow gap-3">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-full shadow animate-pulse bg-zinc-700 shrink-0" />
         <div className="h-10 flex flex-col justify-between py-0.5">

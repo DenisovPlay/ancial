@@ -77,7 +77,7 @@ export default function CommunityRoleEditor({ communityId, onChanged, onOpenView
           <TextInput label={lang?.community_role_name} value={name} onChange={(event) => setName(event.target.value)} />
           <div className="flex flex-col">
             <span className="pl-4 z-20 text-zinc-400 whitespace-nowrap">{lang?.community_role_color}</span>
-            <label className="relative -mt-3 z-10 flex h-12 cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1 pl-3 duration-300 hover:bg-zinc-700/60 active:scale-95 focus-within:ring-2 focus-within:ring-purple-400">
+            <label className="relative -mt-3 z-10 flex h-12 cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1 pl-3 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/60 active:scale-95 focus-within:ring-2 focus-within:ring-purple-400">
               <span className="font-mono text-sm uppercase text-zinc-400">{color}</span>
               <span className="h-10 w-10 shrink-0 rounded-full border border-zinc-600/30" style={{ backgroundColor: color }} />
               <input type="color" aria-label={lang?.community_role_color || ''} value={color} onChange={(event) => setColor(event.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
@@ -109,7 +109,7 @@ export default function CommunityRoleEditor({ communityId, onChanged, onOpenView
       {editingRole && !editingRole.is_system ? (() => {
         const ids = roleList.roles.filter((role) => !role.is_system).map((role) => role.id);
         const index = ids.indexOf(editingRole.id);
-        const arrow = 'flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800/90 duration-300 hover:bg-zinc-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:active:scale-100';
+        const arrow = 'flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800/90 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:active:scale-100';
         return (
           <div className="flex items-center gap-3">
             <button type="button" disabled={index <= 0} aria-label={lang?.community_role_move_up || ''} data-tip={lang?.community_role_move_up || ''} onClick={() => void moveRole(editingRole.id, -1)} className={arrow}>
@@ -153,7 +153,7 @@ export default function CommunityRoleEditor({ communityId, onChanged, onOpenView
           return (
             <div key={role.id} className={rowClass}>
               {manageable ? (
-                <button type="button" onClick={() => openEdit(role)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full text-left duration-300 active:scale-95">{body}</button>
+                <button type="button" onClick={() => openEdit(role)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full text-left transition-transform ease-[ease] duration-300 active:scale-95">{body}</button>
               ) : (
                 <div className="flex min-w-0 flex-1 items-center gap-3">{body}</div>
               )}

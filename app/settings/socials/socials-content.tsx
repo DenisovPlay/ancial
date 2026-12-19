@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useIsClient } from '../../lib/use-is-client';
+import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { getAuthToken } from '../../lib/cache-helpers';
 import { useRouter } from 'next/navigation';
@@ -38,7 +39,7 @@ export default function SocialsContent() {
   const { lang, user, isAuthenticated, isLoading: authLoading, checkAuth } = useAuth();
   const { showNote } = useNotification();
 
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsClient();
   const [tgWidgetKey, setTgWidgetKey] = useState(0);
   const [isUnlinkingTg, setIsUnlinkingTg] = useState(false);
   const [isUnlinkingYandex, setIsUnlinkingYandex] = useState(false);
@@ -51,13 +52,6 @@ export default function SocialsContent() {
   const tgInitializedRef = useRef(false);
   const yandexInitializedRef = useRef(false);
 
-  // Set isMounted to true on client-side mount
-  useEffect(() => {
-    // Классический client-mount флаг: SSR-рендер и первый клиентский рендер
-    // должны отличаться, иначе гидратация виджетов ломается.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsMounted(true);
-  }, []);
 
   // Reset Telegram initialization flag when tgWidgetKey forces a reload
   useEffect(() => {
@@ -278,19 +272,11 @@ export default function SocialsContent() {
       onClick={() => void linkInApp(provider)}
       loading={nativeLinking === provider}
       disabled={nativeLinking !== null}
-      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 text-zinc-100 rounded-full w-full shadow font-medium"
+      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 text-zinc-100 rounded-full w-full shadow font-medium"
     >
       {lang?.app_link_account || 'Привязать'}
     </LoadingButton>
   );
-
-  const telegramContainer = useMemo(() => {
-    return <div id="telegram-widget-container" className="flex justify-center items-center min-h-[40px] w-full" />;
-  }, []);
-
-  const yandexContainer = useMemo(() => {
-    return <div className="rounded-full h-9 overflow-hidden w-full flex items-center justify-center relative min-h-[36px]" id="yandexbutton" />;
-  }, []);
 
   if (!isMounted || authLoading || !isAuthenticated || !user) {
     return (
@@ -305,7 +291,7 @@ export default function SocialsContent() {
         <div className="w-full max-w-3xl flex items-center gap-3">
           <Link
             href="/settings"
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
+            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
           >
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             {lang?.socialnetworks || 'Социальные сети'}
@@ -328,7 +314,7 @@ export default function SocialsContent() {
                   src="/img/socials/tg.png"
                   alt="Telegram logo"
                 />
-                <div className="rounded-full h-4 w-4 bg-green-500 flex items-center justify-center text-white duration-300 absolute -bottom-0.5 -right-0.5 shadow">
+                <div className="rounded-full h-4 w-4 bg-green-500 flex items-center justify-center text-white transition ease-[ease] duration-300 absolute -bottom-0.5 -right-0.5 shadow">
                   <Icon name="IC-check" className="h-3 w-3 fill-white" />
                 </div>
               </div>
@@ -342,7 +328,7 @@ export default function SocialsContent() {
             <LoadingButton
               onClick={handleDisconnectTelegram}
               loading={isUnlinkingTg}
-              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 disabled:opacity-50 text-zinc-200 rounded-full w-full font-medium"
+              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,border-color,color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 disabled:opacity-50 text-zinc-200 rounded-full w-full font-medium"
             >
               {lang?.unlink || 'Отвязать'}
             </LoadingButton>
@@ -368,7 +354,7 @@ export default function SocialsContent() {
                 </span>
               </div>
             </div>
-            {IS_NATIVE_APP ? renderLinkButton('telegram') : telegramContainer}
+            {IS_NATIVE_APP ? renderLinkButton('telegram') : <div id="telegram-widget-container" className="flex justify-center items-center min-h-[40px] w-full" />}
           </div>
         </div>
 
@@ -379,7 +365,7 @@ export default function SocialsContent() {
             <div className="flex items-start gap-3 w-full">
               <div className="relative rounded-2xl h-12 w-12 shrink-0 flex items-center justify-center">
                 <AppImage width={48} height={48} src="/img/socials/yandexlogo.png" className="w-12 h-12 shrink-0 shadow rounded-2xl object-cover" alt="Yandex logo" />
-                <div className="rounded-full h-4 w-4 bg-green-500 flex items-center justify-center text-white duration-300 absolute -bottom-0.5 -right-0.5 shadow">
+                <div className="rounded-full h-4 w-4 bg-green-500 flex items-center justify-center text-white transition ease-[ease] duration-300 absolute -bottom-0.5 -right-0.5 shadow">
                   <Icon name="IC-check" className="h-3 w-3 fill-white" />
                 </div>
               </div>
@@ -393,7 +379,7 @@ export default function SocialsContent() {
             <LoadingButton
               onClick={handleDisconnectYandex}
               loading={isUnlinkingYandex}
-              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 disabled:opacity-50 text-zinc-200 rounded-full w-full font-medium"
+              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,border-color,color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 disabled:opacity-50 text-zinc-200 rounded-full w-full font-medium"
             >
               {lang?.unlink || 'Отвязать'}
             </LoadingButton>
@@ -423,7 +409,7 @@ export default function SocialsContent() {
             )}
 
             <div className="w-full relative">
-              {IS_NATIVE_APP ? renderLinkButton('yandex') : yandexContainer}
+              {IS_NATIVE_APP ? renderLinkButton('yandex') : <div className="rounded-full h-9 overflow-hidden w-full flex items-center justify-center relative min-h-[36px]" id="yandexbutton" />}
               {!IS_NATIVE_APP && yandexLoading && (
                 <div className="absolute inset-0 flex items-center justify-center bg-zinc-900/90 rounded-full">
                   <Icon name="IC-loader" className="w-5 h-5 inline animate-spin fill-purple-500" />
@@ -441,7 +427,7 @@ export default function SocialsContent() {
             aria-expanded={isNoticeOpen}
             aria-controls="socials-149fz-details"
             onClick={() => setIsNoticeOpen((prev) => !prev)}
-            className="flex w-full items-center justify-between gap-3 text-left cursor-pointer rounded-3xl active:scale-[0.99] duration-300"
+            className="flex w-full items-center justify-between gap-3 text-left cursor-pointer rounded-3xl active:scale-[0.99] transition-transform ease-[ease] duration-300"
           >
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <Icon name="IC-warning" className="w-6 h-6 shrink-0 fill-amber-400" />

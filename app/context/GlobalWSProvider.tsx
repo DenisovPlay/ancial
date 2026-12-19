@@ -1,5 +1,6 @@
 'use client';
 
+import { useIsClient } from '../lib/use-is-client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useAuth } from './AuthContext';
@@ -42,12 +43,7 @@ function NetStatusBanner() {
   const isVisible = !isBrowserOnline || wsStatus === 'reconnecting';
 
   // Лёгкий «connected» flash не нужен — пользователь просил плашку до восстановления
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    // Классический client-mount флаг: SSR-рендер и первый клиентский должны отличаться, иначе гидратация ломается.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   // Спиннер крутится, пока плашка видна или уезжает. Скрытая (visibility: hidden) плашка живёт на каждой
   // странице, а анимация у скрытого элемента не останавливается — без этого флага она жгла CPU постоянно.

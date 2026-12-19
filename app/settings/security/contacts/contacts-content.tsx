@@ -228,7 +228,7 @@ export default function ContactsSecurityContent() {
           <div className="w-full max-w-3xl flex items-center gap-3">
             <Link
               href="/settings/security"
-              className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
+              className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
             >
               <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
               {lang?.phoneandnumber || 'Телефон и почта'}
@@ -264,7 +264,7 @@ export default function ContactsSecurityContent() {
 
             <div className="flex gap-3 w-full justify-center">
               <button
-                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow font-medium"
+                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow font-medium"
                 onClick={() => setChangeModalOpen(true)}
                 type="button"
               >
@@ -273,7 +273,7 @@ export default function ContactsSecurityContent() {
 
               {!emailVerified ? (
                 <LoadingButton
-                  className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-full w-full shadow font-medium disabled:opacity-60"
+                  className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-full w-full shadow font-medium disabled:opacity-60"
                   loading={isSendingVerification}
                   success={isVerificationSent}
                   successText={lang?.done || 'Готово'}
@@ -299,7 +299,7 @@ export default function ContactsSecurityContent() {
                       width={48}
                     />
                     {hasYandexPhone ? (
-                      <div className="rounded-full h-4 w-4 bg-green-500 flex items-center justify-center text-white duration-300 absolute -bottom-0.5 -right-0.5 shadow">
+                      <div className="rounded-full h-4 w-4 bg-green-500 flex items-center justify-center text-white transition ease-[ease] duration-300 absolute -bottom-0.5 -right-0.5 shadow">
                         <Icon name="IC-check" className="h-3 w-3 fill-white" />
                       </div>
                     ) : null}
@@ -319,7 +319,7 @@ export default function ContactsSecurityContent() {
               </div>
 
               <Link
-                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 text-zinc-200 rounded-full w-full shadow font-medium"
+                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,border-color,color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 text-zinc-200 rounded-full w-full shadow font-medium"
                 href="/settings/socials"
               >
                 {lang?.unlink || 'Отвязать'}
@@ -346,7 +346,7 @@ export default function ContactsSecurityContent() {
                 </div>
               </div>
               <Link
-                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow font-medium"
+                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow font-medium"
                 href="/settings/socials"
               >
                 {lang?.yalink || 'Привязать Яндекс'}
@@ -392,7 +392,7 @@ export default function ContactsSecurityContent() {
           </form>
           <div className="gap-3 grid grid-cols-2 mt-3">
             <LoadingButton
-              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow text-lg disabled:opacity-60"
+              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow text-lg disabled:opacity-60"
               loading={isSavingContacts}
               loadingText={lang?.saving || 'Сохранение...'}
               onClick={changePhoneEmail}
@@ -400,7 +400,7 @@ export default function ContactsSecurityContent() {
               {lang?.save || 'Сохранить'}
             </LoadingButton>
             <button
-              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-700 hover:bg-zinc-800 text-zinc-100 rounded-full w-full shadow text-lg"
+              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-700 hover:bg-zinc-800 text-zinc-100 rounded-full w-full shadow text-lg"
               onClick={() => setChangeModalOpen(false)}
               type="button"
             >

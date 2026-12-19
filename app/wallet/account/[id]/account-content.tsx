@@ -229,9 +229,9 @@ export default function AccountContent({ accountId }: AccountContentProps) {
           </span>
         </div>
 
-        <div className="flex max-w-screen-2xl flex-col lg:flex-row gap-3 w-full duration-300">
-          <div className="flex flex-col gap-3 w-full lg:w-fit duration-300 shrink-0">
-            <div className="px-6 lg:-mx-3 -my-3 py-3 flex flex-nowrap gap-3 justify-center items-center w-full overflow-x-auto viewport duration-300">
+        <div className="flex max-w-screen-2xl flex-col lg:flex-row gap-3 w-full transition ease-[ease] duration-300">
+          <div className="flex flex-col gap-3 w-full lg:w-fit transition-[width] ease-[ease] duration-300 shrink-0">
+            <div className="px-6 lg:-mx-3 -my-3 py-3 flex flex-nowrap gap-3 justify-center items-center w-full overflow-x-auto viewport transition-[margin] ease-[ease] duration-300">
               <div className="shrink-0 p-3 flex flex-col border border-zinc-600/30 bg-zinc-800/70 rounded-3xl shadow-lg duration-300 w-48 lg:w-64 h-24 lg:h-32 animate-pulse">
                 <div className="w-24 lg:w-32 h-6 lg:h-8 bg-zinc-700/60 rounded-full mb-3" />
                 <div className="w-16 lg:w-24 h-4 bg-zinc-700/60 rounded-full" />
@@ -244,19 +244,19 @@ export default function AccountContent({ accountId }: AccountContentProps) {
               </div>
             </div>
 
-            <div className="sticky flex flex-col gap-3 w-full duration-300 shrink-0 lg:pt-0" style={{ zIndex: 98, top: '56px' }}>
-              <div className="px-3 lg:px-0 flex flex-nowrap justify-start items-center gap-3 overflow-x-auto viewport w-full duration-300">
+            <div className="sticky flex flex-col gap-3 w-full transition-[padding] ease-[ease] duration-300 shrink-0 lg:pt-0" style={{ zIndex: 98, top: '56px' }}>
+              <div className="px-3 lg:px-0 flex flex-nowrap justify-start items-center gap-3 overflow-x-auto viewport w-full transition-[padding] ease-[ease] duration-300">
                 <div className="h-9 w-32 bg-zinc-800/70 border border-zinc-600/30 rounded-3xl animate-pulse shrink-0" />
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 w-full duration-300 flex-grow">
-            <div className="flex gap-3 items-center w-full duration-300 px-3 lg:px-0">
-              <span className="text-xl lg:text-3xl font-bold text-white flex-grow shrink-0 duration-300">{strings.history}</span>
+          <div className="flex flex-col gap-3 w-full transition ease-[ease] duration-300 flex-grow">
+            <div className="flex gap-3 items-center w-full transition-[padding] ease-[ease] duration-300 px-3 lg:px-0">
+              <span className="text-xl lg:text-3xl font-bold text-white flex-grow shrink-0 transition-[font-size,line-height] ease-[ease] duration-300">{strings.history}</span>
             </div>
 
-            <div className="flex flex-col items-center justify-center w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl overflow-hidden duration-300 p-3 gap-3">
+            <div className="flex flex-col items-center justify-center w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl overflow-hidden transition-colors ease-[ease] duration-300 p-3 gap-3">
               {[1, 2, 3, 4].map((i) => (
                 <div key={i} className="flex items-center justify-between w-full animate-pulse py-1">
                   <div className="flex items-center gap-3">
@@ -288,17 +288,17 @@ export default function AccountContent({ accountId }: AccountContentProps) {
       <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
         <Link
           href="/wallet"
-          className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+          className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
         >
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
           {strings.bankaccount}
         </Link>
       </div>
 
-      <div className="flex max-w-screen-2xl flex-col lg:flex-row gap-3 w-full duration-300">
-        <div className="flex flex-col gap-3 w-full lg:w-fit duration-300 shrink-0">
-          <div className="px-6 lg:-mx-3 -my-3 py-3 flex flex-nowrap gap-3 justify-center items-center w-full overflow-x-auto viewport duration-300">
-            <div className="shrink-0 p-3 flex flex-col border border-zinc-600/30 bg-zinc-800/70 rounded-3xl shadow-lg duration-300 w-48 lg:w-64 h-24 lg:h-32">
+      <div className="flex max-w-screen-2xl flex-col lg:flex-row gap-3 w-full transition ease-[ease] duration-300">
+        <div className="flex flex-col gap-3 w-full lg:w-fit transition-[width] ease-[ease] duration-300 shrink-0">
+          <div className="px-6 lg:-mx-3 -my-3 py-3 flex flex-nowrap gap-3 justify-center items-center w-full overflow-x-auto viewport transition-[margin] ease-[ease] duration-300">
+            <div className="shrink-0 p-3 flex flex-col border border-zinc-600/30 bg-zinc-800/70 rounded-3xl shadow-lg transition-[height,width] ease-[ease] duration-300 w-48 lg:w-64 h-24 lg:h-32">
               <span className="lg:font-black text-white text-xl lg:text-3xl">
                 {currentAccount.balance}{' '}
                 <Icon name="IC-anci" className="w-6 h-6 lg:w-8 lg:h-8 inline fill-purple-500 -mt-1.5" />
@@ -313,18 +313,18 @@ export default function AccountContent({ accountId }: AccountContentProps) {
             </div>
           </div>
 
-          <div className="sticky flex flex-col gap-3 w-full duration-300 shrink-0 lg:pt-0" style={{ zIndex: 98, top: '56px' }}>
-            <div className="px-3 lg:px-0 flex flex-nowrap justify-start items-center gap-3 overflow-x-auto viewport w-full duration-300">
-              <button onClick={() => setIsTopupModalOpen(true)} className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:16px] hidden shrink-0 items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+          <div className="sticky flex flex-col gap-3 w-full transition-[padding] ease-[ease] duration-300 shrink-0 lg:pt-0" style={{ zIndex: 98, top: '56px' }}>
+            <div className="px-3 lg:px-0 flex flex-nowrap justify-start items-center gap-3 overflow-x-auto viewport w-full transition-[padding] ease-[ease] duration-300">
+              <button onClick={() => setIsTopupModalOpen(true)} className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:16px] hidden shrink-0 items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
                 <Icon name="IC-topup" className="fill-white w-5 h-5 inline" /> {strings.deposit}
               </button>
-              <button onClick={() => handleTopage(`/wallet/form?form=sendtouser&sender_id=${accountId}`)} className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:16px] hidden shrink-0 items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+              <button onClick={() => handleTopage(`/wallet/form?form=sendtouser&sender_id=${accountId}`)} className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:16px] hidden shrink-0 items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
                 <Icon name="IC-send" className="fill-white w-5 h-5 inline" /> {strings.send}
               </button>
-              <button onClick={() => setIsReceiveModalOpen(true)} className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:16px] hidden shrink-0 items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95">
+              <button onClick={() => setIsReceiveModalOpen(true)} className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:16px] hidden shrink-0 items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] hover:text-white shadow rounded-3xl cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
                 <Icon name="IC-send" className="fill-white w-5 h-5 inline rotate-180" /> {strings.receive}
               </button>
-              <button onClick={() => setIsCloseConfirmModalOpen(true)} className="bg-red-500/25 shrink-0 flex items-center gap-3 text-red-500 hover:bg-red-700/40 shadow rounded-3xl cursor-pointer py-1.5 px-3 duration-300 active:scale-95 border border-zinc-600/30">
+              <button onClick={() => setIsCloseConfirmModalOpen(true)} className="bg-red-500/25 shrink-0 flex items-center gap-3 text-red-500 hover:bg-red-700/40 shadow rounded-3xl cursor-pointer py-1.5 px-3 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30">
                 <Icon name="IC-times" className="fill-red-500 w-5 h-5" />
                 {strings.closeaccount}
               </button>
@@ -332,12 +332,12 @@ export default function AccountContent({ accountId }: AccountContentProps) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 w-full duration-300 flex-grow">
-          <div className="flex gap-3 items-center w-full duration-300 px-3 lg:px-0">
-            <span className="text-xl lg:text-3xl font-bold text-white flex-grow shrink-0 duration-300">{strings.history}</span>
+        <div className="flex flex-col gap-3 w-full transition ease-[ease] duration-300 flex-grow">
+          <div className="flex gap-3 items-center w-full transition-[padding] ease-[ease] duration-300 px-3 lg:px-0">
+            <span className="text-xl lg:text-3xl font-bold text-white flex-grow shrink-0 transition-[font-size,line-height] ease-[ease] duration-300">{strings.history}</span>
           </div>
 
-          <div className="flex flex-col items-center justify-center w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl overflow-hidden duration-300">
+          <div className="flex flex-col items-center justify-center w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl overflow-hidden transition-colors ease-[ease] duration-300">
             {transactions.length > 0 ? (
               <div className="w-full">
                 {transactions.map((trans, index) => (
@@ -389,7 +389,7 @@ export default function AccountContent({ accountId }: AccountContentProps) {
             type="submit"
             loading={topupLoading}
             loadingText={lang?.wait_loading || 'Подождите...'}
-            className="border border-zinc-600/30 flex items-center justify-center gap-3 px-4 py-3 text-lg duration-300 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow disabled:opacity-50"
+            className="border border-zinc-600/30 flex items-center justify-center gap-3 px-4 py-3 text-lg transition-[background-color,opacity] ease-[ease] duration-300 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow disabled:opacity-50"
           >
             {lang?.deposit || 'Пополнить'}
           </LoadingButton>
@@ -447,13 +447,13 @@ export default function AccountContent({ accountId }: AccountContentProps) {
             <button
               onClick={handleCloseAccount}
               disabled={closeLoading}
-              className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 active:scale-95 bg-red-600 hover:bg-red-500 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 bg-red-600 hover:bg-red-500 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold disabled:opacity-50"
             >
               {closeLoading ? (lang?.closing || 'Закрытие...') : (lang?.yes_close || 'Да, закрыть')}
             </button>
             <button
               onClick={() => setIsCloseConfirmModalOpen(false)}
-              className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-3xl cursor-pointer font-semibold border border-zinc-700"
+              className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-3xl cursor-pointer font-semibold border border-zinc-700"
             >
               {lang?.cancel || 'Отмена'}
             </button>

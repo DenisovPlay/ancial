@@ -31,7 +31,7 @@ export default function DeveloperWorkspacePage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className={creatorPageHeading}>{lang?.developer_page_title || 'Страница разработчика'}</h1>
         {profile ? (
-          <Link href="/creators/games/developer/edit" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black duration-300 hover:bg-zinc-200 active:scale-95">
+          <Link href="/creators/games/developer/edit" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-200 active:scale-95">
             {lang?.edit || 'Изменить'}
           </Link>
         ) : null}

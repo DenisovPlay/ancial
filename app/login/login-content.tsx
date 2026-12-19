@@ -213,7 +213,7 @@ export default function LoginPage() {
   return (
     <main className="md:min-h-screen flex items-center justify-center pb-24 lg:pb-3">
       <div className="flex flex-col w-full md:w-fit">
-        <div className="bg-purple-600/25 duration-300 text-purple-600 rounded-3xl rounded-b-none flex p-1 justify-center items-center pb-10 -mb-9 shadow">
+        <div className="bg-purple-600/25 transition ease-[ease] duration-300 text-purple-600 rounded-3xl rounded-b-none flex p-1 justify-center items-center pb-10 -mb-9 shadow">
           <span>
             <Icon name="IC-lock" className="w-5 h-5 inline fill-purple-600 mr-1" />
             <span>{lang?.checkdomain || 'Проверяйте домен'}</span>: <b>https://</b>{hostname}
@@ -221,7 +221,7 @@ export default function LoginPage() {
         </div>
 
         <div className="flex flex-col lg:grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden shadow-xl">
-          <div className="bg-zinc-900 duration-300 flex flex-col lg:max-w-xs p-3 gap-3 shadow">
+          <div className="bg-zinc-900 transition-[max-width] ease-[ease] duration-300 flex flex-col lg:max-w-xs p-3 gap-3 shadow">
             <div className="flex flex-row gap-3 items-center">
               <AppImage width={64} height={64} className="w-16 h-16 rounded-2xl inline" src="/img/zypo/logo-rounded.webp" alt="Logo" />
               <span className="text-zinc-200 text-lg">{lang?.loghello || 'Привет, добро пожаловать!'}</span>
@@ -260,7 +260,7 @@ export default function LoginPage() {
             )}
           </div>
 
-          <div className="bg-zinc-800 duration-300 flex flex-col gap-3 p-3 lg:max-w-xs justify-center items-center shadow">
+          <div className="bg-zinc-800 transition-[max-width] ease-[ease] duration-300 flex flex-col gap-3 p-3 lg:max-w-xs justify-center items-center shadow">
             {/* На шаге ввода кода 2FA цитата не нужна — прячем, как и поля логина. */}
             {!twofaChallenge && (
               <span className="text-zinc-200 text-lg font-bold w-full">
@@ -285,7 +285,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => { setTwofaChallenge(null); setCode(''); setUseRecovery(false); setError(null); setCodeInfo(null); setResendIn(0); }}
-                  className="flex items-center gap-1.5 text-zinc-200 text-lg font-bold hover:text-white duration-300 active:scale-95 cursor-pointer w-fit"
+                  className="flex items-center gap-1.5 text-zinc-200 text-lg font-bold hover:text-white transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer w-fit"
                 >
                   <Icon name="IC-chevron-left" className="w-6 h-6 fill-current shrink-0" />
                   {lang?.twofa_login_title || 'Подтверждение входа'}
@@ -311,7 +311,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => { if (twofaChallenge) void sendLoginCode(twofaChallenge); }}
-                      className="shrink-0 text-xs font-medium text-purple-400 hover:text-purple-300 cursor-pointer duration-300 active:scale-95"
+                      className="shrink-0 text-xs font-medium text-purple-400 hover:text-purple-300 cursor-pointer transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95"
                     >
                       {lang?.twofa_resend || 'Отправить снова'}
                     </button>
@@ -350,7 +350,7 @@ export default function LoginPage() {
                 type="submit"
                 loading={isLoading}
                 spinnerClassName="w-5 h-5 fill-current"
-                className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center bg-purple-500 hover:bg-purple-600 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-bold uppercase cursor-pointer text-white"
+                className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center bg-purple-500 hover:bg-purple-600 active:scale-95 disabled:opacity-50 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 px-3 py-2 font-bold uppercase cursor-pointer text-white"
               >
                 {lang?.twofa_confirm || 'Подтвердить'}
               </LoadingButton>
@@ -358,7 +358,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => { setUseRecovery(!useRecovery); setCode(''); setError(null); }}
-                className="rounded-3xl border border-transparent text-purple-400 hover:text-purple-300 text-sm cursor-pointer duration-300 active:scale-95"
+                className="rounded-3xl border border-transparent text-purple-400 hover:text-purple-300 text-sm cursor-pointer transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95"
               >
                 {useRecovery
                   ? (lang?.twofa_use_code || 'Использовать код из приложения')
@@ -399,7 +399,7 @@ export default function LoginPage() {
                 type="submit"
                 loading={isLoading}
                 spinnerClassName="w-5 h-5 fill-current"
-                className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center bg-purple-500 hover:bg-purple-600 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-bold uppercase cursor-pointer text-white"
+                className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center bg-purple-500 hover:bg-purple-600 active:scale-95 disabled:opacity-50 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 px-3 py-2 font-bold uppercase cursor-pointer text-white"
               >
                 {lang?.login || 'Войти'}
               </LoadingButton>
@@ -409,7 +409,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => void handlePasskeyLogin()}
                   disabled={isLoading}
-                  className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center gap-3 bg-zinc-900 hover:bg-zinc-800 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-medium cursor-pointer text-zinc-200"
+                  className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center gap-3 bg-zinc-900 hover:bg-zinc-800 active:scale-95 disabled:opacity-50 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 px-3 py-2 font-medium cursor-pointer text-zinc-200"
                 >
                   <Icon name="IC-lock" className="w-5 h-5 fill-current" />
                   {lang?.passkey_login || 'Вход с ключом'}

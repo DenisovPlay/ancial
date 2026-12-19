@@ -49,14 +49,15 @@ export default function PillsInput({
   const [active, setActive] = useState(-1);
 
   const byKey = useMemo(() => new Map(options.map((o) => [o.key, o])), [options]);
+  const selected = useMemo(() => new Set(value), [value]);
   const full = value.length >= max;
   const suggestions = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return options.filter((o) => !value.includes(o.key) && (!q || o.label.toLowerCase().includes(q)));
-  }, [options, query, value]);
+    return options.filter((o) => !selected.has(o.key) && (!q || o.label.toLowerCase().includes(q)));
+  }, [options, query, selected]);
 
   const add = (key: string) => {
-    if (full || value.includes(key)) return;
+    if (full || selected.has(key)) return;
     onChange([...value, key]);
     setQuery('');
     setActive(-1);
@@ -129,7 +130,7 @@ export default function PillsInput({
                   event.stopPropagation();
                   remove(key);
                 }}
-                className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-600 active:scale-95"
+                className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-600 active:scale-95"
               >
                 <Icon name="IC-times" className="h-3.5 w-3.5 fill-zinc-300" />
               </button>

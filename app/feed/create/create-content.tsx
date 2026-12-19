@@ -112,7 +112,7 @@ function CreatePostForm() {
   const [images, setImages] = useState<DraftImage[]>(() => draftImagesToState(initialDraft?.images ?? []));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedAuthorId, setSelectedAuthorId] = useState(initialDraft?.authorId ?? '0');
-  const [selectedTopic, setSelectedTopic] = useState(topicKey(initialDraft?.topic) ?? '');
+  const [selectedTopic, setSelectedTopic] = useState(() => topicKey(initialDraft?.topic) ?? '');
   const [title, setTitle] = useState(initialDraft?.title ?? '');
 
   // Виджеты

@@ -87,7 +87,7 @@ export function WithdrawModal({
               <button
                 type="button"
                 onClick={() => onClose()}
-                className="w-full mt-2 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-white rounded-3xl duration-300 font-medium"
+                className="w-full mt-2 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-white rounded-3xl transition-colors ease-[ease] duration-300 font-medium"
               >
                 {lang?.great || 'Отлично'}
               </button>
@@ -231,7 +231,7 @@ export function WithdrawModal({
                 <button
                   type="button"
                   onClick={() => onClose()}
-                  className="flex-1 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-full duration-300 text-sm font-medium border border-zinc-600/30 cursor-pointer active:scale-95"
+                  className="flex-1 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 text-sm font-medium border border-zinc-600/30 cursor-pointer active:scale-95"
                 >
                   {lang?.cancel || 'Отмена'}
                 </button>
@@ -240,7 +240,7 @@ export function WithdrawModal({
                   loading={withdrawLoading}
                   disabled={!withdrawAmount}
                   spinnerClassName="w-4 h-4 fill-current"
-                  className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-full duration-300 text-sm font-semibold flex items-center justify-center gap-3 border border-zinc-600/30"
+                  className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-full transition-[background-color,opacity] ease-[ease] duration-300 text-sm font-semibold flex items-center justify-center gap-3 border border-zinc-600/30"
                 >
                   {lang?.withdraw || 'Вывести'}
                 </LoadingButton>

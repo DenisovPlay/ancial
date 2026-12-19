@@ -10,7 +10,7 @@ export default function GuidesPage() {
   return (
     <div className="flex flex-col jusitify-center items-center gap-3 py-3">
         <div className="w-full max-w-4xl">
-            <Link href="/about/guides" className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"><Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" /> {lang?.guides} </Link>
+            <Link href="/about/guides" className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"><Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" /> {lang?.guides} </Link>
         </div>
         
         <div className="flex flex-col w-full max-w-4xl pb-64">
@@ -40,8 +40,8 @@ export default function GuidesPage() {
             
             <div className="w-full text-lg text-zinc-200 px-3 lg:px-0 pt-3 flex flex-col">
                 <span>Теперь рассмотрим <b className="text-lime-500">Creators</b> для публикации альбома:</span>
-                <span>1. <Link className="text-blue-500 hover:text-blue-600 cursor-pointer active:scale-95 duration-300" href="/pulse/my">Откройте</Link> вашу страницу в Pulse.</span>
-                <span>2. Найдите кнопку <Link className="text-blue-500 hover:text-blue-600 cursor-pointer active:scale-95 duration-300" href="/creators/pulse/">&quot;Creators&quot;</Link> и нажмите на нее.</span>
+                <span>1. <Link className="text-blue-500 hover:text-blue-600 cursor-pointer active:scale-95 transition-[color,scale,transform] ease-[ease] duration-300" href="/pulse/my">Откройте</Link> вашу страницу в Pulse.</span>
+                <span>2. Найдите кнопку <Link className="text-blue-500 hover:text-blue-600 cursor-pointer active:scale-95 transition-[color,scale,transform] ease-[ease] duration-300" href="/creators/pulse/">&quot;Creators&quot;</Link> и нажмите на нее.</span>
                 <AppImage width={768} height={332} sizes="(max-width: 420px) 100vw, 384px" src="/img/guides/publish-song/pulse-add-track3.png" loading="lazy" className="max-w-sm rounded-2xl shadow border border-zinc-600/30" alt="Guide step 3"/>
                 <span>3. В верхнем меню выберите &quot;Альбомы&quot; и нажмите на &quot;плюсик&quot;.</span>
                 <AppImage width={768} height={332} sizes="(max-width: 420px) 100vw, 384px" src="/img/guides/publish-song/pulse-add-track4.png" loading="lazy" className="max-w-sm rounded-2xl shadow border border-zinc-600/30" alt="Guide step 4"/>

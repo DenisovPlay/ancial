@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import Icon from '../../components/svg-icon';
 import type { LegalBlock, LegalDoc } from './documents/types';
 
-const LINK = 'text-blue-400 hover:text-blue-300 duration-300 break-words';
+const LINK = 'text-blue-400 hover:text-blue-300 transition-colors ease-[ease] duration-300 break-words';
 /** Ссылки внутри текста: [[адрес|текст]], почта и https://… */
 const INLINE_RE = /(\[\[[^\]|]+\|[^\]]+\]\]|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|https?:\/\/[^\s,)»;]+)/g;
 const SITE_ORIGIN = 'https://zypo.cc';
@@ -83,7 +83,7 @@ export default function LegalDocument({ doc }: { doc: LegalDoc }) {
   return (
     <div className="flex flex-col items-center gap-3 pt-3 pb-24 lg:pb-3 w-full">
       <div className="w-full max-w-3xl flex items-center">
-        <Link href="/about/legal" className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer">
+        <Link href="/about/legal" className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer">
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
           {isRu ? 'Документы' : 'Documents'}
         </Link>
@@ -102,7 +102,7 @@ export default function LegalDocument({ doc }: { doc: LegalDoc }) {
         <nav className="rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 flex flex-col gap-3" aria-label={isRu ? 'Содержание' : 'Contents'}>
           <span className="font-semibold text-white">{isRu ? 'Содержание' : 'Contents'}</span>
           {doc.sections.map((section) => (
-            <a key={section.id} href={`#${section.id}`} className="text-zinc-300 hover:text-white duration-300">{section.title}</a>
+            <a key={section.id} href={`#${section.id}`} className="text-zinc-300 hover:text-white transition-colors ease-[ease] duration-300">{section.title}</a>
           ))}
         </nav>
 

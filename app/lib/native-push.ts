@@ -83,16 +83,16 @@ export async function registerNativePush(channelName: string, categoryNames: Rec
     lights: true,
     vibration: true,
   }).catch((error: unknown) => console.error('Failed to create push channel', error));
-  for (const channel of NATIVE_PUSH_CATEGORY_CHANNELS) {
-    await PushNotifications.createChannel({
+  await Promise.all(NATIVE_PUSH_CATEGORY_CHANNELS.map(channel =>
+    PushNotifications.createChannel({
       id: channel.id,
       name: categoryNames[channel.nameKey] || channel.fallback,
       importance: channel.importance,
       visibility: 1,
       lights: true,
       vibration: true,
-    }).catch((error: unknown) => console.error(`Failed to create push channel ${channel.id}`, error));
-  }
+    }).catch((error: unknown) => console.error(`Failed to create push channel ${channel.id}`, error))
+  ));
 
   const handles: PluginListenerHandle[] = [];
   const token = await new Promise<string>((resolve, reject) => {

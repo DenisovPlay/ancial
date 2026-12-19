@@ -143,7 +143,7 @@ function GroupSkeleton() {
       <div className="w-full px-3">
         <div className="animate-pulse bg-zinc-700 h-8 w-48 rounded-full mt-3"></div>
       </div>
-      <div className="bg-zinc-900 border border-zinc-600/30 rounded-3xl flex flex-col w-full md:shadow duration-300">
+      <div className="bg-zinc-900 border border-zinc-600/30 rounded-3xl flex flex-col w-full md:shadow transition-[box-shadow] ease-[ease] duration-300">
         <div className="animate-pulse bg-zinc-700 h-32 lg:h-48 w-full rounded-t-3xl"></div>
         <div className="p-3 flex flex-col md:flex-row gap-3">
           <div className="flex gap-3 items-center flex-grow">
@@ -190,13 +190,13 @@ export default function GroupProfileContent({ link }: { link: string }) {
   const [hasMorePages, setHasMorePages] = useState(true);
   const [commentInput, setCommentInput] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
-  const [activeCommentsPost, setActiveCommentsPost] = useState<PostData | null>(null);
+  const activeCommentsPostRef = useRef<PostData | null>(null);
   const [isCommentsModalOpen, setIsCommentsModalOpen] = useState(false);
-  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const reportTargetRef = useRef<ReportTarget | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<PostData | null>(null);
+  const deleteTargetRef = useRef<PostData | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isSubscribersModalOpen, setIsSubscribersModalOpen] = useState(false);
   // Выбор файла сразу из системного окна, без промежуточных модалок (как отправка фото в чатах).
@@ -668,7 +668,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
   };
 
   const openCommentsModal = (post: PostData) => {
-    setActiveCommentsPost(post);
+    activeCommentsPostRef.current = post;
     commentsList.reset();
     setCommentInput('');
     setReplyTo(null);
@@ -684,10 +684,10 @@ export default function GroupProfileContent({ link }: { link: string }) {
   }, [updatePost]);
 
   const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
-    if (!activeCommentsPost) return false;
+    if (!activeCommentsPostRef.current) return false;
     const text = commentInput.trim();
     if (!text && !options?.mediaUrl) return false;
-    const postId = activeCommentsPost.id;
+    const postId = activeCommentsPostRef.current.id;
     const reply = replyTo;
     // Сразу очищаем поле: комментарий появится в списке до ответа сервера.
     setCommentInput('');
@@ -710,7 +710,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
   };
 
   const handleDeleteComment = async (comment: FeedComment): Promise<boolean> => {
-    const postId = activeCommentsPost?.id;
+    const postId = activeCommentsPostRef.current?.id;
     try {
       // Корневой удаляется вместе с ответами — счётчик уменьшаем на всё удалённое.
       const deleted = await commentsList.remove(comment);
@@ -733,9 +733,9 @@ export default function GroupProfileContent({ link }: { link: string }) {
   };
 
   const handleReport = async (reason: string) => {
-    if (!reportTarget) return;
+    if (!reportTargetRef.current) return;
 
-    const currentTarget = reportTarget;
+    const currentTarget = reportTargetRef.current;
     setIsReportModalOpen(false);
 
     try {
@@ -758,9 +758,9 @@ export default function GroupProfileContent({ link }: { link: string }) {
   };
 
   const handleDeletePost = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTargetRef.current) return;
 
-    const currentTarget = deleteTarget;
+    const currentTarget = deleteTargetRef.current;
     setIsDeleteModalOpen(false);
 
     try {
@@ -777,9 +777,9 @@ export default function GroupProfileContent({ link }: { link: string }) {
         currentPosts.filter((currentPost) => String(currentPost.id) !== String(currentTarget.id)),
       );
 
-      if (activeCommentsPost && String(activeCommentsPost.id) === String(currentTarget.id)) {
+      if (activeCommentsPostRef.current && String(activeCommentsPostRef.current.id) === String(currentTarget.id)) {
         setIsCommentsModalOpen(false);
-        setActiveCommentsPost(null);
+        activeCommentsPostRef.current = null;
       }
     } catch (nextError) {
       console.error('Delete post failed', nextError);
@@ -927,7 +927,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
           <div className="text-center text-zinc-200">{strings.blockedgroupdesc}</div>
           <Link
             href="/"
-            className="cursor-pointer px-4 py-2 rounded-3xl shadow bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 uppercase inline-block text-white"
+            className="cursor-pointer px-4 py-2 rounded-3xl shadow bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 uppercase inline-block text-white"
           >
             {strings.home}
           </Link>
@@ -940,12 +940,12 @@ export default function GroupProfileContent({ link }: { link: string }) {
             ${groupData.slnk}
           </span>
 
-          <div className="border border-zinc-600/30 border-b-0 md:border-b bg-zinc-900 md:rounded-3xl flex flex-col w-full md:shadow duration-300 rounded-t-3xl">
+          <div className="border border-zinc-600/30 border-b-0 md:border-b bg-zinc-900 md:rounded-3xl flex flex-col w-full md:shadow transition-[border-color,border-radius,box-shadow] ease-[ease] duration-300 rounded-t-3xl">
             <div className="relative group flex">
               {isAuthenticated && flag(groupData.is_creator) ? (
                 <ProfileMediaButton
                   loading={isUploadingCover}
-                  className="absolute top-3 right-3 h-8 w-8 lg:opacity-0 group-hover:opacity-100 duration-300 z-[20]"
+                  className="absolute top-3 right-3 h-8 w-8 lg:opacity-0 group-hover:opacity-100 transition-opacity ease-[ease] duration-300 z-[20]"
                   onClick={() => coverInputRef.current?.click()}
                 />
               ) : null}
@@ -970,7 +970,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
                   {flag(groupData.is_creator) ? (
                     <ProfileMediaButton
                       loading={isUploadingPhoto}
-                      className="absolute -top-3 -right-3 w-8 h-8 lg:opacity-0 group-hover:opacity-100 duration-300 z-[20]"
+                      className="absolute -top-3 -right-3 w-8 h-8 lg:opacity-0 group-hover:opacity-100 transition-opacity ease-[ease] duration-300 z-[20]"
                       onClick={() => photoInputRef.current?.click()}
                     />
                   ) : null}
@@ -980,7 +980,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
                     height={96}
                     src={currentAvatar}
                     alt=""
-                    className="block shadow duration-300 h-16 w-16 md:h-24 md:w-24 rounded-full object-cover"
+                    className="block shadow transition-[height,width] ease-[ease] duration-300 h-16 w-16 md:h-24 md:w-24 rounded-full object-cover"
                   />
                 </div>
 
@@ -1012,7 +1012,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
                     <button
                       type="button"
                       onClick={() => setIsCommunityManageOpen(true)}
-                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none"
+                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none"
                     >
                       <Icon name="IC-edit" className="w-6 h-6 fill-white inline mr-2" />
                       <span>{strings.edit}</span>
@@ -1023,7 +1023,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
                     <button
                       type="button"
                       onClick={() => void handleSubscription('sub')}
-                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-emerald-500 hover:bg-emerald-600 duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none"
+                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-emerald-500 hover:bg-emerald-600 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none"
                     >
                       <Icon name="IC-plus" className="w-6 h-6 inline fill-white mr-2" />
                       <span>{strings.follow}</span>
@@ -1034,7 +1034,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
                     <button
                       type="button"
                       onClick={() => void handleSubscription('unsub')}
-                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-red-500 hover:bg-red-600 duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none"
+                      className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-red-500 hover:bg-red-600 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none"
                     >
                       <Icon name="IC-times" className="w-6 h-6 inline fill-white mr-2" />
                       <span>{strings.unfollow}</span>
@@ -1061,13 +1061,13 @@ export default function GroupProfileContent({ link }: { link: string }) {
                     onPin={(post, nextValue) => void handlePin(post, nextValue)}
                     onComment={openCommentsModal}
                     onDelete={(post) => {
-                      setDeleteTarget(post);
+                      deleteTargetRef.current = post;
                       setIsDeleteModalOpen(true);
                     }}
                     onEdit={(post) => router.push(`/feed/edit?id=${post.id}`)}
                     onNavigate={(href) => router.push(href)}
                     onReport={(post) => {
-                      setReportTarget({ id: post.id, type: 2 });
+                      reportTargetRef.current = { id: post.id, type: 2 };
                       setIsReportModalOpen(true);
                     }}
                     onVote={handleVote}
@@ -1124,9 +1124,9 @@ export default function GroupProfileContent({ link }: { link: string }) {
               )}
 
               {hasOfficialGroups ? (
-                <div className="md:rounded-3xl md:border border-zinc-600/30 bg-zinc-900 flex flex-col items-center md:shadow duration-300 border-x border-b rounded-b-3xl">
+                <div className="md:rounded-3xl md:border border-zinc-600/30 bg-zinc-900 flex flex-col items-center md:shadow transition-[border-radius,box-shadow] ease-[ease] duration-300 border-x border-b rounded-b-3xl">
                   <div className="flex justify-start items-start w-full px-3 md:pt-3">
-                    <span className="text-zinc-300 text-lg font-thin duration-300">
+                    <span className="text-zinc-300 text-lg font-thin transition ease-[ease] duration-300">
                       {strings.officialgroups}
                     </span>
                   </div>
@@ -1238,7 +1238,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
         reveal={commentsList.revealTarget}
         onDelete={handleDeleteComment}
         onReport={(targetComment) => {
-          setReportTarget({ id: targetComment.id, type: 4 });
+          reportTargetRef.current = { id: targetComment.id, type: 4 };
           setIsReportModalOpen(true);
         }}
         onNavigateToUser={(username) => {

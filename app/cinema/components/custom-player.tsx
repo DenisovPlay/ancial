@@ -71,6 +71,16 @@ function formatTime(seconds: number): string {
   return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+// Некоторые провайдеры игнорируют первую команду до готовности видеопотока.
+function scheduleResume(seek: () => void) {
+  const first = window.setTimeout(seek, 150);
+  const retry = window.setTimeout(seek, 500);
+  return () => {
+    window.clearTimeout(first);
+    window.clearTimeout(retry);
+  };
+}
+
 export default function CustomPlayer({
   src,
   fallbackIframeSrc,
@@ -231,8 +241,7 @@ export default function CustomPlayer({
   useEffect(() => {
     if (!isFlixCDN) return;
 
-    let seekTimer1: ReturnType<typeof setTimeout> | null = null;
-    let seekTimer2: ReturnType<typeof setTimeout> | null = null;
+    let cancelResume: (() => void) | undefined;
 
     const handleIframeMessage = (e: MessageEvent) => {
       try {
@@ -260,12 +269,8 @@ export default function CustomPlayer({
             if (savedTime > 5 && savedTime < playback.duration - 15) {
               hasSeekedSavedTimeRef.current = true;
               updateCurrentTime(savedTime);
-              seekTimer1 = setTimeout(() => {
-                sendIframeCommand('seek', savedTime);
-              }, 150);
-              seekTimer2 = setTimeout(() => {
-                sendIframeCommand('seek', savedTime);
-              }, 500);
+              cancelResume?.();
+              cancelResume = scheduleResume(() => sendIframeCommand('seek', savedTime));
             }
           }
         }
@@ -298,8 +303,7 @@ export default function CustomPlayer({
 
     window.addEventListener('message', handleIframeMessage);
     return () => {
-      if (seekTimer1) clearTimeout(seekTimer1);
-      if (seekTimer2) clearTimeout(seekTimer2);
+      cancelResume?.();
       window.removeEventListener('message', handleIframeMessage);
     };
   }, [isFlixCDN, fallbackIframeSrc, movieId, season, episode, updateCurrentTime, updateDuration, getSavedTime, sendIframeCommand, maybeSaveProgress, onNextEpisode]);

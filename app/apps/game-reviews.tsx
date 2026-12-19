@@ -68,7 +68,7 @@ const labels = {
 } as const;
 
 const endpoint = '/apps/GameReviews.php';
-const buttonClass = 'w-fit cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-medium duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50';
+const buttonClass = 'w-fit cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-medium transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50';
 
 function postReview<T>(payload: Record<string, unknown>, signal: AbortSignal) {
   return AncialAPI.request<T>(endpoint, {
@@ -154,7 +154,7 @@ function GameReviewsContent({
   const [editing, setEditing] = useState(false);
   const [pagingFailed, setPagingFailed] = useState(false);
   const [reportTarget, setReportTarget] = useState<number | null>(null);
-  const [reported, setReported] = useState<number[]>([]);
+  const [reported, setReported] = useState(() => new Set<number>());
   const scrollSupported = typeof IntersectionObserver !== 'undefined';
   const canWrite = Boolean(fresh && signedIn && page?.can_review);
   const composerActive = canWrite && (!page?.mine || editing);
@@ -271,7 +271,7 @@ function GameReviewsContent({
     try {
       await postReview({ app_id: appId, action: 'report', review_id: id, reason }, signal);
       if (signal.aborted) return;
-      setReported(current => [...current, id]);
+      setReported(current => new Set(current).add(id));
       setReportTarget(null);
       showNote({ content: lang?.report_sent || 'Жалоба отправлена', type: 'success', time: 4 });
     } catch {
@@ -355,7 +355,7 @@ function GameReviewsContent({
         <ul className="flex flex-col gap-3">
           {reviews.map(review => {
             const own = review.id === page?.mine?.id;
-            const canReport = fresh && signedIn && !own && !reported.includes(review.id);
+            const canReport = fresh && signedIn && !own && !reported.has(review.id);
             return (
               <li key={review.id} className={reviewCardClass}>
                 <div className="flex min-w-0 items-center gap-3">
@@ -375,7 +375,7 @@ function GameReviewsContent({
                       ]} />
                     </Dropdown>
                   ) : canReport ? (
-                    <button type="button" onClick={() => setReportTarget(review.id)} aria-label={lang?.report || 'Пожаловаться'} data-tip={lang?.report || 'Пожаловаться'} className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700/50 active:scale-95">
+                    <button type="button" onClick={() => setReportTarget(review.id)} aria-label={lang?.report || 'Пожаловаться'} data-tip={lang?.report || 'Пожаловаться'} className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/50 active:scale-95">
                       <Icon name="IC-report" className="h-5 w-5 fill-white" />
                     </button>
                   ) : null}

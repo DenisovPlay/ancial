@@ -68,7 +68,7 @@ function Profile({ id }: { id: number }) {
           <h1 className={`wrap-break-word ${personalCollectionNameClass}`}>{profile.name}</h1>
           {profile.description ? <p className="max-w-2xl whitespace-pre-wrap wrap-break-word text-zinc-300">{profile.description}</p> : null}
           {community ? (
-            <Link href={`/$${community}`} className="w-fit self-center rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-semibold text-white duration-300 hover:bg-zinc-700 active:scale-95 lg:self-start">
+            <Link href={`/$${community}`} className="w-fit self-center rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-semibold text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 lg:self-start">
               {lang?.developer_page_visit || 'Сообщество'}
             </Link>
           ) : null}

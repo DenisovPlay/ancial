@@ -24,7 +24,7 @@ export default function Home() {
     return (
         <div className="flex flex-col justify-center items-center gap-3 pt-3 pb-24 lg:pb-3">
             <div className="w-full max-w-3xl flex items-center">
-                <Link href="/settings" className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"><Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />{`${lang?.about || 'О'} Zypo`}</Link>
+                <Link href="/settings" className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"><Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />{`${lang?.about || 'О'} Zypo`}</Link>
             </div>
 
             <div className="px-3 lg:px-0 w-full max-w-3xl hidden">
@@ -36,13 +36,13 @@ export default function Home() {
 
             <div ref={navScrollRef} className="drag-scroll overflow-x-auto viewport px-3 lg:px-0 w-full max-w-3xl sticky top-0 py-3 -my-3 bg-gradient-to-b from-black via-black/90 to-transparent z-40 flex flex-nowrap gap-3">
 
-                <Link href="/about/legal/" className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 duration-300 rounded-full">
+                <Link href="/about/legal/" className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full">
                     {lang?.documents}
                 </Link>
-                <Link href="/about/guides/" className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 duration-300 rounded-full">
+                <Link href="/about/guides/" className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full">
                     {lang?.guides}
                 </Link>
-                <Link href="/about/contacts" className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 duration-300 rounded-full">
+                <Link href="/about/contacts" className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full">
                     {lang?.contacts}
                 </Link>
 

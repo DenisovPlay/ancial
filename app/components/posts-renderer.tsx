@@ -3,7 +3,7 @@ import { coerceToFinite as toNumber } from '../lib/convert';
 
 import { usePathname, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useCopyToClipboard } from '../hooks/use-copy-to-clipboard';
 import { cn } from '../lib/cn';
 import { useMentionNavigation } from '../hooks/use-mention-navigation';
@@ -309,7 +309,7 @@ function ExpandablePostContent({
           type="button"
           id={`moretext${postId}`}
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="text-center text-purple-400 hover:text-purple-300 font-semibold cursor-pointer duration-200 py-1.5 mt-1 z-20 flex items-center justify-center gap-1 self-center text-sm"
+          className="text-center text-purple-400 hover:text-purple-300 font-semibold cursor-pointer transition-colors ease-[ease] duration-200 py-1.5 mt-1 z-20 flex items-center justify-center gap-1 self-center text-sm"
         >
           <span>{isExpanded ? strings.less : strings.more}</span>
           <Icon name="IC-chevron-down" className={cn('w-4 h-4 fill-current transition-transform duration-300', isExpanded && 'rotate-180')} />
@@ -507,25 +507,13 @@ const PostCardInner = memo(function PostCardInner({
     }, 300);
   }
 
+  const closeImageFromKeyboard = useEffectEvent(handleCloseImage);
   useEffect(() => {
     if (selectedImageIndex === null) return undefined;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (selectedImageIndex !== null) {
-          setClosingImageIndex(selectedImageIndex);
-        }
-        setSelectedImageIndex(null);
-
-        if (closingImageTimerRef.current !== null) {
-          window.clearTimeout(closingImageTimerRef.current);
-        }
-
-        closingImageTimerRef.current = window.setTimeout(() => {
-          setClosingImageIndex(null);
-          setCustomImages([]);
-          closingImageTimerRef.current = null;
-        }, 300);
+        closeImageFromKeyboard();
         return;
       }
 
@@ -823,12 +811,12 @@ const PostCardInner = memo(function PostCardInner({
     <>
       <div
         id={`postdiv${post.id}`}
-        className="cv-auto p-3 duration-300 rounded-3xl border border-zinc-600/30 bg-zinc-900 flex flex-col gap-3 w-full shadow text-zinc-100"
+        className="cv-auto p-3 transition ease-[ease] duration-300 rounded-3xl border border-zinc-600/30 bg-zinc-900 flex flex-col gap-3 w-full shadow text-zinc-100"
       >
         <div className="text-sm lg:text-base text-zinc-400 font-medium flex items-center gap-1.5 min-w-0">
           <Link
             href={authorHref}
-            className="active:scale-95 duration-300 w-10 h-10 rounded-3xl shadow cursor-pointer shrink-0 overflow-hidden"
+            className="active:scale-95 transition-transform ease-[ease] duration-300 w-10 h-10 rounded-3xl shadow cursor-pointer shrink-0 overflow-hidden"
             aria-label={post.author.name}
           >
             <AppImage width={40} height={40} src={post.author.img} fallbackSrc="/img/placeholders/user.png" alt="" className="block h-full w-full object-cover" />
@@ -837,7 +825,7 @@ const PostCardInner = memo(function PostCardInner({
           <div className="flex flex-col min-w-0 shrink">
             <Link
               href={authorHref}
-              className="cursor-pointer text-zinc-200 hover:text-zinc-100 active:scale-95 duration-300 font-medium flex items-center gap-1.5 text-left min-w-0"
+              className="cursor-pointer text-zinc-200 hover:text-zinc-100 active:scale-95 transition-[color,scale,transform] ease-[ease] duration-300 font-medium flex items-center gap-1.5 text-left min-w-0"
             >
               <AccountName user={post.author} nameClassName="font-medium" />
             </Link>
@@ -858,7 +846,7 @@ const PostCardInner = memo(function PostCardInner({
               <button
                 type="button"
                 onClick={handleDonate}
-                className="h-10 w-10 cursor-pointer border border-zinc-600/30 flex items-center justify-center gap-3 duration-300 active:scale-95 bg-zinc-700 hover:bg-zinc-800 rounded-full shadow shrink-0"
+                className="h-10 w-10 cursor-pointer border border-zinc-600/30 flex items-center justify-center gap-3 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-700 hover:bg-zinc-800 rounded-full shadow shrink-0"
               >
                 <Icon name="IC-donate" className="h-7 w-7 fill-white" />
               </button>
@@ -909,7 +897,7 @@ const PostCardInner = memo(function PostCardInner({
                   aria-label={strings.edit}
                   data-tip={strings.edit}
                   onClick={handleEdit}
-                  className="flex h-10 w-full cursor-pointer items-center justify-center rounded-3xl border border-transparent bg-zinc-700/0 text-white duration-150 hover:border-zinc-600/30 hover:bg-zinc-700/95 hover:shadow active:scale-95"
+                  className="flex h-10 w-full cursor-pointer items-center justify-center rounded-3xl border border-transparent bg-zinc-700/0 text-white transition-[background-color,border-color,box-shadow,scale,transform] ease-[ease] duration-150 hover:border-zinc-600/30 hover:bg-zinc-700/95 hover:shadow active:scale-95"
                 >
                   <Icon name="IC-edit" className="h-6 w-6 fill-white" />
                 </button>
@@ -918,7 +906,7 @@ const PostCardInner = memo(function PostCardInner({
                   aria-label={strings.delete}
                   data-tip={strings.delete}
                   onClick={handleDelete}
-                  className="flex h-10 w-full cursor-pointer items-center justify-center rounded-3xl border border-transparent bg-zinc-700/0 text-white duration-150 hover:border-zinc-600/30 hover:bg-zinc-700/95 hover:shadow active:scale-95"
+                  className="flex h-10 w-full cursor-pointer items-center justify-center rounded-3xl border border-transparent bg-zinc-700/0 text-white transition-[background-color,border-color,box-shadow,scale,transform] ease-[ease] duration-150 hover:border-zinc-600/30 hover:bg-zinc-700/95 hover:shadow active:scale-95"
                 >
                   <Icon name="IC-times" className="h-6 w-6 fill-white" />
                 </button>
@@ -961,7 +949,7 @@ const PostCardInner = memo(function PostCardInner({
           <Link
             id={`titleblock${post.id}`}
             href={postHref}
-            className="block text-lg lg:text-xl text-zinc-100 font-bold hover:text-zinc-300 duration-300 cursor-pointer"
+            className="block text-lg lg:text-xl text-zinc-100 font-bold hover:text-zinc-300 transition-[color,font-size,line-height] ease-[ease] duration-300 cursor-pointer"
             dangerouslySetInnerHTML={{ __html: displayTitle ?? '' }}
           />
         ))}
@@ -1126,7 +1114,7 @@ const PostCardInner = memo(function PostCardInner({
             <button
               type="button"
               onClick={handleBookmark}
-              className="ml-3 inline-flex items-center gap-1 active:scale-95 duration-300 hover:text-white"
+              className="ml-3 inline-flex items-center gap-1 active:scale-95 transition-[color,scale,transform] ease-[ease] duration-300 hover:text-white"
               aria-label="Bookmark post"
             >
               <Icon name={isBookmarked ? 'IC-bookmark-filled' : 'IC-bookmark'} className={cn(
@@ -1146,7 +1134,7 @@ const PostCardInner = memo(function PostCardInner({
             <button
               type="button"
               onClick={() => navigateTo(`/feed?topic=${encodeURIComponent(topicKey(post.tags) ?? post.tags ?? '')}`)}
-              className="bg-zinc-800/80 text-zinc-200 border border-zinc-600/30 rounded-3xl px-2 py-1 text-sm font-medium shadow duration-300 cursor-pointer active:scale-95 hover:bg-zinc-700"
+              className="bg-zinc-800/80 text-zinc-200 border border-zinc-600/30 rounded-3xl px-2 py-1 text-sm font-medium shadow transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95 hover:bg-zinc-700"
             >
               {topicLabel(post.tags, authLang)}
             </button>

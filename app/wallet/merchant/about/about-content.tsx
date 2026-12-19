@@ -284,7 +284,7 @@ function AboutContentInner() {
       <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
         <Link
           href="/wallet/merchant"
-          className="w-fit text-2xl lg:text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer min-w-0"
+          className="w-fit text-2xl lg:text-3xl font-extralight hover:text-zinc-300 transition-[color,font-size,line-height,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer min-w-0"
         >
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline shrink-0" />
           <span className="truncate">{merchant.name}</span>
@@ -338,7 +338,7 @@ function AboutContentInner() {
           <button
             type="button"
             onClick={handleWithdrawClick}
-            className="border border-zinc-600/30 cursor-pointer shrink-0 flex items-center justify-center px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow font-medium"
+            className="border border-zinc-600/30 cursor-pointer shrink-0 flex items-center justify-center px-4 py-2 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow font-medium"
           >
             {lang?.withdraw || 'Вывести'}
           </button>
@@ -412,7 +412,7 @@ function AboutContentInner() {
             <button
               type="submit"
               disabled={saveLoading}
-              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2.5 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow disabled:opacity-50 font-semibold"
+              className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2.5 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow disabled:opacity-50 font-semibold"
             >
               {saveLoading ? (lang?.saving || 'Сохранение...') : (lang?.save || 'Сохранить')}
             </button>
@@ -428,7 +428,7 @@ function AboutContentInner() {
               orders.map((order) => (
                 <div
                   key={order.id}
-                  className="w-full flex items-center gap-3 p-3 hover:bg-zinc-700/50 duration-300 text-left"
+                  className="w-full flex items-center gap-3 p-3 hover:bg-zinc-700/50 transition-colors ease-[ease] duration-300 text-left"
                 >
                   <div className="flex flex-col min-w-0 flex-1 gap-3">
                     <span className="font-semibold text-white text-sm md:text-base truncate">

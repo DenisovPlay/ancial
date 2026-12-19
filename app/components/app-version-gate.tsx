@@ -75,7 +75,7 @@ export default function AppVersionGate() {
         <button
           type="button"
           onClick={openStore}
-          className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2.5 text-zinc-100 duration-300 hover:bg-purple-800 active:scale-95"
+          className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2.5 text-zinc-100 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-800 active:scale-95"
         >
           {lang?.app_update_button || 'Обновить'}
         </button>
@@ -97,14 +97,14 @@ export default function AppVersionGate() {
             }
             setUpdate(null);
           }}
-          className="cursor-pointer rounded-full px-3 py-2 text-sm text-zinc-300 duration-300 hover:bg-zinc-800 active:scale-95"
+          className="cursor-pointer rounded-full px-3 py-2 text-sm text-zinc-300 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95"
         >
           {lang?.app_update_later || 'Позже'}
         </button>
         <button
           type="button"
           onClick={openStore}
-          className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-3 py-2 text-sm text-zinc-100 duration-300 hover:bg-purple-800 active:scale-95"
+          className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-3 py-2 text-sm text-zinc-100 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-800 active:scale-95"
         >
           {lang?.app_update_button || 'Обновить'}
         </button>

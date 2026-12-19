@@ -125,7 +125,7 @@ function PulseHistoryRow({
     <button
       type="button"
       onClick={isTrack ? onPlayTrack : onOpenPlaylist}
-      className="group flex w-full cursor-pointer items-center gap-3 rounded-3xl text-left duration-300 hover:bg-zinc-800 hover:pr-3 active:scale-[0.99]"
+      className="group flex w-full cursor-pointer items-center gap-3 rounded-3xl text-left transition-[background-color,padding,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 hover:pr-3 active:scale-[0.99]"
     >
       <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl">
         <PulseCoverImage
@@ -347,7 +347,7 @@ export default function PulseMyContent() {
         <span className={personalCollectionSectionTitleClass}>{lang?.mylibrary || 'Моя библиотека'}</span>
         <Link
           href="/pulse/library"
-          className="flex shrink-0 cursor-pointer items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900/20 px-3 py-1.5 text-zinc-300 shadow duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
+          className="flex shrink-0 cursor-pointer items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900/20 px-3 py-1.5 text-zinc-300 shadow transition-[background-color,color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
         >
           <Icon name="IC-chevron-right" className="inline fill-current h-5 w-5" />
           <span>{lang?.all || 'Все'}</span>
@@ -380,7 +380,7 @@ export default function PulseMyContent() {
         <button
           type="button"
           onClick={() => void deleteHistory()}
-          className="flex shrink-0 cursor-pointer items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900/20 px-3 py-1.5 text-zinc-300 shadow duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
+          className="flex shrink-0 cursor-pointer items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900/20 px-3 py-1.5 text-zinc-300 shadow transition-[background-color,color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
         >
           {lang?.clear || 'Очистить'}
         </button>

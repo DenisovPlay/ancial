@@ -22,7 +22,7 @@ export function SearchSection({ children, lang, onMore, title }: { children: Rea
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-zinc-100 lg:text-xl">{title}</h2>
         {onMore ? (
-          <button type="button" onClick={onMore} className="cursor-pointer rounded-full px-3 py-1.5 text-sm text-zinc-300 duration-300 hover:bg-zinc-800 hover:text-white active:scale-95">
+          <button type="button" onClick={onMore} className="cursor-pointer rounded-full px-3 py-1.5 text-sm text-zinc-300 transition-[background-color,color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 hover:text-white active:scale-95">
             {lang?.search_show_all || 'Показать все'}
           </button>
         ) : null}
@@ -44,7 +44,7 @@ export function SearchRail({ children }: { children: ReactNode }) {
 
 export function PersonTile({ user }: { user: SearchUser }) {
   return (
-    <Link href={userHref(user)} className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 duration-300 active:scale-95">
+    <Link href={userHref(user)} className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 transition-transform ease-[ease] duration-300 active:scale-95">
       <AppImage width={64} height={64} src={user.img || '/img/placeholders/user.png'} fallbackSrc="/img/placeholders/user.png" alt="" className="block h-16 w-16 rounded-full border border-zinc-600/30 object-cover shadow" />
       <span className="w-20 truncate text-center text-sm text-zinc-300">{user.name || user.username}</span>
     </Link>
@@ -53,7 +53,7 @@ export function PersonTile({ user }: { user: SearchUser }) {
 
 export function GroupTile({ group }: { group: SearchGroup }) {
   return (
-    <Link href={groupHref(group)} className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 duration-300 active:scale-95">
+    <Link href={groupHref(group)} className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 transition-transform ease-[ease] duration-300 active:scale-95">
       <AppImage width={64} height={64} src={group.img || '/img/placeholders/group.png'} fallbackSrc="/img/placeholders/group.png" alt="" className="block h-16 w-16 rounded-full border border-zinc-600/30 object-cover shadow" />
       <span className="w-20 truncate text-center text-sm text-zinc-300">{group.name}</span>
     </Link>
@@ -62,7 +62,7 @@ export function GroupTile({ group }: { group: SearchGroup }) {
 
 export function AppTile({ app }: { app: SearchApp }) {
   return (
-    <Link href={`/apps?q=${encodeURIComponent(app.name)}`} className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 duration-300 active:scale-95">
+    <Link href={`/apps?q=${encodeURIComponent(app.name)}`} className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 transition-transform ease-[ease] duration-300 active:scale-95">
       <AppImage width={64} height={64} src={app.img || '/img/placeholders/group.png'} fallbackSrc="/img/placeholders/group.png" alt="" className="block h-16 w-16 rounded-3xl border border-zinc-600/30 object-cover shadow" />
       <span className="w-20 truncate text-center text-sm text-zinc-300">{app.name}</span>
     </Link>
@@ -164,7 +164,7 @@ export function InfoboxCard({ box, stacked = false }: { box: SearchInfobox; stac
         {box.links.length > 0 ? (
           <div className="flex flex-wrap gap-3">
             {box.links.map((link) => (
-              <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="cursor-pointer rounded-full border border-zinc-600/30 px-3 py-1.5 text-xs text-zinc-200 duration-300 hover:bg-zinc-800 active:scale-95">
+              <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="cursor-pointer rounded-full border border-zinc-600/30 px-3 py-1.5 text-xs text-zinc-200 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95">
                 {link.title}
               </a>
             ))}
@@ -184,7 +184,7 @@ export function ImageGrid({ images, onOpen }: { images: SearchImageResult[]; onO
           key={image.img}
           type="button"
           onClick={() => onOpen(index)}
-          className="group relative mb-3 block w-full break-inside-avoid cursor-pointer overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-900 duration-300 active:scale-95"
+          className="group relative mb-3 block w-full break-inside-avoid cursor-pointer overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-900 transition-transform ease-[ease] duration-300 active:scale-95"
         >
           <AppImage
             width={image.width > 0 ? Math.min(image.width, 480) : 480}
@@ -194,7 +194,7 @@ export function ImageGrid({ images, onOpen }: { images: SearchImageResult[]; onO
             alt={image.title}
             className="block h-auto w-full object-cover"
           />
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-3 pb-1.5 pt-6 text-xs text-zinc-200 opacity-0 duration-300 group-hover:opacity-100">
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-3 pb-1.5 pt-6 text-xs text-zinc-200 opacity-0 transition-opacity ease-[ease] duration-300 group-hover:opacity-100">
             {image.host}
           </span>
         </button>

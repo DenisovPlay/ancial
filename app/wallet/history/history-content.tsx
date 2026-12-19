@@ -195,13 +195,13 @@ export default function HistoryContent() {
         </span>
         <Link
           href="/wallet"
-          className="hidden lg:flex shrink-0 px-3 lg:px-0 w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 items-center gap-1.5 cursor-pointer"
+          className="hidden lg:flex shrink-0 px-3 lg:px-0 w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 items-center gap-1.5 cursor-pointer"
         >
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
           {strings.history}
         </Link>
         <div className="flex-grow hidden lg:flex" />
-        <div ref={filterButtonsRef} className="overflow-auto px-3 md:px-0 py-3 -my-3 flex viewport duration-300">
+        <div ref={filterButtonsRef} className="overflow-auto px-3 md:px-0 py-3 -my-3 flex viewport transition-[padding] ease-[ease] duration-300">
           <div className="flex flex-row flex-nowrap gap-3">
             {filterButtons.map((filter) => {
               const isActive = activeFilter === filter.id;
@@ -227,8 +227,8 @@ export default function HistoryContent() {
         </div>
       </div>
 
-      <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl duration-300 shrink-0">
-        <div className="relative flex flex-col items-center justify-center w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl overflow-hidden duration-300">
+      <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl transition ease-[ease] duration-300 shrink-0">
+        <div className="relative flex flex-col items-center justify-center w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl overflow-hidden transition-colors ease-[ease] duration-300">
           {isRefreshing ? (
             <div className="absolute inset-x-0 top-0 h-0.5 bg-zinc-700/70 overflow-hidden z-[2]">
               <div className="h-full w-1/3 bg-purple-500 animate-[pulse_0.9s_ease-in-out_infinite]" />

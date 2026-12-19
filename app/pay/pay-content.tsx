@@ -223,7 +223,7 @@ export default function PayContent() {
       <div className={`w-full min-h-screen bg-black flex flex-col items-center justify-center p-3 text-zinc-100 ${inter.className}`}>
         <span
           onClick={handleBack}
-          className="mb-3 w-fit text-sm font-extralight hover:text-zinc-200 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer text-zinc-300"
+          className="mb-3 w-fit text-sm font-extralight hover:text-zinc-200 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer text-zinc-300"
         >
           <Icon name="IC-chevron-left" className="w-4 h-4 fill-zinc-300 inline" />
           {backButtonText}
@@ -268,7 +268,7 @@ export default function PayContent() {
     <div className={`w-full min-h-screen bg-black flex items-center lg:justify-center flex-col p-3 text-zinc-100 ${inter.className}`}>
       <span
         onClick={handleBack}
-        className="mb-3 mt-3 w-fit text-sm font-extralight hover:text-zinc-200 duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer text-zinc-300"
+        className="mb-3 mt-3 w-fit text-sm font-extralight hover:text-zinc-200 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer text-zinc-300"
       >
         <Icon name="IC-chevron-left" className="w-4 h-4 fill-zinc-300 inline" />
         {backButtonText}
@@ -351,7 +351,7 @@ export default function PayContent() {
                   <div
                     key={gateway.id}
                     onClick={() => handleSelectGateway(gateway)}
-                    className="border border-zinc-600/30 relative group shrink-0 p-1.5 flex items-center gap-1.5 justify-center bg-zinc-800/70 rounded-3xl shadow-lg hover:scale-105 active:scale-95 duration-300 cursor-pointer"
+                    className="border border-zinc-600/30 relative group shrink-0 p-1.5 flex items-center gap-1.5 justify-center bg-zinc-800/70 rounded-3xl shadow-lg hover:scale-105 active:scale-95 transition-transform ease-[ease] duration-300 cursor-pointer"
                   >
                     {merchant.fee_paid === 'user' && gateway.fee_text && (
                       <span className={`shadow-2xl px-1.5 py-0.5 rounded-full text-xs absolute -top-1.5 -right-1.5 duration-300 ${getFeeBadgeClass(gateway.fee_color)}`}>
@@ -406,7 +406,7 @@ export default function PayContent() {
               {order.gateway_url ? (
                 <a
                   href={order.gateway_url}
-                  className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-base lg:text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl w-full shadow text-center"
+                  className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-base lg:text-lg transition-[background-color,font-size,line-height,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl w-full shadow text-center"
                 >
                   {gateway_pending?.name
                     ? (lang?.pay_to_gateway ? lang.pay_to_gateway.replace('{gateway}', gateway_pending.name) : `В ${gateway_pending.name}`)
@@ -423,7 +423,7 @@ export default function PayContent() {
 
               <button
                 onClick={handleChangeMethod}
-                className="border border-zinc-600/30 flex items-center justify-center gap-3 px-4 py-2 text-base lg:text-lg duration-300 bg-zinc-700 text-zinc-400 cursor-not-allowed opacity-50 rounded-3xl w-full shadow"
+                className="border border-zinc-600/30 flex items-center justify-center gap-3 px-4 py-2 text-base lg:text-lg transition-[font-size,line-height] ease-[ease] duration-300 bg-zinc-700 text-zinc-400 cursor-not-allowed opacity-50 rounded-3xl w-full shadow"
               >
                 {lang?.pay_change_method || 'Изменить способ'}
               </button>
@@ -442,7 +442,7 @@ export default function PayContent() {
             {merchant.s_url && (
               <a
                 href={getSuccessUrl()}
-                className="mt-2 border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl w-full shadow text-center"
+                className="mt-2 border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl w-full shadow text-center"
               >
                 {lang?.pay_to_store || 'В магазин'}
               </a>
@@ -461,7 +461,7 @@ export default function PayContent() {
             {merchant.e_url && (
               <a
                 href={getFailedUrl()}
-                className="mt-2 border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl w-full shadow text-center"
+                className="mt-2 border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl w-full shadow text-center"
               >
                 {lang?.pay_to_store || 'В магазин'}
               </a>
@@ -533,13 +533,13 @@ export default function PayContent() {
       <div className="flex items-center justify-center gap-3 lg:gap-6 p-3 pt-1.5 text-xs flex-wrap">
         <Link
           href="/about/contacts"
-          className="shrink-0 text-zinc-500 hover:text-zinc-300 active:scale-95 cursor-pointer duration-300"
+          className="shrink-0 text-zinc-500 hover:text-zinc-300 active:scale-95 cursor-pointer transition-[color,scale,transform] ease-[ease] duration-300"
         >
           {lang?.pay_support || 'Поддержка'}
         </Link>
         <Link
           href="/about/legal/wallet"
-          className="shrink-0 text-zinc-500 hover:text-zinc-300 active:scale-95 cursor-pointer duration-300"
+          className="shrink-0 text-zinc-500 hover:text-zinc-300 active:scale-95 cursor-pointer transition-[color,scale,transform] ease-[ease] duration-300"
         >
           {lang?.pay_terms || 'Условия использования'}
         </Link>
@@ -547,7 +547,7 @@ export default function PayContent() {
           target="_blank"
           rel="noopener noreferrer"
           href="https://pay.ancial.ru/"
-          className="shrink-0 text-zinc-500 hover:text-zinc-300 active:scale-95 cursor-pointer duration-300"
+          className="shrink-0 text-zinc-500 hover:text-zinc-300 active:scale-95 cursor-pointer transition-[color,scale,transform] ease-[ease] duration-300"
         >
           {lang?.pay_connect || 'Подключиться'}
         </a>

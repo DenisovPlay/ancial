@@ -124,7 +124,7 @@ export default function PulsePlaylistEditorModal({
       title={isEditing ? (lang?.editplaylist || 'Редактировать плейлист') : (lang?.createplaylist || 'Создать плейлист')}
     >
       <div className="flex items-center gap-3">
-        <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-zinc-600/30 bg-zinc-800 duration-300 hover:bg-zinc-700/80 active:scale-95">
+        <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-zinc-600/30 bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/80 active:scale-95">
           <input
             accept="image/*"
             className="hidden"
@@ -146,7 +146,7 @@ export default function PulsePlaylistEditorModal({
 
         <div className="flex flex-grow flex-col gap-1">
           <span className="text-sm text-zinc-500">{lang?.playlistcover || 'Обложка плейлиста'}</span>
-          <label className="cursor-pointer text-sm text-purple-400 duration-150 hover:text-purple-300">
+          <label className="cursor-pointer text-sm text-purple-400 transition-colors ease-[ease] duration-150 hover:text-purple-300">
             {lang?.uploadcover || 'Загрузить обложку'}
             <input
               accept="image/*"

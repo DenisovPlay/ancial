@@ -95,7 +95,7 @@ export function ChatInfoSubpage({
                       type="button"
                       onClick={onBack ?? onClose}
                       aria-label={backLabel || 'Назад'}
-                      className="pointer-events-auto w-fit min-w-0 max-w-full text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
+                      className="pointer-events-auto w-fit min-w-0 max-w-full text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
                     >
                       <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline shrink-0" />
                       <span className="truncate">{title}</span>
@@ -152,7 +152,7 @@ export function InfoSectionList<T extends string>({ onOpen, sections }: { onOpen
           key={key}
           type="button"
           onClick={() => onOpen(key)}
-          className="flex w-full cursor-pointer items-center gap-3 p-3 text-left transition-all duration-300 hover:bg-white/10 active:scale-95 active:rounded-3xl"
+          className="flex w-full cursor-pointer items-center gap-3 p-3 text-left transition-[background-color,border-radius,scale,transform] duration-300 hover:bg-white/10 active:scale-95 active:rounded-3xl"
         >
           <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', bg)}>
             <Icon name={icon} className={cn('h-6 w-6', fill)} />
@@ -213,7 +213,7 @@ export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind
                 key={`${item.message_id}-${index}`}
                 type="button"
                 onClick={() => setViewerIndex(index)}
-                className="relative aspect-square cursor-pointer overflow-hidden rounded-3xl bg-zinc-800 duration-300 hover:opacity-80 active:scale-95"
+                className="relative aspect-square cursor-pointer overflow-hidden rounded-3xl bg-zinc-800 transition-[opacity,scale,transform] ease-[ease] duration-300 hover:opacity-80 active:scale-95"
               >
                 <AppImage fill sizes="(max-width: 640px) 30vw, (max-width: 1280px) 22vw, 260px" src={apiUrl(normalizeAssetUrl(item.url, ''))} alt="" className="object-cover" />
               </button>
@@ -229,7 +229,7 @@ export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind
                   key={`${item.message_id}-${index}`}
                   href={internal ?? `/redirect?link=${encodeURIComponent(url)}`}
                   {...(internal ? {} : { rel: 'noopener noreferrer', target: '_blank' })}
-                  className="flex cursor-pointer items-center gap-3 rounded-3xl p-1.5 duration-300 hover:bg-zinc-800 active:scale-95"
+                  className="flex cursor-pointer items-center gap-3 rounded-3xl p-1.5 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95"
                 >
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-zinc-700">
                     <Icon name="IC-link" className="h-6 w-6 fill-zinc-200" />

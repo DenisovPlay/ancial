@@ -43,7 +43,7 @@ export function AppCatalogGrid({ apps, onOpen }: {
             {app.cover
               ? <AppImage width={611} height={785} sizes="(max-width: 768px) 50vw, 256px" alt="" className={`${posterClass} object-cover`} src={app.cover} />
               : <div className={`${posterClass} flex items-center justify-center bg-zinc-800`}><Icon name="IC-app-gamepad" className="size-12 fill-zinc-400" /></div>}
-            <div className="glass-panel [--glass-blur:0px] group-hover:[--glass-blur:12px] group-focus-visible:[--glass-blur:12px] absolute inset-0 flex scale-0 flex-col rounded-3xl opacity-0 duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100">
+            <div className="glass-panel [--glass-blur:0px] group-hover:[--glass-blur:12px] group-focus-visible:[--glass-blur:12px] absolute inset-0 flex scale-0 flex-col rounded-3xl opacity-0 transition-[backdrop-filter,background-color,opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100">
               <span className="shrink-0 break-words pt-3 pr-8 pl-3 text-2xl font-bold text-white">{app.name}</span>
               {app.desk ? (
                 <div className="relative flex h-full overflow-hidden rounded-3xl p-3">

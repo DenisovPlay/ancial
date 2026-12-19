@@ -17,8 +17,8 @@ import {
   type PulseDislikeDialog,
 } from './use-pulse-dislikes';
 
-const PRIMARY_BUTTON = 'w-full cursor-pointer rounded-full bg-purple-500 px-4 py-2 font-medium text-white duration-300 hover:bg-purple-400 active:scale-95';
-const SECONDARY_BUTTON = 'w-full cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 font-medium text-white duration-300 hover:bg-zinc-700 active:scale-95';
+const PRIMARY_BUTTON = 'w-full cursor-pointer rounded-full bg-purple-500 px-4 py-2 font-medium text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-400 active:scale-95';
+const SECONDARY_BUTTON = 'w-full cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 font-medium text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95';
 
 /** Диалоги «Не интересно»: один экземпляр на сайт (монтируется рядом с плеером); без открытого окна ничего не делает. */
 export default function PulseDislikeHost() {

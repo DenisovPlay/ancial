@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState, useRef, Suspense } from 'react';
+import { usePreviewUrl } from '../../../lib/use-preview-url';
+import React, { useEffect, useState, Suspense } from 'react';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { uploadImage } from '../../../lib/upload';
 import { useAuth } from '../../../context/AuthContext';
@@ -58,20 +59,7 @@ function EditTrackContent() {
   }
 
   const [allArtists, setAllArtists] = useState<PulseArtist[]>([]);
-  const blobUrlRef = useRef<string | null>(null);
-
-  const cleanupBlobUrl = () => {
-    if (blobUrlRef.current && blobUrlRef.current.startsWith('blob:')) {
-      URL.revokeObjectURL(blobUrlRef.current);
-      blobUrlRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      cleanupBlobUrl();
-    };
-  }, []);
+  const preview = usePreviewUrl();
 
   useEffect(() => {
     if (isAuthenticated && id > 0) {
@@ -116,15 +104,12 @@ function EditTrackContent() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
     const file = e.target.files[0];
-    cleanupBlobUrl();
-    const tempUrl = URL.createObjectURL(file);
-    blobUrlRef.current = tempUrl;
+    const tempUrl = preview.replace(file);
     setImg(tempUrl);
 
     uploadImage(file, { type: 'track_cover', targetType: 'track' })
       .then((uploadedUrl) => {
-        if (uploadedUrl) {
-          cleanupBlobUrl();
+        if (uploadedUrl && preview.finish(tempUrl)) {
           setImg(uploadedUrl);
         }
       })
@@ -182,12 +167,12 @@ function EditTrackContent() {
               <input type="file" id="trackcover" accept="image/*" onChange={handleImageUpload} className="hidden" />
               <label
                 htmlFor="trackcover"
-                className="w-56 h-56 bg-zinc-800/70 border border-zinc-600/30 rounded-3xl flex flex-col items-center justify-center gap-3 shadow cursor-pointer duration-300 active:scale-95 hover:bg-zinc-700/70 overflow-hidden relative group"
+                className="w-56 h-56 bg-zinc-800/70 border border-zinc-600/30 rounded-3xl flex flex-col items-center justify-center gap-3 shadow cursor-pointer transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 hover:bg-zinc-700/70 overflow-hidden relative group"
               >
                 {img ? (
                   <>
                     <AppImage width={224} height={224} className="w-full h-full object-cover" src={img} alt="Cover" />
-                    <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 duration-300">
+                    <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300">
                       <span className="text-white text-xs font-medium px-3 py-1.5 rounded-full bg-zinc-800 border border-zinc-600/30">
                         {lang?.replacetrackcover || 'Заменить обложку'}
                       </span>
@@ -211,7 +196,7 @@ function EditTrackContent() {
 
               <Link
                 href={`/creators/pulse/lyrics?id=${id}`}
-                className="w-full px-4 py-2 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-200 text-sm font-medium hover:bg-zinc-700 active:scale-95 duration-300 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full px-4 py-2 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-200 text-sm font-medium hover:bg-zinc-700 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center gap-2"
               >
                 <Icon name="IC-quote" className="inline w-4 h-4 fill-current" />
                 {lang?.creators_lyrics || 'Текст песни'}

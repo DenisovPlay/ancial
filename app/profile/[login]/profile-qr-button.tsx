@@ -7,7 +7,7 @@ import Icon from '../../components/svg-icon';
 import { SITE_URL } from '../../config';
 import { useAuth } from '../../context/AuthContext';
 
-export const PROFILE_SMALL_ACTION_CLASS = 'border border-zinc-600/30 flex h-8 w-8 shrink-0 items-center justify-center bg-zinc-700 hover:bg-zinc-700/70 duration-300 active:scale-95 rounded-full cursor-pointer';
+export const PROFILE_SMALL_ACTION_CLASS = 'border border-zinc-600/30 flex h-8 w-8 shrink-0 items-center justify-center bg-zinc-700 hover:bg-zinc-700/70 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 rounded-full cursor-pointer';
 
 type QrResult = { target: string; dataUrl: string | null };
 

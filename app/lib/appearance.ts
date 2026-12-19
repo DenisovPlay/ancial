@@ -223,8 +223,14 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
 export const APPEARANCE_BOOT_SCRIPT = `try{(${applyAppearance.toString()})()}catch(e){}`;
 
 /** Сохранённая строка настроек (и старая настройка стекла) → полные настройки с значениями по умолчанию. */
+export function cloneAppearance(value: AppearanceSettings = DEFAULT_APPEARANCE): AppearanceSettings {
+  const roles = { ...value.glass.roles };
+  for (const role of Object.keys(roles) as GlassRole[]) roles[role] = { ...roles[role] };
+  return { glass: { ...value.glass, roles }, motion: { ...value.motion } };
+}
+
 export function parseAppearanceSettings(stored: string | null, legacy: string | null = null): AppearanceSettings {
-  const result: AppearanceSettings = JSON.parse(JSON.stringify(DEFAULT_APPEARANCE));
+  const result: AppearanceSettings = cloneAppearance();
   try {
     const parsed: { glass?: Partial<AppearanceSettings['glass']>; motion?: Partial<AppearanceSettings['motion']> } | null = stored
       ? JSON.parse(stored)

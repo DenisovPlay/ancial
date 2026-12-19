@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { usePreviewUrls } from '../../../lib/use-preview-url';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
@@ -148,19 +149,10 @@ export default function UploadContent() {
     },
   ]);
 
-  const blobUrlsRef = useRef<string[]>([]);
-
-  const createTrackedBlobUrl = (file: Blob) => {
-    const url = URL.createObjectURL(file);
-    blobUrlsRef.current.push(url);
-    return url;
-  };
-
+  const previews = usePreviewUrls();
   useEffect(() => {
-    // Массив только мутируется (push), поэтому ссылка, снятая на монтировании, видит все URL.
-    const urls = blobUrlsRef.current;
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
-  }, []);
+    previews.retainOnly(new Set([singleCover, albumCover, singleAudioUrl, ...albumTracks.map(track => track.audioUrl)]));
+  }, [previews, singleCover, albumCover, singleAudioUrl, albumTracks]);
 
   // Load user artists
   useEffect(() => {
@@ -179,7 +171,7 @@ export default function UploadContent() {
   const handleCoverUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'single' | 'album') => {
     if (!e.target.files || e.target.files.length === 0) return;
     const file = e.target.files[0];
-    const previewUrl = createTrackedBlobUrl(file);
+    const previewUrl = previews.create(file);
 
     if (target === 'single') {
       setSingleCover(previewUrl);
@@ -190,8 +182,8 @@ export default function UploadContent() {
     uploadImage(file, { type: 'track_cover', targetType: 'track' })
       .then((uploadedUrl) => {
         if (uploadedUrl) {
-          if (target === 'single') setSingleCover(uploadedUrl);
-          else setAlbumCover(uploadedUrl);
+          const setCover = target === 'single' ? setSingleCover : setAlbumCover;
+          setCover(current => current === previewUrl ? uploadedUrl : current);
         }
       })
       .catch((err) => {
@@ -212,7 +204,7 @@ export default function UploadContent() {
     const file = e.target.files[0];
 
     setSingleAudioFile(file);
-    const audioUrl = createTrackedBlobUrl(file);
+    const audioUrl = previews.create(file);
     setSingleAudioUrl(audioUrl);
 
     // Extract ID3 metadata
@@ -357,7 +349,7 @@ export default function UploadContent() {
     if (!e.target.files || e.target.files.length === 0) return;
     const file = e.target.files[0];
 
-    const audioUrl = createTrackedBlobUrl(file);
+    const audioUrl = previews.create(file);
     updateAlbumTrack(index, 'audioUrl', audioUrl);
 
     try {
@@ -519,12 +511,12 @@ export default function UploadContent() {
               />
               <label
                 htmlFor="single-cover-file"
-                className="w-56 h-56 rounded-3xl border border-zinc-600/30 bg-zinc-800/70 hover:bg-zinc-700/70 relative flex flex-col items-center justify-center cursor-pointer overflow-hidden group duration-300 active:scale-95 shadow"
+                className="w-56 h-56 rounded-3xl border border-zinc-600/30 bg-zinc-800/70 hover:bg-zinc-700/70 relative flex flex-col items-center justify-center cursor-pointer overflow-hidden group transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 shadow"
               >
                 {singleCover ? (
                   <>
                     <AppImage width={224} height={224} src={singleCover} alt="Cover" className="w-full h-full object-cover" />
-                    <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 duration-300">
+                    <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300">
                       <span className="text-white text-xs font-medium px-3 py-1.5 rounded-full bg-zinc-800 border border-zinc-600/30">
                         {lang?.replacetrackcover || 'Заменить обложку'}
                       </span>
@@ -559,7 +551,7 @@ export default function UploadContent() {
                 />
                 <label
                   htmlFor="single-audio-file"
-                  className="w-full p-3 rounded-3xl border border-dashed border-zinc-600/40 bg-zinc-800/60 hover:bg-zinc-700/60 flex items-center justify-between gap-3 cursor-pointer duration-300 active:scale-95"
+                  className="w-full p-3 rounded-3xl border border-dashed border-zinc-600/40 bg-zinc-800/60 hover:bg-zinc-700/60 flex items-center justify-between gap-3 cursor-pointer transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="p-2 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 shrink-0">
@@ -579,7 +571,7 @@ export default function UploadContent() {
                     </div>
                   </div>
 
-                  <span className="px-4 py-2 rounded-full bg-zinc-700 text-white text-xs font-semibold shrink-0 hover:bg-zinc-600 duration-300 border border-zinc-600/30">
+                  <span className="px-4 py-2 rounded-full bg-zinc-700 text-white text-xs font-semibold shrink-0 hover:bg-zinc-600 transition-colors ease-[ease] duration-300 border border-zinc-600/30">
                     {singleUploadedId
                       ? (lang?.creators_replace_file || 'Заменить')
                       : (lang?.creators_choose_file || 'Выбрать файл')}
@@ -691,12 +683,12 @@ export default function UploadContent() {
               />
               <label
                 htmlFor="album-cover-file"
-                className="w-56 h-56 rounded-3xl border border-zinc-600/30 bg-zinc-800/70 hover:bg-zinc-700/70 relative flex flex-col items-center justify-center cursor-pointer overflow-hidden group duration-300 active:scale-95 shadow"
+                className="w-56 h-56 rounded-3xl border border-zinc-600/30 bg-zinc-800/70 hover:bg-zinc-700/70 relative flex flex-col items-center justify-center cursor-pointer overflow-hidden group transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 shadow"
               >
                 {albumCover ? (
                   <>
                     <AppImage width={224} height={224} src={albumCover} alt="Cover" className="w-full h-full object-cover" />
-                    <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 duration-300">
+                    <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300">
                       <span className="text-white text-xs font-medium px-3 py-1.5 rounded-full bg-zinc-800 border border-zinc-600/30">
                         {lang?.replacetrackcover || 'Заменить обложку'}
                       </span>
@@ -793,7 +785,7 @@ export default function UploadContent() {
               type="button"
               onClick={addAlbumTrack}
               disabled={albumTracks.length >= 20}
-              className="px-4 py-2 rounded-full border border-zinc-600/30 bg-zinc-800 text-xs font-semibold text-white hover:bg-zinc-700 active:scale-95 duration-300 cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full border border-zinc-600/30 bg-zinc-800 text-xs font-semibold text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center gap-1.5"
             >
               <Icon name="IC-plus" className="inline w-4 h-4 fill-current" />
               <span>{lang?.trackadd || 'Добавить трек'}</span>
@@ -874,7 +866,7 @@ export default function UploadContent() {
                         type="button"
                         onClick={() => removeAlbumTrack(idx)}
                         aria-label={lang?.deletetrack || 'Удалить трек'}
-                        className="w-8 h-8 rounded-full border border-zinc-600/30 bg-zinc-800 text-red-400 hover:text-red-300 hover:bg-red-500/20 duration-300 active:scale-95 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
+                        className="w-8 h-8 rounded-full border border-zinc-600/30 bg-zinc-800 text-red-400 hover:text-red-300 hover:bg-red-500/20 transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                       >
                         <Icon name="IC-trash" className="inline w-4 h-4 fill-current" />
                       </button>

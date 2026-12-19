@@ -11,7 +11,7 @@ import { cn } from '../../lib/cn';
 import { useAppReleases } from '../../lib/use-app-release';
 
 export const BUTTON = 'flex items-center justify-center gap-3 px-4 py-2.5 rounded-full text-base font-semibold whitespace-nowrap cursor-pointer active:scale-95 duration-300';
-const LINK = 'inline-block text-blue-400 hover:text-blue-300 duration-300 active:scale-95 cursor-pointer';
+const LINK = 'inline-block text-blue-400 hover:text-blue-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer';
 
 export type Lang = Record<string, string> | null | undefined;
 export type Platform = 'android' | 'ios';

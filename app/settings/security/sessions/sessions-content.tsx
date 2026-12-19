@@ -161,7 +161,7 @@ export default function SessionsContent() {
         <div className="w-full max-w-3xl flex items-center gap-3">
           <Link
             href="/settings/security"
-            className="w-fit text-3xl font-extralight leading-tight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
+            className="w-fit text-3xl font-extralight leading-tight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
           >
             <Icon name="IC-chevron-left" className="w-8 h-8 shrink-0 fill-white inline" />
             {lang?.active_sessions || 'Активные сессии'}
@@ -224,7 +224,7 @@ export default function SessionsContent() {
                         loading={busyId === session.id}
                         aria-label={lang?.sessions_revoke || 'Завершить'}
                         data-tip={lang?.sessions_revoke || 'Завершить'}
-                        className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-red-400 duration-300 hover:border-red-500/30 hover:bg-red-500/15 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="shrink-0 w-10 h-10 flex items-center justify-center cursor-pointer rounded-full border border-transparent text-red-400 transition-[background-color,border-color,opacity,scale,transform] ease-[ease] duration-300 hover:border-red-500/30 hover:bg-red-500/15 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Icon name="IC-exit" className="w-5 h-5 fill-current" />
                       </LoadingButton>
@@ -258,7 +258,7 @@ export default function SessionsContent() {
             onClick={() => void revokeOthers()}
             loading={revokingOthers}
             loadingText={lang?.loading || 'Загрузка...'}
-            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-200 duration-300 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-[background-color,border-color,color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {lang?.sessions_revoke_others || 'Выйти со всех других устройств'}
           </LoadingButton>

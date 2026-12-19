@@ -37,21 +37,20 @@ export default function VerifiedGameFrame({
   const promptRequest = useRef(false);
   const rate = useRef({ since: 0, count: 0 });
   const activeRequests = useRef(new Set<string>());
-  const parentOrigin = window.location.origin;
 
   function initFrame(target?: Window | null, frameInstance?: string) {
-    target?.postMessage({ zypoBridge: 1, marker, instance: frameInstance, kind: 'init' }, parentOrigin);
+    target?.postMessage({ zypoBridge: 1, marker, instance: frameInstance, kind: 'init' }, window.location.origin);
   }
 
   function reply(frameInstance: string, currentEpoch: number, id: string, result?: unknown, error?: string) {
     if (instance.current !== frameInstance || epoch.current !== currentEpoch) return;
     frame.current?.contentWindow?.postMessage({
       zypoBridge: 1, marker, instance: frameInstance, kind: 'result', epoch: currentEpoch, id, result, error,
-    }, parentOrigin);
+    }, window.location.origin);
   }
 
   const process = useEffectEvent(async (event: MessageEvent) => {
-    if (!acceptsBridgeEnvelope(event, frame.current?.contentWindow ?? null, parentOrigin, marker)) return;
+    if (!acceptsBridgeEnvelope(event, frame.current?.contentWindow ?? null, window.location.origin, marker)) return;
     const message = event.data;
     const windowAtRequest = frame.current?.contentWindow;
     const frameInstance = message.instance;
@@ -98,9 +97,11 @@ export default function VerifiedGameFrame({
     activeRequests.current.add(key);
     try {
       if (request.action === 'request-access') {
-        const existing = (await AncialAPI.gameAccess(gameId)).scopes.filter((scope) => bridge.scopes.includes(scope));
+        const enabled = new Set(bridge.scopes);
+        const existing = (await AncialAPI.gameAccess(gameId)).scopes.filter(scope => enabled.has(scope));
         if (frame.current?.contentWindow !== windowAtRequest || epoch.current !== currentEpoch || instance.current !== frameInstance) return;
-        if (request.scopes.every((scope) => existing.includes(scope))) {
+        const granted = new Set(existing);
+        if (request.scopes.every(scope => granted.has(scope))) {
           reply(frameInstance, currentEpoch, request.id, { scopes: existing });
         } else if (promptRequest.current) {
           reply(frameInstance, currentEpoch, request.id, undefined, 'permission_prompt_already_shown');

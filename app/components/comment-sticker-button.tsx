@@ -103,9 +103,9 @@ export default function CommentStickerButton({ onSelect }: { onSelect: (shortcod
         aria-label={lang?.stickers || 'Stickers'}
         aria-expanded={Boolean(place) && !closing}
         onClick={toggle}
-        className="group relative z-[1] mb-[1px] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95"
+        className="group relative z-[1] mb-[1px] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
       >
-        <Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 duration-300 group-hover:fill-zinc-300" />
+        <Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 transition-[fill,opacity] ease-[ease] duration-300 group-hover:fill-zinc-300" />
       </button>
       {place && typeof document !== 'undefined'
         ? createPortal(

@@ -93,7 +93,7 @@ function EmailVerifContentInner() {
 
   return (
     <main className="min-h-[calc(100vh-5rem)] flex items-center justify-center p-3">
-      <div className="glass-panel [--glass-alpha:0.8] [--glass-blur:40px] w-full max-w-md border border-zinc-800 rounded-3xl p-3 flex flex-col items-center text-center gap-3 shadow-2xl transition-all duration-300">
+      <div className="glass-panel [--glass-alpha:0.8] [--glass-blur:40px] w-full max-w-md border border-zinc-800 rounded-3xl p-3 flex flex-col items-center text-center gap-3 shadow-2xl transition-[backdrop-filter,background-color] duration-300">
         <h1 className="text-2xl font-bold text-white tracking-tight">
           {lang?.verifimyemail || 'Подтвердить почту'}
         </h1>
@@ -120,7 +120,7 @@ function EmailVerifContentInner() {
 
             <Link
               href="/settings/security"
-              className="w-full py-3.5 px-5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-medium rounded-3xl transition-all duration-300 shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 px-5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-medium rounded-3xl transition-[background-color,scale,transform] duration-300 shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{lang?.Popensecsettings || 'Открыть настройки безопасности'}</span>
             </Link>
@@ -136,7 +136,7 @@ function EmailVerifContentInner() {
 
             <button
               onClick={() => setStatus('idle')}
-              className="w-full py-3 px-5 bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 text-sm font-medium rounded-3xl transition-all duration-300 cursor-pointer"
+              className="w-full py-3 px-5 bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 text-sm font-medium rounded-3xl transition-[background-color,scale,transform] duration-300 cursor-pointer"
             >
               Ввести код вручную
             </button>
@@ -155,12 +155,12 @@ function EmailVerifContentInner() {
               onChange={(e) => setManualCode(e.target.value)}
               placeholder="123456"
               maxLength={12}
-              className="w-full px-4 py-3.5 bg-zinc-950/60 border border-zinc-600/30 rounded-full text-center text-xl font-mono tracking-widest text-white placeholder-zinc-600 focus:outline-none focus:border-indigo-500 transition-all duration-300"
+              className="w-full px-4 py-3.5 bg-zinc-950/60 border border-zinc-600/30 rounded-full text-center text-xl font-mono tracking-widest text-white placeholder-zinc-600 focus:outline-none focus:border-indigo-500 transition-[border-color,outline-color] duration-300"
             />
             <button
               type="submit"
               disabled={submitting || !manualCode.trim()}
-              className="border border-zinc-600/30 w-full py-3.5 px-5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 text-white font-medium rounded-full transition-all duration-300 shadow-lg shadow-indigo-600/20 cursor-pointer flex items-center justify-center gap-2"
+              className="border border-zinc-600/30 w-full py-3.5 px-5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 text-white font-medium rounded-full transition-[background-color,opacity,scale,transform] duration-300 shadow-lg shadow-indigo-600/20 cursor-pointer flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

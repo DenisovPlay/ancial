@@ -74,7 +74,7 @@ export function PulseEqualizerModal({
         type="button"
         onClick={onReset}
         disabled={isFlat}
-        className="flex w-full items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-zinc-300 duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-zinc-800 disabled:hover:text-zinc-300 enabled:cursor-pointer"
+        className="flex w-full items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-zinc-300 transition-[background-color,color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-zinc-800 disabled:hover:text-zinc-300 enabled:cursor-pointer"
       >
         {lang?.pulse_equalizer_reset || 'Сбросить настройки'}
       </button>

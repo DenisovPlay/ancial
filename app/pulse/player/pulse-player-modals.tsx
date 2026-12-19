@@ -85,7 +85,7 @@ export function PulsePlayerModals({
                 key={playlistOption.id}
                 type="button"
                 onClick={() => { void toggleSongInPlaylist(playlistOption.id, playlistOption.hasSong); }}
-                className="flex w-full items-center gap-3 rounded-3xl px-1 py-1 text-left duration-300 hover:bg-zinc-800/60 hover:pr-3 active:scale-95"
+                className="flex w-full items-center gap-3 rounded-3xl px-1 py-1 text-left transition-[background-color,padding,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800/60 hover:pr-3 active:scale-95"
               >
                 <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-zinc-800">
                   {playlistOption.image ? (
@@ -120,7 +120,7 @@ export function PulsePlayerModals({
               setIsAddToPlaylistOpen(false);
               setIsPlaylistEditorOpen(true);
             }}
-            className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-zinc-300 duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
+            className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-zinc-300 transition-[background-color,color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
           >
             <Icon name="IC-plus" className="h-4 w-4 fill-current" />
             <span>{lang?.pulse_create_playlist || 'Создать новый плейлист'}</span>

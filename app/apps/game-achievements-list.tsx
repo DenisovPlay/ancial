@@ -64,7 +64,7 @@ export default function GameAchievementsList({ achievements, variant = 'library'
           <li key={`${item.appId}:${item.key}`} className={preview ? 'shrink-0' : 'min-w-0'}>
             {preview ? (
               <button type="button" onClick={onOpen} aria-haspopup="dialog" aria-label={label}
-                className="group block cursor-pointer overflow-hidden rounded-2xl duration-300 focus-visible:outline-none active:scale-95">
+                className="group block cursor-pointer overflow-hidden rounded-2xl transition-[outline-color,scale,transform] ease-[ease] duration-300 focus-visible:outline-none active:scale-95">
                 {content}
               </button>
             ) : (

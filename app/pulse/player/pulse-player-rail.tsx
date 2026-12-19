@@ -105,7 +105,7 @@ export function PulsePlayerRail({ top, active }: { top: number; active: boolean 
       style={{ top }}
     >
       <div className="glass-nav absolute inset-0 z-[-1] rounded-full" />
-      <span className="pointer-events-none absolute inset-0 z-[-1] rounded-full opacity-50 duration-500" style={{ backgroundColor: tint ?? 'transparent' }} />
+      <span className="pointer-events-none absolute inset-0 z-[-1] rounded-full opacity-50 transition-colors ease-[ease] duration-500" style={{ backgroundColor: tint ?? 'transparent' }} />
       {responsive ? <m.div className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80" style={{ background: sheen }} /> : null}
 
       <NavItem
@@ -114,7 +114,7 @@ export function PulsePlayerRail({ top, active }: { top: number; active: boolean 
         content={(
           <span className="group/cover relative block h-full w-full overflow-hidden rounded-full">
             <RailCover src={artwork} />
-            <span className="absolute inset-0 z-10 flex items-center justify-center bg-zinc-900/80 opacity-0 duration-300 group-hover/cover:opacity-100">
+            <span className="absolute inset-0 z-10 flex items-center justify-center bg-zinc-900/80 opacity-0 transition-[background-color,opacity] ease-[ease] duration-300 group-hover/cover:opacity-100">
               <Icon name="IC-full-mode" className="h-6 w-6 fill-white" />
             </span>
           </span>

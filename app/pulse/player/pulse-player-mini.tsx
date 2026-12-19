@@ -268,7 +268,7 @@ export function PulsePlayerMini({
             )}
           >
             <PulseCoverImage alt={playerTitle} className="rounded-full" sizes={PULSE_COVER_IMAGE_SIZES.miniPlayer} src={playerArtwork} />
-            <div className="absolute inset-0 flex items-center justify-center bg-zinc-900/80 opacity-0 duration-300 group-hover:opacity-100">
+            <div className="absolute inset-0 flex items-center justify-center bg-zinc-900/80 opacity-0 transition-opacity ease-[ease] duration-300 group-hover:opacity-100">
               <Icon name="IC-full-mode" className={cn('h-6 w-6 fill-white', !docked && 'lg:h-7 lg:w-7')} />
             </div>
           </button>
@@ -295,7 +295,7 @@ export function PulsePlayerMini({
                 event.stopPropagation();
                 onLike();
               }}
-              className="hidden h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent duration-300 hover:border-zinc-600/30 hover:bg-white/10 active:scale-95 lg:flex"
+              className="hidden h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 hover:border-zinc-600/30 hover:bg-white/10 active:scale-95 lg:flex"
             >
               <FavoriteIcon trackId={favoriteTrackId} liked={isLiked} size="h-6 w-6" likedClassName="fill-pink-400" />
             </button>
@@ -365,7 +365,7 @@ export function PulsePlayerMini({
             }
             disabled={devices.isRemote}
             onClick={() => onToggleMute()}
-            className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent duration-300 hover:border-zinc-600/30 hover:bg-white/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 disabled:hover:border-transparent disabled:hover:bg-transparent"
+            className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent transition-[background-color,border-color,opacity,scale,transform] ease-[ease] duration-300 hover:border-zinc-600/30 hover:bg-white/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 disabled:hover:border-transparent disabled:hover:bg-transparent"
           >
             <Icon
               name={isMuted ? 'IC-speaker-off' : 'IC-speaker'}
@@ -395,7 +395,7 @@ export function PulsePlayerMini({
             event.stopPropagation();
             onLike();
           }}
-          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 active:scale-95 lg:hidden"
+          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-transform ease-[ease] duration-300 active:scale-95 lg:hidden"
         >
           <FavoriteIcon trackId={favoriteTrackId} liked={isLiked} size="h-6 w-6" likedClassName="fill-pink-400" />
         </button>

@@ -2,15 +2,14 @@
 import { coerceToFinite as toNumber } from '../lib/convert';
 
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import Modal from '../components/modal';
-import DeletePostModal from '../components/delete-post-modal';
 import { EmptyIllustration } from '../components/profile-ui';
-import ReportModal from '../components/report-modal';
 import { buildPostReportReasons } from '../lib/report-reasons';
-import { CommentsModal, type FeedComment } from '../components/comments-modal';
+import type { FeedComment } from '../components/comments-modal';
 import { type CommentSubmitOptions } from '../components/comment-composer';
 import { useComments } from '../hooks/use-comments';
 import { usePostsRealtime } from '../hooks/use-posts-realtime';
@@ -32,10 +31,14 @@ import { formatNewPostsCount } from './new-posts';
 import { useNewPostsPeek } from './use-new-posts';
 import { applyBookmarkResult } from '../lib/post-bookmark';
 import { applyVoteResult } from '../lib/post-vote';
-import { cn, } from './editor-shared';
+import { cn } from '../lib/cn';
 import FeedPostSkeleton from './feed-post-skeleton';
 import Icon from '../components/svg-icon';
 import ErrorState from '../components/error-state';
+
+const CommentsModal = dynamic(() => import('../components/comments-modal').then((module) => module.CommentsModal), { ssr: false });
+const DeletePostModal = dynamic(() => import('../components/delete-post-modal'), { ssr: false });
+const ReportModal = dynamic(() => import('../components/report-modal'), { ssr: false });
 
 type Id = string | number;
 
@@ -139,7 +142,7 @@ function MobileTopicCard({
     <button
       type="button"
       onClick={onClick}
-      className="cursor-pointer rounded-3xl bg-gradient-to-br from-zinc-800 to-zinc-700 duration-300 shadow active:scale-95 border border-zinc-600/30"
+      className="cursor-pointer rounded-3xl bg-gradient-to-br from-zinc-800 to-zinc-700 transition-[opacity,scale,transform] ease-[ease] duration-300 shadow active:scale-95 border border-zinc-600/30"
     >
       <div
         className={cn(
@@ -162,7 +165,17 @@ export default function FeedContent() {
 
   // Тема в URL — ключ (games); старые ссылки с названием (?topic=Игры) тоже работают.
   const rawTopic = searchParams.get('topic');
-  const topic = rawTopic ? (topicKey(rawTopic) ?? rawTopic) : null;
+  const showGuestDefault = !authLoading && !isAuthenticated && !rawTopic;
+  const topic = rawTopic ? (topicKey(rawTopic) ?? rawTopic) : showGuestDefault ? 'all' : null;
+
+  useEffect(() => {
+    if (!showGuestDefault) return;
+    const url = new URL(window.location.href);
+    if (url.pathname.replace(/\/$/, '') !== '/feed' || url.searchParams.get('topic')) return;
+    // Меняем только видимый адрес. Лента уже отображает «Все», новый RSC-запрос ей не нужен.
+    url.searchParams.set('topic', 'all');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }, [showGuestDefault]);
   const topicButtonsRef = useDragScroll({ speed: 2 });
   const leftGradRef = useRef<HTMLDivElement | null>(null);
   const rightGradRef = useRef<HTMLDivElement | null>(null);
@@ -523,14 +536,6 @@ export default function FeedContent() {
   useEffect(() => {
     if (authLoading) return;
 
-    if (!isAuthenticated && topic === null) {
-      const timer = window.setTimeout(() => {
-        router.replace('/feed?topic=all');
-      }, 500);
-
-      return () => window.clearTimeout(timer);
-    }
-
     const cacheKey = getFeedCacheKey(topic, user?.id, isAuthenticated);
 
     // «Назад/Вперёд»: лента поднимается из снимка со всеми подгруженными постами, без запроса
@@ -569,7 +574,7 @@ export default function FeedContent() {
     }
 
     void loadPostsRef.current(0);
-  }, [authLoading, isAuthenticated, router, topic, user?.id]);
+  }, [authLoading, isAuthenticated, topic, user?.id]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -908,7 +913,7 @@ export default function FeedContent() {
             type="button"
             onClick={showNewPosts}
             aria-live="polite"
-            className="glass-panel [--glass-tint:var(--color-purple-600)] [--glass-alpha:0.45] [--glass-sat:2] absolute left-1/2 top-full z-30 flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 px-4 py-2 text-sm font-semibold text-white shadow duration-300 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.75] active:scale-95"
+            className="glass-panel [--glass-tint:var(--color-purple-600)] [--glass-alpha:0.45] [--glass-sat:2] absolute left-1/2 top-full z-30 flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 px-4 py-2 text-sm font-semibold text-white shadow transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.75] active:scale-95"
           >
             <Icon name="IC-chevron-down" className="h-5 w-5 rotate-180 fill-white" />
             {lang?.feed_new_posts || 'Новые посты'} · {formatNewPostsCount(newPostsCount)}
@@ -917,7 +922,7 @@ export default function FeedContent() {
         <div
           id="topic-buttons"
           ref={topicButtonsRef}
-          className="drag-scroll overflow-x-auto p-3 md:px-0 flex flex-nowrap viewport rounded-b-xl duration-300 w-full"
+          className="drag-scroll overflow-x-auto p-3 md:px-0 flex flex-nowrap viewport rounded-b-xl transition-[padding] ease-[ease] duration-300 w-full"
         >
           <div className="flex flex-row flex-nowrap gap-3 flex-shrink-0">
             {isAuthenticated && (
@@ -925,7 +930,7 @@ export default function FeedContent() {
                 href="/feed/create"
                 className="w-max flex-none lg:flex-grow rounded-full block"
               >
-                <div className="w-full relative flex rounded-full p-2 shadow border border-purple-500 bg-zinc-900 text-white fill-white hover:bg-zinc-200 hover:text-zinc-800 hover:fill-zinc-800 duration-300 cursor-pointer jusitfy-center items-center gap-1.5 active:scale-95">
+                <div className="w-full relative flex rounded-full p-2 shadow border border-purple-500 bg-zinc-900 text-white fill-white hover:bg-zinc-200 hover:text-zinc-800 hover:fill-zinc-800 transition-[background-color,color,fill,scale,transform] ease-[ease] duration-300 cursor-pointer jusitfy-center items-center gap-1.5 active:scale-95">
                   <Icon name="IC-plus" className="w-8 h-8" />
                   <span className="text-lg font-bold">{strings.post}</span>
                 </div>
@@ -1046,7 +1051,7 @@ export default function FeedContent() {
               onClick={() => setIsTopicsModalOpen(true)}
               className="sm:hidden w-max flex-grow rounded-full shadow"
             >
-              <div className="w-full h-full relative flex rounded-full p-2 duration-300 cursor-pointer jusitfy-center items-center gap-1.5 active:scale-95 bg-zinc-900 hover:bg-zinc-200 text-zinc-200 fill-zinc-200 hover:text-zinc-800 hover:fill-zinc-800 border border-zinc-600/30">
+              <div className="w-full h-full relative flex rounded-full p-2 transition-[background-color,color,fill,scale,transform] ease-[ease] duration-300 cursor-pointer jusitfy-center items-center gap-1.5 active:scale-95 bg-zinc-900 hover:bg-zinc-200 text-zinc-200 fill-zinc-200 hover:text-zinc-800 hover:fill-zinc-800 border border-zinc-600/30">
                 <Icon name="IC-morebars" className="w-8 h-8" />
                 <span className="text-lg font-bold">{strings.more}</span>
               </div>

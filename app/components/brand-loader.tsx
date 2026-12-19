@@ -16,20 +16,22 @@ type SplashWindow = Window & { __zypoSplashY?: number };
  * кладёт в window.__zypoSplashY — не в атрибуты <html>, которые React может сбросить при гидратации).
  * null — не iOS-приложение; -1 — нативка ещё не отдала значение (работает CSS-запасной вариант).
  */
-function useIosSplashY(enabled: boolean): number | null {
-  const [splashY, setSplashY] = useState<number | null>(null);
+function useIosSplash(enabled: boolean) {
+  const [splash, setSplash] = useState<{ y: number; host: HTMLElement } | null>(null);
   useLayoutEffect(() => {
     if (!enabled || !IS_NATIVE_APP || !/iPhone|iPad/.test(navigator.userAgent)) return undefined;
     const read = () => {
       const value = Number((window as SplashWindow).__zypoSplashY);
-      setSplashY(value > 0 ? value : -1);
+      const y = value > 0 ? value : -1;
+      const host = document.body;
+      setSplash(prev => prev?.y === y && prev.host === host ? prev : { y, host });
     };
     // Значение от нативки нужно до первой отрисовки после гидратации — иначе логотип мигнёт не на месте.
     read();
     window.addEventListener('zypo:splash-y', read);
     return () => window.removeEventListener('zypo:splash-y', read);
   }, [enabled]);
-  return splashY;
+  return enabled ? splash : null;
 }
 
 /**
@@ -41,10 +43,10 @@ function useIosSplashY(enabled: boolean): number | null {
  */
 export default function BrandLoader({ className, page = false, screen = false, size = 'md' }: { className?: string; page?: boolean; screen?: boolean; size?: keyof typeof SIZES }) {
   const { lang } = useAuth();
-  const splashY = useIosSplashY(page || screen);
+  const splash = useIosSplash(page || screen);
   const loader = <span role="status" aria-label={lang?.['loading...'] || 'Загрузка...'} className={cn('brand-loader', SIZES[size], className)} />;
-  const content = splashY !== null
-    ? createPortal(<div className="brand-loader-splash" style={splashY > 0 ? { top: splashY } : undefined}>{loader}</div>, document.body)
+  const content = splash !== null
+    ? createPortal(<div className="brand-loader-splash" style={splash.y > 0 ? { top: splash.y } : undefined}>{loader}</div>, splash.host)
     : loader;
   if (screen) return <div className="brand-loader-screen flex min-h-dvh w-full items-center justify-center">{content}</div>;
   if (page) return <div className="brand-loader-page flex min-h-[calc(100dvh-5rem)] lg:min-h-dvh w-full items-center justify-center">{content}</div>;

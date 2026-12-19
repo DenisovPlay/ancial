@@ -210,13 +210,13 @@ export default function UserProfileContent({ login }: { login: string }) {
   const [hasMorePages, setHasMorePages] = useState(true);
   const [commentInput, setCommentInput] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
-  const [activeCommentsPost, setActiveCommentsPost] = useState<PostData | null>(null);
+  const activeCommentsPostRef = useRef<PostData | null>(null);
   const [isCommentsModalOpen, setIsCommentsModalOpen] = useState(false);
-  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const reportTargetRef = useRef<ReportTarget | null>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<PostData | null>(null);
+  const deleteTargetRef = useRef<PostData | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   // Выбор файла сразу из системного окна, без промежуточных модалок (как отправка фото в чатах).
   const photoInputRef = useRef<HTMLInputElement | null>(null);
@@ -720,7 +720,7 @@ export default function UserProfileContent({ login }: { login: string }) {
   };
 
   const openCommentsModal = (post: PostData) => {
-    setActiveCommentsPost(post);
+    activeCommentsPostRef.current = post;
     commentsList.reset();
     setCommentInput('');
     setReplyTo(null);
@@ -736,10 +736,10 @@ export default function UserProfileContent({ login }: { login: string }) {
   }, [updatePost]);
 
   const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
-    if (!activeCommentsPost) return false;
+    if (!activeCommentsPostRef.current) return false;
     const text = commentInput.trim();
     if (!text && !options?.mediaUrl) return false;
-    const postId = activeCommentsPost.id;
+    const postId = activeCommentsPostRef.current.id;
     const reply = replyTo;
     // Сразу очищаем поле: комментарий появится в списке до ответа сервера.
     setCommentInput('');
@@ -762,7 +762,7 @@ export default function UserProfileContent({ login }: { login: string }) {
   };
 
   const handleDeleteComment = async (comment: FeedComment): Promise<boolean> => {
-    const postId = activeCommentsPost?.id;
+    const postId = activeCommentsPostRef.current?.id;
     try {
       // Корневой удаляется вместе с ответами — счётчик уменьшаем на всё удалённое.
       const deleted = await commentsList.remove(comment);
@@ -785,9 +785,9 @@ export default function UserProfileContent({ login }: { login: string }) {
   };
 
   const handleReport = async (reason: string) => {
-    if (!reportTarget) return;
+    if (!reportTargetRef.current) return;
 
-    const currentTarget = reportTarget;
+    const currentTarget = reportTargetRef.current;
     setIsReportModalOpen(false);
 
     try {
@@ -811,9 +811,9 @@ export default function UserProfileContent({ login }: { login: string }) {
   };
 
   const handleDeletePost = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTargetRef.current) return;
 
-    const currentTarget = deleteTarget;
+    const currentTarget = deleteTargetRef.current;
     setIsDeleteModalOpen(false);
 
     try {
@@ -831,9 +831,9 @@ export default function UserProfileContent({ login }: { login: string }) {
         currentPosts.filter((currentPost) => String(currentPost.id) !== String(currentTarget.id)),
       );
 
-      if (activeCommentsPost && String(activeCommentsPost.id) === String(currentTarget.id)) {
+      if (activeCommentsPostRef.current && String(activeCommentsPostRef.current.id) === String(currentTarget.id)) {
         setIsCommentsModalOpen(false);
-        setActiveCommentsPost(null);
+        activeCommentsPostRef.current = null;
       }
     } catch (nextError) {
       console.error('Delete post failed', nextError);
@@ -1014,7 +1014,7 @@ export default function UserProfileContent({ login }: { login: string }) {
               {isAuthenticated && flag(userData.is_owner) ? (
                 <ProfileMediaButton
                   loading={isUploadingCover}
-                  className="absolute top-3 right-3 h-8 w-8 lg:opacity-0 group-hover:opacity-100 duration-300 z-[20]"
+                  className="absolute top-3 right-3 h-8 w-8 lg:opacity-0 group-hover:opacity-100 transition-opacity ease-[ease] duration-300 z-[20]"
                   onClick={() => coverInputRef.current?.click()}
                 />
               ) : null}
@@ -1039,7 +1039,7 @@ export default function UserProfileContent({ login }: { login: string }) {
                   {flag(userData.is_owner) ? (
                     <ProfileMediaButton
                       loading={isUploadingPhoto}
-                      className="absolute -top-3 -right-3 w-8 h-8 lg:opacity-0 group-hover:opacity-100 duration-300 z-[20]"
+                      className="absolute -top-3 -right-3 w-8 h-8 lg:opacity-0 group-hover:opacity-100 transition-opacity ease-[ease] duration-300 z-[20]"
                       onClick={() => photoInputRef.current?.click()}
                     />
                   ) : null}
@@ -1098,7 +1098,7 @@ export default function UserProfileContent({ login }: { login: string }) {
                   <button
                     type="button"
                     onClick={() => void handleCreateDialog()}
-                    className="border border-zinc-600/30 flex items-center justify-center px-3 py-1 bg-zinc-700 hover:bg-zinc-700/70 duration-300 active:scale-95 rounded-3xl min-w-0 flex-1 md:flex-none md:w-auto cursor-pointer whitespace-nowrap"
+                    className="border border-zinc-600/30 flex items-center justify-center px-3 py-1 bg-zinc-700 hover:bg-zinc-700/70 transition-[background-color,scale,transform,width] ease-[ease] duration-300 active:scale-95 rounded-3xl min-w-0 flex-1 md:flex-none md:w-auto cursor-pointer whitespace-nowrap"
                   >
                     <Icon name="IC-comments" className="inline w-6 h-6 fill-white mr-2" />
                     <span>{strings.writetouser}</span>
@@ -1128,7 +1128,7 @@ export default function UserProfileContent({ login }: { login: string }) {
                     <DropdownItem
                       icon="IC-report"
                       onClick={() => {
-                        setReportTarget({ id: userData.id, type: 1 });
+                        reportTargetRef.current = { id: userData.id, type: 1 };
                         setIsReportModalOpen(true);
                       }}
                     >
@@ -1151,7 +1151,7 @@ export default function UserProfileContent({ login }: { login: string }) {
                   <>
                     <Link
                       href="/settings/account"
-                      className="border border-zinc-600/30 flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none md:w-auto cursor-pointer text-white"
+                      className="border border-zinc-600/30 flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform,width] ease-[ease] duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none md:w-auto cursor-pointer text-white"
                     >
                       <Icon name="IC-edit" className="w-6 h-6 fill-white inline mr-2" />
                       <span>{strings.edit}</span>
@@ -1175,7 +1175,7 @@ export default function UserProfileContent({ login }: { login: string }) {
                     <button
                       type="button"
                       onClick={() => void runBlock('remove')}
-                      className="shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1 text-sm duration-300 hover:bg-zinc-700/70 active:scale-95"
+                      className="shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1 text-sm transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/70 active:scale-95"
                     >
                       {blockState === 'block' ? (lang?.unblock_user || 'Разблокировать') : (lang?.unignore_user || 'Не игнорировать')}
                     </button>
@@ -1192,7 +1192,7 @@ export default function UserProfileContent({ login }: { login: string }) {
                           type="button"
                           aria-label="Profile actions"
                           onClick={() => setIsProfileMenuOpen((value) => !value)}
-                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-700 duration-300 hover:bg-zinc-700/70 active:scale-95"
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-700 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/70 active:scale-95"
                         >
                           <Icon name="IC-more" className="h-6 w-6 fill-white" />
                         </button>
@@ -1204,7 +1204,7 @@ export default function UserProfileContent({ login }: { login: string }) {
                       <DropdownItem
                         icon="IC-report"
                         onClick={() => {
-                          setReportTarget({ id: userData.id, type: 1 });
+                          reportTargetRef.current = { id: userData.id, type: 1 };
                           setIsReportModalOpen(true);
                         }}
                       >
@@ -1245,13 +1245,13 @@ export default function UserProfileContent({ login }: { login: string }) {
                     onPin={(post, nextValue) => void handlePin(post, nextValue)}
                     onComment={openCommentsModal}
                     onDelete={(post) => {
-                      setDeleteTarget(post);
+                      deleteTargetRef.current = post;
                       setIsDeleteModalOpen(true);
                     }}
                     onEdit={(post) => router.push(`/feed/edit?id=${post.id}`)}
                     onNavigate={(href) => router.push(href)}
                     onReport={(post) => {
-                      setReportTarget({ id: post.id, type: 2 });
+                      reportTargetRef.current = { id: post.id, type: 2 };
                       setIsReportModalOpen(true);
                     }}
                     onVote={handleVote}
@@ -1455,7 +1455,7 @@ export default function UserProfileContent({ login }: { login: string }) {
         reveal={commentsList.revealTarget}
         onDelete={handleDeleteComment}
         onReport={(targetComment) => {
-          setReportTarget({ id: targetComment.id, type: 4 });
+          reportTargetRef.current = { id: targetComment.id, type: 4 };
           setIsReportModalOpen(true);
         }}
         onNavigateToUser={(username) => {

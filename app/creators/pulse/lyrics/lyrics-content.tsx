@@ -40,8 +40,8 @@ const PILL = 'flex items-center justify-center gap-2 rounded-full border border-
 const PILL_IDLE = 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700';
 const PILL_ACTIVE = 'bg-white text-black hover:bg-zinc-200';
 const CHIP = 'rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300';
-const SMALL = 'rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
-const ICON_BUTTON = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-200 duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
+const SMALL = 'rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
+const ICON_BUTTON = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-200 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer disabled:cursor-default disabled:opacity-50 disabled:active:scale-100';
 
 // Черновик — удобство одного браузера: разметка долгая, и терять её при перезагрузке обидно.
 function readDraft(id: number): string | null {
@@ -108,7 +108,7 @@ function Transport({
         type="button"
         onClick={onToggle}
         aria-label={playing ? (lang?.creators_lyrics_pause || 'Пауза') : (lang?.creators_lyrics_play || 'Воспроизвести')}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black duration-300 hover:bg-zinc-200 active:scale-95 cursor-pointer"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-200 active:scale-95 cursor-pointer"
       >
         <Icon name={playing ? 'IC-pause' : 'IC-play'} className={cn('h-5 w-5 fill-current', !playing && 'ml-0.5')} />
       </button>
@@ -130,7 +130,7 @@ function Transport({
         onClick={onToggleMute}
         aria-label={silent ? (lang?.creators_lyrics_unmute || 'Включить звук') : (lang?.creators_lyrics_mute || 'Выключить звук')}
         title={silent ? (lang?.creators_lyrics_unmute || 'Включить звук') : (lang?.creators_lyrics_mute || 'Выключить звук')}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-200 duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-200 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
       >
         <Icon name={silent ? 'IC-speaker-off' : 'IC-speaker'} className="h-5 w-5 fill-current" />
       </button>
@@ -727,7 +727,7 @@ export default function LyricsContent() {
 
           <div className="flex items-center gap-3">
             <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-800">
-              <div className="h-full rounded-full bg-white duration-300" style={{ width: `${(timedCount / lines.length) * 100}%` }} />
+              <div className="h-full rounded-full bg-white transition-[width] ease-[ease] duration-300" style={{ width: `${(timedCount / lines.length) * 100}%` }} />
             </div>
             <span className="shrink-0 text-xs text-zinc-400">
               {(lang?.creators_lyrics_progress || 'Отмечено {done} из {total}')
@@ -809,7 +809,7 @@ export default function LyricsContent() {
         <div className="flex min-w-0 flex-col">
           <h1 className="text-2xl font-bold text-zinc-100">{lang?.creators_lyrics || 'Текст песни'}</h1>
           {track ? (
-            <Link href={`/creators/pulse/edit-track?id=${id}`} className="truncate text-sm text-zinc-400 duration-300 hover:text-zinc-200">
+            <Link href={`/creators/pulse/edit-track?id=${id}`} className="truncate text-sm text-zinc-400 transition-colors ease-[ease] duration-300 hover:text-zinc-200">
               {track.name} — {track.artist}
             </Link>
           ) : null}

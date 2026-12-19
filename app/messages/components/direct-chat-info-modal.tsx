@@ -154,7 +154,7 @@ export default function DirectChatInfoModal({
             <button
               type="button"
               onClick={() => { close(); onDelete(); }}
-              className="glass-panel [--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2.5 text-red-300 duration-300 active:scale-95"
+              className="glass-panel [--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2.5 text-red-300 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
             >
               <Icon name="IC-trash" className="h-5 w-5 fill-current" />
               {lang?.dialogdelete || 'Удалить диалог'}

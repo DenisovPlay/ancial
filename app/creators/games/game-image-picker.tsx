@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { usePreviewUrl } from '../../lib/use-preview-url';
+import { useState } from 'react';
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
 import { useAuth } from '../../context/AuthContext';
@@ -19,7 +20,7 @@ type PickerProps = {
 export default function GameImagePicker({ name, label, src, shape, required }: PickerProps) {
   const { lang } = useAuth();
   const [preview, setPreview] = useState('');
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const objectUrl = usePreviewUrl();
   const image = preview || src;
   const shapeClass = {
     game: 'w-44 sm:w-56 aspect-[7/9] rounded-3xl',
@@ -33,13 +34,13 @@ export default function GameImagePicker({ name, label, src, shape, required }: P
         className="absolute inset-0 z-10 size-full cursor-pointer opacity-0 file:cursor-pointer"
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
-          setPreview(file ? URL.createObjectURL(file) : '');
+          setPreview(objectUrl.replace(file));
         }}
       />
       {image ? (
         <>
           <AppImage src={image} alt="" width={shape === 'banner' ? 768 : 224} height={shape === 'game' ? 288 : 224} className="size-full object-cover" />
-          <span className="glass-panel absolute inset-0 flex items-center justify-center opacity-0 duration-300 [--glass-alpha:0.6] [--glass-blur:4px] [--glass-tint:var(--color-black)] group-focus-within:opacity-100 group-hover:opacity-100">
+          <span className="glass-panel absolute inset-0 flex items-center justify-center opacity-0 transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300 [--glass-alpha:0.6] [--glass-blur:4px] [--glass-tint:var(--color-black)] group-focus-within:opacity-100 group-hover:opacity-100">
             <span className="rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-white">
               {shape === 'logo' ? label : lang?.replacetrackcover}
             </span>

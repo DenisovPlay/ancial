@@ -1,5 +1,26 @@
+/** Храним только URL, созданные владельцем. Повторное освобождение безопасно. */
+export function createObjectUrlPool() {
+  const urls = new Set<string>();
+  function release(url: string) {
+    if (urls.delete(url)) URL.revokeObjectURL(url);
+  }
+  return {
+    create(blob: Blob) {
+      const url = URL.createObjectURL(blob);
+      urls.add(url);
+      return url;
+    },
+    release,
+    clear: () => urls.forEach(release),
+    retainOnly(live: ReadonlySet<string>) {
+      for (const url of urls) if (!live.has(url)) release(url);
+    },
+  };
+}
+
 /** Only unmounted images can be evicted. Blob.size counts encoded bytes, not decoded pixels. */
 export function createBlobUrlCache(limit: number, byteLimit: number) {
+  const pool = createObjectUrlPool();
   const entries = new Map<string, { url: string; bytes: number }>();
   const users = new Map<string, number>();
   let total = 0;
@@ -10,7 +31,7 @@ export function createBlobUrlCache(limit: number, byteLimit: number) {
       if (users.has(key)) continue;
       entries.delete(key);
       total -= entry.bytes;
-      URL.revokeObjectURL(entry.url);
+      pool.release(entry.url);
     }
   }
 
@@ -34,7 +55,7 @@ export function createBlobUrlCache(limit: number, byteLimit: number) {
     put(key: string, blob: Blob) {
       const current = entries.get(key);
       if (current) return current.url;
-      const url = URL.createObjectURL(blob);
+      const url = pool.create(blob);
       entries.set(key, { url, bytes: blob.size });
       total += blob.size;
       trim();

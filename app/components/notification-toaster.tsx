@@ -76,7 +76,7 @@ function CallToastActions({ lang, onAccept, onDecline }: { lang: Record<string, 
         onClick={onDecline}
         data-tip={lang?.notif_decline || 'Отклонить'}
         aria-label={lang?.notif_decline || 'Отклонить'}
-        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-red-600 duration-300 hover:bg-red-500 active:scale-95"
+        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-red-600 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500 active:scale-95"
       >
         <Icon name="IC-call-end" className="h-5 w-5 fill-white" />
       </button>
@@ -85,7 +85,7 @@ function CallToastActions({ lang, onAccept, onDecline }: { lang: Record<string, 
         onClick={onAccept}
         data-tip={lang?.notif_accept || 'Принять'}
         aria-label={lang?.notif_accept || 'Принять'}
-        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-lime-600 duration-300 hover:bg-lime-500 active:scale-95"
+        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-lime-600 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-lime-500 active:scale-95"
       >
         <Icon name="IC-call" className="h-5 w-5 fill-white" />
       </button>

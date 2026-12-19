@@ -3,7 +3,7 @@ import Icon from '../../../components/svg-icon';
 
 export default function PulsePlaylistLoading() {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 pb-0 duration-300 lg:pb-64">
+    <div className="flex flex-col items-center justify-center gap-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
       <div className="sticky top-0 z-20 flex w-full items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent pt-3">
         <div className="w-full max-w-screen-2xl px-3 lg:px-0">
           <div className="flex w-fit items-center gap-3">
@@ -35,7 +35,7 @@ export default function PulsePlaylistLoading() {
           </div>
         </div>
 
-        <div className="relative z-[19] h-full w-full max-w-screen-2xl rounded-3xl rounded-b-none border border-zinc-600/30 bg-zinc-900 duration-300 lg:rounded-b-3xl">
+        <div className="relative z-[19] h-full w-full max-w-screen-2xl rounded-3xl rounded-b-none border border-zinc-600/30 bg-zinc-900 transition-[border-radius] ease-[ease] duration-300 lg:rounded-b-3xl">
           <div className="flex h-full w-full max-w-screen-2xl flex-col gap-3 p-3 lg:pb-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <div key={index} className="flex items-center gap-3 rounded-2xl bg-zinc-800/60 p-2">

@@ -456,6 +456,7 @@ test('Pulse release editor wires both original modes to the shared Liquid select
   const notes = [];
   const publish = () => [...document.querySelectorAll('button')].find(button => button.textContent.startsWith('Опубликовать'));
   const Upload = load('creators/pulse/upload/upload-content.tsx', {
+    '../../../lib/use-preview-url': await import('../../app/lib/use-preview-url.ts'),
     react: common.react,
     'next/navigation': { useSearchParams: () => new URLSearchParams(React.useSyncExternalStore(subscribe, () => window.location.search)), useRouter: () => ({}) },
     '../../../context/AuthContext': { useAuth: () => ({ lang: {}, isAuthenticated: true }) },

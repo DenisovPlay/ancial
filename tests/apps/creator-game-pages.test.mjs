@@ -36,6 +36,7 @@ test('Creator games: independent list, new cover preview and revision from older
   const empty = () => null;
   const categories = [{ slug: 'adventures', label: 'Приключения' }, { slug: 'races', label: 'Гонки' }];
   const mocks = {
+    '../../lib/use-preview-url': await import('../../app/lib/use-preview-url.ts'),
     'next/link': { default: props => h('a', props) },
     'next/navigation': { useRouter: () => ({ replace: path => navigations.push(path) }), useSearchParams: () => new URLSearchParams(window.location.search) },
     '../../context/AuthContext': auth, '../../../context/AuthContext': auth,

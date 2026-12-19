@@ -196,8 +196,9 @@ export function PulseArtistLinkPicker({
     }
   };
 
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const toggleArtist = (idStr: string) => {
-    if (selectedIds.includes(idStr)) {
+    if (selectedSet.has(idStr)) {
       onChange(selectedIds.filter((aid) => aid !== idStr));
     } else {
       onChange([...selectedIds, idStr]);
@@ -307,7 +308,7 @@ export function PulseArtistLinkPicker({
                   value={searchQuery}
                   onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder={lang?.creators_search_artists || 'Поиск по артистам...'}
-                  className="w-full h-10 pl-9 pr-9 rounded-full bg-zinc-800/80 border border-zinc-600/30 text-white placeholder-zinc-500 text-sm focus:outline-none focus:border-zinc-400 duration-300"
+                  className="w-full h-10 pl-9 pr-9 rounded-full bg-zinc-800/80 border border-zinc-600/30 text-white placeholder-zinc-500 text-sm focus:outline-none focus:border-zinc-400 transition-[border-color,outline-color] ease-[ease] duration-300"
                 />
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
                   {isSearching ? (
@@ -337,7 +338,7 @@ export function PulseArtistLinkPicker({
               ) : (
                 displayedArtists.map((a) => {
                   const aId = String(a.id);
-                  const isSelected = selectedIds.includes(aId);
+                  const isSelected = selectedSet.has(aId);
                   return (
                     <div
                       key={aId}

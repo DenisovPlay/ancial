@@ -266,7 +266,7 @@ export function DonateModal({
                       <div
                         key={preset.value}
                         onClick={() => selectAmount(preset.value)}
-                        className="border border-zinc-600/30 rounded-3xl active:scale-95 duration-300 cursor-pointer"
+                        className="border border-zinc-600/30 rounded-3xl active:scale-95 transition-transform ease-[ease] duration-300 cursor-pointer"
                       >
                         <div
                           className={`flex flex-col rounded-3xl justify-center shadow-2xl ${preset.shadow} p-3 duration-300 ${isSelected
@@ -323,7 +323,7 @@ export function DonateModal({
                 <button
                   type="button"
                   onClick={handleNextToSelect}
-                  className="cursor-pointer sticky bottom-0 flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full border border-zinc-600/30 shadow w-full font-normal"
+                  className="cursor-pointer sticky bottom-0 flex items-center justify-center gap-3 px-4 py-2 text-lg transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full border border-zinc-600/30 shadow w-full font-normal"
                 >
                   {lang?.send || 'Отправить'}
                 </button>
@@ -410,7 +410,7 @@ export function DonateModal({
                 loading={submitLoading}
                 loadingText={lang?.sending || 'Отправка...'}
                 onClick={handleExecuteTransfer}
-                className="w-full cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg duration-300 disabled:bg-zinc-700 disabled:cursor-not-allowed active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow border border-zinc-600/30 mt-3"
+                className="w-full cursor-pointer flex items-center justify-center gap-3 px-4 py-2 text-lg transition-[background-color,scale,transform] ease-[ease] duration-300 disabled:bg-zinc-700 disabled:cursor-not-allowed active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow border border-zinc-600/30 mt-3"
               >
                 {lang?.send || 'Отправить'}
               </LoadingButton>
@@ -448,7 +448,7 @@ export function DonateModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-purple-700 px-4 py-2.5 text-lg font-bold text-zinc-100 shadow duration-300 hover:bg-purple-600 active:scale-95"
+              className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-purple-700 px-4 py-2.5 text-lg font-bold text-zinc-100 shadow transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95"
             >
               {lang?.close || 'Закрыть'}
             </button>
@@ -463,7 +463,7 @@ export function DonateModal({
             <button
               type="button"
               onClick={() => setStep('donate')}
-              className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-full duration-300 active:scale-95 border border-zinc-600/30 text-base cursor-pointer"
+              className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30 text-base cursor-pointer"
             >
               {lang?.tryagain || 'Попробуйте ещё раз'}
             </button>

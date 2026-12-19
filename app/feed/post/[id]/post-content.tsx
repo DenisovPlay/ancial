@@ -98,8 +98,8 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   const [commentInput, setCommentInput] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [shareUrl, setShareUrl] = useState('');
-  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<PostData | null>(null);
+  const reportTargetRef = useRef<ReportTarget | null>(null);
+  const deleteTargetRef = useRef<PostData | null>(null);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -311,6 +311,21 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   const extraCommentsLoadedRef = useRef(false);
   const locatedRef = useRef(false);
   const { reveal: revealComment } = commentsList;
+  const commentHighlightRef = useRef<(() => void) | null>(null);
+  const highlightComment = useCallback((element: HTMLElement) => {
+    commentHighlightRef.current?.();
+    element.classList.add('ring-2', 'ring-purple-500');
+    const remove = () => {
+      element.classList.remove('ring-2', 'ring-purple-500');
+      commentHighlightRef.current = null;
+    };
+    const timer = window.setTimeout(remove, 3500);
+    commentHighlightRef.current = () => {
+      window.clearTimeout(timer);
+      remove();
+    };
+  }, []);
+  useEffect(() => () => commentHighlightRef.current?.(), []);
   useEffect(() => {
     if (isCommentsLoading || comments.length === 0) return;
     const target = new URLSearchParams(window.location.search).get('comment');
@@ -319,8 +334,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
     if (element) {
       focusedCommentRef.current = target;
       element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      element.classList.add('ring-2', 'ring-purple-500');
-      window.setTimeout(() => element.classList.remove('ring-2', 'ring-purple-500'), 3500);
+      highlightComment(element);
       return;
     }
     if (locatedRef.current) return;
@@ -350,7 +364,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
         return undefined;
       })
       .catch(() => null);
-  }, [comments, isCommentsLoading, post, replaceComments, revealComment, commentsList.sort]);
+  }, [comments, isCommentsLoading, post, replaceComments, revealComment, commentsList.sort, highlightComment]);
 
   const handleReply = (comment: FeedComment) => {
     setReplyTo(comment);
@@ -408,9 +422,9 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   };
 
   const handleReport = async (reason: string) => {
-    if (!reportTarget) return;
+    if (!reportTargetRef.current) return;
 
-    const currentTarget = reportTarget;
+    const currentTarget = reportTargetRef.current;
     setIsReportModalOpen(false);
 
     try {
@@ -433,9 +447,9 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   };
 
   const handleDeletePost = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTargetRef.current) return;
 
-    const currentTarget = deleteTarget;
+    const currentTarget = deleteTargetRef.current;
     setIsDeleteModalOpen(false);
 
     try {
@@ -485,7 +499,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
         <button
           type="button"
           onClick={() => goBackOr(router, '/feed')}
-          className="text-3xl font-extralight flex items-center gap-1.5 duration-300 active:scale-95 cursor-pointer"
+          className="text-3xl font-extralight flex items-center gap-1.5 transition-transform ease-[ease] duration-300 active:scale-95 cursor-pointer"
         >
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline hover:fill-zinc-300" />
           <span>{strings.post}</span>
@@ -508,13 +522,13 @@ export default function SinglePostContent({ postId }: { postId: string }) {
                 onBookmark={handleBookmark}
                 onComment={scrollToComments}
                 onDelete={(targetPost) => {
-                  setDeleteTarget(targetPost);
+                  deleteTargetRef.current = targetPost;
                   setIsDeleteModalOpen(true);
                 }}
                 onEdit={(targetPost) => router.push(`/feed/edit?id=${targetPost.id}&from=post`)}
                 onNavigate={(href) => router.push(href)}
                 onReport={(targetPost) => {
-                  setReportTarget({ id: targetPost.id, type: 2 });
+                  reportTargetRef.current = { id: targetPost.id, type: 2 };
                   setIsReportModalOpen(true);
                 }}
                 onVote={handleVote}
@@ -564,7 +578,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
                         onReply={isAuthenticated ? handleReply : undefined}
                         replyLabel={lang?.comment_reply_btn || 'Ответить'}
                         onReport={(targetComment) => {
-                          setReportTarget({ id: targetComment.id, type: 4 });
+                          reportTargetRef.current = { id: targetComment.id, type: 4 };
                           setIsReportModalOpen(true);
                         }}
                       />

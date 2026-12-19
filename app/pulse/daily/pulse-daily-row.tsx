@@ -9,6 +9,8 @@ import { AncialAPI } from '../../lib/api-v2';
 import { readPulseJsonCache, writePulseJsonCache } from '../pulse-cache';
 import { PulsePlaylistTile, PulseScrollSection, PulseSectionTitle } from '../pulse-components';
 
+const dayFormat = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
 export interface PulseDailyCard {
   id: number;
   slot: number;
@@ -23,7 +25,7 @@ export default function PulseDailyRow() {
   const router = useRouter();
   const { isAuthenticated, lang, user } = useAuth();
   const { currentCollectionId, isPlaying, playGenlist } = usePulsePlayer();
-  const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const day = dayFormat.format(new Date());
   const key = isAuthenticated && user?.id ? `pulse_home_daily:${user.id}:${day}` : '';
   const [fresh, setFresh] = useState<{ key: string; cards: PulseDailyCard[] } | null>(null);
   const cards = !key ? null : fresh?.key === key ? fresh.cards : readPulseJsonCache<PulseDailyCard[]>(key);

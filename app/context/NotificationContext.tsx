@@ -1,5 +1,6 @@
 'use client';
 
+import { useIsClient } from '../lib/use-is-client';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -228,7 +229,7 @@ const NotificationToast = ({ note, layout, onClose, onExpand, onHeight }: Notifi
               data-toast-close
               aria-label="Close"
               onClick={() => onClose(note.id)}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-60 duration-300 hover:opacity-100 active:scale-95 pointer-coarse:hidden"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-60 transition-[opacity,scale,transform] ease-[ease] duration-300 hover:opacity-100 active:scale-95 pointer-coarse:hidden"
             >
               <Icon name="IC-times" className="h-5 w-5 fill-current" />
             </button>
@@ -245,7 +246,7 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
   const [heights, setHeights] = useState<Record<number, number>>({});
   const [widths, setWidths] = useState<Record<number, number>>({});
   const [expanded, setExpanded] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const leaveTimerRef = useRef<number | undefined>(undefined);
   const notesRef = useRef<Note[]>([]);
@@ -253,11 +254,6 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
     notesRef.current = notes;
   }, [notes]);
 
-  useEffect(() => {
-    // Классический client-mount флаг: SSR-рендер и первый клиентский должны отличаться, иначе гидратация ломается.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
 
   const showNote = useCallback(({ content, html = false, type = 'info', time = 5, closable = true }: Omit<Note, 'id'>) => {
     const id = Date.now() + Math.random();
@@ -301,12 +297,14 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
   const frontWidth = widths[ordered[0]?.id ?? 0] ?? 0;
   const layouts = useMemo(() => {
     // Верхняя граница каждой карточки в развёрнутом списке (накопленная высота предыдущих).
-    const tops = ordered.map((_, index) => ordered.slice(0, index).reduce((sum, item) => (closingIds.includes(item.id) ? sum : sum + (heights[item.id] ?? 0) + GAP_PX), 0));
-    return ordered.map((note, index): ToastLayout => {
-      const closing = closingIds.includes(note.id);
+    const closingSet = new Set(closingIds);
+    let offset = 0;
+    const result: ToastLayout[] = [];
+    for (const [index, note] of ordered.entries()) {
+      const closing = closingSet.has(note.id);
       if (collapsed) {
         const depth = Math.min(index, STACK_VISIBLE);
-        return {
+        result.push({
           index,
           y: Math.min(index, STACK_VISIBLE - 1) * STACK_PEEK_PX,
           scale: 1 - depth * 0.05,
@@ -316,10 +314,14 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
           closing,
           collapsed: true,
           paused: false,
-        };
+        });
+        continue;
       }
-      return { index, y: tops[index], scale: 1, opacity: 1, closing, collapsed: false, paused: isStack };
-    });
+      const y = offset;
+      if (!closing) offset += (heights[note.id] ?? 0) + GAP_PX;
+      result.push({ index, y, scale: 1, opacity: 1, closing, collapsed: false, paused: isStack });
+    }
+    return result;
   }, [closingIds, collapsed, frontHeight, frontWidth, heights, isStack, ordered]);
 
   const expandedHeight = ordered.reduce((sum, note) => sum + (heights[note.id] ?? 0) + GAP_PX, 0);

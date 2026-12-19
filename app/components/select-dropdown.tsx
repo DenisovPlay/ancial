@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence } from 'framer-motion';
 
@@ -74,6 +74,7 @@ export default function SelectDropdown({
   value: string;
 }) {
   const responsive = useAppearanceMotion().menu;
+  const listId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -137,7 +138,7 @@ export default function SelectDropdown({
       close();
     };
     document.addEventListener('mousedown', onDown);
-    document.addEventListener('touchstart', onDown);
+    document.addEventListener('touchstart', onDown, { passive: true });
     window.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('mousedown', onDown);
@@ -200,6 +201,9 @@ export default function SelectDropdown({
         role="combobox"
         aria-label={ariaLabel ?? label}
         aria-expanded={open}
+        aria-controls={open && place ? listId : undefined}
+        aria-activedescendant={open && place && items[active] ? listId + '-' + active : undefined}
+        aria-disabled={disabled || undefined}
         aria-required={required || undefined}
         tabIndex={disabled || (open && withSearch) ? -1 : 0}
         onClick={() => (open ? close() : openList())}
@@ -263,6 +267,9 @@ export default function SelectDropdown({
                   panelRef.current = el;
                   listRef.current = el;
                 }}
+                role="listbox"
+                id={listId}
+                aria-label={ariaLabel ?? label}
                 data-lenis-prevent
                 onWheel={(event) => event.stopPropagation()}
                 onTouchMove={(event) => event.stopPropagation()}
@@ -275,6 +282,9 @@ export default function SelectDropdown({
                   <MenuButton
                     key={option.value}
                     dataIndex={index}
+                    role="option"
+                    id={listId + '-' + index}
+                    aria-selected={option.value === value}
                     aria-disabled={isUnavailable(option.value) || undefined}
                     tabIndex={isUnavailable(option.value) ? -1 : undefined}
                     onMouseDown={(event) => event.preventDefault()}

@@ -531,7 +531,7 @@ export default function QRContent() {
               : '';
             router.push(`/wallet?action=send${loginParam}`);
           }}
-          className="flex items-center justify-center gap-3 p-3 bg-purple-700 hover:bg-purple-600 text-white font-bold rounded-3xl duration-300 active:scale-95 border border-zinc-700/30"
+          className="flex items-center justify-center gap-3 p-3 bg-purple-700 hover:bg-purple-600 text-white font-bold rounded-3xl transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-700/30"
         >
           <Icon name="IC-send" className="w-6 h-6 fill-white" />
           <span>{lang?.wallet_transfer || 'Перевести'} {resolvedWallet.owner_name}</span>
@@ -545,7 +545,7 @@ export default function QRContent() {
         <button
           key="open-link"
           onClick={() => window.open(scannedData, '_blank', 'noopener,noreferrer')}
-          className="flex items-center justify-center gap-3 p-3 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold rounded-3xl duration-300 active:scale-95 border border-zinc-600/30"
+          className="flex items-center justify-center gap-3 p-3 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold rounded-3xl transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30"
         >
           <span>{strings.openlink}</span>
         </button>
@@ -558,7 +558,7 @@ export default function QRContent() {
         <button
           key="send-email"
           onClick={() => (window.location.href = `mailto:${scannedData}`)}
-          className="flex items-center justify-center gap-3 p-3 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold rounded-3xl duration-300 active:scale-95 border border-zinc-600/30"
+          className="flex items-center justify-center gap-3 p-3 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold rounded-3xl transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30"
         >
           <span>{strings.writeemail}</span>
         </button>
@@ -571,7 +571,7 @@ export default function QRContent() {
         <button
           key="call-phone"
           onClick={() => (window.location.href = `tel:${scannedData}`)}
-          className="flex items-center justify-center gap-3 p-3 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold rounded-3xl duration-300 active:scale-95 border border-zinc-600/30"
+          className="flex items-center justify-center gap-3 p-3 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold rounded-3xl transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30"
         >
           <span>{strings.call}</span>
         </button>
@@ -592,7 +592,7 @@ export default function QRContent() {
                 time: 10
               })
             }
-            className="flex items-center justify-center gap-3 p-3 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold rounded-3xl duration-300 active:scale-95 border border-zinc-600/30"
+            className="flex items-center justify-center gap-3 p-3 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold rounded-3xl transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30"
           >
             <span>{strings.showpassword}</span>
           </button>
@@ -605,7 +605,7 @@ export default function QRContent() {
       <button
         key="copy-text"
         onClick={() => handleCopyToClipboard(scannedData)}
-        className="flex items-center justify-center gap-3 p-3 bg-zinc-850 hover:bg-zinc-800 text-zinc-300 hover:text-white font-semibold rounded-3xl duration-300 active:scale-95 border border-zinc-600/30"
+        className="flex items-center justify-center gap-3 p-3 bg-zinc-850 hover:bg-zinc-800 text-zinc-300 hover:text-white font-semibold rounded-3xl transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30"
       >
         <span>{strings.copytext}</span>
       </button>
@@ -626,7 +626,7 @@ export default function QRContent() {
             stopCamera();
             router.push('/wallet');
           }}
-          className="hidden lg:flex w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 items-center gap-1.5 cursor-pointer text-zinc-100"
+          className="hidden lg:flex w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 items-center gap-1.5 cursor-pointer text-zinc-100"
         >
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
           {strings.qrscanner}
@@ -681,7 +681,7 @@ export default function QRContent() {
               </button>
               <button
                 onClick={handleSwitchCamera}
-                className="glass-panel [--glass-alpha:0.4] [--glass-blur:16px] flex-grow flex items-center justify-center gap-2 p-3 border border-zinc-700/30 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-zinc-350 hover:text-white rounded-3xl active:scale-95 duration-300"
+                className="glass-panel [--glass-alpha:0.4] [--glass-blur:16px] flex-grow flex items-center justify-center gap-2 p-3 border border-zinc-700/30 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-zinc-350 hover:text-white rounded-3xl active:scale-95 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300"
               >
                 <Icon name="IC-camera-switch" className="w-5 h-5 fill-none stroke-current" />
                 <span className="font-bold">{strings.camera}</span>
@@ -726,7 +726,7 @@ export default function QRContent() {
             {/* Rescan Button */}
             <button
               onClick={resetScanner}
-              className="glass-panel [--glass-alpha:0.4] [--glass-blur:16px] w-full p-3 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-white font-bold rounded-3xl active:scale-95 duration-300 border border-zinc-700/30"
+              className="glass-panel [--glass-alpha:0.4] [--glass-blur:16px] w-full p-3 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-white font-bold rounded-3xl active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 border border-zinc-700/30"
             >
               {strings.scanagain}
             </button>

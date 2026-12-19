@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
@@ -29,11 +29,11 @@ export default function InfoContent({ id }: InfoContentProps) {
   const router = useRouter();
 
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [fromUrl, setFromUrl] = useState<string | null>(null);
+  const fromUrlRef = useRef<string | null>(null);
 
   const handleInfoBack = () => {
-    if (fromUrl) {
-      router.push(fromUrl);
+    if (fromUrlRef.current) {
+      router.push(fromUrlRef.current);
     } else {
       router.push('/cinema');
     }
@@ -119,8 +119,7 @@ export default function InfoContent({ id }: InfoContentProps) {
         removeCinemaReferrer();
         if (!saved.includes('/cinema/info/') && !saved.includes('/cinema/watch/')) {
           // Реферер живёт в sessionStorage, SSR его не знает — читаем только на монтировании.
-          // eslint-disable-next-line react-hooks/set-state-in-effect
-          setFromUrl(saved);
+          fromUrlRef.current = saved;
         }
       } else if (document.referrer) {
         const refUrl = new URL(document.referrer);
@@ -129,7 +128,7 @@ export default function InfoContent({ id }: InfoContentProps) {
           !refUrl.pathname.includes('/cinema/info/') &&
           !refUrl.pathname.includes('/cinema/watch/')
         ) {
-          setFromUrl(refUrl.pathname + refUrl.search);
+          fromUrlRef.current = refUrl.pathname + refUrl.search;
         }
       }
     } catch {}
@@ -143,6 +142,7 @@ export default function InfoContent({ id }: InfoContentProps) {
 
     if (cachedMovie) {
       // SWR-гидратация из кэша до ответа API — сеттлеры здесь источник правды.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setInfoMovie(cachedMovie);
       if (cachedSimilar && cachedSimilar.length > 0) setSimilarMovies(cachedSimilar);
       setIsLoading(false);

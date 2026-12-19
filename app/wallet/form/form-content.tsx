@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, useMemo, Suspense } from 'react';
+import { useEffect, useRef, useState, useMemo, Suspense } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { AncialAPI, getApiMessage, type WalletAccount, type WalletOverview, type SendMoneyParams } from '../../lib/api-v2';
@@ -25,13 +25,13 @@ function FormContentInner() {
   // General fields
   const [amount, setAmount] = useState('');
   const [comment, setComment] = useState('');
-  const [transferType, setTransferType] = useState<'donate' | 'transfer'>('transfer');
+  const transferTypeRef = useRef<'donate' | 'transfer'>('transfer');
 
   // Recipient details
   const [recipientType, setRecipientType] = useState<'username' | 'email' | 'phone' | 'account'>('username');
   const [recipientValue, setRecipientValue] = useState('');
   const [recipientAccountId, setRecipientAccountId] = useState<number | null>(null);
-  const [preferredSenderId, setPreferredSenderId] = useState<number | null>(null);
+  const preferredSenderIdRef = useRef<number | null>(null);
   const [recipientUser, setRecipientUser] = useState<{
     id: number;
     username: string;
@@ -109,7 +109,7 @@ function FormContentInner() {
     if (parsed && Array.isArray(parsed.accounts)) {
       setAccounts(parsed.accounts);
       if (parsed.accounts.length > 0) {
-        const preferredId = senderIdOverride ?? selectedSenderId ?? preferredSenderId;
+        const preferredId = senderIdOverride ?? selectedSenderId ?? preferredSenderIdRef.current;
         const matched = preferredId ? parsed.accounts.find((account) => account.id === preferredId) : null;
         setSelectedSenderId(matched ? matched.id : parsed.accounts[0].id);
       }
@@ -119,7 +119,7 @@ function FormContentInner() {
       const overview = await AncialAPI.getWalletOverview();
       setAccounts(overview.accounts || []);
       if (overview.accounts && overview.accounts.length > 0) {
-        const preferredId = senderIdOverride ?? selectedSenderId ?? preferredSenderId;
+        const preferredId = senderIdOverride ?? selectedSenderId ?? preferredSenderIdRef.current;
         const matched = preferredId ? overview.accounts.find((account) => account.id === preferredId) : null;
         setSelectedSenderId(matched ? matched.id : overview.accounts[0].id);
       }
@@ -154,7 +154,7 @@ function FormContentInner() {
     // для встраиваемого режима и предвыбранного счёта.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEmbeded(embededParam);
-    setPreferredSenderId(resolvedSenderId && Number.isFinite(resolvedSenderId) ? resolvedSenderId : null);
+    preferredSenderIdRef.current = resolvedSenderId && Number.isFinite(resolvedSenderId) ? resolvedSenderId : null;
     if (resolvedSenderId && Number.isFinite(resolvedSenderId)) {
       setSelectedSenderId(resolvedSenderId);
     }
@@ -170,14 +170,14 @@ function FormContentInner() {
 
     if (formParam === 'donate') {
       setStep('donate');
-      setTransferType('donate');
+      transferTypeRef.current = 'donate';
       if (uParam) {
         setRecipientValue(uParam);
         fetchRecipientProfile(uParam);
       }
     } else if (formParam === 'sendtouser') {
       setStep('sendtouser');
-      setTransferType('transfer');
+      transferTypeRef.current = 'transfer';
       if (applyDirectReceiver()) {
         if (amountParam) setAmount(amountParam);
         if (commentParam) setComment(commentParam);
@@ -236,13 +236,13 @@ function FormContentInner() {
       }
       if (amountParam) setAmount(amountParam);
       if (commentParam) setComment(commentParam);
-      if (typeParam) setTransferType(typeParam);
+      if (typeParam) transferTypeRef.current = typeParam;
       loadAccounts(resolvedSenderId && Number.isFinite(resolvedSenderId) ? resolvedSenderId : undefined);
     } else if (formParam === 'success') {
       setStep('success');
       if (amountParam) setAmount(amountParam);
       if (commentParam) setComment(commentParam);
-      if (typeParam) setTransferType(typeParam);
+      if (typeParam) transferTypeRef.current = typeParam;
     } else if (formParam === 'failed') {
       setStep('failed');
       setSubmitError(getApiMessage(searchParams.get('error'), lang, lang?.operation_error || 'Произошла ошибка при выполнении операции'));
@@ -339,7 +339,7 @@ function FormContentInner() {
       sender_id: selectedSenderId,
       amount: parseFloat(amount),
       comment: comment.trim() || (
-        transferType === 'donate'
+        transferTypeRef.current === 'donate'
           ? `${lang?.donation_for || 'Пожертвование для @'}${recipientValue}`
           : recipientType === 'account'
             ? `${lang?.transfer_for || 'Перевод для '}${recipientValue}`
@@ -397,7 +397,7 @@ function FormContentInner() {
       {/* Header (hidden if embeded) */}
       {!embeded && (
         <div className="w-full max-w-3xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 bg-gradient-to-b from-zinc-950 via-zinc-950/90 to-transparent" style={{ zIndex: 99 }}>
-          <Link href="/wallet" className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer">
+          <Link href="/wallet" className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer">
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             {lang?.payment_form || 'Платёжная форма'}
           </Link>
@@ -412,7 +412,7 @@ function FormContentInner() {
               <span className="text-pink-500 text-6xl font-black">:(</span>
               <span className="text-zinc-300 text-lg text-center font-medium">{lookupError}</span>
               {!embeded && (
-                <Link href="/wallet" className="px-6 py-2.5 bg-purple-700 hover:bg-purple-600 rounded-full font-bold active:scale-95 duration-300">
+                <Link href="/wallet" className="px-6 py-2.5 bg-purple-700 hover:bg-purple-600 rounded-full font-bold active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300">
                   {lang?.to_wallet || 'В кошелёк'}
                 </Link>
               )}
@@ -474,7 +474,7 @@ function FormContentInner() {
               <button
                 type="submit"
                 disabled={!amount || parseFloat(amount) <= 0}
-                className="border border-zinc-700/40 cursor-pointer flex items-center justify-center gap-3 px-4 py-3 text-lg duration-300 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow"
+                className="border border-zinc-700/40 cursor-pointer flex items-center justify-center gap-3 px-4 py-3 text-lg transition-[background-color,color,scale,transform] ease-[ease] duration-300 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow"
               >
                 {lang?.continue || 'Продолжить'}
               </button>
@@ -573,7 +573,7 @@ function FormContentInner() {
             <button
               type="submit"
               disabled={lookupLoading}
-              className="border border-zinc-700/40 cursor-pointer flex items-center justify-center gap-3 px-4 py-3 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow"
+              className="border border-zinc-700/40 cursor-pointer flex items-center justify-center gap-3 px-4 py-3 text-lg transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow"
             >
               {lookupLoading ? (lang?.checking || 'Проверка...') : (lang?.continue || 'Продолжить')}
             </button>
@@ -629,7 +629,7 @@ function FormContentInner() {
 
           <button
             onClick={handleConfirmSubmit}
-            className="border border-zinc-700/40 cursor-pointer flex items-center justify-center gap-3 px-4 py-3 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow"
+            className="border border-zinc-700/40 cursor-pointer flex items-center justify-center gap-3 px-4 py-3 text-lg transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow"
           >
             {lang?.continue || 'Продолжить'}
           </button>
@@ -670,7 +670,7 @@ function FormContentInner() {
           <button
             onClick={handleExecuteTransfer}
             disabled={submitLoading || !selectedSenderId}
-            className="border border-zinc-700/40 cursor-pointer flex items-center justify-center gap-3 px-4 py-3 text-lg duration-300 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow font-bold"
+            className="border border-zinc-700/40 cursor-pointer flex items-center justify-center gap-3 px-4 py-3 text-lg transition-[background-color,color,scale,transform] ease-[ease] duration-300 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow font-bold"
           >
             {submitLoading ? (lang?.executing_transfer || 'Выполнение перевода...') : (lang?.send_transfer || 'Отправить перевод')}
           </button>
@@ -729,14 +729,14 @@ function FormContentInner() {
                   openBackendDocument(`/api/V2/wallet/Transaction.php?action=receipt&id=${successInfo.transactionId}`, lang?.receipt || 'Чек')
                     .catch((error: unknown) => console.error('Failed to open receipt', error));
                 }}
-                className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold"
+                className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold"
               >
                 {lang?.receipt || 'Чек'}
               </button>
             )}
             <Link
               href="/wallet"
-              className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-3xl cursor-pointer font-semibold border border-zinc-600/30"
+              className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-3xl cursor-pointer font-semibold border border-zinc-600/30"
             >
               {lang?.to_wallet || 'В кошелёк'}
             </Link>
@@ -764,13 +764,13 @@ function FormContentInner() {
           <div className="flex gap-3 w-full mt-4">
             <button
               onClick={() => setStep('sendtouser')}
-              className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold"
+              className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold"
             >
               {lang?.try_again || 'Попробовать снова'}
             </button>
             <Link
               href="/wallet"
-              className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-3xl cursor-pointer font-semibold border border-zinc-600/30"
+              className="flex-1 flex items-center justify-center gap-3 px-4 py-3 text-base transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-3xl cursor-pointer font-semibold border border-zinc-600/30"
             >
               {lang?.to_wallet || 'В кошелёк'}
             </Link>

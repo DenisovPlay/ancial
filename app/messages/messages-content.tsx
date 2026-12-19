@@ -13,6 +13,7 @@ import dynamic from 'next/dynamic';
 import { IS_NATIVE_APP } from '../lib/platform';
 import { AnimatePresence, m } from 'framer-motion';
 import { TypingBubble } from './components/typing-bubble';
+import { useIsClient } from '../lib/use-is-client';
 import { useChatWindow } from './lib/use-chat-window';
 import { linkedCommunityPath } from './lib/group-info-actions';
 import { useDialogDraft } from './lib/use-dialog-draft';
@@ -33,7 +34,7 @@ import { PresenceCoverBadge } from '../components/presence-activity';
 import { useUserBlockAction } from '../lib/user-blocks';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { deleteUploadedImage, uploadImage, uploadImageDetailed } from '../lib/upload';
-import { extractImagesFromClipboard } from '../lib/clipboard-image';
+import { extractImagesFromClipboard, readClipboardImages } from '../lib/clipboard-image';
 import { cache } from '../lib/cache.ts';
 import { globalWS } from '../lib/global-ws';
 import { formatRelativeTime } from '../lib/time';
@@ -223,7 +224,7 @@ export default function MessagesContent() {
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadingNewer, setLoadingNewer] = useState(false);
-  const [hasMoreMessages, setHasMoreMessages] = useState(true);
+  const hasMoreMessagesRef = useRef(true);
   const [composerText, setComposerText] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
@@ -239,7 +240,7 @@ export default function MessagesContent() {
   const [voiceRoomParticipantCount, setVoiceRoomParticipantCount] = useState(0);
   const [deleteDialogModalOpen, setDeleteDialogModalOpen] = useState(false);
   const [editMessageModalOpen, setEditMessageModalOpen] = useState(false);
-  const [editingMessage, setEditingMessage] = useState<DialogMessage | null>(null);
+  const editingMessageRef = useRef<DialogMessage | null>(null);
   const [editingValue, setEditingValue] = useState('');
   const [forwardingMessage, setForwardingMessage] = useState<DialogMessage | null>(null);
   const savedDialogEnsuredRef = useRef(false);
@@ -290,6 +291,7 @@ export default function MessagesContent() {
     return [...pinned, ...dialogs.filter((dialog) => !dialog.pinned_at)];
   }, [dialogs]);
 
+  const isClient = useIsClient();
   const unreadDialogsCount = useMemo(
     () => orderedDialogs.filter((dialog) => Number(dialog.unread_count ?? dialog.unread ?? 0) > 0).length,
     [orderedDialogs],
@@ -322,6 +324,11 @@ export default function MessagesContent() {
   }, [orderedDialogs, dialogFilter, dialogSearchQuery, currentUserId, lang]);
 
   // Собеседник личного диалога — тот из creator/recipient, кто не текущий пользователь.
+  // Декодирование HTML выполняется только для загруженных диалогов, не на каждый ввод.
+  const previews = useMemo(() => isClient
+    ? filteredDialogs.map(dialog => formatDialogPreview(dialog.Mmessage, lang))
+    : [], [filteredDialogs, isClient, lang]);
+
   // Ввод сообщения и прокрутка не меняют состав списка собеседников.
   const counterpartIds = useMemo(() => dialogs
     .filter(dialog => dialog.type !== 'group')
@@ -437,6 +444,15 @@ export default function MessagesContent() {
   const fallbackForeignUser = mapDialogListItemToUser(dialogListItem);
   const effectiveForeignUser = mergeDialogUser(fallbackForeignUser, foreignUser);
   const isGroupDialog = selectedDialog?.type === 'group' || dialogListItem?.type === 'group';
+  const groupMembers = isGroupDialog ? selectedDialog?.members : undefined;
+  const groupMembersById = useMemo(() => {
+    const members = new Map<number, NonNullable<typeof groupMembers>[number]>();
+    for (const member of groupMembers ?? []) {
+      const id = Number(member.id);
+      if (!Number.isNaN(id) && !members.has(id)) members.set(id, member);
+    }
+    return members;
+  }, [groupMembers]);
   const groupVoiceEnabled = isGroupDialog && !['0', 'false', 'off', 'no'].includes(
     String(selectedDialog?.voice_enabled ?? dialogListItem?.voice_enabled ?? 1).toLowerCase(),
   );
@@ -627,6 +643,7 @@ export default function MessagesContent() {
   }, [selectedDialog]);
 
   useEffect(() => {
+    let timer: number | undefined;
     const scheduleMidnightRefresh = () => {
       const now = new Date();
       const nextMidnight = new Date(
@@ -641,15 +658,14 @@ export default function MessagesContent() {
 
       const delay = Math.max(250, nextMidnight.getTime() - now.getTime() + 400);
 
-      const timer = window.setTimeout(() => {
+      timer = window.setTimeout(() => {
         setDayLabelTick(Date.now());
         scheduleMidnightRefresh();
       }, delay);
 
-      return timer;
     };
 
-    const timer = scheduleMidnightRefresh();
+    scheduleMidnightRefresh();
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -753,14 +769,14 @@ export default function MessagesContent() {
     setVoiceRoomParticipantCount(0);
     setLoadingOlder(false);
     setLoadingNewer(false);
-    setHasMoreMessages(true);
+    hasMoreMessagesRef.current = true;
     setComposerText('');
     setSettingsModalOpen(false);
     setGroupInfoModalOpen(false);
     setDialogWallpaperPreset(null);
     setDeleteDialogModalOpen(false);
     setEditMessageModalOpen(false);
-    setEditingMessage(null);
+    editingMessageRef.current = null;
     setEditingValue('');
     setActiveDialogImageKey(null);
     setActiveDialogImageKey(null);
@@ -953,7 +969,7 @@ export default function MessagesContent() {
       }
 
       setMessages(mergedMessages);
-      setHasMoreMessages(getEarliestMessageId(mergedMessages) > 1);
+      hasMoreMessagesRef.current = getEarliestMessageId(mergedMessages) > 1;
       persistMessages({
         foreignUserValue: nextForeignUser,
         keepSide: 'newest',
@@ -1043,7 +1059,7 @@ export default function MessagesContent() {
     const dialogId = currentDialogIdRef.current;
     const cacheKey = currentMessageCacheKeyRef.current;
 
-    if (!dialogId || !cacheKey || loadingOlder || !hasMoreMessages) return;
+    if (!dialogId || !cacheKey || loadingOlder || !hasMoreMessagesRef.current) return;
 
     const cached = readMessageCache(cacheKey);
     const cachedMsgs = cached?.messages ? sortMessages(cached.messages) : [];
@@ -1054,7 +1070,7 @@ export default function MessagesContent() {
     const earliestId = getEarliestMessageId(currentMessages);
 
     if (!earliestId || earliestId <= 1) {
-      setHasMoreMessages(false);
+      hasMoreMessagesRef.current = false;
       return;
     }
 
@@ -1076,7 +1092,7 @@ export default function MessagesContent() {
 
       const olderMessages = sortMessages(nextMessages);
       if (!olderMessages.length) {
-        setHasMoreMessages(false);
+        hasMoreMessagesRef.current = false;
         return;
       }
 
@@ -1090,7 +1106,7 @@ export default function MessagesContent() {
         keepSide: 'oldest',
         nextMessages: mergedMessages,
       });
-      setHasMoreMessages(getEarliestMessageId(mergedMessages) > 1);
+      hasMoreMessagesRef.current = getEarliestMessageId(mergedMessages) > 1;
     } catch (error) {
       console.error('Failed to load older messages', error);
     } finally {
@@ -1201,7 +1217,7 @@ export default function MessagesContent() {
           messages: currentMessages,
         });
       }
-      setHasMoreMessages(currentEarliestId > 1);
+      hasMoreMessagesRef.current = currentEarliestId > 1;
     }
 
     if (found) {
@@ -1260,7 +1276,7 @@ export default function MessagesContent() {
     const normalizedHash = normalizeHash(hash);
     clearDialogUnreadLocally(normalizedHash);
     setDialogError('');
-    setHasMoreMessages(true);
+    hasMoreMessagesRef.current = true;
     setLoadingOlder(false);
     setLoadingNewer(false);
 
@@ -1856,7 +1872,7 @@ export default function MessagesContent() {
   };
 
   const handleMessageEditOpen = (message: DialogMessage) => {
-    setEditingMessage(message);
+    editingMessageRef.current = message;
     setEditingValue(getEditableMessageText(message));
     setEditMessageModalOpen(true);
   };
@@ -1891,7 +1907,7 @@ export default function MessagesContent() {
   }, []);
 
   const handleMessageEditSave = async () => {
-    const messageId = getMessageId(editingMessage ?? {});
+    const messageId = getMessageId(editingMessageRef.current ?? {});
     const nextValue = editingValue.trim();
 
     if (!messageId || !nextValue) {
@@ -1925,7 +1941,7 @@ export default function MessagesContent() {
       });
 
       setEditMessageModalOpen(false);
-      setEditingMessage(null);
+      editingMessageRef.current = null;
       setEditingValue('');
 
       notify({
@@ -2093,22 +2109,7 @@ export default function MessagesContent() {
       navigator.clipboard
         .read()
         .then(async (items) => {
-          const imageFiles: File[] = [];
-          for (const clipItem of items) {
-            for (const type of clipItem.types) {
-              if (type.startsWith('image/')) {
-                try {
-                  const blob = await clipItem.getType(type);
-                  const ext = type.split('/')[1] || 'png';
-                  imageFiles.push(
-                    new File([blob], `pasted_${Date.now()}.${ext}`, { type })
-                  );
-                } catch {
-                  // тип недоступен — пропускаем
-                }
-              }
-            }
-          }
+          const imageFiles = await readClipboardImages(items);
           if (imageFiles.length > 0) {
             addFilesToAttachments(imageFiles);
           }
@@ -2599,6 +2600,7 @@ export default function MessagesContent() {
   };
 
   const handleMessagesScroll = () => {
+    chatWindow.captureReadingAnchor();
     const scrollContainer = messageScrollRef.current;
     if (!scrollContainer) return;
 
@@ -2606,7 +2608,7 @@ export default function MessagesContent() {
     const distanceFromLatest = Math.abs(scrollContainer.scrollTop);
     const distanceFromOldest = scrollContainer.scrollHeight - scrollContainer.clientHeight - distanceFromLatest;
 
-    if (distanceFromOldest < 160 && hasMoreMessages && !loadingOlder) {
+    if (distanceFromOldest < 160 && hasMoreMessagesRef.current && !loadingOlder) {
       void loadMessagesOlder(dialogSessionRef.current);
     }
 
@@ -2686,7 +2688,7 @@ export default function MessagesContent() {
           <div className="flex h-full w-full items-stretch justify-center">
             <div
               id="dialogs-pane"
-              className="flex h-full w-full max-w-3xl flex-col duration-300 lg:max-w-sm lg:flex-none lg:py-3"
+              className="flex h-full w-full max-w-3xl flex-col transition-[max-width,padding] ease-[ease] duration-300 lg:max-w-sm lg:flex-none lg:py-3"
             >
               <div className="flex flex-col h-full w-full lg:glass-panel lg:[--glass-blur:16px] lg:shadow lg:rounded-3xl lg:overflow-hidden lg:border lg:border-zinc-600/30 relative">
 
@@ -2710,7 +2712,7 @@ export default function MessagesContent() {
                       />
                       <button
                         type="button"
-                        className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full hover:bg-zinc-700/50 border border-transparent hover:border-zinc-600/30"
+                        className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700/50 border border-transparent hover:border-zinc-600/30"
                       >
                         <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
                       </button>
@@ -2793,7 +2795,7 @@ export default function MessagesContent() {
                               setDialogsLoading(true);
                               void loadDialogs({ force: true });
                             }}
-                            className="mt-3 rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2 text-white duration-300 hover:bg-purple-600 active:scale-95"
+                            className="mt-3 rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95"
                           >
                             {lang?.try_again || 'Попробовать ещё'}
                           </button>
@@ -2828,7 +2830,7 @@ export default function MessagesContent() {
                             filteredDialogs.map((dialog, index) => {
                               const dialogHash = normalizeHash(dialog.hash);
                               const active = dialogHash === routeHash;
-                              const preview = formatDialogPreview(dialog.Mmessage, lang);
+                              const preview = previews[index] ?? '';
                               const isSaved = currentUserId > 0 && Number(dialog.creator_id) === currentUserId && Number(dialog.recipient_id) === currentUserId;
                               const dialogName = isSaved ? (lang?.saved_messages || 'Избранное') : decodeText(dialog.Uname);
                               const previewStatusIcon = getDialogPreviewStatusIconName(dialog.Mstatus);
@@ -3068,7 +3070,7 @@ export default function MessagesContent() {
                         <button
                           type="button"
                           onClick={handleDialogClose}
-                          className="flex h-10 w-10 cursor-pointer items-center justify-start text-lg font-medium duration-300 hover:scale-95 lg:hidden"
+                          className="flex h-10 w-10 cursor-pointer items-center justify-start text-lg font-medium transition-transform ease-[ease] duration-300 hover:scale-95 lg:hidden"
                         >
                           <Icon name="IC-chevron-left" className="h-8 w-8 fill-white" />
                         </button>
@@ -3208,9 +3210,24 @@ export default function MessagesContent() {
                               </div>
                             ) : (
                               (() => {
+                                const rowId = timelineRowIds[index];
+                                const placeholderHeight = chatWindow.getPlaceholderHeight(index, rowId);
+                                // Обёртка без отступов: mb-2 пузыря схлопывается сквозь неё, раскладка прежняя.
+                                // Вне окна рендера — пустышка той же высоты с тем же отступом.
+                                if (placeholderHeight !== undefined) return (
+                                  <div
+                                    key={`${rowId}:placeholder`}
+                                    ref={chatWindow.observeRow}
+                                    data-chat-row={rowId}
+                                    data-chat-placeholder="true"
+                                    className="mb-2"
+                                    style={{ height: placeholderHeight }}
+                                  />
+                                );
+
                                 const senderId = Number(item.message.sender_id);
                                 let senderMember = isGroupDialog
-                                  ? selectedDialog?.members?.find((m) => Number(m.id) === senderId)
+                                  ? groupMembersById.get(senderId)
                                   : null;
 
                                 if (isGroupDialog && !senderMember && senderId > 0) {
@@ -3239,20 +3256,7 @@ export default function MessagesContent() {
                                 const hideName = isGroupDialog && isPrevFromSameSender;
 
                                 const callRecord = String(item.message.type ?? '') === String(CALL_MESSAGE_TYPE) ? parseCallToken(item.message.message) : null;
-                                const rowId = timelineRowIds[index];
-                                const placeholderHeight = chatWindow.getPlaceholderHeight(index, rowId);
-                                // Обёртка без отступов: mb-2 пузыря схлопывается сквозь неё, раскладка прежняя.
-                                // Вне окна рендера — пустышка той же высоты с тем же отступом.
-                                return placeholderHeight !== undefined ? (
-                                  <div
-                                    key={`${rowId}:placeholder`}
-                                    ref={chatWindow.observeRow}
-                                    data-chat-row={rowId}
-                                    data-chat-placeholder="true"
-                                    className="mb-2"
-                                    style={{ height: placeholderHeight }}
-                                  />
-                                ) : (
+                                return (
                                   <div
                                     key={rowId}
                                     ref={chatWindow.observeRow}
@@ -3363,7 +3367,7 @@ export default function MessagesContent() {
                         {replyingTo?.type == 1 ? (lang?.image_sticker || 'Картинка/стикер') : (getSevenTvStickerTokenData(replyingTo?.message) || isSingleSticker(replyingTo?.message) ? (lang?.image_sticker || 'Картинка/стикер') : replyingTo?.message?.replace(/<[^>]*>?/gm, '') || (lang?.message || 'Сообщение'))}
                       </span>
                     </div>
-                    <button type="button" onClick={() => setReplyingTo(null)} className="shrink-0 p-1 rounded-full hover:bg-zinc-700/50 text-zinc-400 cursor-pointer active:scale-95 duration-300">
+                    <button type="button" onClick={() => setReplyingTo(null)} className="shrink-0 p-1 rounded-full hover:bg-zinc-700/50 text-zinc-400 cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300">
                       <Icon name="IC-close-material" className="w-5 h-5 fill-current" />
                     </button>
                   </div>
@@ -3380,7 +3384,7 @@ export default function MessagesContent() {
                           <button
                             type="button"
                             onClick={() => void unblockForeign()}
-                            className="shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1 text-sm duration-300 hover:bg-zinc-700/70 active:scale-95"
+                            className="shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-700 px-3 py-1 text-sm transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/70 active:scale-95"
                           >
                             {lang?.unblock_user || 'Разблокировать'}
                           </button>
@@ -3407,7 +3411,7 @@ export default function MessagesContent() {
                               <button
                                 type="button"
                                 onClick={() => removeAttachment(att.id)}
-                                className="cursor-pointer absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-500 text-white flex items-center justify-center duration-300 active:scale-95"
+                                className="cursor-pointer absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-500 text-white flex items-center justify-center transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
                               >
                                 <Icon name="IC-times" className="w-3.5 h-3.5 fill-white" />
                               </button>
@@ -3418,7 +3422,7 @@ export default function MessagesContent() {
                       <div className="px-3 flex w-full">
                         <form
                           onSubmit={handleMessageSend}
-                          className="relative flex items-end min-h-[42px] w-full rounded-3xl border border-zinc-600/30 bg-zinc-900/20 p-1 transition-all duration-150"
+                          className="relative flex items-end min-h-[42px] w-full rounded-3xl border border-zinc-600/30 bg-zinc-900/20 p-1 transition duration-150"
                         >
                           <div className="glass-panel [--glass-alpha:0] [--glass-sat:2] absolute inset-0 rounded-3xl"></div>
 
@@ -3457,9 +3461,9 @@ export default function MessagesContent() {
                             type="button"
                             onClick={() => imageInputRef.current?.click()}
                             disabled={!selectedDialog || !canUseComposer}
-                            className="group relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 active:scale-95 mb-[1px]"
+                            className="group relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 active:scale-95 mb-[1px]"
                           >
-                            <Icon name="IC-image" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 duration-300" />
+                            <Icon name="IC-image" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 transition-[fill,opacity] ease-[ease] duration-300" />
                           </button>
 
                           {!selectedDialog || !canUseComposer ? (
@@ -3468,7 +3472,7 @@ export default function MessagesContent() {
                               disabled
                               className="group relative z-[1] flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-full opacity-50 mb-[1px]"
                             >
-                              <Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 duration-300" />
+                              <Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 transition-[fill,opacity] ease-[ease] duration-300" />
                             </button>
                           ) : (
                             <Dropdown
@@ -3482,7 +3486,7 @@ export default function MessagesContent() {
                               menuClassName="w-[17rem] overflow-hidden !p-0 text-zinc-300"
                               triggerAriaLabel={lang?.stickers || 'Стикеры'}
                               triggerClassName="group relative z-[1] h-10 w-10 rounded-full hover:bg-zinc-700 mb-[1px]"
-                              triggerNode={<Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 duration-300" />}
+                              triggerNode={<Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 transition-[fill,opacity] ease-[ease] duration-300" />}
                             >
                               {stickerDropdownOpen ? (
                                 <StickerPickerDropdownContent
@@ -3503,7 +3507,7 @@ export default function MessagesContent() {
                             type="submit"
                             disabled={!selectedDialog || !canUseComposer || hasUploadingAttachments}
                             aria-busy={hasUploadingAttachments}
-                            className="relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-purple-500 disabled:cursor-not-allowed disabled:bg-zinc-500/50 disabled:opacity-70 active:scale-95 mb-[1px]"
+                            className="relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-500 disabled:cursor-not-allowed disabled:bg-zinc-500/50 disabled:opacity-70 active:scale-95 mb-[1px]"
                           >
                             {hasUploadingAttachments ? (
                               <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-white" />
@@ -3681,14 +3685,14 @@ export default function MessagesContent() {
               onClick={() => {
                 void handleDialogDelete();
               }}
-              className="cursor-pointer rounded-3xl border border-zinc-600/30 bg-red-500 px-3 py-2 text-white duration-300 hover:bg-red-600 active:scale-95"
+              className="cursor-pointer rounded-3xl border border-zinc-600/30 bg-red-500 px-3 py-2 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-600 active:scale-95"
             >
               {lang?.durwdialogdeleteYES || 'Удалить'}
             </button>
             <button
               type="button"
               onClick={() => setDeleteDialogModalOpen(false)}
-              className="cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-700 px-3 py-2 text-white duration-300 hover:bg-zinc-800 active:scale-95"
+              className="cursor-pointer rounded-3xl border border-zinc-600/30 bg-zinc-700 px-3 py-2 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95"
             >
               {lang?.durwdialogdeleteNO || 'Отмена'}
             </button>
@@ -3714,7 +3718,7 @@ export default function MessagesContent() {
             onClick={() => {
               void handleMessageEditSave();
             }}
-            className="cursor-pointer w-full rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2 text-white duration-300 hover:bg-purple-600 active:scale-95"
+            className="cursor-pointer w-full rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95"
           >
             {lang?.edit || 'Сохранить'}
           </button>

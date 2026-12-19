@@ -152,7 +152,7 @@ export function SendMoneyModal({
                     setSdaToAccountId(accounts.find(a => a.id !== sendSenderId)?.id || 0);
                   }
                 }}
-                className="shadow relative flex rounded-3xl p-3 gap-3 flex-grow text-zinc-100 bg-zinc-800/80 hover:bg-zinc-700/80 active:scale-95 duration-300 cursor-pointer items-center border border-zinc-600/30 text-left"
+                className="shadow relative flex rounded-3xl p-3 gap-3 flex-grow text-zinc-100 bg-zinc-800/80 hover:bg-zinc-700/80 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer items-center border border-zinc-600/30 text-left"
               >
                 <div className="bg-zinc-950/60 rounded-full h-12 w-12 flex items-center justify-center shrink-0 border border-zinc-600/30">
                   <Icon name="IC-transfer-own" className="fill-white w-6 h-6" />
@@ -165,7 +165,7 @@ export function SendMoneyModal({
 
               <button
                 onClick={() => setSendStep('stf')}
-                className="shadow relative flex rounded-3xl p-3 gap-3 flex-grow text-zinc-100 bg-zinc-800/80 hover:bg-zinc-700/80 active:scale-95 duration-300 cursor-pointer items-center border border-zinc-600/30 text-left"
+                className="shadow relative flex rounded-3xl p-3 gap-3 flex-grow text-zinc-100 bg-zinc-800/80 hover:bg-zinc-700/80 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer items-center border border-zinc-600/30 text-left"
               >
                 <div className="bg-zinc-950/60 rounded-full h-12 w-12 flex items-center justify-center shrink-0 border border-zinc-600/30">
                   <Icon name="IC-friends" className="fill-white w-6 h-6" />
@@ -178,7 +178,7 @@ export function SendMoneyModal({
 
               <button
                 onClick={() => setSendStep('sdb')}
-                className="shadow relative flex rounded-3xl p-3 gap-3 flex-grow text-zinc-100 bg-zinc-800/80 hover:bg-zinc-700/80 active:scale-95 duration-300 cursor-pointer items-center border border-zinc-600/30 text-left"
+                className="shadow relative flex rounded-3xl p-3 gap-3 flex-grow text-zinc-100 bg-zinc-800/80 hover:bg-zinc-700/80 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer items-center border border-zinc-600/30 text-left"
               >
                 <div className="bg-zinc-950/60 rounded-full h-12 w-12 flex items-center justify-center shrink-0 border border-zinc-600/30">
                   <Icon name="IC-transfer-details" className="fill-white w-6 h-6" />
@@ -268,7 +268,7 @@ export function SendMoneyModal({
                 type="submit"
                 loading={sendLoading}
                 disabled={!sendSenderId || !sdaToAccountId || sendSenderId === sdaToAccountId || !sdaAmount || parseFloat(sdaAmount) <= 0}
-                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow font-bold"
+                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg transition-colors ease-[ease] duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow font-bold"
               >
                 {lang?.wallet_transfer || 'Перевести'}
               </LoadingButton>
@@ -372,7 +372,7 @@ export function SendMoneyModal({
                 type="submit"
                 loading={sendLoading}
                 disabled={!sendSenderId || !stfFriendUsername || !stfAmount || parseFloat(stfAmount) <= 0}
-                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow font-bold"
+                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg transition-colors ease-[ease] duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow font-bold"
               >
                 {lang?.wallet_transfer || 'Перевести'}
               </LoadingButton>
@@ -515,7 +515,7 @@ export function SendMoneyModal({
                 type="submit"
                 loading={sendLoading}
                 disabled={!sendSenderId || !sdbAmount || parseFloat(sdbAmount) <= 0 || (sdbDetailType === 'email' && !sdbEmail) || (sdbDetailType === 'phone' && !sdbPhone) || (sdbDetailType === 'login' && !sdbLogin)}
-                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow font-bold"
+                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg transition-colors ease-[ease] duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-full shadow font-bold"
               >
                 {lang?.wallet_transfer || 'Перевести'}
               </LoadingButton>
@@ -562,7 +562,7 @@ export function SendMoneyModal({
 
               <button
                 onClick={() => onClose()}
-                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow cursor-pointer font-bold"
+                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow cursor-pointer font-bold"
               >
                 {lang?.close || 'Закрыть'}
               </button>
@@ -593,7 +593,7 @@ export function SendMoneyModal({
 
               <button
                 onClick={() => setSendStep('select')}
-                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow cursor-pointer font-bold"
+                className="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-lg transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full shadow cursor-pointer font-bold"
               >
                 {lang?.tryagain || 'Попробовать снова'}
               </button>

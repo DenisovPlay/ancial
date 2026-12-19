@@ -114,7 +114,7 @@ export default function InviteContent() {
         muted
         preload="none"
         playsInline
-        className="z-[1] absolute inset-0 w-full h-full object-cover opacity-50 duration-300 pointer-events-none select-none"
+        className="z-[1] absolute inset-0 w-full h-full object-cover opacity-50 transition ease-[ease] duration-300 pointer-events-none select-none"
         src="/img/backgrounds/404.webm"
       />
       <div className="glass-panel [--glass-tint:var(--color-zinc-900)] [--glass-alpha:0.6] [--glass-blur:16px] [--glass-sat:2] relative z-10 w-full max-w-md p-3 rounded-3xl border border-zinc-600/30 shadow-2xl flex flex-col items-center gap-3 text-center">
@@ -171,7 +171,7 @@ export default function InviteContent() {
               type="button"
               onClick={handleJoin}
               disabled={joining}
-              className="w-full p-3 rounded-3xl bg-purple-600 hover:bg-purple-500 border border-zinc-600/30 text-base font-bold duration-300 active:scale-95 cursor-pointer shadow-lg disabled:opacity-50"
+              className="w-full p-3 rounded-3xl bg-purple-600 hover:bg-purple-500 border border-zinc-600/30 text-base font-bold transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer shadow-lg disabled:opacity-50"
             >
               {joining
                 ? (lang?.invite_joining || 'Присоединение...')

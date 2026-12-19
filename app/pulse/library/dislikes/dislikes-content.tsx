@@ -25,7 +25,7 @@ interface DislikesPageData {
   tracks?: PulseTrack[];
 }
 
-const ACTION_BUTTON = 'shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-medium text-white duration-300 hover:bg-zinc-700 active:scale-95';
+const ACTION_BUTTON = 'shrink-0 cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-medium text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95';
 
 /** Медиатека → «Не интересно»: отмеченные треки и исполнители с кнопкой «Вернуть» и сброс запомненных ответов. */
 export default function PulseDislikesContent() {
@@ -73,12 +73,12 @@ export default function PulseDislikesContent() {
   }, [lang, showNote]);
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3 pb-64 duration-300">
+    <div className="flex flex-col items-center justify-center gap-3 pb-64 transition ease-[ease] duration-300">
       <div className="sticky top-0 z-[101] flex w-full items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent pt-3">
         <div className="w-full max-w-screen-2xl px-3 lg:px-0">
           <Link
             href="/pulse/library"
-            className="flex w-fit cursor-pointer items-center gap-1.5 text-3xl font-extralight duration-300 hover:text-zinc-300 active:scale-95"
+            className="flex w-fit cursor-pointer items-center gap-1.5 text-3xl font-extralight transition-[color,scale,transform] ease-[ease] duration-300 hover:text-zinc-300 active:scale-95"
           >
             <Icon name="IC-chevron-left" className="inline h-8 w-8 fill-white" />
             {lang?.pulse_dislikes_library || 'Не интересно'}

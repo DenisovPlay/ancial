@@ -18,7 +18,7 @@ import { stashPendingChallenge } from '../lib/oauth-login';
 import { SITE_DOMAIN } from '../config';
 import { LEGAL_CONSENT_VERSION } from '../about/legal/documents/catalog';
 
-const LEGAL_LINK_CLASS = 'text-blue-400 hover:text-blue-300 duration-300';
+const LEGAL_LINK_CLASS = 'text-blue-400 hover:text-blue-300 transition-colors ease-[ease] duration-300';
 
 /**
  * Ссылка на документ из формы регистрации. Сайт — в новой вкладке, чтобы не потерять заполненную форму;
@@ -114,7 +114,7 @@ export default function SignupContent() {
   return (
     <main className="md:min-h-screen flex items-center justify-center pb-24 lg:pb-3">
       <div className="flex flex-col w-full md:w-fit">
-        <div className="bg-purple-600/25 duration-300 text-purple-600 rounded-3xl rounded-b-none flex p-1 justify-center items-center pb-10 -mb-9 shadow">
+        <div className="bg-purple-600/25 transition ease-[ease] duration-300 text-purple-600 rounded-3xl rounded-b-none flex p-1 justify-center items-center pb-10 -mb-9 shadow">
           <span>
             <Icon name="IC-lock" className="w-5 h-5 inline fill-purple-600 mr-1" />
             <span>{lang?.checkdomain || 'Проверяйте домен'}</span>: <b>https://</b>{hostname}
@@ -122,7 +122,7 @@ export default function SignupContent() {
         </div>
 
         <div className="flex flex-col lg:grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden shadow-xl">
-          <div className="bg-zinc-900 duration-300 flex flex-col lg:max-w-xs p-3 gap-3 shadow">
+          <div className="bg-zinc-900 transition-[max-width] ease-[ease] duration-300 flex flex-col lg:max-w-xs p-3 gap-3 shadow">
             <div className="flex flex-row gap-3 items-center">
               <AppImage width={64} height={64} className="w-16 h-16 rounded-2xl inline" src="/img/zypo/logo-rounded.webp" alt="Logo" />
               <span className="text-zinc-200 text-lg">{lang?.reghello || 'Создайте аккаунт'}</span>
@@ -159,7 +159,7 @@ export default function SignupContent() {
             </div>
           </div>
 
-          <div className="bg-zinc-800 duration-300 flex flex-col gap-3 p-3 lg:max-w-xs justify-center items-center shadow">
+          <div className="bg-zinc-800 transition-[max-width] ease-[ease] duration-300 flex flex-col gap-3 p-3 lg:max-w-xs justify-center items-center shadow">
             <span className="text-zinc-200 text-lg font-bold w-full">{lang?.regcitata || 'Присоединяйся к нам'}</span>
 
             <form onSubmit={handleRegister} className="flex flex-col gap-3 justify-center items-center w-full">
@@ -268,9 +268,9 @@ export default function SignupContent() {
                 />
                 <span
                   aria-hidden="true"
-                  className="-mt-0.5 w-6 h-6 shrink-0 rounded-full border border-zinc-600/30 bg-zinc-900 flex items-center justify-center duration-300 peer-checked:bg-purple-500 peer-checked:border-purple-500 peer-focus-visible:ring-2 peer-focus-visible:ring-purple-500/60 [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100"
+                  className="-mt-0.5 w-6 h-6 shrink-0 rounded-full border border-zinc-600/30 bg-zinc-900 flex items-center justify-center transition-[background-color,border-color,box-shadow,opacity] ease-[ease] duration-300 peer-checked:bg-purple-500 peer-checked:border-purple-500 peer-focus-visible:ring-2 peer-focus-visible:ring-purple-500/60 [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100"
                 >
-                  <Icon name="IC-check-bold" className="w-4 h-4 fill-white duration-300" />
+                  <Icon name="IC-check-bold" className="w-4 h-4 fill-white transition ease-[ease] duration-300" />
                 </span>
                 <span className="text-xs">
                   {lang?.signup_consent_1 || 'Согласен с'}{' '}
@@ -307,7 +307,7 @@ export default function SignupContent() {
                 loading={isLoading}
                 disabled={!agreed}
                 spinnerClassName="w-5 h-5 fill-current"
-                className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center bg-purple-500 hover:bg-purple-600 active:scale-95 disabled:opacity-50 duration-300 px-3 py-2 font-bold uppercase cursor-pointer text-white"
+                className="w-full rounded-full border border-zinc-600/30 shadow flex items-center justify-center bg-purple-500 hover:bg-purple-600 active:scale-95 disabled:opacity-50 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 px-3 py-2 font-bold uppercase cursor-pointer text-white"
               >
                 {lang?.signup || 'Зарегистрироваться'}
               </LoadingButton>

@@ -51,7 +51,7 @@ export function PulseHeader({
           )}
           aria-label="Pulse home"
         >
-          <PulseLogo className="w-32 sm:w-48 hover:opacity-80 duration-300 cursor-pointer" />
+          <PulseLogo className="w-32 sm:w-48 hover:opacity-80 transition-[opacity,width] ease-[ease] duration-300 cursor-pointer" />
         </button>
 
         <form
@@ -72,7 +72,7 @@ export function PulseHeader({
             placeholder={placeholder || lang?.pulse_search || 'Поиск по Pulse'}
             autoComplete="off"
           />
-          <button className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95" type="submit">
+          <button className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95" type="submit">
             <Icon name="IC-search" className="inline fill-current h-8 w-8 cursor-pointer" />
           </button>
         </form>

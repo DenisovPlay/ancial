@@ -50,7 +50,7 @@ export default function LegalContent() {
       <div className="w-full max-w-4xl flex sm:items-center flex-col sm:flex-row">
         <Link
           href="/about"
-          className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"
+          className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"
         >
           <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
           {lang?.documents || "Документы"}
@@ -101,7 +101,7 @@ export default function LegalContent() {
             >
               <Link
                 href={`/about/legal/${doc.slug}`}
-                className="h-full rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 flex items-center gap-3 hover:bg-zinc-800/60 active:scale-95 duration-300 cursor-pointer group"
+                className="h-full rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 flex items-center gap-3 hover:bg-zinc-800/60 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer group"
               >
                 <span className="relative w-12 h-12 shrink-0 rounded-full bg-zinc-800 flex items-center justify-center">
                   <Icon name="IC-file" className="w-6 h-6 stroke-white fill-transparent" />

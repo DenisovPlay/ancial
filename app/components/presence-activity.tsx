@@ -45,7 +45,7 @@ const ACTIVITY_ICONS: Record<string, string> = {
 };
 
 // Как ряд «Изменить / Удалить» в меню постов: иконки в одну строку.
-const MENU_ICON_BUTTON = 'flex h-10 w-full cursor-pointer items-center justify-center rounded-3xl border border-transparent bg-zinc-700/0 text-white duration-150 hover:border-zinc-600/30 hover:bg-zinc-700/95 hover:shadow active:scale-95';
+const MENU_ICON_BUTTON = 'flex h-10 w-full cursor-pointer items-center justify-center rounded-3xl border border-transparent bg-zinc-700/0 text-white transition-[background-color,border-color,box-shadow,scale,transform] ease-[ease] duration-150 hover:border-zinc-600/30 hover:bg-zinc-700/95 hover:shadow active:scale-95';
 const GRID_COLUMNS = ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4'];
 
 type MenuAction = { icon: string; key: string; label: string; onClick: () => void };

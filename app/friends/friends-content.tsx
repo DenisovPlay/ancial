@@ -124,14 +124,14 @@ function FiltersModal({ initial, isOpen, onApply, onClose }: { initial: Filters;
           <button
             type="button"
             onClick={() => onApply(EMPTY_FILTERS)}
-            className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-lg text-zinc-100 duration-300 hover:bg-zinc-700 active:scale-95"
+            className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-lg text-zinc-100 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
           >
             {lang?.filter_reset || 'Сбросить'}
           </button>
           <button
             type="button"
             onClick={() => onApply(draft)}
-            className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2 text-lg text-zinc-100 shadow duration-300 hover:bg-purple-800 active:scale-95"
+            className="cursor-pointer rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2 text-lg text-zinc-100 shadow transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-800 active:scale-95"
           >
             {lang?.filter_apply || 'Показать'}
           </button>
@@ -178,7 +178,7 @@ import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import { SkeletonPage, SkeletonRows } from '../components/skeletons';
 
-const ICON_BTN = 'h-10 w-10 border border-transparent hover:border-zinc-600/30 flex items-center justify-center p-1.5 hover:bg-zinc-700/50 duration-300 rounded-3xl cursor-pointer';
+const ICON_BTN = 'h-10 w-10 border border-transparent hover:border-zinc-600/30 flex items-center justify-center p-1.5 hover:bg-zinc-700/50 transition-colors ease-[ease] duration-300 rounded-3xl cursor-pointer';
 
 function profileHref(friend: Friend) {
   return `/@${friend.username || friend.login || friend.id}`;
@@ -204,7 +204,7 @@ function FriendRow({
 }) {
   const isOnline = isPresenceOnline(presence) || friend.online || friend.isOnline;
   return (
-    <div id={`friend_${friend.id}`} className="group relative flex items-center justify-between gap-3 p-3 hover:bg-zinc-800 duration-300 cursor-pointer active:scale-95 active:rounded-3xl">
+    <div id={`friend_${friend.id}`} className="group relative flex items-center justify-between gap-3 p-3 hover:bg-zinc-800 transition-[background-color,border-radius,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95 active:rounded-3xl">
       {isSelf && (
         <div className="absolute inset-x-0 w-[50%] h-[50%] left-[25%] bottom-[0%] blur-3xl rounded-full bg-gradient-to-t from-lime-500/20 to-transparent z-[-1]"></div>
       )}
@@ -246,7 +246,7 @@ function OnlineNow({ friends, presences }: { friends: Friend[]; presences: Retur
       <div ref={scrollRef} className="drag-scroll viewport flex w-full flex-nowrap overflow-x-auto px-3 md:px-0">
         <div className="flex flex-shrink-0 flex-row flex-nowrap gap-3">
           {friends.map((friend) => (
-            <Link key={friend.id} href={profileHref(friend)} className="group flex w-16 shrink-0 cursor-pointer flex-col items-center gap-0.5 duration-300 active:scale-95">
+            <Link key={friend.id} href={profileHref(friend)} className="group flex w-16 shrink-0 cursor-pointer flex-col items-center gap-0.5 transition-transform ease-[ease] duration-300 active:scale-95">
               <span className="relative">
                 <AppImage
                   width={64}
@@ -287,7 +287,7 @@ function ListSkeleton() {
 
 function EmptyBlock({ description, title }: { description?: string; title?: string }) {
   return (
-    <div className="w-full flex flex-col gap-0.5 justify-center items-center px-3 py-10 text-center duration-300">
+    <div className="w-full flex flex-col gap-0.5 justify-center items-center px-3 py-10 text-center transition ease-[ease] duration-300">
       <AppImage skeleton={false} width={224} height={224} src="/img/load-placeholders/nothingfound.webp" className="w-48 lg:w-56" alt="Nothing found" />
       <span className="text-base text-zinc-100 w-full text-center font-black">{title}</span>
       {description ? <span className="text-sm text-zinc-300 w-full text-center font-medium">{description}</span> : null}
@@ -309,8 +309,8 @@ function FriendsContent() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [suggestions, setSuggestions] = useState<Friend[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchInput, setSearchInput] = useState(searchParams.get('q') || '');
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('q') || '');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
   // Фильтр «люди с интересом» (из URL: /friends?interest=music) — работает и вместе с поиском по имени.
   const filtersKey = FILTER_KEYS.map((key) => searchParams.get(key) || '').join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -504,7 +504,7 @@ function FriendsContent() {
               setSearchInput('');
               router.push('/friends');
             }}
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"
+            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"
           >
             <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
             <span>{lang?.friends}</span>
@@ -521,7 +521,7 @@ function FriendsContent() {
             placeholder={lang?.friends_search || 'Поиск друзей...'}
             autoComplete="off"
           />
-          <button type="submit" className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full hover:bg-zinc-700/50 border border-transparent hover:border-zinc-600/30">
+          <button type="submit" className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700/50 border border-transparent hover:border-zinc-600/30">
             <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
           </button>
           <button
@@ -575,7 +575,7 @@ function FriendsContent() {
       ) : null}
 
       <div className="flex w-full max-w-3xl flex-col gap-3">
-        <div className="flex flex-col overflow-hidden border border-transparent md:border-zinc-600/30 md:bg-zinc-900 md:rounded-3xl md:shadow w-full duration-300">
+        <div className="flex flex-col overflow-hidden border border-transparent md:border-zinc-600/30 md:bg-zinc-900 md:rounded-3xl md:shadow w-full transition-[background-color,border-color,border-radius,box-shadow] ease-[ease] duration-300">
           {isSearch ? (
             isLoading ? <ListSkeleton /> : friends.length === 0 ? (
               <EmptyBlock title={lang?.nofriends} description={lang?.nosfriendsdesc} />

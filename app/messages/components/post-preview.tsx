@@ -86,7 +86,7 @@ export default function PostPreview({ postId, onLoadSuccess }: PostPreviewProps)
   if (!post) return null;
 
   return (
-    <Link href={`/feed/post/${post.id}`} className="block w-[300px] max-w-full rounded-3xl bg-zinc-900/40 border border-zinc-600/30 p-3 hover:bg-zinc-800/40 duration-300 shadow">
+    <Link href={`/feed/post/${post.id}`} className="block w-[300px] max-w-full rounded-3xl bg-zinc-900/40 border border-zinc-600/30 p-3 hover:bg-zinc-800/40 transition-colors ease-[ease] duration-300 shadow">
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
           <AppImage

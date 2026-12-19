@@ -2,7 +2,8 @@
 
 import React, { useRef, useState } from 'react';
 import Modal from './modal';
-import { makeId, safeRevokeObjectUrl } from '../feed/editor-shared';
+import { usePreviewUrls } from '../lib/use-preview-url';
+import { makeId } from '../feed/editor-shared';
 import { uploadImage } from '../lib/upload';
 import AppImage from './app-image';
 import Icon from './svg-icon';
@@ -37,31 +38,12 @@ export default function PostBlockMediaModal({
   const [images, setImages] = useState<DraftMediaImage[]>([]);
   const [mode, setMode] = useState<MediaMode>(initialMode);
   const [isUploading, setIsUploading] = useState(false);
-  const imagesRef = useRef<DraftMediaImage[]>([]);
+  const previews = usePreviewUrls();
 
   React.useEffect(() => {
-    imagesRef.current = images;
-  }, [images]);
-
-  React.useEffect(() => {
-    return () => {
-      imagesRef.current.forEach((img) => {
-        if (img.previewUrl.startsWith('blob:')) {
-          safeRevokeObjectUrl(img.previewUrl);
-        }
-      });
-    };
-  }, []);
-
-  React.useEffect(() => {
-    if (!isOpen && imagesRef.current.length > 0) {
-      imagesRef.current.forEach((img) => {
-        if (img.previewUrl.startsWith('blob:')) {
-          safeRevokeObjectUrl(img.previewUrl);
-        }
-      });
-    }
-  }, [isOpen]);
+    if (!isOpen) previews.clear();
+    else previews.retainOnly(new Set(images.map(image => image.previewUrl)));
+  }, [images, isOpen, previews]);
 
   React.useEffect(() => {
     if (isOpen) {
@@ -88,11 +70,6 @@ export default function PostBlockMediaModal({
   const canInsert = images.filter((i) => i.status === 'uploaded').length >= 2 && !hasUploading;
 
   const handleClose = () => {
-    images.forEach((img) => {
-      if (img.previewUrl.startsWith('blob:')) {
-        safeRevokeObjectUrl(img.previewUrl);
-      }
-    });
     setImages([]);
     setMode('carousel');
     onClose();
@@ -109,7 +86,7 @@ export default function PostBlockMediaModal({
 
     const drafts: DraftMediaImage[] = filesToProcess.map((file) => ({
       id: makeId(),
-      previewUrl: URL.createObjectURL(file),
+      previewUrl: previews.create(file),
       status: 'uploading',
     }));
 
@@ -162,10 +139,6 @@ export default function PostBlockMediaModal({
   };
 
   const handleRemove = (id: string) => {
-    const img = images.find((i) => i.id === id);
-    if (img && img.previewUrl.startsWith('blob:')) {
-      safeRevokeObjectUrl(img.previewUrl);
-    }
     setImages((prev) => prev.filter((i) => i.id !== id));
   };
 
@@ -181,11 +154,6 @@ export default function PostBlockMediaModal({
       ? `\n[carousel]${urls}[/carousel]\n`
       : `\n[collage]${urls}[/collage]\n`;
 
-    images.forEach((img) => {
-      if (img.previewUrl.startsWith('blob:')) {
-        safeRevokeObjectUrl(img.previewUrl);
-      }
-    });
     setImages([]);
     onInsert(bbcode);
     onClose();
@@ -268,7 +236,7 @@ export default function PostBlockMediaModal({
                       <button
                         type="button"
                         onClick={() => moveLeft(idx)}
-                        className="p-1 rounded-full bg-zinc-900/80 hover:bg-zinc-800 text-white cursor-pointer active:scale-95 duration-200 pointer-events-auto"
+                        className="p-1 rounded-full bg-zinc-900/80 hover:bg-zinc-800 text-white cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-200 pointer-events-auto"
                         title="Сдвинуть влево"
                       >
                         <Icon name="IC-chevron-left" className="w-3.5 h-3.5 fill-current" />
@@ -279,7 +247,7 @@ export default function PostBlockMediaModal({
                       <button
                         type="button"
                         onClick={() => moveRight(idx)}
-                        className="p-1 rounded-full bg-zinc-900/80 hover:bg-zinc-800 text-white cursor-pointer active:scale-95 duration-200 pointer-events-auto"
+                        className="p-1 rounded-full bg-zinc-900/80 hover:bg-zinc-800 text-white cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-200 pointer-events-auto"
                         title="Сдвинуть вправо"
                       >
                         <Icon name="IC-chevron-right" className="w-3.5 h-3.5 fill-current" />
@@ -293,7 +261,7 @@ export default function PostBlockMediaModal({
                   <button
                     type="button"
                     onClick={() => handleRemove(img.id)}
-                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-zinc-900/80 border border-zinc-600/40 flex items-center justify-center cursor-pointer active:scale-95 duration-300 hover:bg-zinc-800"
+                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-zinc-900/80 border border-zinc-600/40 flex items-center justify-center cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800"
                     title="Удалить фото"
                   >
                     <Icon name="IC-trash" className="w-3.5 h-3.5 fill-zinc-300" />
@@ -310,7 +278,7 @@ export default function PostBlockMediaModal({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
-            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-3xl border border-dashed border-zinc-600/50 text-zinc-400 hover:text-zinc-300 hover:border-zinc-500/70 duration-300 cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-3xl border border-dashed border-zinc-600/50 text-zinc-400 hover:text-zinc-300 hover:border-zinc-500/70 transition-[border-color,color,opacity,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
           >
             <Icon name="IC-photos" className="w-5 h-5 fill-current" />
             <span>
@@ -340,7 +308,7 @@ export default function PostBlockMediaModal({
           type="button"
           onClick={handleInsert}
           disabled={!canInsert}
-          className="w-full flex items-center justify-center gap-2 px-4 py-3 text-base duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold disabled:cursor-not-allowed disabled:active:scale-100"
+          className="w-full flex items-center justify-center gap-2 px-4 py-3 text-base transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-100 rounded-3xl shadow cursor-pointer font-bold disabled:cursor-not-allowed disabled:active:scale-100"
         >
           {mode === 'carousel'
             ? <><Icon name="IC-carousel" className="w-5 h-5 fill-current" /><span>{strings?.editor_carousel || 'Вставить карусель'}</span></>

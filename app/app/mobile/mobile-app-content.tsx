@@ -381,14 +381,14 @@ function Tile({ icon, title, text, sticker }: { icon: string; title: string; tex
   return (
     <div className={cn(FRAME, 'group flex min-h-[22rem] flex-col justify-between gap-6 bg-zinc-950 p-6 duration-300 hover:bg-purple-600 lg:min-h-[26rem] lg:p-8')}>
       <div className="flex items-start justify-between gap-3">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 duration-300 group-hover:bg-black">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 transition-[background-color,opacity] ease-[ease] duration-300 group-hover:bg-black">
           <Icon name={icon} className="h-7 w-7 fill-white" />
         </span>
-        <div className="w-24 duration-300 group-hover:-rotate-6 group-hover:scale-110">{sticker}</div>
+        <div className="w-24 transition-[opacity,rotate,scale,transform] ease-[ease] duration-300 group-hover:-rotate-6 group-hover:scale-110">{sticker}</div>
       </div>
       <div className="flex flex-col gap-3">
         <h3 className={cn(HEAD, 'text-[clamp(2.6rem,5vw,4.6rem)] text-white duration-300 group-hover:text-black')}>{title}</h3>
-        <p className="max-w-sm text-base font-medium leading-snug text-zinc-400 duration-300 group-hover:text-black/80 lg:text-lg">{text}</p>
+        <p className="max-w-sm text-base font-medium leading-snug text-zinc-400 transition-[color,font-size,line-height,opacity] ease-[ease] duration-300 group-hover:text-black/80 lg:text-lg">{text}</p>
       </div>
     </div>
   );

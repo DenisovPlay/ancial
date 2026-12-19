@@ -294,7 +294,7 @@ export default function NotificationsSettingsContent() {
       {/* Header */}
       <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent" style={{ zIndex: 99 }}>
         <div className="w-full max-w-3xl flex items-center gap-3">
-          <Link href="/settings" className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-3 cursor-pointer">
+          <Link href="/settings" className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer">
               <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" /> 
               {lang?.notif || 'Уведомления'}
           </Link>
@@ -341,7 +341,7 @@ export default function NotificationsSettingsContent() {
               onClick={setupNotifications}
               loading={isDetecting}
               loadingText={lang?.connecting || 'Подключение...'}
-              className="border border-zinc-600/30 cursor-pointer col-span-2 flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow font-medium disabled:opacity-50"
+              className="border border-zinc-600/30 cursor-pointer col-span-2 flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow font-medium disabled:opacity-50"
             >
               {lang?.activate_notifications || 'Активировать уведомления'}
             </LoadingButton>
@@ -350,7 +350,7 @@ export default function NotificationsSettingsContent() {
               <button
                 type="button"
                 onClick={cancelNotifications}
-                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 text-zinc-200 rounded-full w-full shadow font-medium"
+                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,border-color,color,scale,transform] ease-[ease] duration-300 active:scale-95 bg-zinc-800 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 text-zinc-200 rounded-full w-full shadow font-medium"
               >
                 {lang?.disable || 'Отключить'}
               </button>
@@ -358,7 +358,7 @@ export default function NotificationsSettingsContent() {
                 onClick={setupNotifications}
                 loading={isDetecting}
                 loadingText={lang?.connecting || 'Подключение...'}
-                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow font-medium disabled:opacity-50"
+                className="border border-zinc-600/30 cursor-pointer flex items-center justify-center gap-3 px-4 py-2 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-600 text-zinc-100 rounded-full w-full shadow font-medium disabled:opacity-50"
               >
                 {lang?.notif_change_device || 'Сменить'}
               </LoadingButton>

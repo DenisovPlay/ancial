@@ -292,10 +292,10 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
                   <span className="flex w-full items-center justify-center gap-1 text-zinc-300 lg:justify-start">
                     <Icon name="IC-speaker" className="inline h-8 w-8 fill-zinc-300" />
                     <span>{loadingTracks ? <Icon name="IC-loader" className="inline h-6 w-6 animate-spin fill-purple-500" /> : listensTotal}</span>
-                    <span className="text-xs text-zinc-400 duration-300 hover:text-lg">{lang?.pulse_all_time || 'за всё время'}</span>
+                    <span className="text-xs text-zinc-400 transition-[font-size,line-height] ease-[ease] duration-300 hover:text-lg">{lang?.pulse_all_time || 'за всё время'}</span>
                   </span>
                   {verifyStatus === '0' ? (
-                    <span className="w-fit rounded-box bg-content-100 px-2 py-1 text-xs text-zinc-300 opacity-95 shadow duration-300">
+                    <span className="w-fit rounded-box bg-content-100 px-2 py-1 text-xs text-zinc-300 opacity-95 shadow transition ease-[ease] duration-300">
                       <Icon name="IC-verify" className="inline inline h-5 w-5 fill-amber-500" /> - {lang?.pulse_unverified_note || 'данные настоящие, но оригинальный владелец не имеет доступа к публикуемым трекам.'}
                     </span>
                   ) : null}
@@ -303,7 +303,7 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
                     <button
                       type="button"
                       onClick={() => router.push(`/@${encodeURIComponent(normalizeText(owner.username) || 'id' + normalizeText(String(artist?.id ?? '')))}`)}
-                      className="flex w-fit cursor-pointer items-center gap-2 rounded-full border border-zinc-600/30 bg-zinc-800 p-0.5 text-zinc-300 opacity-95 shadow duration-300 hover:bg-zinc-700/80 active:scale-95"
+                      className="flex w-fit cursor-pointer items-center gap-2 rounded-full border border-zinc-600/30 bg-zinc-800 p-0.5 text-zinc-300 opacity-95 shadow transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/80 active:scale-95"
                     >
                       <AppImage width={40} height={40} src={getImageUrl(owner.img, DEFAULT_TRACK_IMAGE)} fallbackSrc={DEFAULT_TRACK_IMAGE} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
                       <span className="text-left text-sm text-zinc-200 lg:text-base">
@@ -334,7 +334,7 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
                 <button
                   type="button"
                   onClick={() => void playArtistPlaylist(cacheId, true, 1)}
-                  className="absolute bottom-0 -right-3 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-lime-500 shadow duration-300 hover:bg-lime-600 active:scale-95"
+                  className="absolute bottom-0 -right-3 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-lime-500 shadow transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-lime-600 active:scale-95"
                   aria-label="Shuffle artist"
                 >
                   <Icon name="IC-shuffle" className="inline h-5 w-5 fill-white" />

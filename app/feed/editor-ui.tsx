@@ -160,7 +160,7 @@ export function FeedEditorUI({
                 <button
                     type="button"
                     onClick={onBack}
-                    className="w-fit text-3xl font-extralight hover:text-zinc-300 duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"
+                    className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"
                 >
                     <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
                     {mode === 'create' ? (
@@ -205,7 +205,7 @@ export function FeedEditorUI({
                             onClick={() => void handleSubmit()}
                             disabled={isSubmitting || hasUploadingImages || isContentOverLimit}
                             aria-busy={hasUploadingImages || undefined}
-                            className="overflow-hidden border border-zinc-600/30 bg-purple-500 hover:bg-purple-600 duration-300 active:scale-95 px-3 py-1 shadow rounded-3xl shrink-0 text-sm cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
+                            className="overflow-hidden border border-zinc-600/30 bg-purple-500 hover:bg-purple-600 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 px-3 py-1 shadow rounded-3xl shrink-0 text-sm cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
                         >
                             <Icon name="IC-send" className="fill-white w-6 h-6 inline" />
                             <ButtonLoadingContent
@@ -257,10 +257,10 @@ export function FeedEditorUI({
                                     void onUploadImages(files);
                                 }
                             }}
-                            className="border border-zinc-600/30 duration-300 bg-zinc-900 shadow rounded-3xl text-zinc-700 flex flex-col relative overflow-hidden"
+                            className="border border-zinc-600/30 transition ease-[ease] duration-300 bg-zinc-900 shadow rounded-3xl text-zinc-700 flex flex-col relative overflow-hidden"
                         >
                             <input
-                                className="bg-transparent p-3 w-full placeholder-zinc-500 text-zinc-100 text-lg font-bold border-b border-zinc-800 duration-300 focus:ring-0 focus:outline-none"
+                                className="bg-transparent p-3 w-full placeholder-zinc-500 text-zinc-100 text-lg font-bold border-b border-zinc-800 transition-[box-shadow,outline-color] ease-[ease] duration-300 focus:ring-0 focus:outline-none"
                                 autoComplete="off"
                                 type="text"
                                 name={mode === 'create' ? 'new_post_title' : 'edit_post_title'}
@@ -311,11 +311,11 @@ export function FeedEditorUI({
                                             >
                                                 <AppImage fill sizes="128px" src={image.previewUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
                                                 {image.status === 'uploading' ? (
-                                                    <div className="bg-zinc-800 text-white rounded-3xl flex items-center justify-center w-full h-full text-5xl font-bold duration-300">
+                                                    <div className="bg-zinc-800 text-white rounded-3xl flex items-center justify-center w-full h-full text-5xl font-bold transition ease-[ease] duration-300">
                                                         <Icon name="IC-loader" className="w-8 h-8 animate-spin fill-white" />
                                                     </div>
                                                 ) : (
-                                                    <div className="bg-zinc-800 text-white rounded-3xl flex items-center justify-center w-full h-full opacity-0 hover:opacity-90 text-5xl font-bold duration-300">
+                                                    <div className="bg-zinc-800 text-white rounded-3xl flex items-center justify-center w-full h-full opacity-0 hover:opacity-90 text-5xl font-bold transition-opacity ease-[ease] duration-300">
                                                         <Icon name="IC-times" className="w-8 h-8 inline fill-white" />
                                                     </div>
                                                 )}
@@ -347,7 +347,7 @@ export function FeedEditorUI({
                                                 <span className="text-xs text-zinc-200 truncate flex-1">
                                                     {w.type === 'music' ? `${w.artist_name ?? ''} — ${w.track_name ?? ''}` : w.type === 'poll' ? String(w.question ?? '') : (strings.reply_to_post || 'Ответ')}
                                                 </span>
-                                                <button type="button" onClick={() => handleRemoveWidget(i)} className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-zinc-700 hover:bg-zinc-600 duration-300 active:scale-95 cursor-pointer">
+                                                <button type="button" onClick={() => handleRemoveWidget(i)} className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-zinc-700 hover:bg-zinc-600 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer">
                                                     <Icon name="IC-times" className="w-3.5 h-3.5 fill-zinc-300" />
                                                 </button>
                                             </div>
@@ -368,19 +368,19 @@ export function FeedEditorUI({
                                         <button
                                             type="button"
                                             onClick={handleOpenFilePicker}
-                                            className="flex items-center hover:shadow cursor-pointer rounded-full duration-300 px-2 py-1 bg-zinc-700/0 hover:bg-zinc-700/95 font-medium text-white w-full"
+                                            className="flex items-center hover:shadow cursor-pointer rounded-full transition-[background-color,box-shadow] ease-[ease] duration-300 px-2 py-1 bg-zinc-700/0 hover:bg-zinc-700/95 font-medium text-white w-full"
                                         >
                                             <Icon name="IC-photos" className="w-6 h-6 inline fill-white mr-1" />
                                             <span>{strings.photo}</span>
                                         </button>
-                                        <div className="flex items-center hover:shadow rounded-full duration-300 px-2 py-1 font-medium bg-zinc-600/30 text-zinc-400 cursor-not-allowed w-full">
+                                        <div className="flex items-center hover:shadow rounded-full transition-[box-shadow] ease-[ease] duration-300 px-2 py-1 font-medium bg-zinc-600/30 text-zinc-400 cursor-not-allowed w-full">
                                             <Icon name="IC-play" className="inline w-6 h-6 fill-zinc-400 mr-1" />
                                             <span>{strings.video}</span>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => setIsPollModalOpen(true)}
-                                            className="flex items-center hover:shadow cursor-pointer rounded-full duration-300 px-2 py-1 font-medium text-white hover:bg-zinc-700/95 w-full"
+                                            className="flex items-center hover:shadow cursor-pointer rounded-full transition-[background-color,box-shadow] ease-[ease] duration-300 px-2 py-1 font-medium text-white hover:bg-zinc-700/95 w-full"
                                         >
                                             <Icon name="IC-poll" className="inline h-6 w-6 mr-1 fill-white" />
                                             <span>{strings.poll}</span>
@@ -388,7 +388,7 @@ export function FeedEditorUI({
                                         <button
                                             type="button"
                                             onClick={() => setIsMusicModalOpen(true)}
-                                            className="flex items-center hover:shadow cursor-pointer rounded-full duration-300 px-2 py-1 font-medium text-white hover:bg-zinc-700/95 w-full"
+                                            className="flex items-center hover:shadow cursor-pointer rounded-full transition-[background-color,box-shadow] ease-[ease] duration-300 px-2 py-1 font-medium text-white hover:bg-zinc-700/95 w-full"
                                         >
                                             <Icon name="IC-music" className="inline w-6 h-6 fill-white mr-1" />
                                             <span>{strings.music}</span>
@@ -419,7 +419,7 @@ export function FeedEditorUI({
                                             options={[{ value: '0', label: strings.frommyname }, ...authors.map((author) => ({ value: String(author.id), label: author.name }))]}
                                         />
                                     ) : mode === 'edit' ? (
-                                        <div className="p-0.5 h-7 border border-zinc-600/30 bg-zinc-900 rounded-3xl shadow text-xs lg:text-sm duration-300 text-zinc-400 flex items-center px-2 cursor-default max-w-[12rem]">
+                                        <div className="p-0.5 h-7 border border-zinc-600/30 bg-zinc-900 rounded-3xl shadow text-xs lg:text-sm transition-[font-size,line-height] ease-[ease] duration-300 text-zinc-400 flex items-center px-2 cursor-default max-w-[12rem]">
                                             <span className="truncate">{authorName}</span>
                                         </div>
                                     ) : null}

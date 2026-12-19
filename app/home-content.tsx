@@ -184,7 +184,7 @@ export default function HomeContent() {
   };
 
   return (
-    <div className="home-route relative isolate h-screen min-h-screen max-h-screen h-[100dvh] max-h-[100dvh] min-h-[100dvh] w-full flex flex-col items-center overflow-hidden overscroll-none duration-300">
+    <div className="home-route relative isolate h-screen min-h-screen max-h-screen h-[100dvh] max-h-[100dvh] min-h-[100dvh] w-full flex flex-col items-center overflow-hidden overscroll-none transition ease-[ease] duration-300">
       {/* 1. Главная (скрыта, пока задан запрос) */}
       <div className={`w-full h-full flex flex-col items-center justify-center p-3 md:p-0 gap-3 absolute inset-0 duration-300 transition-opacity ${queryParam ? 'opacity-0 pointer-events-none z-0' : 'opacity-100 z-10'}`}>
         {/* Backgrounds */}
@@ -195,7 +195,7 @@ export default function HomeContent() {
           loop
           preload="none"
           playsInline
-          className="z-[-1] absolute inset-0 w-full h-full object-cover opacity-0 lg:opacity-50 duration-300 pointer-events-none select-none"
+          className="z-[-1] absolute inset-0 w-full h-full object-cover opacity-0 lg:opacity-50 transition-opacity ease-[ease] duration-300 pointer-events-none select-none"
           src="/img/backgrounds/ygX.mp4"
         />
         <Image
@@ -203,7 +203,7 @@ export default function HomeContent() {
           fill
           alt="Background"
           sizes="100vw"
-          className="z-[-1] absolute inset-0 w-full h-full object-cover opacity-40 lg:opacity-0 duration-300 pointer-events-none select-none"
+          className="z-[-1] absolute inset-0 w-full h-full object-cover opacity-40 lg:opacity-0 transition-opacity ease-[ease] duration-300 pointer-events-none select-none"
           draggable={false}
           priority
         />
@@ -244,7 +244,7 @@ export default function HomeContent() {
             <Link
               suppressHydrationWarning
               href="/apps/overlay/weather"
-              className="flex items-center justify-center gap-1.5 cursor-pointer duration-300 active:scale-95 hover:bg-zinc-800/70 hover:px-2 py-0.5 rounded-full border border-transparent hover:border-zinc-600/30 transition-all"
+              className="flex items-center justify-center gap-1.5 cursor-pointer duration-300 active:scale-95 hover:bg-zinc-800/70 hover:px-2 py-0.5 rounded-full border border-transparent hover:border-zinc-600/30 transition-[background-color,border-color,padding,scale,transform]"
             >
               {weatherLoading ? (
                 <Icon name="IC-loader" className="w-5 h-5 inline animate-spin fill-zinc-300" />

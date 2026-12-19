@@ -187,7 +187,7 @@ export default function DatePicker({
                   <MenuButton
                     wrapperClassName="mr-auto min-w-0 w-auto"
                     onClick={() => setView(view === 'days' ? 'years' : view === 'months' ? 'years' : 'days')}
-                    className="h-10 max-w-full cursor-pointer rounded-3xl border border-transparent bg-zinc-700/0 px-3 font-semibold text-white duration-150 hover:border-zinc-500/20 hover:bg-zinc-700/80 hover:shadow active:scale-95"
+                    className="h-10 max-w-full cursor-pointer rounded-3xl border border-transparent bg-zinc-700/0 px-3 font-semibold text-white transition-[background-color,border-color,box-shadow,scale,transform] ease-[ease] duration-150 hover:border-zinc-500/20 hover:bg-zinc-700/80 hover:shadow active:scale-95"
                     contentClassName="gap-1.5"
                   >
                     <span className="truncate">{title}</span>
@@ -200,7 +200,7 @@ export default function DatePicker({
                         aria-label="‹"
                         disabled={!canPrev}
                         onClick={() => shift(-1)}
-                        className="h-10 w-10 cursor-pointer rounded-full border border-transparent bg-zinc-700/0 duration-150 hover:border-zinc-500/20 hover:bg-zinc-700/80 active:scale-95 disabled:cursor-default disabled:opacity-30"
+                        className="h-10 w-10 cursor-pointer rounded-full border border-transparent bg-zinc-700/0 transition-[background-color,border-color,opacity,scale,transform] ease-[ease] duration-150 hover:border-zinc-500/20 hover:bg-zinc-700/80 active:scale-95 disabled:cursor-default disabled:opacity-30"
                         contentClassName="justify-center"
                       >
                         <Icon name="IC-chevron-left" className="h-5 w-5 fill-white" />
@@ -210,7 +210,7 @@ export default function DatePicker({
                         aria-label="›"
                         disabled={!canNext}
                         onClick={() => shift(1)}
-                        className="h-10 w-10 cursor-pointer rounded-full border border-transparent bg-zinc-700/0 duration-150 hover:border-zinc-500/20 hover:bg-zinc-700/80 active:scale-95 disabled:cursor-default disabled:opacity-30"
+                        className="h-10 w-10 cursor-pointer rounded-full border border-transparent bg-zinc-700/0 transition-[background-color,border-color,opacity,scale,transform] ease-[ease] duration-150 hover:border-zinc-500/20 hover:bg-zinc-700/80 active:scale-95 disabled:cursor-default disabled:opacity-30"
                         contentClassName="justify-center"
                       >
                         <Icon name="IC-chevron-right" className="h-5 w-5 fill-white" />
@@ -298,7 +298,7 @@ export default function DatePicker({
                       onChange('');
                       setOpen(false);
                     }}
-                    className="h-10 w-full cursor-pointer rounded-3xl border border-transparent bg-zinc-700/0 px-2 text-left font-medium text-white duration-150 hover:border-zinc-500/20 hover:bg-zinc-700/80 hover:shadow active:scale-95"
+                    className="h-10 w-full cursor-pointer rounded-3xl border border-transparent bg-zinc-700/0 px-2 text-left font-medium text-white transition-[background-color,border-color,box-shadow,scale,transform] ease-[ease] duration-150 hover:border-zinc-500/20 hover:bg-zinc-700/80 hover:shadow active:scale-95"
                   >
                     <Icon name="IC-times" className="h-5 w-5 shrink-0 fill-white" />
                     {lang?.date_clear || 'Очистить'}

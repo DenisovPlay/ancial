@@ -61,7 +61,7 @@ export default function NotFound() {
 
         preload="none"
         playsInline
-        className="z-[1] absolute inset-0 w-full h-full object-cover opacity-50 duration-300 pointer-events-none select-none"
+        className="z-[1] absolute inset-0 w-full h-full object-cover opacity-50 transition ease-[ease] duration-300 pointer-events-none select-none"
         src="/img/backgrounds/404.webm"
       />
       <span className="z-10 text-[128px] font-bold cutetext">404</span>
@@ -70,7 +70,7 @@ export default function NotFound() {
       <span ref={timerRef} className="hidden z-10 text-lg text-zinc-400">
         {lang?.pagenotfoundtimer3}
       </span>
-      <Link href="/" className="glass-panel [--glass-alpha:0] [--glass-sat:2] z-10 px-3 py-2.5 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] mt-3 border border-zinc-600/30 rounded-3xl duration-300 cursor-pointer active:scale-95">{lang?.gotohome}</Link>
+      <Link href="/" className="glass-panel [--glass-alpha:0] [--glass-sat:2] z-10 px-3 py-2.5 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] mt-3 border border-zinc-600/30 rounded-3xl transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95">{lang?.gotohome}</Link>
     </div>
   );
 }

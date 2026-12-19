@@ -99,8 +99,8 @@ export function isTrackMarkedItself(track: DislikeTrackLike | null | undefined, 
 export function matchingDislikedArtists<A extends DislikedArtistLike>(track: DislikeTrackLike | null | undefined, artists: readonly A[]): A[] {
   if (!track || artists.length === 0) return [];
   const keys = new Set(artistKeysOf(String(track.artist ?? '')));
-  const ids = parseArtistIds(track.artists_ids);
-  return artists.filter((artist) => keys.has(artist.key) || (artist.artistId !== null && ids.includes(artist.artistId)));
+  const ids = new Set(parseArtistIds(track.artists_ids));
+  return artists.filter((artist) => keys.has(artist.key) || (artist.artistId !== null && ids.has(artist.artistId)));
 }
 
 /**

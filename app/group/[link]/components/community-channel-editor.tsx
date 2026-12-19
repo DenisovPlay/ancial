@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import ConfirmDeleteModal from '../../../components/confirm-delete-modal';
 import Icon from '../../../components/svg-icon';
@@ -31,7 +31,7 @@ export default function CommunityChannelEditor({ communityId, onChanged, onOpenV
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [readOnly, setReadOnly] = useState(false);
   const [slowMode, setSlowMode] = useState(0);
-  const [editingId, setEditingId] = useState(0);
+  const editingIdRef = useRef(0);
   const [categoryName, setCategoryName] = useState('');
   const [pickedDialogId, setOverrideDialogId] = useState(0);
   const [pickedRoleId, setOverrideRoleId] = useState(0);
@@ -69,16 +69,16 @@ export default function CommunityChannelEditor({ communityId, onChanged, onOpenV
     };
   }, [structure.categories, structure.channels]);
 
-  const resetChannel = () => { setTitle(''); setCategoryId(null); setVoiceEnabled(true); setReadOnly(false); setSlowMode(0); setEditingId(0); };
+  const resetChannel = () => { setTitle(''); setCategoryId(null); setVoiceEnabled(true); setReadOnly(false); setSlowMode(0); editingIdRef.current = 0; };
   const openCreate = () => { resetChannel(); onOpenView('create_channel'); };
   const openEdit = (channel: CommunityChannel) => {
-    setEditingId(channel.id); setTitle(channel.title); setCategoryId(channel.category_id); setVoiceEnabled(channel.voice_enabled); setReadOnly(channel.read_only); setSlowMode(channel.slow_mode_seconds); onOpenView('edit_channel');
+    editingIdRef.current = channel.id; setTitle(channel.title); setCategoryId(channel.category_id); setVoiceEnabled(channel.voice_enabled); setReadOnly(channel.read_only); setSlowMode(channel.slow_mode_seconds); onOpenView('edit_channel');
   };
   const saveChannel = async (action: 'create' | 'update') => {
     if (!title.trim() || saving) return;
     setSaving(true);
     try {
-      await AncialAPI.mutateCommunityChannel({ community_id: communityId, action, dialog_id: action === 'update' ? editingId : undefined, title: title.trim(), channel_type: 'text', category_id: categoryId, voice_enabled: voiceEnabled, read_only: readOnly, slow_mode_seconds: slowMode });
+      await AncialAPI.mutateCommunityChannel({ community_id: communityId, action, dialog_id: action === 'update' ? editingIdRef.current : undefined, title: title.trim(), channel_type: 'text', category_id: categoryId, voice_enabled: voiceEnabled, read_only: readOnly, slow_mode_seconds: slowMode });
       resetChannel(); await onChanged(); onOpenView('overview'); showNote({ content: lang?.community_saved || '', type: 'success', time: 4 });
     } catch (error) { showNote({ content: communityErrorText(error, lang), type: 'error', time: 5 }); } finally { setSaving(false); }
   };
@@ -95,7 +95,7 @@ export default function CommunityChannelEditor({ communityId, onChanged, onOpenV
 
   const channelRow = (channel: CommunityChannel) => (
     <div key={channel.id} className={rowClass}>
-      <button type="button" onClick={() => openEdit(channel)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full text-left duration-300 active:scale-95">
+      <button type="button" onClick={() => openEdit(channel)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full text-left transition-transform ease-[ease] duration-300 active:scale-95">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-700 text-lg text-zinc-300">#</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold text-zinc-100">{channel.title}</span>

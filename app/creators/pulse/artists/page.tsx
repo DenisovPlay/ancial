@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { useAuth } from '../../../context/AuthContext';
@@ -31,7 +31,7 @@ export default function PulseCreateArtistsPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [artistToDelete, setArtistToDelete] = useState<number | null>(null);
+  const artistToDeleteRef = useRef<number | null>(null);
 
   const fetchArtists = () => {
     setLoading(true);
@@ -50,8 +50,8 @@ export default function PulseCreateArtistsPage() {
   }, [isAuthenticated]);
 
   const confirmDelete = () => {
-    if (artistToDelete !== null) {
-      AncialAPI.pulseManagement('artist', 'delete', { id: artistToDelete })
+    if (artistToDeleteRef.current !== null) {
+      AncialAPI.pulseManagement('artist', 'delete', { id: artistToDeleteRef.current })
         .then(() => fetchArtists())
         .catch((err) => {
           const rawMsg =
@@ -68,13 +68,13 @@ export default function PulseCreateArtistsPage() {
         })
         .finally(() => {
           setDeleteModalOpen(false);
-          setArtistToDelete(null);
+          artistToDeleteRef.current = null;
         });
     }
   };
 
   const handleDelete = (id: number | string) => {
-    setArtistToDelete(typeof id === 'number' ? id : Number.parseInt(String(id), 10));
+    artistToDeleteRef.current = typeof id === 'number' ? id : Number.parseInt(String(id), 10);
     setDeleteModalOpen(true);
   };
 
@@ -133,7 +133,7 @@ export default function PulseCreateArtistsPage() {
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
               aria-label={lang?.creators_clear_search || 'Очистить поиск'}
             >
               <Icon name="IC-times" className="inline fill-current h-8 w-8 cursor-pointer" />
@@ -158,7 +158,7 @@ export default function PulseCreateArtistsPage() {
             return (
               <div
                 key={artist.id}
-                className="w-full p-3 sm:pl-0 sm:py-0 border border-zinc-600/30 bg-zinc-800/40 hover:bg-zinc-800/70 rounded-3xl sm:rounded-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 duration-300"
+                className="w-full p-3 sm:pl-0 sm:py-0 border border-zinc-600/30 bg-zinc-800/40 hover:bg-zinc-800/70 rounded-3xl sm:rounded-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 transition-[background-color,border-radius,padding] ease-[ease] duration-300"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <AppImage
@@ -211,7 +211,7 @@ export default function PulseCreateArtistsPage() {
                     onClick={() => handleCopyLink(artist.id)}
                     aria-label={lang?.creators_copy_link || 'Копировать ссылку'}
                     title={lang?.creators_copy_link || 'Копировать ссылку'}
-                    className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
+                    className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-link" className="inline w-4 h-4 fill-current" />
                   </button>
@@ -220,7 +220,7 @@ export default function PulseCreateArtistsPage() {
                     href={`/pulse/artist/${artist.id}`}
                     aria-label={lang?.creators_open_in_pulse || 'Открыть в Pulse'}
                     title={lang?.creators_open_in_pulse || 'Открыть в Pulse'}
-                    className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
+                    className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-eye" className="inline w-4 h-4 fill-current" />
                   </Link>
@@ -229,7 +229,7 @@ export default function PulseCreateArtistsPage() {
                     href={`/creators/pulse/edit-artist?id=${artist.id}`}
                     aria-label={lang?.edittrack || 'Редактировать артиста'}
                     title={lang?.edittrack || 'Редактировать'}
-                    className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
+                    className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-edit" className="inline w-4 h-4 fill-current" />
                   </Link>
@@ -239,7 +239,7 @@ export default function PulseCreateArtistsPage() {
                     onClick={() => handleDelete(artist.id)}
                     aria-label={lang?.delete || 'Удалить'}
                     title={lang?.delete || 'Удалить'}
-                    className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-red-400 hover:text-red-300 hover:bg-red-500/20 active:scale-95 duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
+                    className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-red-400 hover:text-red-300 hover:bg-red-500/20 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-trash" className="inline w-4 h-4 fill-current" />
                   </button>

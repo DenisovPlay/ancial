@@ -96,7 +96,7 @@ export default function ForwardMessageModal({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={lang?.clear || 'Очистить'}
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 hover:bg-zinc-700 active:scale-95"
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
               >
                 <Icon name="IC-times" className="h-5 w-5 fill-zinc-300" />
               </button>
@@ -168,7 +168,7 @@ export default function ForwardMessageModal({
                     </div>
                   </div>
 
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-transparent text-zinc-500 duration-300 group-hover:border-zinc-600/30 group-hover:bg-zinc-800 group-hover:text-white">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-transparent text-zinc-500 transition-[background-color,border-color,color,opacity] ease-[ease] duration-300 group-hover:border-zinc-600/30 group-hover:bg-zinc-800 group-hover:text-white">
                     {isSendingThis ? (
                       <Icon name="IC-loader" className="h-5 w-5 animate-spin fill-purple-400" />
                     ) : (

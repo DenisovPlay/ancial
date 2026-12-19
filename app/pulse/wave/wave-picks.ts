@@ -45,9 +45,11 @@ export function wavePickPrefs(prefs: PulseWavePrefs, pick: WavePick): PulseWaveP
 
 export function matchesWavePick(prefs: PulseWavePrefs, pick: WavePick): boolean {
   const next = wavePickPrefs(prefs, pick);
-  return prefs.character === next.character && prefs.preset === next.preset
-    && prefs.genres.length === next.genres.length && next.genres.every(genre => prefs.genres.includes(genre))
-    && prefs.moods.length === next.moods.length && next.moods.every(mood => prefs.moods.includes(mood));
+  if (prefs.character !== next.character || prefs.preset !== next.preset) return false;
+  const moods = new Set(prefs.moods);
+  return prefs.genres[0] === next.genres[0]
+    && prefs.genres.length === next.genres.length
+    && prefs.moods.length === next.moods.length && next.moods.every(mood => moods.has(mood));
 }
 
 /** Rebase by whole copies so the visible items never jump when crossing the seam. */

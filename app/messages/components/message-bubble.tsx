@@ -186,6 +186,15 @@ function unlockChatScroll() {
   document.documentElement.style.overflow = saved.htmlOverflow;
 }
 
+const noLinks: ReadonlySet<never> = new Set<never>();
+function updatePreview<T>(current: ReadonlySet<T>, id: T, available = true): ReadonlySet<T> {
+  if (current.has(id) === available) return current;
+  const next = new Set(current);
+  if (available) next.add(id);
+  else next.delete(id);
+  return next.size ? next : noLinks;
+}
+
 function MessageBubble({
   authUserImage,
   currentUserId,
@@ -300,9 +309,9 @@ function MessageBubble({
 
   const gameIds = useMemo(() => getMessageGameIds(messageBodyRaw), [messageBodyRaw]);
 
-  const [loadedPosts, setLoadedPosts] = useState<string[]>([]);
-  const [loadedTracks, setLoadedTracks] = useState<string[]>([]);
-  const [loadedGames, setLoadedGames] = useState<number[]>([]);
+  const [loadedPosts, setLoadedPosts] = useState<ReadonlySet<string>>(noLinks);
+  const [loadedTracks, setLoadedTracks] = useState<ReadonlySet<string>>(noLinks);
+  const [loadedGames, setLoadedGames] = useState<ReadonlySet<number>>(noLinks);
 
   // Разбор ссылок, стикеров и вырезание превью — только при смене текста или догрузке превью.
   const messageBodyHtml = useMemo(() => {
@@ -324,7 +333,7 @@ function MessageBubble({
       html = html.replace(trackRegex1, '');
       html = html.replace(trackRegex2, '');
     });
-    return stripLoadedGamePreviewLinks(html, loadedGames);
+    return loadedGames.size ? stripLoadedGamePreviewLinks(html, [...loadedGames]) : html;
   }, [domain, loadedGames, loadedPosts, loadedTracks, messageBodyRaw, stickerMap]);
 
   const sevenTvStickerTokenData = useMemo(
@@ -756,7 +765,7 @@ function MessageBubble({
                         onClick={() => {
                           onAddReaction(messageId, emoji);
                         }}
-                        className="cursor-pointer duration-300 hover:scale-125 active:scale-95"
+                        className="cursor-pointer transition-transform ease-[ease] duration-300 hover:scale-125 active:scale-95"
                       >
                         {emoji}
                       </button>
@@ -884,7 +893,7 @@ function MessageBubble({
                         <PostPreview
                           postId={block.id}
                           onLoadSuccess={() => {
-                            setLoadedPosts((prev) => prev.includes(block.id) ? prev : [...prev, block.id]);
+                            setLoadedPosts((prev) => updatePreview(prev, block.id));
                           }}
                         />
                       )}
@@ -893,7 +902,7 @@ function MessageBubble({
                         <TrackPreview
                           trackId={block.id}
                           onLoadSuccess={() => {
-                            setLoadedTracks((prev) => prev.includes(block.id) ? prev : [...prev, block.id]);
+                            setLoadedTracks((prev) => updatePreview(prev, block.id));
                           }}
                         />
                       )}
@@ -903,9 +912,7 @@ function MessageBubble({
                           gameId={Number(block.id)}
                           onAvailabilityChange={(available) => {
                             const id = Number(block.id);
-                            setLoadedGames((prev) => prev.includes(id) === available
-                              ? prev
-                              : available ? [...prev, id] : prev.filter(gameId => gameId !== id));
+                            setLoadedGames(prev => updatePreview(prev, id, available));
                           }}
                         />
                       )}
@@ -949,7 +956,7 @@ function MessageBubble({
                                     onClick={() => {
                                       onOpenImage(getDialogImageKey(messageId, imageIndex));
                                     }}
-                                    className="cursor-pointer overflow-hidden rounded-3xl duration-300 active:scale-95"
+                                    className="cursor-pointer overflow-hidden rounded-3xl transition-transform ease-[ease] duration-300 active:scale-95"
                                   >
                                     <ChatImage
                                       src={image.src}

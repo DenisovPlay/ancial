@@ -26,7 +26,7 @@ function FeedFallback() {
       </div>
 
       <div className="max-w-3xl w-full flex items-center justify-center sticky top-0 bg-gradient-to-b from-black via-black/90 to-transparent z-[25]">
-        <div className="overflow-auto p-3 md:px-0 flex rounded-b-3xl duration-300 w-full">
+        <div className="overflow-auto p-3 md:px-0 flex rounded-b-3xl transition-[padding] ease-[ease] duration-300 w-full">
           <div className="flex flex-row flex-nowrap gap-3">
             <div className="w-32 h-12 rounded-full bg-zinc-900 animate-pulse border border-zinc-600/30 shrink-0"></div>
             <div className="w-28 h-12 rounded-full bg-zinc-900 animate-pulse border border-zinc-600/30 shrink-0"></div>

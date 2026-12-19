@@ -154,7 +154,7 @@ export default function PostBlockTableModal({
             <button
               type="button"
               onClick={addRow}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-zinc-200 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600/30 rounded-2xl duration-300 active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-zinc-200 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600/30 rounded-2xl transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer"
             >
               <Icon name="IC-plus" className="w-4 h-4 fill-current" />
               <span>{strings?.add_row || '+ Строка'}</span>
@@ -162,7 +162,7 @@ export default function PostBlockTableModal({
             <button
               type="button"
               onClick={addColumn}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-zinc-200 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600/30 rounded-2xl duration-300 active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-zinc-200 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600/30 rounded-2xl transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer"
             >
               <Icon name="IC-plus" className="w-4 h-4 fill-current" />
               <span>{strings?.add_column || '+ Столбец'}</span>
@@ -187,7 +187,7 @@ export default function PostBlockTableModal({
                         <button
                           type="button"
                           onClick={() => removeColumn(colIdx)}
-                          className="p-1.5 text-zinc-500 hover:text-red-400 rounded-full hover:bg-zinc-800 duration-300 cursor-pointer"
+                          className="p-1.5 text-zinc-500 hover:text-red-400 rounded-full hover:bg-zinc-800 transition-colors ease-[ease] duration-300 cursor-pointer"
                           data-tip="Удалить столбец"
                           aria-label="Удалить столбец"
                         >
@@ -220,7 +220,7 @@ export default function PostBlockTableModal({
                         <button
                           type="button"
                           onClick={() => removeRow(rowIdx)}
-                          className="p-1.5 text-zinc-500 hover:text-red-400 rounded-full duration-300 cursor-pointer opacity-0 group-hover:opacity-100"
+                          className="p-1.5 text-zinc-500 hover:text-red-400 rounded-full transition-[color,opacity] ease-[ease] duration-300 cursor-pointer opacity-0 group-hover:opacity-100"
                           data-tip="Удалить строку"
                           aria-label="Удалить строку"
                         >
@@ -252,14 +252,14 @@ export default function PostBlockTableModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-zinc-400 hover:text-zinc-200 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600/30 rounded-3xl duration-300 active:scale-95 cursor-pointer"
+            className="px-4 py-2 text-sm font-medium text-zinc-400 hover:text-zinc-200 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600/30 rounded-3xl transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer"
           >
             {strings?.cancel || 'Отмена'}
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="px-5 py-2 text-sm font-bold text-white bg-purple-500 hover:bg-purple-600 border border-purple-400/30 rounded-3xl duration-300 active:scale-95 shadow cursor-pointer"
+            className="px-5 py-2 text-sm font-bold text-white bg-purple-500 hover:bg-purple-600 border border-purple-400/30 rounded-3xl transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 shadow cursor-pointer"
           >
             {initialBBCode ? strings?.save || 'Сохранить' : strings?.insert || 'Вставить'}
           </button>

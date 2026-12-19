@@ -173,7 +173,7 @@ export default function PulseSearchTracksContent() {
           <button
             type="button"
             onClick={goBack}
-            className="flex w-fit cursor-pointer items-center gap-3 duration-300 hover:opacity-80 active:scale-95"
+            className="flex w-fit cursor-pointer items-center gap-3 transition-[opacity,scale,transform] ease-[ease] duration-300 hover:opacity-80 active:scale-95"
           >
             <Icon name="IC-chevron-left" className="inline fill-current h-8 w-8" />
             <PulseLogo className="w-32 md:w-48" />

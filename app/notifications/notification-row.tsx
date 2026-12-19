@@ -166,17 +166,17 @@ function NotificationRowComponent({ highlighted, lang, langCode, notification, o
                 </button>
               ) : null}
               {actionIds.has('callback') && href ? (
-                <Link href={href} className="cursor-pointer rounded-full bg-lime-600 px-4 py-2 text-sm font-semibold text-white duration-300 hover:bg-lime-500 active:scale-95">
+                <Link href={href} className="cursor-pointer rounded-full bg-lime-600 px-4 py-2 text-sm font-semibold text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-lime-500 active:scale-95">
                   {lang?.notif_callback || 'Перезвонить'}
                 </Link>
               ) : null}
               {actionIds.has('confirm') ? (
-                <button type="button" onClick={() => onAction(notification, 'confirm')} className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-semibold text-zinc-200 duration-300 hover:bg-zinc-700 active:scale-95">
+                <button type="button" onClick={() => onAction(notification, 'confirm')} className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-semibold text-zinc-200 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95">
                   {lang?.notif_its_me || 'Это я'}
                 </button>
               ) : null}
               {actionIds.has('deny') ? (
-                <button type="button" onClick={() => onAction(notification, 'deny')} className="cursor-pointer rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white duration-300 hover:bg-red-500 active:scale-95">
+                <button type="button" onClick={() => onAction(notification, 'deny')} className="cursor-pointer rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500 active:scale-95">
                   {lang?.notif_not_me || 'Это не я'}
                 </button>
               ) : null}

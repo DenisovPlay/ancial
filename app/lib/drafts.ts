@@ -120,7 +120,7 @@ function retryFailed() {
 }
 
 async function refreshSubscribed() {
-  for (const key of listeners.keys()) {
+  await Promise.all(Array.from(listeners.keys(), async (key) => {
     const at = key.indexOf(':');
     const kind = key.slice(0, at) as DraftKind;
     const ref = key.slice(at + 1);
@@ -129,7 +129,7 @@ async function refreshSubscribed() {
     } catch {
       // Сеть недоступна — останется то, что есть локально.
     }
-  }
+  }));
 }
 
 function readEvent(payload: unknown) {

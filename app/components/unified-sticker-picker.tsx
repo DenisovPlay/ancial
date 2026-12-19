@@ -90,7 +90,7 @@ export default function UnifiedStickerPicker({
             type="button"
             onClick={() => scrollTo(recentRef)}
             title="Недавние"
-            className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900/60 hover:bg-zinc-800 duration-300 cursor-pointer active:scale-95"
+            className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900/60 hover:bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
           >
             <Icon name="IC-recent" className="w-3.5 h-3.5 fill-zinc-300" />
           </button>
@@ -101,7 +101,7 @@ export default function UnifiedStickerPicker({
             type="button"
             onClick={() => { const r = packRefs.current[pack.id]; if (r && scrollRef.current) scrollRef.current.scrollTo({ top: r.offsetTop - 42, behavior: 'smooth' }); }}
             title={pack.title}
-            className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900/60 hover:bg-zinc-800 duration-300 cursor-pointer active:scale-95"
+            className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900/60 hover:bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
           >
             <AppImage width={16} height={16} src={pack.icon_url} alt={pack.title} unoptimized loading="lazy" draggable={false} className="w-4 h-4 object-contain rounded-full" />
           </button>
@@ -139,7 +139,7 @@ export default function UnifiedStickerPicker({
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleStickerClick(s)}
                       title={s.shortcode}
-                      className="flex items-center justify-center w-9 h-9 rounded-xl hover:bg-zinc-800 duration-300 cursor-pointer active:scale-95"
+                      className="flex items-center justify-center w-9 h-9 rounded-xl hover:bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
                     >
                       <StickerImg sticker={s} />
                     </button>
@@ -161,7 +161,7 @@ export default function UnifiedStickerPicker({
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleStickerClick(s)}
                         title={s.shortcode}
-                        className="flex items-center justify-center w-9 h-9 rounded-xl hover:bg-zinc-800 duration-300 cursor-pointer active:scale-95"
+                        className="flex items-center justify-center w-9 h-9 rounded-xl hover:bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
                       >
                         <StickerImg sticker={s} />
                       </button>
@@ -189,7 +189,7 @@ export default function UnifiedStickerPicker({
           onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
           placeholder="Поиск стикеров"
           autoComplete="off"
-          className="glass-input [--glass-tint:var(--color-zinc-950)] [--glass-alpha:0.8] [--glass-blur:16px] [--glass-sat:2] h-9 w-full rounded-3xl border border-zinc-600/30 px-3 text-sm text-white placeholder-zinc-500 outline-none duration-300 focus:border-zinc-500/50"
+          className="glass-input [--glass-tint:var(--color-zinc-950)] [--glass-alpha:0.8] [--glass-blur:16px] [--glass-sat:2] h-9 w-full rounded-3xl border border-zinc-600/30 px-3 text-sm text-white placeholder-zinc-500 outline-none transition-[backdrop-filter,background-color,border-color] ease-[ease] duration-300 focus:border-zinc-500/50"
         />
       </div>
     </div>
