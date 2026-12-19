@@ -2733,4 +2733,7 @@ export const en: Record<string, string> = {
   "apps_reviews_write_failed": "Could not update your review. Try again.",
   "apps_reviews_empty": "No reviews yet",
   "apps_reviews_empty_desc": "Be the first to share your thoughts about this game.",
+  "apps_empty_title": "No games found",
+  "apps_empty_desc": "Try another category or adjust your search query.",
+  "apps_not_found_desc": "This game may have been removed or the link is outdated.",
 };

@@ -484,7 +484,7 @@ function AppInfoEmpty({ lang }: { lang: ReturnType<typeof useAuth>['lang'] }) {
         {lang?.pagenotfound ?? 'Страница не найдена'}
       </span>
       <span className="text-sm text-zinc-300 w-full text-center font-medium">
-        {lang?.emptymessagesdesc ?? 'Попробуйте позже'}
+        {lang?.apps_not_found_desc ?? 'Возможно, эта игра была удалена или ссылка устарела.'}
       </span>
     </div>
   );

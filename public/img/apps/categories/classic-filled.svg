@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <defs>
+    <linearGradient id="g-body-cl-f" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669"/><stop offset="48%" stop-color="#34D399"/><stop offset="100%" stop-color="#A7F3D0"/>
+    </linearGradient>
+    <linearGradient id="g-smear-cl-f" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0"/><stop offset="28%" stop-color="#fff" stop-opacity="0.32"/><stop offset="72%" stop-color="#fff" stop-opacity="0.95"/><stop offset="100%" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="g-rim-cl-f" x1="15%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="52%" stop-color="#6EE7B7" stop-opacity="0.18"/><stop offset="84%" stop-color="#fff" stop-opacity="0.58"/><stop offset="100%" stop-color="#fff" stop-opacity="0.82"/>
+    </linearGradient>
+    <filter id="f-blur-cl-f" x="-55%" y="-35%" width="200%" height="170%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="9 1.6"/></filter>
+    <mask id="m-smear-cl-f" maskUnits="userSpaceOnUse" x="-40" y="-20" width="240" height="180"><rect x="-40" y="-20" width="240" height="180" fill="url(#g-smear-cl-f)"/></mask>
+    <mask id="m-cut-cl-f" maskUnits="userSpaceOnUse" x="0" y="0" width="180" height="140">
+      <rect x="0" y="0" width="180" height="140" fill="#fff"/>
+      <rect x="100" y="72" width="16" height="20" rx="8" fill="#000"/>
+    </mask>
+  </defs>
+  <g transform="translate(-18 0) rotate(-14 108 70)">
+    <g mask="url(#m-smear-cl-f)" filter="url(#f-blur-cl-f)" fill="#10B981">
+      <path opacity="0.22" transform="translate(-26 -8)" d="M78 26 H92 V42 H101 V26 H115 V42 H124 V26 H138 V54 L126 62 V96 L140 108 V114 H76 V108 L90 96 V62 L78 54 Z"/>
+      <path opacity="0.42" transform="translate(-16 -5)" d="M78 26 H92 V42 H101 V26 H115 V42 H124 V26 H138 V54 L126 62 V96 L140 108 V114 H76 V108 L90 96 V62 L78 54 Z"/>
+      <path opacity="0.65" transform="translate(-8 -2.5)" d="M78 26 H92 V42 H101 V26 H115 V42 H124 V26 H138 V54 L126 62 V96 L140 108 V114 H76 V108 L90 96 V62 L78 54 Z"/>
+    </g>
+    <path d="M78 26 H92 V42 H101 V26 H115 V42 H124 V26 H138 V54 L126 62 V96 L140 108 V114 H76 V108 L90 96 V62 L78 54 Z" fill="url(#g-body-cl-f)" mask="url(#m-cut-cl-f)"/>
+    <path d="M78 26 H92 V42 H101 V26 H115 V42 H124 V26 H138 V54 L126 62 V96 L140 108 V114 H76 V108 L90 96 V62 L78 54 Z" fill="none" stroke="url(#g-rim-cl-f)" stroke-width="3.3" stroke-linejoin="round"/>
+  </g>
+</svg>

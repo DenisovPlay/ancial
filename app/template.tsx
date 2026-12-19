@@ -9,7 +9,9 @@ export default function Template({ children }: { children: React.ReactNode }) {
     ? 'messages'
     : pathname.startsWith('/cinema')
       ? 'cinema'
-      : pathname;
+      : pathname === '/apps' || pathname.startsWith('/apps/category/')
+        ? 'apps-catalog'
+        : pathname;
 
   return (
     <div key={animationKey} className="flex-1 flex flex-col animate-page-enter">

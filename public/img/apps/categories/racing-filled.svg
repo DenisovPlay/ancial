@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <defs>
+    <linearGradient id="g-body-rc-f" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E11D48"/><stop offset="48%" stop-color="#FB7185"/><stop offset="100%" stop-color="#FECDD3"/>
+    </linearGradient>
+    <linearGradient id="g-smear-rc-f" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0"/><stop offset="28%" stop-color="#fff" stop-opacity="0.32"/><stop offset="72%" stop-color="#fff" stop-opacity="0.95"/><stop offset="100%" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="g-rim-rc-f" x1="15%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="52%" stop-color="#FDA4AF" stop-opacity="0.18"/><stop offset="84%" stop-color="#fff" stop-opacity="0.58"/><stop offset="100%" stop-color="#fff" stop-opacity="0.82"/>
+    </linearGradient>
+    <filter id="f-blur-rc-f" x="-55%" y="-35%" width="200%" height="170%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="9 1.6"/></filter>
+    <mask id="m-smear-rc-f" maskUnits="userSpaceOnUse" x="-40" y="-20" width="240" height="180"><rect x="-40" y="-20" width="240" height="180" fill="url(#g-smear-rc-f)"/></mask>
+    <mask id="m-cut-rc-f" maskUnits="userSpaceOnUse" x="0" y="0" width="180" height="140">
+      <rect x="0" y="0" width="180" height="140" fill="#fff"/>
+      <rect x="104" y="26" width="28" height="28" fill="#000"/>
+      <rect x="76" y="54" width="28" height="28" fill="#000"/>
+    </mask>
+  </defs>
+  <g transform="translate(-21 1) rotate(-14 111 69)">
+    <g mask="url(#m-smear-rc-f)" filter="url(#f-blur-rc-f)" fill="#F43F5E">
+      <path opacity="0.22" transform="translate(-26 -8)" d="M76 26 L146 26 L132 54 L146 82 L76 82 Z"/>
+      <path opacity="0.42" transform="translate(-16 -5)" d="M76 26 L146 26 L132 54 L146 82 L76 82 Z"/>
+      <path opacity="0.65" transform="translate(-8 -2.5)" d="M76 26 L146 26 L132 54 L146 82 L76 82 Z"/>
+    </g>
+    <path d="M76 26 L146 26 L132 54 L146 82 L76 82 Z" fill="url(#g-body-rc-f)" mask="url(#m-cut-rc-f)"/>
+    <path d="M76 112 V26 L146 26 L132 54 L146 82 L76 82" fill="none" stroke="url(#g-body-rc-f)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M76 112 V26 L146 26 L132 54 L146 82 L76 82" fill="none" stroke="url(#g-rim-rc-f)" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

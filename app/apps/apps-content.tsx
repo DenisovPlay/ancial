@@ -225,7 +225,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
               <Link
                 className={cn(
                   'animationClass' in item ? item.animationClass : '',
-                  'relative flex h-24 min-w-32 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-3xl border border-zinc-600/30 px-4 py-2 shadow duration-300 group active:scale-95',
+                  'relative flex h-28 min-w-32 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-3xl border border-zinc-600/30 px-4 py-2 shadow duration-300 group active:scale-95',
                   isActive ? 'bg-zinc-800/50 shadow-md' : 'bg-zinc-900/20 hover:bg-zinc-800/50',
                 )}
                 data-category-active={isActive ? 'true' : 'false'}
@@ -236,20 +236,40 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'pointer-events-none absolute left-1/2 z-0 -translate-x-1/2 rounded-full border duration-500 group-hover:top-1/2 group-hover:h-64 group-hover:w-64 group-hover:-translate-y-1/2 group-hover:border-transparent group-hover:bg-purple-500/25',
-                    isActive
-                      ? 'top-1/2 h-64 w-64 -translate-y-1/2 border-transparent bg-purple-500/25'
-                      : 'top-2.5 h-12 w-12 border-zinc-600/30 bg-purple-500/25',
+                    'pointer-events-none absolute left-1/2 z-0 -translate-x-1/2 rounded-full duration-500 group-hover:top-1/2 group-hover:h-64 group-hover:w-64 group-hover:-translate-y-1/2',
+                    categoryGlowClass(item.key, isActive),
                   )}
                 />
-                <div className="relative z-10 flex h-12 w-12 items-center justify-center">
-                  <Icon
+                <div className="relative z-10 flex h-16 w-24 items-center justify-center">
+                  <span
                     className={cn(
-                      `${categoryAnimationIconClass(item.key)} fill-purple-500 duration-300 group-hover:h-11 group-hover:w-11`,
-                      isActive ? 'h-11 w-11' : 'h-9 w-9',
+                      `${categoryAnimationIconClass(item.key)} relative block h-16 w-[82px] duration-300 group-hover:scale-110`,
+                      isActive && 'scale-110',
                     )}
-                    name={`IC-app-category-${item.key}`}
-                  />
+                  >
+                    <AppImage
+                      skeleton={false}
+                      width={180}
+                      height={140}
+                      src={`/img/apps/categories/${item.key}.svg?v=2`}
+                      alt=""
+                      className={cn(
+                        'absolute inset-0 h-16 w-[82px] object-contain transition-opacity duration-300',
+                        isActive ? 'opacity-0' : 'opacity-100',
+                      )}
+                    />
+                    <AppImage
+                      skeleton={false}
+                      width={180}
+                      height={140}
+                      src={`/img/apps/categories/${item.key}-filled.svg`}
+                      alt=""
+                      className={cn(
+                        'absolute inset-0 h-16 w-[82px] object-contain transition-opacity duration-300',
+                        isActive ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                  </span>
                 </div>
                 <span
                   className={cn(
@@ -291,10 +311,10 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
         <div className="text-center w-full max-w-screen-2xl flex flex-col gap-0.5 justify-center items-center py-20 px-3">
           <AppImage skeleton={false} width={224} height={224} alt="" className="h-56 w-auto" src="/img/load-placeholders/nothingfound.webp" />
           <span className="text-base text-zinc-100 w-full text-center font-black">
-            {lang?.emptycomments ?? 'Ничего не найдено'}
+            {lang?.apps_empty_title ?? 'Игры не найдены'}
           </span>
           <span className="text-sm text-zinc-300 w-full text-center font-medium">
-            {lang?.emptymessagesdesc ?? 'Попробуйте изменить запрос'}
+            {lang?.apps_empty_desc ?? 'Попробуйте выбрать другую категорию или изменить запрос.'}
           </span>
         </div>
       )}
@@ -325,7 +345,7 @@ export default function AppsContent({ categorySlug }: { categorySlug?: string })
         </div>
         {!categorySlug ? <AppsHomeFeaturedSkeleton /> : null}
         <div aria-hidden="true" className="flex w-full max-w-screen-2xl gap-3 overflow-hidden px-3 lg:px-0">
-          {APP_CATEGORIES.map(item => <div key={item.key} className="h-24 w-32 shrink-0 rounded-3xl border border-zinc-600/30 bg-zinc-800 motion-safe:animate-pulse" />)}
+          {APP_CATEGORIES.map(item => <div key={item.key} className="h-28 w-32 shrink-0 rounded-3xl border border-zinc-600/30 bg-zinc-800 motion-safe:animate-pulse" />)}
         </div>
         <div aria-hidden="true" className="flex w-full max-w-screen-2xl px-3 lg:px-0">
           <div className="h-8 w-40 rounded-full bg-zinc-800 motion-safe:animate-pulse lg:h-9 xl:h-10" />
@@ -336,6 +356,28 @@ export default function AppsContent({ categorySlug }: { categorySlug?: string })
       <AppsContentInner categorySlug={categorySlug} />
     </Suspense>
   );
+}
+
+function categoryGlowClass(key: string, isActive: boolean) {
+  const base = isActive ? 'top-1/2 h-64 w-64 -translate-y-1/2' : 'top-2.5 h-12 w-12 bg-transparent';
+  switch (key) {
+    case 'adventure':
+      return cn(base, 'group-hover:bg-sky-500/20', isActive && 'bg-sky-500/20');
+    case 'sandbox':
+      return cn(base, 'group-hover:bg-amber-500/20', isActive && 'bg-amber-500/20');
+    case 'racing':
+      return cn(base, 'group-hover:bg-rose-500/20', isActive && 'bg-rose-500/20');
+    case 'arcade':
+      return cn(base, 'group-hover:bg-purple-500/20', isActive && 'bg-purple-500/20');
+    case 'roleplay':
+      return cn(base, 'group-hover:bg-indigo-500/20', isActive && 'bg-indigo-500/20');
+    case 'classic':
+      return cn(base, 'group-hover:bg-emerald-500/20', isActive && 'bg-emerald-500/20');
+    case 'social':
+      return cn(base, 'group-hover:bg-pink-500/20', isActive && 'bg-pink-500/20');
+    default:
+      return cn(base, 'group-hover:bg-white/10', isActive && 'bg-white/10');
+  }
 }
 
 function categoryAnimationIconClass(key: string) {

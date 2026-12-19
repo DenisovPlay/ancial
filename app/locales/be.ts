@@ -2724,4 +2724,7 @@ export const be: Record<string, string> = {
   "apps_reviews_write_failed": "Не ўдалося абнавіць водгук. Паспрабуй яшчэ раз.",
   "apps_reviews_empty": "Водгукаў пакуль няма",
   "apps_reviews_empty_desc": "Будзь першым, хто падзеліцца ўражаннем пра гульню.",
+  "apps_empty_title": "Гульні не знойдзены",
+  "apps_empty_desc": "Паспрабуйце выбраць іншую катэгорыю або змяніць запыт.",
+  "apps_not_found_desc": "Магчыма, гэтая гульня была выдалена або спасылка састарэла.",
 };

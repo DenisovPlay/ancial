@@ -2733,4 +2733,7 @@ export const ru: Record<string, string> = {
   "apps_reviews_write_failed": "Не удалось обновить отзыв. Попробуй ещё раз.",
   "apps_reviews_empty": "Отзывов пока нет",
   "apps_reviews_empty_desc": "Будь первым, кто поделится впечатлением об игре.",
+  "apps_empty_title": "Игры не найдены",
+  "apps_empty_desc": "Попробуйте выбрать другую категорию или изменить запрос.",
+  "apps_not_found_desc": "Возможно, эта игра была удалена или ссылка устарела.",
 };

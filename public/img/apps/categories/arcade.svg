@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <defs>
+    <linearGradient id="g-body-ar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7E22CE"/><stop offset="48%" stop-color="#A855F7"/><stop offset="100%" stop-color="#D8B4FE"/>
+    </linearGradient>
+    <linearGradient id="g-smear-ar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0"/><stop offset="28%" stop-color="#fff" stop-opacity="0.32"/><stop offset="72%" stop-color="#fff" stop-opacity="0.95"/><stop offset="100%" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="g-rim-ar" x1="15%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="52%" stop-color="#C084FC" stop-opacity="0.14"/><stop offset="84%" stop-color="#fff" stop-opacity="0.54"/><stop offset="100%" stop-color="#fff" stop-opacity="0.76"/>
+    </linearGradient>
+    <filter id="f-blur-ar" x="-55%" y="-35%" width="200%" height="170%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="9 1.6"/></filter>
+    <mask id="m-smear-ar" maskUnits="userSpaceOnUse" x="-40" y="-20" width="240" height="180"><rect x="-40" y="-20" width="240" height="180" fill="url(#g-smear-ar)"/></mask>
+  </defs>
+  <g transform="translate(-18 5) rotate(-14 108 65)">
+    <g mask="url(#m-smear-ar)" filter="url(#f-blur-ar)" fill="none" stroke="#9333EA" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+      <g opacity="0.18" transform="translate(-26 -8)"><circle cx="108" cy="36" r="14"/><path d="M108 50 V74"/><rect x="64" y="74" width="88" height="34" rx="14"/></g>
+      <g opacity="0.36" transform="translate(-16 -5)"><circle cx="108" cy="36" r="14"/><path d="M108 50 V74"/><rect x="64" y="74" width="88" height="34" rx="14"/></g>
+      <g opacity="0.58" transform="translate(-8 -2.5)"><circle cx="108" cy="36" r="14"/><path d="M108 50 V74"/><rect x="64" y="74" width="88" height="34" rx="14"/></g>
+    </g>
+    <g fill="none" stroke="url(#g-body-ar)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="108" cy="36" r="14"/>
+      <path d="M108 50 V74"/>
+      <rect x="64" y="74" width="88" height="34" rx="14"/>
+      <circle cx="88" cy="91" r="4"/>
+      <circle cx="128" cy="91" r="4"/>
+    </g>
+    <g fill="none" stroke="url(#g-rim-ar)" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="108" cy="36" r="14"/>
+      <rect x="64" y="74" width="88" height="34" rx="14"/>
+    </g>
+  </g>
+</svg>

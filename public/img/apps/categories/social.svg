@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <defs>
+    <linearGradient id="g-body-sc" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DB2777"/><stop offset="48%" stop-color="#F472B6"/><stop offset="100%" stop-color="#FBCFE8"/>
+    </linearGradient>
+    <linearGradient id="g-smear-sc" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0"/><stop offset="28%" stop-color="#fff" stop-opacity="0.32"/><stop offset="72%" stop-color="#fff" stop-opacity="0.95"/><stop offset="100%" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="g-rim-sc" x1="15%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="52%" stop-color="#F9A8D4" stop-opacity="0.14"/><stop offset="84%" stop-color="#fff" stop-opacity="0.54"/><stop offset="100%" stop-color="#fff" stop-opacity="0.76"/>
+    </linearGradient>
+    <filter id="f-blur-sc" x="-55%" y="-35%" width="200%" height="170%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="9 1.6"/></filter>
+    <mask id="m-smear-sc" maskUnits="userSpaceOnUse" x="-40" y="-20" width="240" height="180"><rect x="-40" y="-20" width="240" height="180" fill="url(#g-smear-sc)"/></mask>
+  </defs>
+  <g transform="translate(-16 3) rotate(-14 108 68)">
+    <g mask="url(#m-smear-sc)" filter="url(#f-blur-sc)" fill="none" stroke="#EC4899" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+      <g opacity="0.18" transform="translate(-26 -8)"><circle cx="88" cy="46" r="16"/><path d="M58 106 C58 84 71 74 88 74 C105 74 118 84 118 106"/><circle cx="132" cy="52" r="13"/><path d="M126 78 C142 78 154 88 154 106"/></g>
+      <g opacity="0.36" transform="translate(-16 -5)"><circle cx="88" cy="46" r="16"/><path d="M58 106 C58 84 71 74 88 74 C105 74 118 84 118 106"/><circle cx="132" cy="52" r="13"/><path d="M126 78 C142 78 154 88 154 106"/></g>
+      <g opacity="0.58" transform="translate(-8 -2.5)"><circle cx="88" cy="46" r="16"/><path d="M58 106 C58 84 71 74 88 74 C105 74 118 84 118 106"/><circle cx="132" cy="52" r="13"/><path d="M126 78 C142 78 154 88 154 106"/></g>
+    </g>
+    <g fill="none" stroke="url(#g-body-sc)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="88" cy="46" r="16"/>
+      <path d="M58 106 C58 84 71 74 88 74 C105 74 118 84 118 106"/>
+      <circle cx="132" cy="52" r="13"/>
+      <path d="M126 78 C142 78 154 88 154 106"/>
+    </g>
+    <g fill="none" stroke="url(#g-rim-sc)" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="88" cy="46" r="16"/>
+      <path d="M58 106 C58 84 71 74 88 74 C105 74 118 84 118 106"/>
+    </g>
+  </g>
+</svg>

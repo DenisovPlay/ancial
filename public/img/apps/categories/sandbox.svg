@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <defs>
+    <linearGradient id="g-body-sb" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D97706"/><stop offset="48%" stop-color="#FBBF24"/><stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <linearGradient id="g-smear-sb" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0"/><stop offset="28%" stop-color="#fff" stop-opacity="0.32"/><stop offset="72%" stop-color="#fff" stop-opacity="0.95"/><stop offset="100%" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="g-rim-sb" x1="15%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="52%" stop-color="#FCD34D" stop-opacity="0.14"/><stop offset="84%" stop-color="#fff" stop-opacity="0.54"/><stop offset="100%" stop-color="#fff" stop-opacity="0.76"/>
+    </linearGradient>
+    <filter id="f-blur-sb" x="-55%" y="-35%" width="200%" height="170%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="9 1.6"/></filter>
+    <mask id="m-smear-sb" maskUnits="userSpaceOnUse" x="-40" y="-20" width="240" height="180"><rect x="-40" y="-20" width="240" height="180" fill="url(#g-smear-sb)"/></mask>
+  </defs>
+  <g transform="translate(-18 2) rotate(-14 108 68)">
+    <g mask="url(#m-smear-sb)" filter="url(#f-blur-sb)" fill="none" stroke="#F59E0B" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+      <path opacity="0.18" transform="translate(-26 -8)" d="M108 24 L148 46 L148 90 L108 112 L68 90 L68 46 Z"/>
+      <path opacity="0.36" transform="translate(-16 -5)" d="M108 24 L148 46 L148 90 L108 112 L68 90 L68 46 Z"/>
+      <path opacity="0.58" transform="translate(-8 -2.5)" d="M108 24 L148 46 L148 90 L108 112 L68 90 L68 46 Z"/>
+    </g>
+    <g fill="none" stroke="url(#g-body-sb)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M108 24 L148 46 L148 90 L108 112 L68 90 L68 46 Z"/>
+      <path d="M68 46 L108 68 L148 46"/>
+      <path d="M108 68 V112"/>
+    </g>
+    <g fill="none" stroke="url(#g-rim-sb)" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M108 24 L148 46 L148 90 L108 112 L68 90 L68 46 Z"/>
+    </g>
+  </g>
+</svg>
