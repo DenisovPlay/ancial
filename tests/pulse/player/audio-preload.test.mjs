@@ -18,7 +18,7 @@ test('clearing the audio preloader drops the old source before reloading and is 
 });
 
 test('Pulse releases the network preloader on close and teardown, not in the exit animation', () => {
-  const code = readFileSync(new URL('../../../app/context/PulsePlayerContext.tsx', import.meta.url), 'utf8');
+  const code = readFileSync(new URL('../../../app/context/PulsePlayerEngine.tsx', import.meta.url), 'utf8');
   const close = code.slice(code.indexOf('  const closePlayer = () =>'), code.indexOf('    }, 600);'));
   assert.ok(close.includes('clearAudioPreload(preloadAudioRef.current);'));
   assert.ok(close.indexOf('clearAudioPreload') < close.indexOf('window.setTimeout'));
@@ -26,7 +26,7 @@ test('Pulse releases the network preloader on close and teardown, not in the exi
 });
 
 test('native queue lookup cannot retain a downloaded next track after player close', () => {
-  const code = readFileSync(new URL('../../../app/context/PulsePlayerContext.tsx', import.meta.url), 'utf8');
+  const code = readFileSync(new URL('../../../app/context/PulsePlayerEngine.tsx', import.meta.url), 'utf8');
   const nativePreparation = code.slice(code.indexOf('// Готовим очередь до блокировки экрана.'), code.indexOf('      preloadAudioRef.current = new Audio();'));
   assert.match(nativePreparation, /const isCurrent = \(\) => !cancelled && sourceRequest.current === request;/);
   assert.match(nativePreparation, /if \(!isCurrent\(\)\) \{\s+releaseObjectUrl\(blob\);\s+return;/);

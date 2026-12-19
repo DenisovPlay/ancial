@@ -1326,7 +1326,7 @@ export function mapDialogListItemToUser(dialog: DialogListItem | null | undefine
 }
 
 export function getMessageStatusIconName(status: number | string | null | undefined) {
-  return String(status) === '0' ? 'IC-check' : 'IC-double-check';
+  return String(status) === '1' ? 'IC-double-check' : 'IC-check';
 }
 
 export function getDialogPreviewStatusIconName(status: number | string | null | undefined) {

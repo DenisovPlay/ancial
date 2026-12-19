@@ -890,8 +890,8 @@ export class AncialAPI {
 
   // --- MESSAGES ---
 
-  static async getDialogListResponse<T = unknown>(): Promise<AncialV2Response<T>> {
-    return this.requestRaw<T>('/messages/GetDialogList.php');
+  static async getDialogUnreadResponse<T = unknown>(): Promise<AncialV2Response<T>> {
+    return this.requestRaw<T>('/messages/GetDialogList.php?count_only=1');
   }
 
   static async getDialogList<T = unknown>(): Promise<T> {
@@ -1242,8 +1242,9 @@ export class AncialAPI {
     return this.request<{ message: string }>('/oauth/Yandex.php?action=disconnect', { method: 'POST' });
   }
 
-  static async getNotificationsResponse<T = unknown>(): Promise<AncialV2Response<T>> {
-    return this.requestRaw<T>('/user/Notifications.php');
+  static async getNotificationUnreadResponse<T = unknown>(): Promise<AncialV2Response<T>> {
+    // Older backends ignore count_only but honor limit and return the same total.
+    return this.requestRaw<T>('/user/Notifications.php?count_only=1&limit=1');
   }
 
   static async getNotifications<T = unknown>(): Promise<T> {

@@ -55,7 +55,7 @@ type ToastLayout = {
   /** Сдвиг по вертикали и масштаб слота */
   y: number;
   scale: number;
-  opacity: number;
+  hiddenBehindStack?: boolean;
   /** В стопке карточки позади обрезаются по высоте передней */
   clipHeight?: number;
   clipWidth?: number;
@@ -119,10 +119,8 @@ const NotificationToast = ({ note, layout, onClose, onExpand, onHeight }: Notifi
   const setSwipe = (x: number, animate: boolean) => {
     const el = swipeRef.current;
     if (!el) return;
-    el.style.transition = animate ? `transform 280ms ${EASE}, opacity 280ms ${EASE}` : 'none';
+    el.style.transition = animate ? `transform 280ms ${EASE}` : 'none';
     el.style.transform = `translate3d(${x}px, 0, 0)`;
-    // Улетая за край экрана, карточка не тускнеет (уезжает целиком); при обычном перетаскивании чуть бледнеет.
-    el.style.opacity = animate && Math.abs(x) > 300 ? '1' : String(Math.max(0.35, 1 - Math.abs(x) / 400));
   };
 
   const onPointerDown = (event: React.PointerEvent) => {
@@ -164,17 +162,17 @@ const NotificationToast = ({ note, layout, onClose, onExpand, onHeight }: Notifi
       : layout.closing && !swiped
         ? `translate3d(calc(100vw + 40px), ${layout.y}px, 0) scale(${layout.scale})`
         : `translate3d(0, ${layout.y}px, 0) scale(${layout.scale})`,
-    // Закрывающаяся карточка улетает за правый край целиком и не гаснет по дороге; исчезает уже вне экрана.
-    // Важно: не задаём opacity: 1 и willChange: opacity в покое — в Chromium/WebKit это создаёт Backdrop Root и ломает backdrop-filter у glass-menu.
-    opacity: hidden ? 0 : layout.closing && swiped ? 0 : (layout.opacity < 1 ? layout.opacity : undefined),
+    // Opacity на предке создаёт Backdrop Root: стекло не видит страницу, пока идёт fade.
+    // Скрываем слоты дискретно, а видимую карточку двигаем и масштабируем.
+    visibility: hidden || layout.hiddenBehindStack ? 'hidden' : undefined,
     zIndex: 100 - layout.index,
     height: layout.clipHeight !== undefined ? `${layout.clipHeight}px` : undefined,
     overflow: layout.clipHeight !== undefined ? 'hidden' : undefined,
     // Карточки позади в стопке темнее (через внутренний оверлей, а не filter на родителе — иначе filter на время анимации создаёт Backdrop Root и размытие включается рывком в конце).
     transformOrigin: '50% 0',
     transition: layout.closing
-      ? `transform ${CLOSE_MS}ms cubic-bezier(0.5, 0, 0.9, 0.5), opacity 120ms ease ${swiped ? 200 : CLOSE_MS}ms`
-      : `transform ${CLOSE_MS}ms ${EASE}, opacity 320ms ${EASE}`,
+      ? `transform ${CLOSE_MS}ms cubic-bezier(0.5, 0, 0.9, 0.5)`
+      : `transform ${CLOSE_MS}ms ${EASE}`,
     pointerEvents: layout.closing ? 'none' : 'auto',
     willChange: 'transform',
     paddingBottom: layout.clipHeight !== undefined ? undefined : `${GAP_PX}px`,
@@ -308,7 +306,7 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
           index,
           y: Math.min(index, STACK_VISIBLE - 1) * STACK_PEEK_PX,
           scale: 1 - depth * 0.05,
-          opacity: index < STACK_VISIBLE ? 1 : 0,
+          hiddenBehindStack: index >= STACK_VISIBLE,
           clipHeight: index === 0 ? undefined : frontHeight,
           clipWidth: index === 0 ? undefined : frontWidth,
           closing,
@@ -319,7 +317,7 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
       }
       const y = offset;
       if (!closing) offset += (heights[note.id] ?? 0) + GAP_PX;
-      result.push({ index, y, scale: 1, opacity: 1, closing, collapsed: false, paused: isStack });
+      result.push({ index, y, scale: 1, closing, collapsed: false, paused: isStack });
     }
     return result;
   }, [closingIds, collapsed, frontHeight, frontWidth, heights, isStack, ordered]);

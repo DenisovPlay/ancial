@@ -2463,7 +2463,7 @@ export default function MessagesContent() {
     if (currentDialogIdRef.current === entry.payload.di_id) {
       setMessages((messages) => messages.some(message => Number(getMessageId(message)) === sentId)
         ? messages
-        : [...messages, { ...entry.optimistic, id: sentId, isSending: false }]);
+        : [...messages, { ...entry.optimistic, id: sentId, status: 0, isSending: false }]);
       void loadMessagesNewer(dialogSessionRef.current);
     }
     void loadDialogs({ force: true });
@@ -2522,7 +2522,7 @@ export default function MessagesContent() {
           setMessages((prev) =>
             prev.map((m) =>
               Number(getMessageId(m)) === Number(tempId)
-                ? { ...m, id: sentMsgId, isSending: false }
+                ? { ...m, id: sentMsgId, status: 0, isSending: false }
                 : m
             )
           );
@@ -2592,7 +2592,7 @@ export default function MessagesContent() {
         setMessages((prev) =>
           prev.map((m) =>
             Number(getMessageId(m)) === Number(tempId)
-              ? { ...m, id: sentMsgId, isSending: false }
+              ? { ...m, id: sentMsgId, status: 0, isSending: false }
               : m
           )
         );

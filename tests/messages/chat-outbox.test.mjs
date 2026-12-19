@@ -4,6 +4,21 @@ import test from 'node:test';
 import ts from 'typescript';
 import { readChatOutbox, writeChatOutbox } from '../../app/messages/lib/chat-outbox.ts';
 
+const shared = readFileSync(new URL('../../app/messages/lib/messages-shared.tsx', import.meta.url), 'utf8');
+const iconSource = shared.slice(
+  shared.indexOf('export function getMessageStatusIconName'),
+  shared.indexOf('export function getDialogPreviewStatusIconName'),
+).replace('export function', 'function');
+const getStatusIcon = new Function(
+  ts.transpileModule(iconSource, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText +
+  '\nreturn getMessageStatusIconName;',
+)();
+
+test('only an explicit read status displays two checks', () => {
+  for (const unread of [undefined, null, 0, '0', '']) assert.equal(getStatusIcon(unread), 'IC-check');
+  for (const read of [1, '1']) assert.equal(getStatusIcon(read), 'IC-double-check');
+});
+
 const token = 'test-token-for-chat-001';
 const saved = {
   payload: { client_token: token, di_id: 6, message: 'Text', media_ids: [8] },
@@ -62,6 +77,17 @@ test('lost response retains a send, a rapid repeated click shares its original t
   assert.equal(messages.length, 1);
   assert.equal(messages[0].id, 42);
   assert.equal(messages[0].isSending, false);
+  assert.equal(messages[0].status, 0, 'HTTP acknowledgement is delivery, not a read receipt');
+  assert.equal(getStatusIcon(messages[0].status), 'IC-check');
+
+  const laterSend = send({ ...saved, optimistic: { ...saved.optimistic, id: 1000000000001 } });
+  // A read receipt / server echo can arrive before the HTTP acknowledgement.
+  messages = [...messages, { id: 43, status: 1, read_by: [4, 5], client_token: token }];
+  requests[2].resolve({ msg_id: 43 });
+  await laterSend;
+  assert.equal(messages.length, 2);
+  assert.deepEqual(messages[1].read_by, [4, 5]);
+  assert.equal(getStatusIcon(messages[1].status), 'IC-double-check');
 });
 
 test('explicit retries cannot fall through to an old backend that ignores client tokens', () => {

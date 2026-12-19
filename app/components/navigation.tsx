@@ -992,7 +992,7 @@ export default function Navigation() {
   const [unreadMessages, setUnreadMessages] = useState<number>(0);
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
 
-  /** Полезная нагрузка GetDialogList.php для счётчика непрочитанных. */
+  /** Старый сервер может вернуть список вместо одного счётчика. */
   interface DialogsUnreadPayload {
     unread_count?: number;
     dialogs?: Array<{ unread_count?: number | string | null }>;
@@ -1004,8 +1004,8 @@ export default function Navigation() {
     const fetchUnreadCounts = async () => {
       try {
         const [resMsgs, resNotifs] = await Promise.all([
-          AncialAPI.getDialogListResponse<DialogsUnreadPayload>().catch(() => null),
-          AncialAPI.getNotificationsResponse<{ unread_count?: number }>().catch(() => null),
+          AncialAPI.getDialogUnreadResponse<DialogsUnreadPayload>().catch(() => null),
+          AncialAPI.getNotificationUnreadResponse<{ unread_count?: number }>().catch(() => null),
         ]);
 
         if (resMsgs?.success) {

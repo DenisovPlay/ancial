@@ -101,7 +101,7 @@ export function buildWeatherMedia(mode: WeatherMode, weatherKey: WeatherConditio
   }
 
   return {
-    backgroundImageUrl: null,
+    backgroundImageUrl: `/img/weather/newweather/poster/${weatherKey}-${mode}.webp`,
     videoUrl: `/img/weather/newweather/video/${weatherKey}-${mode}.webm`,
   };
 }

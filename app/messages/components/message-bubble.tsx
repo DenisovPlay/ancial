@@ -387,6 +387,7 @@ function MessageBubble({
     return normalizeAssetUrl(img, FALLBACK_AVATAR);
   };
   const timeLabel = formatMessageTime(message);
+  const statusIcon = getMessageStatusIconName(message.status);
   const readReceiptReaders = useMemo(() => {
     if (!isOwn || !isGroupChat) return [];
 
@@ -1076,11 +1077,11 @@ function MessageBubble({
 
                               {isOwn ? (
                                 <Icon
-                                  name={getMessageStatusIconName(message.status)}
+                                  name={statusIcon}
                                   className={cn(
                                     // shrink-0: во flex-строке со временем иконку сжимало почти в точку.
                                     'h-4 w-4 shrink-0',
-                                    String(message.status ?? '0') === '0' ? 'fill-zinc-200' : 'fill-purple-400',
+                                    statusIcon === 'IC-double-check' ? 'fill-purple-400' : 'fill-zinc-200',
                                   )}
                                 />
                               ) : null}

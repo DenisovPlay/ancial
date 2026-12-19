@@ -48,3 +48,63 @@ test('opening two unread dialogs updates the real navigation handler once per di
   assert.equal(badge, 1, 'preserve a new WebSocket increment');
   assert.equal(events.length, 2);
 });
+
+test('navigation requests only unread counters and accepts responses from older servers', async () => {
+  const apiFile = new URL('../../../app/lib/api-v2.ts', import.meta.url);
+  const navigationFile = new URL('../../../app/components/navigation.tsx', import.meta.url);
+  const calls = [];
+  const responses = {};
+  const AncialAPI = {
+    requestRaw: async endpoint => {
+      calls.push(endpoint);
+      if (responses[endpoint] instanceof Error) throw responses[endpoint];
+      return responses[endpoint];
+    },
+  };
+  for (const method of ['getDialogUnreadResponse', 'getNotificationUnreadResponse']) {
+    const source = readFileSync(apiFile, 'utf8');
+    const start = source.indexOf(`  static async ${method}<`);
+    assert.ok(start >= 0);
+    const end = source.indexOf('\n  }\n', start);
+    const classSource = 'class Client {\n' + source.slice(start, end + 4) + '\n}';
+    const { outputText } = ts.transpileModule(classSource, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    });
+    const Client = new Function(outputText + '\nreturn Client;')();
+    AncialAPI[method] = Client[method];
+  }
+  let messages = 0;
+  let notifications = 0;
+  const fetchCounts = loadSlice(
+    navigationFile,
+    '    const fetchUnreadCounts = ',
+    '    void fetchUnreadCounts();',
+    'fetchUnreadCounts',
+    {
+      AncialAPI,
+      setUnreadMessages: count => { messages = count; },
+      setUnreadNotifications: count => { notifications = count; },
+    },
+  );
+  const pair = [
+    '/messages/GetDialogList.php?count_only=1',
+    '/user/Notifications.php?count_only=1&limit=1',
+  ];
+
+  responses[pair[0]] = { success: true, data: { unread_count: 12 } };
+  responses[pair[1]] = { success: true, data: { unread_count: 8 } };
+  await fetchCounts();
+  assert.deepEqual(calls.splice(0), pair);
+  assert.deepEqual([messages, notifications], [12, 8]);
+
+  responses[pair[0]] = { success: true, data: { dialogs: [{ unread_count: '4' }, { unread_count: 2 }] } };
+  responses[pair[1]] = { success: true, data: { notifications: [{ id: 27 }], unread_count: 25 } };
+  await fetchCounts();
+  assert.deepEqual(calls.splice(0), pair, 'old servers do not trigger a second request');
+  assert.deepEqual([messages, notifications], [6, 25]);
+
+  responses[pair[0]] = new Error('offline');
+  responses[pair[1]] = { success: true, data: { unread_count: 0 } };
+  await fetchCounts();
+  assert.deepEqual([messages, notifications], [6, 0], 'one failed request does not clear a badge or lose the other result');
+});

@@ -19,6 +19,7 @@ import {
   type WeatherForecastIconKey,
 } from './weather-model';
 import Icon from '../../../components/svg-icon';
+import { WeatherBackground } from './weather-background';
 import { apiUrl } from '../../../lib/api-url';
 
 type WeatherApiResponse = {
@@ -427,27 +428,12 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
         }
       `}</style>
 
-      <div
-        className="relative flex min-h-[100dvh] h-[100dvh] w-full items-center justify-center bg-center bg-cover overflow-hidden"
-        style={
-          media.backgroundImageUrl
-            ? {
-              backgroundImage: `url(${apiUrl(media.backgroundImageUrl)})`,
-            }
-            : undefined
-        }
-      >
-        {media.videoUrl && (
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            src={media.videoUrl}
-            className="z-[-1] absolute inset-0 w-full h-full object-cover pointer-events-none"
-          />
-        )}
+      <div className="relative flex min-h-[100dvh] h-[100dvh] w-full items-center justify-center overflow-hidden">
+        <WeatherBackground
+          key={media.backgroundImageUrl}
+          posterUrl={apiUrl(media.backgroundImageUrl)}
+          videoUrl={media.videoUrl}
+        />
 
         <div className="absolute inset-0 hidden bg-gradient-to-r from-black via-black/10 to-transparent md:flex" />
         <div className="absolute inset-0 hidden bg-gradient-to-l from-black via-black/10 to-transparent md:flex" />
