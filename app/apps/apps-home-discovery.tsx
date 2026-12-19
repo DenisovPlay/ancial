@@ -173,7 +173,7 @@ export function AppsHomeRecent({ apps, onOpen, pending = false }: Props & { pend
   return (
     <section aria-labelledby={headingId} aria-busy={showSkeleton || undefined} className="flex w-full max-w-screen-2xl flex-col gap-3">
       <AppCatalogHeading id={headingId}>{lang?.apps_recent_launches || 'Играли недавно'}</AppCatalogHeading>
-      {showSkeleton ? <AppCatalogGridSkeleton count={recentIds.length} /> : <AppCatalogGrid apps={recent} onOpen={onOpen} />}
+      {showSkeleton ? <AppCatalogGridSkeleton compact count={recentIds.length} /> : <AppCatalogGrid compact apps={recent} onOpen={onOpen} />}
     </section>
   );
 }

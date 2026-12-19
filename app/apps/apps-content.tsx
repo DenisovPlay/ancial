@@ -225,32 +225,38 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
               <Link
                 className={cn(
                   'animationClass' in item ? item.animationClass : '',
-                  "bg-zinc-900/20 border border-zinc-600/30 rounded-3xl p-1.5 flex flex-col gap-0.5 cursor-pointer duration-300 w-36 h-24 overflow-hidden justify-center items-center shadow group active:scale-95 shrink-0",
-                  isActive ? "bg-zinc-800/50 shadow-md" : "hover:bg-zinc-800/50"
+                  'relative flex h-24 min-w-32 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-3xl border border-zinc-600/30 px-4 py-2 shadow duration-300 group active:scale-95',
+                  isActive ? 'bg-zinc-800/50 shadow-md' : 'bg-zinc-900/20 hover:bg-zinc-800/50',
                 )}
-                data-category-active={isActive ? "true" : "false"}
+                data-category-active={isActive ? 'true' : 'false'}
                 key={item.key}
                 href={appCategoryHref(item.slug, searchParams.toString())}
                 aria-current={isActive ? 'page' : undefined}
               >
-                <div className="flex justify-center items-center relative z-0">
-                  <div className={cn(
-                    "border border-zinc-600/30 fill-purple-500 bg-purple-500/25 flex justify-center items-center rounded-full p-1.5 shadow duration-500 group-hover:w-44 group-hover:h-44",
-                    isActive ? "w-44 h-44" : "w-14 h-14"
-                  )}>
-                    <Icon
-                      className={cn(
-                        `${categoryAnimationIconClass(item.key)} duration-300 group-hover:h-16 group-hover:w-16`,
-                        isActive ? "w-16 h-16" : "w-12 h-12"
-                      )}
-                      name={`IC-app-category-${item.key}`}
-                    />
-                  </div>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'pointer-events-none absolute left-1/2 z-0 -translate-x-1/2 rounded-full border duration-500 group-hover:top-1/2 group-hover:h-64 group-hover:w-64 group-hover:-translate-y-1/2 group-hover:border-transparent group-hover:bg-purple-500/25',
+                    isActive
+                      ? 'top-1/2 h-64 w-64 -translate-y-1/2 border-transparent bg-purple-500/25'
+                      : 'top-2.5 h-12 w-12 border-zinc-600/30 bg-purple-500/25',
+                  )}
+                />
+                <div className="relative z-10 flex h-12 w-12 items-center justify-center">
+                  <Icon
+                    className={cn(
+                      `${categoryAnimationIconClass(item.key)} fill-purple-500 duration-300 group-hover:h-11 group-hover:w-11`,
+                      isActive ? 'h-11 w-11' : 'h-9 w-9',
+                    )}
+                    name={`IC-app-category-${item.key}`}
+                  />
                 </div>
-                <span className={cn(
-                  "text-lg font-bold max-w-32 truncate z-10 duration-300",
-                  isActive ? "text-white" : "text-content-700 group-hover:text-white"
-                )}>
+                <span
+                  className={cn(
+                    'relative z-10 whitespace-nowrap text-sm font-medium leading-tight duration-300',
+                    isActive ? 'text-white' : 'text-zinc-200 group-hover:text-white',
+                  )}
+                >
                   {appCategoryLabel(item, lang)}
                 </span>
               </Link>
@@ -319,7 +325,7 @@ export default function AppsContent({ categorySlug }: { categorySlug?: string })
         </div>
         {!categorySlug ? <AppsHomeFeaturedSkeleton /> : null}
         <div aria-hidden="true" className="flex w-full max-w-screen-2xl gap-3 overflow-hidden px-3 lg:px-0">
-          {APP_CATEGORIES.map(item => <div key={item.key} className="h-24 w-36 shrink-0 rounded-3xl border border-zinc-600/30 bg-zinc-800 motion-safe:animate-pulse" />)}
+          {APP_CATEGORIES.map(item => <div key={item.key} className="h-24 w-32 shrink-0 rounded-3xl border border-zinc-600/30 bg-zinc-800 motion-safe:animate-pulse" />)}
         </div>
         <div aria-hidden="true" className="flex w-full max-w-screen-2xl px-3 lg:px-0">
           <div className="h-8 w-40 rounded-full bg-zinc-800 motion-safe:animate-pulse lg:h-9 xl:h-10" />
