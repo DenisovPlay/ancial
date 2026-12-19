@@ -348,6 +348,12 @@ function categoryAnimationIconClass(key: string) {
       return 'caranim';
     case 'arcade':
       return 'retroanim';
+    case 'roleplay':
+      return 'roleplayanim';
+    case 'classic':
+      return 'classicanim';
+    case 'social':
+      return 'socialanim';
     default:
       return '';
   }

@@ -4,9 +4,9 @@ export const APP_CATEGORIES = [
   { slug: 'sandboxes', key: 'sandbox', apiValue: 'Песочницы', animationClass: 'shovelcard' },
   { slug: 'races', key: 'racing', apiValue: 'Гонки', animationClass: 'carcard' },
   { slug: 'arcades', key: 'arcade', apiValue: 'Аркады', animationClass: 'retrocard' },
-  { slug: 'role-playing', key: 'roleplay', apiValue: 'Ролевые' },
-  { slug: 'classic', key: 'classic', apiValue: 'Классика' },
-  { slug: 'social', key: 'social', apiValue: 'Социальные' },
+  { slug: 'role-playing', key: 'roleplay', apiValue: 'Ролевые', animationClass: 'roleplaycard' },
+  { slug: 'classic', key: 'classic', apiValue: 'Классика', animationClass: 'classiccard' },
+  { slug: 'social', key: 'social', apiValue: 'Социальные', animationClass: 'socialcard' },
 ] as const;
 
 export type AppCategory = (typeof APP_CATEGORIES)[number];
