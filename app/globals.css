@@ -94,6 +94,13 @@
 }
 
 /* затемнение под модалками и полноэкранными слоями */
+/* Keep the label visible through the pressed thumb even when glass forces opaque backgrounds. */
+:root[data-glass='off'] .liquid-segmented-thumb[data-pressed='true'] {
+  background-color: rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 @utility glass-overlay {
   background-color: color-mix(in oklab, var(--glass-tint, var(--color-zinc-950)) calc(clamp(0, calc(1 - (1 - var(--glass-alpha, 0.8)) * var(--glass-overlay-clarity-k)), 1) * 100%), transparent);
   -webkit-backdrop-filter: blur(calc(var(--glass-blur, 8px) * var(--glass-overlay-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-overlay-sat-k)));

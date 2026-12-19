@@ -58,6 +58,7 @@ export function LiquidSegmented<T extends string>({
   const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [rects, setRects] = useState<SegmentRect[]>([]);
   const [isPressed, setIsPressed] = useState(false);
+  const [thumbReady, setThumbReady] = useState(false);
   const [dragHoverIndex, setDragHoverIndex] = useState<number | null>(null);
 
   const thumbX = useMotionValue(0);
@@ -100,10 +101,8 @@ export function LiquidSegmented<T extends string>({
     return () => ro.disconnect();
   }, [measure]);
 
-  const activeIndex = Math.max(
-    0,
-    options.findIndex((opt) => opt.value === value),
-  );
+  // A stored preset may deliberately be absent from the offered options.
+  const activeIndex = options.findIndex((opt) => opt.value === value);
 
   const animateToIndex = useCallback(
     (index: number, immediate = false) => {
@@ -115,6 +114,8 @@ export function LiquidSegmented<T extends string>({
       if (immediate || !responsive) {
         thumbX.set(target.left);
         thumbW.set(target.width);
+        // Only mount the moving layer after both motion values have been seeded.
+        setThumbReady(true);
         if (thumbRef.current) {
           thumbRef.current.style.transform = `translateX(${target.left}px)`;
           thumbRef.current.style.width = `${target.width}px`;
@@ -131,7 +132,11 @@ export function LiquidSegmented<T extends string>({
 
   const hasMountedRectsRef = useRef(false);
   useLayoutEffect(() => {
-    if (rects.length === 0 || isDraggingRef.current) return;
+    if (activeIndex < 0) {
+      hasMountedRectsRef.current = false;
+      return;
+    }
+    if (!rects[activeIndex]?.width || isDraggingRef.current) return;
     const immediate = !hasMountedRectsRef.current;
     hasMountedRectsRef.current = true;
     animateToIndex(activeIndex, immediate);
@@ -169,7 +174,7 @@ export function LiquidSegmented<T extends string>({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || rects.length === 0) return;
+    if (e.button !== 0 || activeIndex < 0 || rects.length === 0) return;
     // Тянуть можно только саму подложку: нажатие на другой сегмент — обычный клик, без перетаскивания.
     const container = containerRef.current;
     if (container) {
@@ -253,7 +258,7 @@ export function LiquidSegmented<T extends string>({
   };
 
   const highlightedIndex = dragHoverIndex ?? activeIndex;
-  const hasMeasured = rects.length === options.length && rects[activeIndex]?.width > 0;
+  const showThumb = thumbReady && rects.length === options.length && rects[activeIndex]?.width > 0;
 
   return (
     <div
@@ -268,10 +273,12 @@ export function LiquidSegmented<T extends string>({
       )}
     >
       {/* Плавающая подложка: в покое под текстом, при нажатии/перетаскивании — стеклянная над текстом с лёгким блюром */}
-      {hasMeasured && (
+      {showThumb && (
         <m.div
           ref={thumbRef}
           aria-hidden="true"
+          initial={false}
+          data-pressed={isPressed || undefined}
           style={{ x: thumbX, width: thumbW, left: 0 }}
           animate={
             responsive && isPressed
@@ -284,7 +291,7 @@ export function LiquidSegmented<T extends string>({
               : { duration: 0.15 }
           }
           className={cn(
-            'glass-panel pointer-events-none absolute top-1 bottom-1 rounded-full border transition-[background-color,border-color,box-shadow] duration-200 ease-out',
+            'liquid-segmented-thumb glass-panel pointer-events-none absolute top-1 bottom-1 rounded-full border transition-[background-color,border-color,box-shadow] duration-200 ease-out',
             isPressed
               ? 'z-20 [--glass-tint:var(--color-white)] [--glass-alpha:0.08] [--glass-blur:0.75px] [--glass-sat:3.2] [--glass-hue:18deg] border-zinc-400/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_16px_rgba(0,0,0,0.35)]'
               : 'z-0 [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.95] [--glass-blur:0px] [--glass-sat:1] [--glass-hue:0deg] border-zinc-600/30',
@@ -315,6 +322,8 @@ export function LiquidSegmented<T extends string>({
               size === 'sm' ? 'h-8' : 'h-10',
               fullWidth && 'min-w-0 flex-1',
               isActive ? 'text-white' : 'text-zinc-400 hover:text-zinc-200',
+              // Stable selection before hydration/measurement, never a zero-width thumb.
+              isActive && !showThumb && 'bg-zinc-800/95',
               opt.className,
             )}
           >

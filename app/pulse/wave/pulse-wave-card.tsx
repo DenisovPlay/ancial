@@ -30,9 +30,9 @@ function WaveSkeleton({ title, pickName }: { title: string; pickName: (pick: Wav
       </div>
       <div className="flex min-w-0 gap-6 overflow-hidden py-3 lg:gap-9 lg:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
         {WAVE_PICKS.map((pick) => (
-          <div key={`${pick.kind}:${pick.value}`} className={cn('flex shrink-0 flex-col items-center gap-3 text-center', wavePickWidth(pick))}>
-            <span className="size-10 rounded-2xl bg-white/10 lg:size-12" />
-            <span className="relative line-clamp-2 min-w-10 text-sm leading-tight text-transparent before:absolute before:inset-x-0 before:top-1/2 before:h-2 before:-translate-y-1/2 before:rounded-full before:bg-white/10">{pickName(pick)}</span>
+          <div key={`${pick.kind}:${pick.value}`} className={cn('flex shrink-0 flex-col items-center gap-1.5 text-center', wavePickWidth(pick))}>
+            <span className="size-12 rounded-2xl bg-white/10 lg:size-14" />
+            <span className="relative line-clamp-2 min-w-10 text-[13px] leading-tight text-transparent before:absolute before:inset-x-0 before:top-1/2 before:h-2 before:-translate-y-1/2 before:rounded-full before:bg-white/10">{pickName(pick)}</span>
           </div>
         ))}
       </div>

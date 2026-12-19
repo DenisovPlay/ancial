@@ -26,9 +26,9 @@ export interface LocaleMeta {
 
 /** Названия языков для селекта — без загрузки самих словарей. */
 export const availableLocales: LocaleMeta[] = [
-  { code: 'ru', title: 'Русский (Россия)', flag: '🇷🇺' },
-  { code: 'en', title: 'English (US)', flag: '🇺🇸' },
-  { code: 'be', title: 'Беларуская (Беларусь)', flag: '🇧🇾' },
+  { code: 'ru', title: 'Русский', flag: '🇷🇺' },
+  { code: 'en', title: 'English', flag: '🇺🇸' },
+  { code: 'be', title: 'Беларуская', flag: '🇧🇾' },
 ];
 
 /** Словарь по умолчанию: доступен сразу, без загрузки. */

@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { SettingsItem } from '../../components/settings-item';
 import SettingSelect from '../../components/setting-select';
 import SelectDropdown from '../../components/select-dropdown';
+import { LiquidSegmented } from '../../components/liquid-segmented';
 import { Switch as LiquidSwitch } from '../../components/switch';
 import AppImage from '../../components/app-image';
 import { AncialAPI } from '../../lib/api-v2';
@@ -15,15 +16,12 @@ import { availableLocales, loadLocaleDict, type SupportedLang } from '../../loca
 import {
   APPEARANCE_CHANGE_EVENT,
   APPEARANCE_STORAGE_KEY,
-  DEFAULT_APPEARANCE,
   cloneAppearance,
-  GLASS_ROLES,
   applyAppearance,
   parseAppearanceSettings,
   saveAppearance,
   type AppearanceSettings,
   type GlassPreset,
-  type GlassRole,
   type LyricsSetting,
   type MotionToggle,
   type PulseColorSetting,
@@ -31,7 +29,6 @@ import {
   type TooltipMotion,
 } from '../../lib/appearance';
 import Icon from '../../components/svg-icon';
-import { useAppearanceMotion } from '../../lib/use-appearance';
 
 type Lang = Record<string, string> | null | undefined;
 
@@ -58,55 +55,8 @@ function readStoredAppearance(): string {
   }
 }
 
-function PercentSlider({ label, value, onChange, disabled }: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <label className={cn('flex flex-col gap-1.5', disabled && 'opacity-50')}>
-      <span className="flex items-center justify-between text-sm text-zinc-300">
-        <span>{label}</span>
-        <span className="font-mono text-xs tabular-nums text-zinc-400">{Math.round(value * 100)}%</span>
-      </span>
-      <input
-        type="range"
-        min={0}
-        max={200}
-        step={5}
-        value={Math.round(value * 100)}
-        disabled={disabled}
-        onChange={(event) => onChange(Number(event.target.value) / 100)}
-        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-zinc-800 accent-cyan-500 disabled:cursor-default"
-      />
-    </label>
-  );
-}
-
 function Switch({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
   return <LiquidSwitch checked={checked} onChange={onChange} ariaLabel={label} tone="cyan" />;
-}
-
-/**
- * Плавное раскрытие, как у длинных постов: высота анимируется до точной высоты содержимого (grid 0fr → 1fr).
- * Закрытый блок не занимает место и не ловит фокус; отрицательный отступ гасит gap-3 родителя.
- */
-function Collapse({ open, children }: { open: boolean; children: React.ReactNode }) {
-  const smooth = useAppearanceMotion().expand;
-  return (
-    <div
-      aria-hidden={!open}
-      inert={!open}
-      className={cn(
-        'grid',
-        smooth && 'transition-[grid-template-rows,opacity,margin] duration-500 ease-in-out',
-        open ? 'grid-rows-[1fr] opacity-100' : '-mt-3 grid-rows-[0fr] opacity-0',
-      )}
-    >
-      <div className="min-h-0 overflow-hidden">{children}</div>
-    </div>
-  );
 }
 
 /** Превью всех ролей стекла поверх картинки: меняется вместе с настройками. */
@@ -159,15 +109,13 @@ function GlassPreview({ lang }: { lang: Lang }) {
 export default function UiSettingsContent() {
   const { showNote } = useNotification();
   const { isAuthenticated, lang, langCode, setLanguage } = useAuth();
-  const [finetuneOpen, setFinetuneOpen] = useState(false);
-  const [rolesOpen, setRolesOpen] = useState(false);
 
   const stored = useSyncExternalStore(subscribeAppearance, readStoredAppearance, () => '');
   const settings = useMemo<AppearanceSettings>(
     () => (stored.startsWith('legacy:') ? parseAppearanceSettings(null, stored.slice(7) || null) : parseAppearanceSettings(stored || null)),
     [stored],
   );
-  // Действующие значения (пресет «Авто» раскрыт под устройство) — для ползунков и подсказок.
+  // Пресет «Авто» раскрывается под устройство — показываем его в подписи.
   // До гидратации снимок пустой (SSR не знает устройства) — не показываем ничего устройство-зависимого.
   const resolved = useMemo(() => (stored === '' ? null : applyAppearance(settings, false)), [settings, stored]);
 
@@ -177,53 +125,32 @@ export default function UiSettingsContent() {
     saveAppearance(draft);
   };
 
-  /** Любая ручная правка стекла превращает пресет в «Свой» — стартуем от того, что действует сейчас. */
-  const updateGlass = (mutate: (glass: AppearanceSettings['glass']) => void) => {
-    update((draft) => {
-      if (draft.glass.preset !== 'custom') {
-        // Стартуем ровно с того, что действует сейчас (у «Выкл» — нули), поэтому ползунок двигается плавно.
-        const current = applyAppearance(settings, false).global;
-        draft.glass.preset = 'custom';
-        draft.glass.blur = current.blur;
-        draft.glass.clarity = current.clarity;
-        draft.glass.saturate = current.saturate;
-        draft.glass.roles = cloneAppearance().glass.roles;
-      }
-      mutate(draft.glass);
-    });
-  };
-
-  const presetLabel = (preset: GlassPreset) => ({
+  const presetLabels = useMemo<Record<GlassPreset, string>>(() => ({
     off: lang?.glass_mode_off || 'Отключено',
-    lite: lang?.glass_mode_lite || 'Облегчённое',
+    lite: lang?.glass_mode_lite || 'Лайт',
     full: lang?.glass_mode_full || 'Полное',
     auto: lang?.glass_mode_auto || 'Авто',
     custom: lang?.glass_mode_custom || 'Своё',
-  })[preset];
+  }), [lang]);
+  const presetOptions = useMemo(() => PRESETS.map(value => ({
+    value,
+    label: presetLabels[value],
+    className: 'whitespace-nowrap text-[11px] min-[360px]:text-xs sm:text-sm',
+  })), [presetLabels]);
 
   const presetDescription = (preset: GlassPreset) => ({
     off: lang?.glass_mode_off_desc || 'Размытие выключено для наилучшей производительности.',
     lite: lang?.glass_mode_lite_desc || 'Оптимизированное размытие для плавной работы.',
     full: lang?.glass_mode_full_desc || 'Максимальные эффекты размытия и полупрозрачности.',
-    auto: `${lang?.glass_mode_auto_desc || 'Автоматическая настройка под мощность устройства.'} ${resolved ? `(${presetLabel(resolved.preset)})` : ''}`.trim(),
+    auto: `${lang?.glass_mode_auto_desc || 'Автоматическая настройка под мощность устройства.'} ${resolved ? `(${presetLabels[resolved.preset]})` : ''}`.trim(),
     custom: lang?.glass_mode_custom_desc || 'Ваши собственные значения размытия, прозрачности и насыщенности.',
   })[preset];
-
-  const roleLabel = (role: GlassRole) => ({
-    nav: lang?.glass_role_nav || 'Навигация',
-    menu: lang?.glass_role_menu || 'Меню и дропдауны',
-    tooltip: lang?.glass_role_tooltip || 'Подсказки',
-    input: lang?.glass_role_input || 'Поля ввода',
-    panel: lang?.glass_role_panel || 'Панели и модалки',
-    overlay: lang?.glass_role_overlay || 'Затемнение',
-  })[role];
 
   const toggleOptions: { value: MotionToggle; label: string }[] = [
     { value: 'auto', label: lang?.motion_auto || 'Авто' },
     { value: 'on', label: lang?.motion_on || 'Включено' },
     { value: 'off', label: lang?.motion_off || 'Выключено' },
   ];
-  const heavyGlass = Boolean(resolved?.device.android && resolved.global.blur > 1);
 
   const selectLanguage = async (nextValue: string) => {
     const selectedLang = nextValue as SupportedLang;
@@ -239,7 +166,6 @@ export default function UiSettingsContent() {
   };
 
   const preset = settings.glass.preset;
-  const global = resolved?.global ?? { blur: 1, clarity: 1, saturate: 1 };
 
   return (
     <div className="flex flex-col justify-center items-center gap-3 pb-24 lg:pb-3 w-full bg-gradient-to-b from-cyan-400/25 md:from-transparent via-transparent to-transparent">
@@ -298,97 +224,13 @@ export default function UiSettingsContent() {
 
           <GlassPreview lang={lang} />
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {PRESETS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => update((draft) => { draft.glass.preset = value; })}
-                className={cn(
-                  'cursor-pointer rounded-full border border-zinc-600/30 px-3 py-2 text-sm duration-300 active:scale-95',
-                  preset === value ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700',
-                )}
-              >
-                {presetLabel(value)}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setFinetuneOpen((open) => !open)}
-            aria-expanded={finetuneOpen}
-            className="flex cursor-pointer items-center justify-between gap-3 py-2 text-sm text-zinc-300 transition-colors ease-[ease] duration-300 hover:text-white"
-          >
-            <span className="flex items-center gap-3">
-              {lang?.glass_finetune || 'Тонкая настройка'}
-              {preset === 'custom' ? <span className="rounded-full bg-cyan-500/15 px-3 py-0.5 text-xs text-cyan-300">{presetLabel('custom')}</span> : null}
-            </span>
-            <Icon name="IC-chevron-down" className={cn('h-5 w-5 fill-current duration-300', finetuneOpen && 'rotate-180')} />
-          </button>
-
-          <Collapse open={finetuneOpen}>
-            <div className="flex flex-col gap-3">
-              <PercentSlider label={lang?.glass_blur || 'Размытие'} value={global.blur} onChange={(value) => updateGlass((glass) => { glass.blur = value; })} />
-              <PercentSlider label={lang?.glass_clarity || 'Прозрачность'} value={global.clarity} onChange={(value) => updateGlass((glass) => { glass.clarity = value; })} />
-              <PercentSlider label={lang?.glass_saturate || 'Насыщенность'} value={global.saturate} onChange={(value) => updateGlass((glass) => { glass.saturate = value; })} />
-
-              {heavyGlass ? (
-                <span className="flex items-center gap-3 rounded-3xl bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                  <Icon name="IC-warning" className="h-4 w-4 shrink-0 fill-current" />
-                  {lang?.glass_heavy_warning || 'Сильное размытие на этом устройстве может подтормаживать.'}
-                </span>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={() => setRolesOpen((open) => !open)}
-                aria-expanded={rolesOpen}
-                className="flex cursor-pointer items-center justify-between gap-3 py-2 text-sm text-zinc-300 transition-colors ease-[ease] duration-300 hover:text-white"
-              >
-                {lang?.glass_by_element || 'По элементам'}
-                <Icon name="IC-chevron-down" className={cn('h-5 w-5 fill-current duration-300', rolesOpen && 'rotate-180')} />
-              </button>
-
-              <Collapse open={rolesOpen}>
-                <div className="flex flex-col gap-3">
-                  <span className="text-xs text-zinc-500">
-                    {lang?.glass_by_element_hint || 'Множитель поверх общих настроек: 100% — как задано выше, 0% — без размытия у этого элемента.'}
-                  </span>
-                  {GLASS_ROLES.map((role) => {
-                    const roleSetting = preset === 'custom' ? settings.glass.roles[role] : DEFAULT_APPEARANCE.glass.roles[role];
-                    const enabled = roleSetting.on;
-                    return (
-                      <div key={role} className="flex flex-col gap-1.5 rounded-3xl border border-zinc-600/30 p-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-sm text-zinc-200">{roleLabel(role)}</span>
-                          <Switch
-                            checked={enabled}
-                            label={roleLabel(role)}
-                            onChange={(checked) => updateGlass((glass) => { glass.roles[role].on = checked; })}
-                          />
-                        </div>
-                        <PercentSlider
-                          label={lang?.glass_role_intensity || 'Размытие и насыщенность'}
-                          value={roleSetting.level}
-                          disabled={!enabled}
-                          onChange={(value) => updateGlass((glass) => { glass.roles[role].level = value; })}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </Collapse>
-
-              <button
-                type="button"
-                onClick={() => update((draft) => { draft.glass = cloneAppearance().glass; })}
-                className="w-full cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-200 transition-[background-color,color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95"
-              >
-                {lang?.glass_reset || 'Сбросить'}
-              </button>
-            </div>
-          </Collapse>
+          <LiquidSegmented<GlassPreset>
+            options={presetOptions}
+            value={preset}
+            onChange={(value) => update((draft) => { draft.glass.preset = value; })}
+            ariaLabel={lang?.glass_effects || 'Эффекты стекла'}
+            fullWidth
+          />
         </div>
 
         {/* Анимации */}
