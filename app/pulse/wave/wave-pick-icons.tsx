@@ -399,11 +399,17 @@ export function WavePickIcon({ pick, selected, prefix }: { pick: WavePick; selec
   const icon = WAVE_PICK_ICONS[key];
   if (!icon) return null;
 
-  const size = 'size-12 overflow-visible lg:size-14';
+  const size = 'size-14 overflow-visible lg:size-16';
   const transition = 'transition-opacity duration-300 ease-out motion-reduce:transition-none';
 
   return (
-    <span aria-hidden className="relative block">
+    <span
+      aria-hidden
+      className={cn(
+        'relative block origin-bottom transition-transform duration-300 ease-out motion-reduce:transition-none',
+        selected ? 'scale-[1.25]' : 'scale-100',
+      )}
+    >
       <svg
         viewBox="0 0 100 100"
         className={cn(size, 'block', transition, selected && 'opacity-0')}

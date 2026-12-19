@@ -40,7 +40,7 @@ export function drawWaveLiquid(ctx: CanvasRenderingContext2D, width: number, hei
   if (!width || !height) return;
   const amp = effectiveAmp(state);
   const phase = state.phase;
-  const radius = Math.min(width * (wide ? 0.33 : 0.365), height * (wide ? 0.38 : 0.425));
+  const radius = Math.min(width * (wide ? 0.33 : 0.365), height * (wide ? 0.29 : 0.31));
   ctx.save();
   ctx.translate(width * (wide ? 0.45 : 0.5) + Math.sin(phase * 0.49) * radius * 0.08, height * 0.5 + Math.sin(phase * 0.37) * radius * 0.06);
   ctx.scale(radius * (wide ? 1.87 : 1.24), radius * (wide ? 0.726 : 1));

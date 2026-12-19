@@ -190,10 +190,10 @@ export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind
 
   useLoadMoreObserver(sentinelRef, () => loadMore(kind), [kind, current.items.length, current.hasMore, current.loading, isOpen]);
 
-  const emptyTexts: Record<DialogMediaKind, string> = {
-    links: lang?.chat_info_links_empty || 'Ссылки из переписки появятся здесь',
-    media: lang?.chat_info_media_empty || 'Фото из переписки появятся здесь',
-    tracks: lang?.chat_info_tracks_empty || 'Треки из переписки появятся здесь',
+  const emptyStates: Record<DialogMediaKind, { image: string; text: string }> = {
+    links: { image: '/img/load-placeholders/chat-links-empty.svg', text: lang?.chat_info_links_empty || 'Ссылки из переписки появятся здесь' },
+    media: { image: '/img/load-placeholders/chat-media-empty.svg', text: lang?.chat_info_media_empty || 'Фото из переписки появятся здесь' },
+    tracks: { image: '/img/load-placeholders/chat-tracks-empty.svg', text: lang?.chat_info_tracks_empty || 'Треки из переписки появятся здесь' },
   };
   const slides = useMemo(
     () => state.media.items.map((item) => {
@@ -255,7 +255,10 @@ export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind
       ) : null}
       {current.failed ? <ErrorState variant="inline" onRetry={() => loadMore(kind)} /> : null}
       {current.loaded && !current.failed && current.items.length === 0 ? (
-        <p className="py-10 text-center text-sm text-zinc-400">{emptyTexts[kind]}</p>
+        <div className="flex flex-col items-center justify-center gap-3 py-12 text-center select-none">
+          <AppImage skeleton={false} width={180} height={140} src={emptyStates[kind].image} alt="" className="h-auto w-44 shrink-0 object-contain" />
+          <p className="max-w-xs text-sm text-zinc-400">{emptyStates[kind].text}</p>
+        </div>
       ) : null}
       {current.hasMore && current.items.length > 0 ? (
         <div ref={sentinelRef} className="flex justify-center py-1.5">

@@ -28,11 +28,11 @@ function WaveSkeleton({ title, pickName }: { title: string; pickName: (pick: Wav
           <span className={cn(waveFont.className, WAVE_TITLE, 'relative text-transparent before:absolute before:inset-x-0 before:inset-y-[12%] before:rounded-2xl before:bg-white/10')}>{title}</span>
         </div>
       </div>
-      <div className="flex min-w-0 gap-6 overflow-hidden py-3 lg:gap-9 lg:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
+      <div className="flex min-w-0 gap-3 overflow-hidden pt-6 pb-3 lg:gap-6 lg:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
         {WAVE_PICKS.map((pick) => (
           <div key={`${pick.kind}:${pick.value}`} className={cn('flex shrink-0 flex-col items-center gap-1.5 text-center', wavePickWidth(pick))}>
-            <span className="size-12 rounded-2xl bg-white/10 lg:size-14" />
-            <span className="relative line-clamp-2 min-w-10 text-[13px] leading-tight text-transparent before:absolute before:inset-x-0 before:top-1/2 before:h-2 before:-translate-y-1/2 before:rounded-full before:bg-white/10">{pickName(pick)}</span>
+            <span className="size-14 rounded-2xl bg-white/10 lg:size-16" />
+            <span className="relative line-clamp-2 min-w-10 text-sm leading-tight text-transparent before:absolute before:inset-x-0 before:top-1/2 before:h-2 before:-translate-y-1/2 before:rounded-full before:bg-white/10 lg:text-[15px]">{pickName(pick)}</span>
           </div>
         ))}
       </div>

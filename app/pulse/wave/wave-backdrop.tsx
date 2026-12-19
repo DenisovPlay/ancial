@@ -175,7 +175,7 @@ export default function WaveBackdrop({ playing, live, artwork, pageTone, mood, g
   return (
     <div aria-hidden className={cn(
       'pointer-events-none absolute',
-      variant === 'waves' ? 'inset-0 overflow-hidden bg-zinc-950' : 'inset-x-0 -inset-y-12 [mask-image:radial-gradient(ellipse_at_center,black_48%,transparent_95%)]',
+      variant === 'waves' ? 'inset-0 overflow-hidden bg-zinc-950' : 'inset-x-0 -inset-y-24 [mask-image:radial-gradient(ellipse_at_center,black_52%,transparent_96%)]',
       className,
     )}>
       {variant === 'waves' ? (

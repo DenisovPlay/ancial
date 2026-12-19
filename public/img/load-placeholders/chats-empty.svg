@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <defs>
+    <!-- Main body soft gradient: slightly darker left, brighter right/bottom -->
+    <linearGradient id="grad-body-chat-bubble-dots-outline" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7E22CE"/>
+      <stop offset="48%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#D8B4FE"/>
+    </linearGradient>
+
+    <!-- Directional fade mask for motion smear -->
+    <linearGradient id="grad-smear-chat-bubble-dots-outline" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="72%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1"/>
+    </linearGradient>
+
+    <!-- Glossy right / top-right / bottom rim highlight -->
+    <linearGradient id="grad-rim-chat-bubble-dots-outline" x1="15%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="52%" stop-color="#C084FC" stop-opacity="0.14"/>
+      <stop offset="84%" stop-color="#FFFFFF" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.76"/>
+    </linearGradient>
+
+    <!-- Directional horizontal Gaussian blur -->
+    <filter id="filter-blur-chat-bubble-dots-outline" x="-55%" y="-35%" width="200%" height="170%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="9 1.6"/>
+    </filter>
+
+    <!-- Fade mask applied to smear trail -->
+    <mask id="mask-smear-chat-bubble-dots-outline" maskUnits="userSpaceOnUse" x="-40" y="-20" width="240" height="180">
+      <rect x="-40" y="-20" width="240" height="180" fill="url(#grad-smear-chat-bubble-dots-outline)"/>
+    </mask>
+
+    <!-- Clip path for glossy inner edge highlight -->
+    <clipPath id="clip-body-chat-bubble-dots-outline">
+      <path d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z"/>
+    </clipPath>
+
+    <!-- Cutout mask (true transparent holes inside bubble) -->
+    <mask id="mask-body-chat-bubble-dots-outline" maskUnits="userSpaceOnUse" x="0" y="0" width="180" height="140">
+      <rect x="0" y="0" width="180" height="140" fill="#FFFFFF"/>
+      <circle cx="90" cy="60" r="8.2" fill="#000000"/>
+      <circle cx="112" cy="60" r="8.2" fill="#000000"/>
+      <circle cx="134" cy="60" r="8.2" fill="#000000"/>
+    </mask>
+  </defs>
+
+  <g transform="translate(0 7) rotate(-18 112 65)">
+    <!-- Directional Motion Smear Trail (Outline) -->
+    <g mask="url(#mask-smear-chat-bubble-dots-outline)" filter="url(#filter-blur-chat-bubble-dots-outline)" fill="none" stroke="#9333EA" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z" opacity="0.18" transform="translate(-26.1 -7.9)"/>
+      <path d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z" opacity="0.36" transform="translate(-16.6 -5.0)"/>
+      <path d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z" opacity="0.58" transform="translate(-8.1 -2.5)"/>
+    </g>
+
+    <!-- Main outline bubble -->
+    <g fill="none" stroke="url(#grad-body-chat-bubble-dots-outline)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z"/>
+      <circle cx="90" cy="60" r="6.5"/>
+      <circle cx="112" cy="60" r="6.5"/>
+      <circle cx="134" cy="60" r="6.5"/>
+    </g>
+    <!-- Glossy edge highlight on right/bottom contour -->
+    <path d="M64 42 C63 26 77 19 98 20 L135 23 C152 24 162 35 161 52 L159 77 C158 91 148 99 134 100 L146 118 L113 100 L86 98 C70 97 62 88 62 72 Z" fill="none" stroke="url(#grad-rim-chat-bubble-dots-outline)" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

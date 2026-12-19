@@ -8,7 +8,7 @@ import { loopWavePickOffset, matchesWavePick, WAVE_PICKS, type WavePick } from '
 import type { PulseWavePrefs } from './wave-utils';
 
 export function wavePickWidth(pick: WavePick) {
-  return pick.kind === 'genre' && pick.value === 'Russian Rap' ? 'w-24' : 'w-20 lg:w-24';
+  return pick.kind === 'genre' && pick.value === 'Russian Rap' ? 'w-28 lg:w-32' : 'w-24 lg:w-28';
 }
 
 function centerPick(reel: HTMLDivElement, item: Element, behavior: ScrollBehavior) {
@@ -119,11 +119,11 @@ export default function WavePickReel({ wave, busy, onPick, title, pickName }: {
       role="group"
       aria-label={title}
       tabIndex={0}
-      className="viewport dragscroll relative z-10 flex w-full min-w-0 overflow-x-auto overscroll-x-contain py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:cursor-grab lg:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
+      className="viewport dragscroll relative z-10 flex w-full min-w-0 overflow-x-auto overscroll-x-contain pt-6 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:cursor-grab lg:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
     >
       <WavePickIconDefs prefix={iconPrefix} />
       {[-1, 0, 1].map((copy) => (
-        <div key={copy} ref={copy === 0 ? primaryRef : undefined} aria-hidden={copy === 0 ? undefined : true} className="flex shrink-0 gap-6 pr-6 lg:gap-9 lg:pr-9">
+        <div key={copy} ref={copy === 0 ? primaryRef : undefined} aria-hidden={copy === 0 ? undefined : true} className="flex shrink-0 gap-3 pr-3 lg:gap-6 lg:pr-6">
           {WAVE_PICKS.map((pick, index) => {
             const selected = index === selectedIndex;
             return (
@@ -134,10 +134,10 @@ export default function WavePickReel({ wave, busy, onPick, title, pickName }: {
                 aria-pressed={selected}
                 disabled={busy}
                 onClick={(event) => activate(event.currentTarget, pick, index)}
-                className={cn('flex shrink-0 cursor-pointer flex-col items-center justify-start gap-1.5 text-center duration-300 hover:-translate-y-0.5 active:scale-95 disabled:cursor-wait motion-reduce:transition-none', wavePickWidth(pick), selected ? 'text-white' : 'text-white/75 hover:text-white')}
+                className={cn('flex shrink-0 cursor-pointer flex-col items-center justify-start gap-1.5 text-center duration-300 active:scale-95 disabled:cursor-wait motion-reduce:transition-none', wavePickWidth(pick), selected ? 'text-white' : 'text-white/75 hover:text-white')}
               >
                 <WavePickIcon pick={pick} selected={selected} prefix={iconPrefix} />
-                <span className={cn('text-[13px] leading-tight', pick.kind === 'genre' && pick.value === 'Russian Rap' ? 'whitespace-nowrap' : 'line-clamp-2', selected ? 'font-bold' : 'font-normal')}>{pickName(pick)}</span>
+                <span className={cn('text-sm leading-tight lg:text-[15px]', pick.kind === 'genre' && pick.value === 'Russian Rap' ? 'whitespace-nowrap' : 'line-clamp-2', selected ? 'font-bold' : 'font-normal')}>{pickName(pick)}</span>
               </button>
             );
           })}

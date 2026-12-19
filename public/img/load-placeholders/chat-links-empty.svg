@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <defs>
+    <linearGradient id="grad-body-chat-links-outline" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="48%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#A7F3D0"/>
+    </linearGradient>
+
+    <linearGradient id="grad-smear-chat-links-outline" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="72%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1"/>
+    </linearGradient>
+
+    <linearGradient id="grad-rim-chat-links-outline" x1="15%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="52%" stop-color="#6EE7B7" stop-opacity="0.14"/>
+      <stop offset="84%" stop-color="#FFFFFF" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.76"/>
+    </linearGradient>
+
+    <filter id="filter-blur-chat-links-outline" x="-55%" y="-35%" width="200%" height="170%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="9 1.6"/>
+    </filter>
+
+    <mask id="mask-smear-chat-links-outline" maskUnits="userSpaceOnUse" x="-40" y="-20" width="240" height="180">
+      <rect x="-40" y="-20" width="240" height="180" fill="url(#grad-smear-chat-links-outline)"/>
+    </mask>
+  </defs>
+
+  <g transform="translate(2 4) rotate(-22 108 66)">
+    <!-- Directional Motion Smear Trail (Outline) -->
+    <g mask="url(#mask-smear-chat-links-outline)" filter="url(#filter-blur-chat-links-outline)" fill="none" stroke="#10B981" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+      <g opacity="0.18" transform="translate(-26.1 -7.9)">
+        <rect x="52" y="42" width="60" height="36" rx="18"/>
+        <rect x="96" y="42" width="60" height="36" rx="18"/>
+      </g>
+      <g opacity="0.36" transform="translate(-16.6 -5.0)">
+        <rect x="52" y="42" width="60" height="36" rx="18"/>
+        <rect x="96" y="42" width="60" height="36" rx="18"/>
+      </g>
+      <g opacity="0.58" transform="translate(-8.1 -2.5)">
+        <rect x="52" y="42" width="60" height="36" rx="18"/>
+        <rect x="96" y="42" width="60" height="36" rx="18"/>
+      </g>
+    </g>
+
+    <!-- Main outline chain links -->
+    <g fill="none" stroke="url(#grad-body-chat-links-outline)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M98 42 H70 A18 18 0 0 0 70 78 H98 A18 18 0 0 0 112 71"/>
+      <path d="M110 78 H138 A18 18 0 0 0 138 42 H110 A18 18 0 0 0 96 49"/>
+    </g>
+
+    <!-- Glossy edge highlight -->
+    <g fill="none" stroke="url(#grad-rim-chat-links-outline)" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M98 42 H70 A18 18 0 0 0 70 78 H98 A18 18 0 0 0 112 71"/>
+      <path d="M110 78 H138 A18 18 0 0 0 138 42 H110 A18 18 0 0 0 96 49"/>
+    </g>
+  </g>
+</svg>

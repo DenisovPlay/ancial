@@ -114,7 +114,7 @@ export const NavItem = ({
     pressScaleY.set(1);
   };
 
-  const className = `relative overflow-hidden w-14 h-14 ${imgSrc || content ? `p-0` : `p-1`} cursor-pointer flex items-center justify-center rounded-full border duration-300 ${active
+  const className = `relative w-14 h-14 ${imgSrc || content ? `p-0` : `p-1`} cursor-pointer flex items-center justify-center rounded-full border duration-300 ${active
     ? "bg-[var(--nav-active-bg,rgb(63_63_70/0.9))] border-zinc-600/30"
     : "hover:bg-zinc-700/95 border-transparent hover:border-zinc-600/30"
     } ${!responsive ? 'active:scale-95' : ''}`;
@@ -125,10 +125,12 @@ export const NavItem = ({
     <>
       {/* Specular sheen inside round NavItem in full glass mode */}
       {responsive && (
-        <m.div
-          className="pointer-events-none absolute inset-0 z-0 rounded-full opacity-80"
-          style={{ background: itemSheen }}
-        />
+        <span className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-full">
+          <m.div
+            className="absolute inset-0 rounded-full opacity-80"
+            style={{ background: itemSheen }}
+          />
+        </span>
       )}
       <div className="relative z-10 flex items-center justify-center w-full h-full">
         {content ? content : avatarSrc ? (
@@ -144,11 +146,23 @@ export const NavItem = ({
           <Icon name={icon} className="w-8 h-8 fill-white" />
         ) : null}
       </div>
-      {Boolean(badgeCount && badgeCount > 0) && (
-        <span className="absolute top-1 right-1 min-w-[18px] h-4.5 px-1 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-zinc-900 shadow-md z-20">
-          {badgeCount! > 99 ? '99+' : badgeCount}
-        </span>
-      )}
+      <AnimatePresence initial={false}>
+        {badgeCount && badgeCount > 0 ? (
+          <m.span
+            key="nav-badge"
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.5 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className={cn(
+              'pointer-events-none absolute min-w-[18px] h-4.5 px-1 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-zinc-900 shadow-md z-20',
+              imgSrc ? 'top-0 right-0' : 'top-1 right-1',
+            )}
+          >
+            {badgeCount > 99 ? '99+' : badgeCount}
+          </m.span>
+        ) : null}
+      </AnimatePresence>
     </>
   );
 
@@ -344,6 +358,7 @@ const DROPDOWN_ROOM_PX = 340;
 type DropdownProps = {
   activePaths?: string[];
   align?: 'start' | 'end' | 'center';
+  badgeCount?: number;
   children: React.ReactNode;
   closeOnChildClick?: boolean;
   customTrigger?: React.ReactNode;
@@ -370,6 +385,7 @@ type DropdownProps = {
 export const Dropdown = ({
   icon,
   imgSrc,
+  badgeCount,
   position: requestedPosition = 'right',
   align = 'start',
   direction = 'col',
@@ -622,6 +638,7 @@ export const Dropdown = ({
         <NavItem
           icon={icon}
           imgSrc={imgSrc}
+          badgeCount={badgeCount}
           onClick={handleTriggerClick}
           isActive={isActive}
         />
@@ -991,6 +1008,11 @@ export default function Navigation() {
 
   const [unreadMessages, setUnreadMessages] = useState<number>(0);
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
+  const [seenNotificationsCount, setSeenNotificationsCount] = useState<number>(0);
+  const avatarNotificationsBadge = unreadNotifications > seenNotificationsCount ? unreadNotifications : 0;
+  const handleUserMenuOpenChange = (open: boolean) => {
+    if (open) setSeenNotificationsCount(unreadNotifications);
+  };
 
   /** Старый сервер может вернуть список вместо одного счётчика. */
   interface DialogsUnreadPayload {
@@ -1036,6 +1058,7 @@ export default function Navigation() {
         setUnreadNotifications((prev) => Math.max(0, prev + (detail.delta ?? 1)));
       } else if (detail?.type === 'clear_notifications') {
         setUnreadNotifications(0);
+        setSeenNotificationsCount(0);
       } else if (detail?.type === 'clear_messages') {
         setUnreadMessages(0);
       }
@@ -1106,7 +1129,7 @@ export default function Navigation() {
           </MotionNavItem>
 
           <MotionNavItem id="desktop-user" isVisible={isAuthenticated && user ? true : false}>
-            <Dropdown imgSrc={user?.img} position="right" activePaths={[`/@${user?.username}`, '/settings', '/notifications']}>
+            <Dropdown imgSrc={user?.img} badgeCount={avatarNotificationsBadge} onOpenChange={handleUserMenuOpenChange} position="right" activePaths={[`/@${user?.username}`, '/settings', '/notifications']}>
               <DropdownItem href={`/@${user?.username}`} icon="IC-user">
                 {lang?.myaccount}
               </DropdownItem>
@@ -1264,7 +1287,7 @@ export default function Navigation() {
             </MotionNavItem>
 
             <MotionNavItem id="mobile-user" isVisible={isAuthenticated && user ? true : false}>
-              <Dropdown imgSrc={user?.img} position="top" align="end" activePaths={[`/@${user?.username}`, '/settings', '/notifications']}>
+              <Dropdown imgSrc={user?.img} badgeCount={avatarNotificationsBadge} onOpenChange={handleUserMenuOpenChange} position="top" align="end" activePaths={[`/@${user?.username}`, '/settings', '/notifications']}>
                 <DropdownItem href={`/@${user?.username}`} icon="IC-user">
                   {lang?.myaccount}
                 </DropdownItem>

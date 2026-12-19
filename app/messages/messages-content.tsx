@@ -2765,7 +2765,7 @@ export default function MessagesContent() {
                   onScroll={handleDialogsScroll}
                   className="flex min-h-0 flex-1 flex-col lg:overflow-y-auto"
                 >
-                  <div className="z-[30] p-3 sticky top-0 bg-gradient-to-b from-black via-black/90 to-transparent">
+                  <div className="z-[30] px-3 pt-3 pb-0 md:pb-3 lg:pb-0 sticky top-0 bg-gradient-to-b from-black via-black/90 to-transparent">
                     <div className="glass-input [--glass-sat:2] flex items-center justify-center border border-zinc-600/30 rounded-full w-full p-1 h-12 z-[11]">
                       <input
                         className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
@@ -3056,14 +3056,14 @@ export default function MessagesContent() {
                     animate={{ opacity: 1 }}
                     exit={chatTransitionAnimated && isDesktop ? { opacity: 0 } : { opacity: 0 }}
                     transition={chatTransitionAnimated ? { duration: 0.18, ease: 'easeOut' } : { duration: 0 }}
-                    className="hidden h-full w-full flex-col items-center justify-center gap-3 p-3 text-center select-none lg:pointer-events-auto lg:flex lg:flex-row"
+                    className="hidden h-full w-full flex-col items-center justify-center gap-3 p-3 text-center select-none lg:pointer-events-auto lg:flex lg:flex-row lg:text-left"
                   >
                     <AppImage skeleton={false}
                       width={256}
                       height={256}
                       src={FALLBACK_WELCOME_IMAGE}
                       alt=""
-                      className="-rotate-45 w-64 animate-pulse object-contain"
+                      className="h-auto w-64 shrink-0 object-contain"
                     />
                     <div className="flex flex-col">
                       <span className="text-2xl font-bold text-white">
