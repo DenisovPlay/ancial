@@ -123,7 +123,7 @@ const BUILTIN_PLAYLIST_META: Record<string, PulsePlaylistMeta> = {
 
 export function normalizePulsePlaylistId(value: string | number | null | undefined) {
   const normalizedValue = String(value ?? '').trim();
-  if (!/^-?\d+$/.test(normalizedValue)) {
+  if (!/^(?:-?\d+|ext_album_yandex_[1-9][0-9]{0,17})$/.test(normalizedValue)) {
     return '0';
   }
 

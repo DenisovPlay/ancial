@@ -93,7 +93,7 @@ function FriendListeningTile({
   const coListeners = (meta?.listen_listeners || []).slice(0, 3);
 
   return (
-    <div className="group relative h-32 w-32 shrink-0 overflow-hidden rounded-3xl border border-zinc-600/30 shadow duration-300 active:scale-95 lg:h-48 lg:w-48">
+    <div className="group relative h-32 w-32 shrink-0 overflow-hidden rounded-2xl border border-zinc-600/30 shadow duration-300 active:scale-95 lg:h-48 lg:w-48">
       <PulseCoverImage
         alt={trackTitle}
         className="duration-300 group-hover:scale-105"

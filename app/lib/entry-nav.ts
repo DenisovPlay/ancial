@@ -16,8 +16,11 @@ export interface EntryChange {
 
 interface NavigationLike {
   addEventListener(type: string, listener: (event: Event & { navigationType?: string | null }) => void): void;
-  currentEntry?: { key: string } | null;
+  currentEntry?: { key: string; index?: number } | null;
+  entries?: () => Array<{ index: number; url: string | null }>;
 }
+
+const IN_APP_PREVIOUS = '__zypoInAppPrevious';
 
 const listeners = new Set<(change: EntryChange) => void>();
 const leaveListeners = new Set<(key: string) => void>();
@@ -130,7 +133,13 @@ export function initEntryNav() {
     const original = history[method].bind(history);
     history[method] = (data: unknown, unused: string, url?: string | URL | null) => {
       if (method === 'pushState') leaveListeners.forEach((listener) => listener(currentKey));
-      original(data, unused, url);
+      // Keep the marker on this history entry across same-entry replacements and reloads.
+      // The browser's history.length also counts external pages and forward entries.
+      const previous = method === 'pushState' || history.state?.[IN_APP_PREVIOUS] === true;
+      const state = previous && (data == null || typeof data === 'object')
+        ? { ...(data ?? {}), [IN_APP_PREVIOUS]: true }
+        : data;
+      original(state, unused, url);
       const prevKey = currentKey;
       currentKey = readKey();
       lastUrl = readUrl();
@@ -138,6 +147,18 @@ export function initEntryNav() {
       if (method === 'pushState' || prevKey !== currentKey) emitChange(prevKey);
     };
   });
+}
+
+export function hasPreviousInAppEntry() {
+  if (typeof window === 'undefined') return false;
+  const navigation = getNavigation();
+  const index = navigation?.currentEntry?.index;
+  if (typeof index === 'number' && typeof navigation?.entries === 'function') {
+    const previous = navigation.entries().find((entry) => entry.index === index - 1);
+    if (!previous?.url) return false;
+    return new URL(previous.url).origin === location.origin;
+  }
+  return history.state?.[IN_APP_PREVIOUS] === true;
 }
 
 export function getEntryKey() {

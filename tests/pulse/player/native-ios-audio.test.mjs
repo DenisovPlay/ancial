@@ -262,3 +262,25 @@ test('Pulse iOS: обычный снимок новой позиции подт�
   assert.equal(audio.ended, true);
   assert.deepEqual(events, ['advance', 'ended']);
 });
+
+test('Pulse iOS: восстановление на 80% замораживает прогресс, не запускает трек заново и не глотает переход', async () => {
+  const { audio, calls, emit } = player();
+  const events = [];
+  for (const type of ['waiting', 'advance', 'ended']) audio.addEventListener(type, () => events.push(type));
+  await audio.play();
+  emit({ type: 'timeupdate', revision: 10, seekID: 1, currentTime: 160, duration: 200, paused: false, advancing: true });
+  // Swift keeps reporting its checkpoint until the real seek has completed.
+  emit({ type: 'waiting', revision: 11, seekID: 2, currentTime: 160, duration: 200, paused: false, advancing: false });
+  await new Promise(resolve => setTimeout(resolve, 35));
+  assert.equal(audio.currentTime, 160);
+  emit({ type: 'timeupdate', revision: 10, seekID: 1, currentTime: 0, advancing: true });
+  assert.equal(audio.currentTime, 160);
+  emit({ type: 'timeupdate', revision: 12, seekID: 2, currentTime: 160.3, paused: false, advancing: true });
+  assert.ok(audio.currentTime >= 160.3);
+  const track = { index: 1, sid: '2', url: 'second.mp3' };
+  emit({ type: 'advance', revision: 13, seekID: 3, step: 1, track, currentTime: 0, duration: 180 });
+  assert.equal(audio.src, track.url);
+  assert.equal(audio.currentTime, 0);
+  assert.deepEqual(events, ['waiting', 'advance']);
+  assert.deepEqual(calls.map(([name]) => name), ['load', 'play']);
+});

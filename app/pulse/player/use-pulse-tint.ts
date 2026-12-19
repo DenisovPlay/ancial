@@ -15,11 +15,8 @@ import type { PulseTrack } from '../../context/PulsePlayerContext';
  */
 export function usePulseTint(artwork: string | null | undefined, mood: string | null | undefined): string | null {
   const { pulseColor } = useAppearanceMotion();
-  const { color, failed } = useCoverColorState(artwork, pulseColor === 'cover');
-  const needFallbackCover = pulseColor === 'cover' && failed && !color && artwork !== FALLBACK_TRACK_IMAGE;
-  const fallbackCover = useCoverColorState(FALLBACK_TRACK_IMAGE, needFallbackCover);
-  // Обложка не загрузилась (или её нет) — берём цвет фоллбэк-обложки, чтобы плеер совпадал с тем, что на экране.
-  if (pulseColor === 'cover') return color ?? (failed ? (fallbackCover.color ?? (fallbackCover.failed ? getPulseMoodColor(mood) : null)) : null);
+  const { color, failed } = useCoverColorState(artwork, pulseColor === 'cover' && Boolean(artwork), FALLBACK_TRACK_IMAGE);
+  if (pulseColor === 'cover') return failed ? getPulseMoodColor(mood) : color;
   if (pulseColor === 'mood') return getPulseMoodColor(mood);
   return null;
 }
@@ -38,17 +35,10 @@ export interface PulseLayerTint {
  */
 export function usePulseLayerTint(artwork: string | null | undefined, mood: string | null | undefined, hasTrack: boolean): PulseLayerTint {
   const { pulseColor } = useAppearanceMotion();
-  const { color, failed } = useCoverColorState(hasTrack ? artwork : null, pulseColor === 'cover' && hasTrack);
-  const needFallbackCover = pulseColor === 'cover' && hasTrack && failed && !color && artwork !== FALLBACK_TRACK_IMAGE;
-  const fallbackCover = useCoverColorState(FALLBACK_TRACK_IMAGE, needFallbackCover);
+  const { color, failed } = useCoverColorState(artwork, pulseColor === 'cover' && hasTrack, FALLBACK_TRACK_IMAGE);
   if (pulseColor === 'off') return { className: '', color: null, mode: 'off', style: undefined };
-  if (pulseColor === 'cover' && hasTrack) {
-    const effectiveColor = color ?? (failed ? fallbackCover.color : null);
-    // Не достали цвет ни обложки, ни фоллбэк-обложки — настроение (прежний вид).
-    if (failed && !effectiveColor && (!needFallbackCover || fallbackCover.failed)) {
-      return { className: getPulseBackgroundColorByMood(mood), color: null, mode: 'mood', style: undefined };
-    }
-    return { className: '', color: effectiveColor, mode: 'cover', style: effectiveColor ? { backgroundColor: `color-mix(in srgb, ${effectiveColor} 35%, transparent)` } : undefined };
+  if (pulseColor === 'cover' && hasTrack && !failed) {
+    return { className: '', color, mode: 'cover', style: color ? { backgroundColor: `color-mix(in srgb, ${color} 35%, transparent)` } : undefined };
   }
   return { className: getPulseBackgroundColorByMood(mood), color: null, mode: 'mood', style: undefined };
 }

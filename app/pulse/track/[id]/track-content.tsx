@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { goBackOr } from '../../../lib/go-back';
 import { useRouter } from 'next/navigation';
 
 import { Dropdown, DropdownItem } from '../../../components/navigation';
@@ -256,7 +257,7 @@ export default function PulseTrackContent({ trackId: rawTrackId }: { trackId: st
         hideSearchOnMobile={true}
         hideProfileOnMobile={true}
       />
-      <PulsePageHeader className="block md:hidden" onBack={() => router.push('/pulse')} />
+      <PulsePageHeader className="block md:hidden" onBack={() => goBackOr(router, '/pulse', { internalOnly: true })} />
 
       {loading ? (
         <div className="flex w-full max-w-screen-2xl flex-col items-center justify-center gap-6 lg:flex-row lg:justify-start">

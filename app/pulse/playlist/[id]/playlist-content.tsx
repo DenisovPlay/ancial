@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import { goBackOr } from '../../../lib/go-back';
 import { useRouter } from 'next/navigation';
 
 import ReportModal from '../../../components/report-modal';
@@ -25,6 +25,7 @@ import {
   PulseCoverCaption,
   PulseLegalFooter,
   PulseLogo,
+  PulsePageHeader,
   PulseTrackRow,
   TracksPanelSkeleton,
   cn,
@@ -468,19 +469,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   // Плейлиста нет (сервер вернул playlist: null) — треки не запрашиваются, tracksLoading не сбросится: показываем «не найден», а не вечную загрузку.
   const isLoading = isMetaLoading || authLoading || (tracksLoading && !isMissing);
 
-  const backHeader = (
-    <div className="sticky top-0 z-20 flex w-full items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent pt-3">
-      <div className="w-full max-w-screen-2xl px-3 lg:px-0">
-        <Link
-          href="/pulse"
-          className="flex w-fit cursor-pointer items-center gap-3 duration-300 hover:opacity-80 active:scale-95"
-        >
-          <Icon name="IC-chevron-left" className="inline fill-current h-8 w-8" />
-          <PulseLogo className="w-32 sm:w-48" />
-        </Link>
-      </div>
-    </div>
-  );
+  const backHeader = <PulsePageHeader onBack={() => goBackOr(router, '/pulse', { internalOnly: true })} />;
 
   // Плейлиста нет (удалён, чужой приватный): только «назад» и пояснение — без обложки, кнопок и счётчиков.
   if (isMissing) {

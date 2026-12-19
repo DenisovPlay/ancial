@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react';
 
 import { apiUrl } from '../../lib/api-url';
+import { canOptimizeImage } from '../../lib/image-hosts';
 import { IS_NATIVE_APP } from '../../lib/platform';
 
 const SIZE = 24;
-const cache = new Map<string, string | null>();
+const cache = new Map<string, string>();
+const retryAfter = new Map<string, number>();
 const pending = new Map<string, Promise<string | null>>();
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -81,7 +83,8 @@ function findPageImage(resolved: string): Promise<HTMLImageElement | null> {
   const relative = resolved.startsWith(window.location.origin) ? resolved.slice(window.location.origin.length) : null;
   const needles = [encodeURIComponent(resolved), ...(relative ? [encodeURIComponent(relative)] : [])];
   const matches = (value: string) => value === resolved || needles.some((needle) => value.includes(needle));
-  const image = Array.from(document.images).find((item) => matches(item.currentSrc) || matches(item.src));
+  const matchesImage = (item: HTMLImageElement) => matches(item.currentSrc || item.src);
+  const image = Array.from(document.images).find(matchesImage);
   if (!image) return Promise.resolve(null);
   if (image.complete) return Promise.resolve(image.naturalWidth > 0 ? image : null);
   return new Promise((resolve) => {
@@ -89,7 +92,7 @@ function findPageImage(resolved: string): Promise<HTMLImageElement | null> {
       image.removeEventListener('load', onLoad);
       image.removeEventListener('error', onError);
       window.clearTimeout(timer);
-      resolve(ok && image.naturalWidth > 0 ? image : null);
+      resolve(ok && matchesImage(image) && image.naturalWidth > 0 ? image : null);
     };
     const onLoad = () => finish(true);
     const onError = () => finish(false);
@@ -105,10 +108,16 @@ async function extract(url: string): Promise<string | null> {
   const loaded = await findPageImage(resolved);
   const fromLoaded = loaded ? dominantColor(loaded) : null;
   if (fromLoaded) return fromLoaded;
-  // 2. Иначе грузим маленькую копию через оптимизатор (q — только 75: другие значения Next не разрешает), затем оригинал.
-  const candidates = !IS_NATIVE_APP && /^(https?:)?\/\//.test(resolved)
+  // 2. Try the real image (including anonymous CORS) and only use the Next
+  // optimizer for hosts it actually supports.
+  const candidates = !IS_NATIVE_APP && /^(https?:)?\/\//.test(resolved) && canOptimizeImage(resolved)
     ? [`/_next/image?url=${encodeURIComponent(resolved)}&w=64&q=75`, resolved]
     : [resolved];
+  // ImgBB is deliberately unoptimized. If it displays but canvas cannot read
+  // it, sample the same artwork through a narrowly scoped backend endpoint.
+  if (/^(?:https?:)?\/\/i\.ibb\.co\//i.test(resolved)) {
+    candidates.push(apiUrl(`/api/V2/pulse/TrackCoverSample.php?src=${encodeURIComponent(resolved)}`));
+  }
   for (const candidate of candidates) {
     try {
       const color = dominantColor(await loadImage(candidate));
@@ -120,39 +129,64 @@ async function extract(url: string): Promise<string | null> {
   return null;
 }
 
+/** Share cached colors and in-flight sampling across all Pulse surfaces. */
+function sampleCover(key: string): Promise<string | null> {
+  const cached = cache.get(key);
+  if (cached !== undefined) return Promise.resolve(cached);
+  const running = pending.get(key);
+  if (running) return running;
+  if ((retryAfter.get(key) ?? 0) > Date.now()) return Promise.resolve(null);
+  retryAfter.delete(key);
+  const job = extract(key).catch(() => null).then((color) => {
+    if (color) cache.set(key, color);
+    else {
+      if (retryAfter.size >= 256) retryAfter.delete(retryAfter.keys().next().value!);
+      retryAfter.set(key, Date.now() + 30_000);
+    }
+    pending.delete(key);
+    return color;
+  });
+  pending.set(key, job);
+  return job;
+}
+
 /**
- * Доминирующий цвет обложки (кэшируется по адресу). color — null, пока считается или функция выключена; failed — цвет достать
- * нельзя (обложка с чужого хоста без CORS): вызывающий подставляет запасной цвет (например, настроение).
- * Цвет прошлой обложки держится, пока считается новая или адрес на миг пуст (смена трека): слой плавно перекрашивается, а не мигает.
+ * Keep the last displayed color while sampling. An inaccessible primary always
+ * samples the fallback, even if an earlier track left us with a valid color.
  */
-export function useCoverColorState(url: string | null | undefined, enabled: boolean): { color: string | null; failed: boolean } {
-  const key = enabled ? String(url ?? '').trim() : '';
-  const [color, setColor] = useState<string | null>(() => (key ? cache.get(key) ?? null : null));
+export function useCoverColorState(
+  url: string | null | undefined,
+  enabled: boolean,
+  fallbackUrl?: string,
+): { color: string | null; failed: boolean } {
+  const fallback = enabled ? (fallbackUrl ?? '').trim() : '';
+  const key = enabled ? String(url ?? '').trim() || fallback : '';
+  const [color, setColor] = useState<string | null>(() => {
+    if (!key) return null;
+    return cache.get(key) ?? null;
+  });
   const [failedKey, setFailedKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!key) return undefined;
     let cancelled = false;
-    const cached = cache.get(key);
-    const job = cached !== undefined
-      ? Promise.resolve(cached)
-      : (pending.get(key) ?? extract(key).then((value) => {
-        cache.set(key, value);
-        pending.delete(key);
-        return value;
-      }));
-    if (cached === undefined) pending.set(key, job);
-    void job.then((value) => {
+    void (async () => {
+      let value = await sampleCover(key);
       if (cancelled) return;
-      if (value) setColor(value);
-      else setFailedKey(key);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [key]);
+      if (!value && fallback && fallback !== key) value = await sampleCover(fallback);
+      if (cancelled) return;
+      if (value) {
+        setColor(value);
+        setFailedKey(null);
+      } else {
+        setFailedKey(key);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [key, fallback]);
 
-  return { color: enabled ? color : null, failed: Boolean(key) && failedKey === key };
+  const failed = Boolean(key) && failedKey === key;
+  return { color: enabled && !failed ? color : null, failed };
 }
 
 export function useCoverColor(url: string | null | undefined, enabled: boolean): string | null {

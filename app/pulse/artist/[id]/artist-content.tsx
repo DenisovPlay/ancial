@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { goBackOr } from '../../../lib/go-back';
 import { useRouter } from 'next/navigation';
 import { sanitizeUserHtml } from '../../../lib/sanitize-html';
 
@@ -242,7 +243,7 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
 
   return (
     <div className={cn("relative isolate flex flex-col items-center justify-center gap-3 pb-40 transition-colors duration-1000 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-b before:from-transparent before:via-black before:to-black lg:pb-64 lg:before:from-black", pageTint.className)} style={pageTint.style}>
-      <PulsePageHeader onBack={() => router.push('/pulse')} />
+      <PulsePageHeader onBack={() => goBackOr(router, '/pulse', { internalOnly: true })} />
 
       {!missing ? (
         <div className="flex w-full max-w-screen-2xl flex-col items-center justify-center gap-6 px-3 lg:flex-row lg:justify-start lg:px-0">

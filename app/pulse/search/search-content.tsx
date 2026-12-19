@@ -33,6 +33,7 @@ import {
 } from '../pulse-components';
 import { usePulseTrackShare } from '../../hooks/use-pulse-track-share';
 import AppImage from '../../components/app-image';
+import { savePulseSearchQuery } from './search-history';
 
 type PulseSearchResponse = {
   artists?: PulseArtistCardData[] | null;
@@ -59,7 +60,8 @@ function getCardPlayableId(card: PulsePlaylistCardData) {
 export default function PulseSearchContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const urlQuery = normalizeText(searchParams.get('q'));
+  const urlSearchValue = searchParams.get('q') ?? '';
+  const urlQuery = normalizeText(urlSearchValue);
   const [query, setQuery] = useState(urlQuery);
   const [resultQuery, setResultQuery] = useState(urlQuery);
   const { isAuthenticated, lang, user } = useAuth();
@@ -82,7 +84,7 @@ export default function PulseSearchContent() {
   const [loading, setLoading] = useState(true);
   const [playlists, setPlaylists] = useState<PulsePlaylistCardData[]>([]);
   const [searchReloadToken, setSearchReloadToken] = useState(0);
-  const [searchValue, setSearchValue] = useState(urlQuery);
+  const [searchValue, setSearchValue] = useState(urlSearchValue);
   const [trackToDelete, setTrackToDelete] = useState<PulseTrack | null>(null);
   const [trackToEdit, setTrackToEdit] = useState<PulseTrack | null>(null);
   const [tracks, setTracks] = useState<PulseTrack[]>([]);
@@ -95,18 +97,15 @@ export default function PulseSearchContent() {
   useEffect(() => {
     // Синхронизация при навигации назад и вперёд.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSearchValue(urlQuery);
+    setSearchValue(urlSearchValue);
     setQuery(urlQuery);
-  }, [urlQuery]);
+  }, [urlQuery, urlSearchValue]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const next = normalizeText(searchValue);
       setQuery(next);
-      const url = new URL(window.location.href);
-      url.searchParams.set('q', next);
-      url.searchParams.delete('focus');
-      window.history.replaceState(window.history.state, '', url);
+      savePulseSearchQuery(searchValue);
     }, 350);
     return () => window.clearTimeout(timer);
   }, [searchValue]);
@@ -230,8 +229,13 @@ export default function PulseSearchContent() {
     router.push(`/pulse/search?q=${encodeURIComponent(searchValue)}`);
   }, [router, searchValue]);
 
+  const openSearchResult = useCallback((href: string) => {
+    savePulseSearchQuery(searchValue);
+    router.push(href);
+  }, [router, searchValue]);
+
   const sectionHeader = (text: string, href: string) => (
-    <PulseSectionHeader allLabel={lang?.all || 'Все'} onAll={() => router.push(href)} title={text} />
+    <PulseSectionHeader allLabel={lang?.all || 'Все'} onAll={() => openSearchResult(href)} title={text} />
   );
 
   return (
@@ -272,7 +276,7 @@ export default function PulseSearchContent() {
                 <PulseArtistTile
                   artist={artist}
                   key={`search-artist-${artist.id ?? artist.name}`}
-                  onOpen={() => router.push(`/pulse/artist/${encodeURIComponent(normalizeText(String(artist.id ?? '0')) || '0')}`)}
+                  onOpen={() => openSearchResult(`/pulse/artist/${encodeURIComponent(normalizeText(String(artist.id ?? '0')) || '0')}`)}
                 />
               ))}
             </PulseScrollSection>
@@ -290,7 +294,7 @@ export default function PulseSearchContent() {
                     card={card}
                     isPlaying={Boolean(playableId && currentCollectionId === playableId && isPlaying)}
                     key={`search-playlist-${card.id ?? card.genlist ?? card.name}`}
-                    onOpen={() => router.push(`/pulse/playlist/${encodeURIComponent(normalizeText(String(card.id ?? '0')) || '0')}`)}
+                    onOpen={() => openSearchResult(`/pulse/playlist/${encodeURIComponent(normalizeText(String(card.id ?? '0')) || '0')}`)}
                     onPlay={() => playPlaylistCard(card)}
                   />
                 );
@@ -312,7 +316,7 @@ export default function PulseSearchContent() {
                   onCopyTrackLink={copyTrackLink}
                   onDeleteTrack={openDeleteTrack}
                   onEditTrack={openEditTrack}
-                  onOpenArtist={(artistId) => router.push(`/pulse/artist/${encodeURIComponent(artistId)}`)}
+                  onOpenArtist={(artistId) => openSearchResult(`/pulse/artist/${encodeURIComponent(artistId)}`)}
                   onPlayTrack={(nextTrack) => {
                     void playTrack(nextTrack.sid ?? 0);
                   }}

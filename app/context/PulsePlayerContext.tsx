@@ -125,10 +125,10 @@ function setMiniSwipe(shell: HTMLElement, x: number, ms: number) {
   }
 }
 
-function findTrackIndex(tracks: PulseTrack[], expectedTrackId: number, fallbackIndex: number) {
+function findTrackIndex(tracks: PulseTrack[], expectedTrackId: number | string, fallbackIndex: number) {
   if (expectedTrackId) {
-    if (toNumber(tracks[fallbackIndex]?.sid) === expectedTrackId) return fallbackIndex;
-    return tracks.findIndex((track) => toNumber(track.sid) === expectedTrackId);
+    if (playedKeyOf(tracks[fallbackIndex]?.sid) === expectedTrackId) return fallbackIndex;
+    return tracks.findIndex((track) => playedKeyOf(track.sid) === expectedTrackId);
   }
   return fallbackIndex >= 0 && fallbackIndex < tracks.length ? fallbackIndex : -1;
 }
@@ -1436,7 +1436,7 @@ export function PulsePlayerProvider({
     const playId = kind === 'artist' ? `artist_${resolvedId}` : resolvedId;
     // «Сохранённые» на пульте: своей копии коллекции здесь нет, поэтому грузим заново.
     const shouldForceReload = forceReload === true || isRemotePlayback();
-    const expectedTrackId = toNumber(expectedSongId);
+    const expectedTrackId = playedKeyOf(expectedSongId);
 
     if (
       kind !== 'track' &&
@@ -1504,7 +1504,7 @@ export function PulsePlayerProvider({
     const matchedIndex = kind === 'track' ? 0 : findTrackIndex(preparedTracks, expectedTrackId, startIndex);
     // Кликнули по треку, которого нет в собранной коллекции (сервер не отдаёт «не интересно» в генерируемых списках,
     // а страница ещё показывает его): играем именно его, а не соседний по индексу.
-    if (kind !== 'track' && expectedTrackId > 0 && matchedIndex < 0) {
+    if (kind !== 'track' && expectedTrackId && matchedIndex < 0) {
       if (offline) notifyNotDownloaded();
       else await playCollectionRef.current?.('track', expectedTrackId, true, 0, 0);
       return;
@@ -1513,7 +1513,7 @@ export function PulsePlayerProvider({
     // «Не интересно»: если запуск не по клику на конкретный трек («Слушать» целиком), начинаем с первого не отмеченного.
     // Явный клик по строке сюда приходит уже после вопроса «Всё равно включить?» — его не трогаем.
     ensurePulseDislikesStarted();
-    const clickedExplicitly = expectedTrackId > 0 && toNumber(preparedTracks[requestedIndex]?.sid) === expectedTrackId;
+    const clickedExplicitly = Boolean(expectedTrackId) && playedKeyOf(preparedTracks[requestedIndex]?.sid) === expectedTrackId;
     const firstPlayable = kind !== 'track' && !clickedExplicitly
       ? findPlayableIndex<DislikeTrackLike>(preparedTracks, requestedIndex, 1, (track) => isPulseTrackDisliked(track))
       : -1;

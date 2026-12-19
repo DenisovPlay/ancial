@@ -260,6 +260,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private var timeControlObservation: NSKeyValueObservation?
     private var endObserver: NSObjectProtocol?
     private var failObserver: NSObjectProtocol?
+    private var timeJumpObserver: NSObjectProtocol?
     private var interruptionObserver: NSObjectProtocol?
     private var interrupted = false
     private var interruptionCheckpoint: (item: AVPlayerItem, seek: Int, time: Double)?
@@ -544,17 +545,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                   let item = self.player?.currentItem else { return }
             let position = item.currentTime().seconds
             let dur = self.resolvedDurationSeconds()
-            // AVPlayer can rewind a dropped stream without an error notification.
-            // A deliberate seek sets this checkpoint before resuming the timer.
-            if self.shouldPlayWhenReady, position.isFinite, position + 1 < self.lastKnownPosition {
-                if dur > 0, self.lastKnownPosition >= dur - 0.5 {
-                    self.finish(item)
-                } else {
-                    self.player?.pause()
-                    self.seekTo(self.lastKnownPosition, restoringPosition: true)
-                }
-                return
-            }
+            if self.recoverFromUnexpectedRewind(item, position: position) { return }
             if position.isFinite, position >= 0 { self.lastKnownPosition = position }
             // Некоторые потоки достигают конца раньше системного уведомления.
             if self.shouldPlayWhenReady, dur > 0, position >= dur {
@@ -572,7 +563,9 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 guard let self, let p, self.player === p else { return }
                 switch p.timeControlStatus {
                 case .playing:
-                    guard !self.ended, !self.failed, !self.interrupted, !self.seeking else { return }
+                    guard !self.ended, !self.failed, !self.interrupted, !self.seeking,
+                          let item = p.currentItem else { return }
+                    if self.recoverFromUnexpectedRewind(item, position: item.currentTime().seconds) { return }
                     self.emitEvent("playing")
                     self.syncNowPlayingInfo()
                 case .waitingToPlayAtSpecifiedRate:
@@ -604,6 +597,10 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         if let failObserver {
             NotificationCenter.default.removeObserver(failObserver)
             self.failObserver = nil
+        }
+        if let timeJumpObserver {
+            NotificationCenter.default.removeObserver(timeJumpObserver)
+            self.timeJumpObserver = nil
         }
         tapAttached = false
     }
@@ -796,6 +793,26 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         syncNowPlayingInfo()
     }
 
+    /// Catch a rewind before publishing a new playing/progress state. Explicit
+    /// seeks, track changes, and interruptions are handled by their own paths.
+    private func recoverFromUnexpectedRewind(_ item: AVPlayerItem, position: Double) -> Bool {
+        guard player?.currentItem === item, shouldPlayWhenReady,
+              !seeking, !ended, !failed, !interrupted,
+              position.isFinite, position + 1 < lastKnownPosition else { return false }
+        let checkpoint = lastKnownPosition
+        let duration = resolvedDurationSeconds()
+        if duration > 0, checkpoint >= duration - 0.5 {
+            finish(item)
+        } else {
+            player?.pause()
+            seekTo(checkpoint, restoringPosition: true)
+            // Freeze the WebView/lock-screen clocks while the native seek is pending.
+            emitEvent("waiting")
+            syncNowPlayingInfo()
+        }
+        return true
+    }
+
     private func observeItem(_ item: AVPlayerItem) {
         self.statusObservation = item.observe(\.status, options: [.new]) { [weak self] observedItem, _ in
             DispatchQueue.main.async { [weak self, weak observedItem] in
@@ -824,7 +841,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                     self.syncNowPlayingInfo()
                     if self.shouldPlayWhenReady {
                         self.startPlayback()
-                        if self.player?.currentItem === observedItem, !self.ended, !self.interrupted {
+                        if self.player?.currentItem === observedItem, !self.ended, !self.interrupted, !self.seeking {
                             self.emitEvent("play")
                         }
                         self.syncNowPlayingInfo()
@@ -847,6 +864,13 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                     self.syncNowPlayingInfo()
                 }
             }
+        }
+
+        self.timeJumpObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemTimeJumped, object: item, queue: .main
+        ) { [weak self, weak item] _ in
+            guard let self, let item else { return }
+            _ = self.recoverFromUnexpectedRewind(item, position: item.currentTime().seconds)
         }
 
         self.endObserver = NotificationCenter.default.addObserver(
@@ -916,7 +940,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             if !self.seeking, let item = avPlayer.currentItem, item.status == .readyToPlay {
                 if !self.eq.isFlatNow { self.attachAudioMixIfPossible(to: item) }
                 self.startPlayback()
-                guard self.player?.currentItem === item, !self.ended else {
+                guard self.player?.currentItem === item, !self.ended, !self.seeking else {
                     call.resolve(self.snapshot())
                     return
                 }
@@ -1065,8 +1089,10 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private func startPlayback() {
         guard let player, !seeking, !ended, !failed, !interrupted, shouldPlayWhenReady,
               let item = player.currentItem, item.status == .readyToPlay else { return }
+        let position = item.currentTime().seconds
+        if recoverFromUnexpectedRewind(item, position: position) { return }
         let duration = resolvedDurationSeconds()
-        if duration > 0, item.currentTime().seconds >= duration {
+        if duration > 0, position >= duration {
             finish(item)
             return
         }

@@ -409,19 +409,21 @@ export function PulsePlaylistTile({
           ? 'pointer-events-none gap-0 px-3 pt-8 pb-3 transition-[padding,gap] duration-300 group-hover:gap-1 group-hover:p-1 group-has-[:focus-visible]:gap-1 group-has-[:focus-visible]:p-1 motion-reduce:transition-none lg:pt-12 lg:group-hover:gap-3 lg:group-hover:p-3 lg:group-has-[:focus-visible]:gap-3 lg:group-has-[:focus-visible]:p-3'
           : 'gap-1 p-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none lg:gap-3 lg:p-3',
       )}>
-        <button
-          type="button"
-          onClick={onPlay}
-          className={cn(
-            'glass-panel [--glass-tint:var(--color-purple-500)] [--glass-sat:2] flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 shadow duration-300 hover:[--glass-tint:var(--color-purple-600)] hover:[--glass-alpha:1] active:scale-95',
-            showCoverTitle
-              ? 'pointer-events-none h-10 w-0 opacity-0 transition-[width,opacity,scale] group-hover:pointer-events-auto group-hover:w-10 group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:w-10 group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none'
-              : playButtonSize,
-          )}
-          aria-label={isPlaying ? 'Pause playlist' : 'Play playlist'}
-        >
-          <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className={cn('inline shrink-0 fill-current', playIconSize)} />
-        </button>
+        <div className={showCoverTitle ? 'relative h-10 w-0 shrink-0 transition-[width] duration-300 group-hover:w-10 group-has-[:focus-visible]:w-10 motion-reduce:transition-none' : 'contents'}>
+          <button
+            type="button"
+            onClick={onPlay}
+            className={cn(
+              'glass-panel [--glass-tint:var(--color-purple-500)] [--glass-sat:2] flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 shadow duration-300 hover:[--glass-tint:var(--color-purple-600)] hover:[--glass-alpha:1] active:scale-95',
+              showCoverTitle
+                ? 'pointer-events-none absolute bottom-0 left-0 size-10 translate-x-[calc(-100%_-_0.75rem)] transition-[translate,scale] duration-300 group-hover:pointer-events-auto group-hover:translate-x-0 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:translate-x-0 motion-reduce:transition-none'
+                : playButtonSize,
+            )}
+            aria-label={isPlaying ? 'Pause playlist' : 'Play playlist'}
+          >
+            <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className={cn('inline shrink-0 fill-current', playIconSize)} />
+          </button>
+        </div>
 
         <div className={cn('flex min-w-0 flex-col gap-0 text-left', showCoverTitle && 'flex-1')}>
           <span className={cn(
@@ -432,9 +434,12 @@ export function PulsePlaylistTile({
           )}>{title}</span>
           {showCoverTitle ? (
             <div className="hidden grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-has-[:focus-visible]:grid-rows-[1fr] group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none lg:grid">
-              {/* Keep the final hover width throughout the reveal: 40px Play + 12px gap + 24px padding. */}
-              <div className="min-h-0 w-[calc(100cqw_-_4.75rem)] overflow-hidden">
-                <span className={descriptionTextClass}>{description}</span>
+              {/* Start below the card edge, not at the inset clip line. Keep wrapping fixed during the reveal. */}
+              <div className="min-h-0 w-[calc(100cqw_-_4.75rem)]">
+                <span className={cn(
+                  descriptionTextClass,
+                  'translate-y-3 transition-[translate] duration-300 group-hover:translate-y-0 group-has-[:focus-visible]:translate-y-0 motion-reduce:transition-none',
+                )}>{description}</span>
               </div>
             </div>
           ) : (

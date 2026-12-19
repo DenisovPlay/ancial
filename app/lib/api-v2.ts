@@ -1513,7 +1513,11 @@ export class AncialAPI {
   static async pulsePlaylistAction<T = unknown>(action: string, params: Record<string, string | number>): Promise<T> {
     const body = new URLSearchParams({ action });
     Object.entries(params).forEach(([key, value]) => body.set(key, String(value)));
-    const response = await this.request<unknown>('/pulse/PlaylistAction.php', { method: 'POST', body });
+    const response = await this.request<unknown>('/pulse/PlaylistAction.php', {
+      method: 'POST', body,
+      headers: typeof params.id === 'string' && params.id.startsWith('ext_album_')
+        ? { 'X-Requested-With': 'XMLHttpRequest' } : undefined,
+    });
 
     if (action === 'list') {
       let list: unknown[] = [];
