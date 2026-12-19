@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { goBackOr } from '../../../lib/go-back';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 import ReportModal from '../../../components/report-modal';
 import { useAuth } from '../../../context/AuthContext';
@@ -13,6 +14,7 @@ import { useRequireAuth } from '../../../hooks/use-require-auth';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { buildPulseTrackReportReasons } from '../../../lib/report-reasons';
 import { useListWindow } from '../../../lib/use-list-window';
+import { beginFavoriteRequest, endFavoriteRequest, FavoriteStateIcon, useFavoritePending } from '../../favorite-icon';
 import { isTrackDisliked } from '../../dislikes/dislike-utils';
 import { usePulseDislikes } from '../../dislikes/use-pulse-dislikes';
 import { useUserCountry } from '../../../lib/user-geo';
@@ -22,6 +24,7 @@ import { usePulseFavoriteIds } from '../../player/use-pulse-favorite-ids';
 import PulsePlaylistEditorModal from '../../pulse-playlist-editor-modal';
 import {
   DEFAULT_TRACK_IMAGE,
+  PulseArtistsModal,
   PulseCoverCaption,
   PulseLegalFooter,
   PulseLogo,
@@ -30,6 +33,7 @@ import {
   TracksPanelSkeleton,
   cn,
   decodeHtmlEntities,
+  getArtistIds,
   getImageUrl,
   getTrackArtwork,
   normalizeText,
@@ -113,12 +117,14 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   const [daily, setDaily] = useState<{ key: string; cover: string | null } | null>(null);
   const [playlist, setPlaylist] = useState<PulsePlaylistMeta | null>(cachedPlaylist);
   const [playlistLiked, setPlaylistLiked] = useState(Boolean(cachedPlaylistResponse?.is_liked));
+  const playlistLikePending = useFavoritePending(playlistId, 'playlist');
   const [tracks, setTracks] = useState<PulseTrack[]>(cachedTracks);
   const { replaceFavoriteIds } = usePulseFavoriteIds();
   const [metaLoading, setMetaLoading] = useState(!cachedPlaylist && !isBuiltinPlaylist);
   const [tracksLoading, setTracksLoading] = useState(!cachedTracks.length);
   const [error, setError] = useState('');
   const [isPlaylistEditorOpen, setIsPlaylistEditorOpen] = useState(false);
+  const [isArtistsOpen, setIsArtistsOpen] = useState(false);
   const [isUploadTrackModalOpen, setIsUploadTrackModalOpen] = useState(false);
   const [trackToDelete, setTrackToDelete] = useState<PulseTrack | null>(null);
   const [trackToEdit, setTrackToEdit] = useState<PulseTrack | null>(null);
@@ -131,6 +137,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   const playlistActive = currentCollectionId === playlistPlayTarget.id && isPlaying;
   const playlistTitle = getPlaylistTitle(playlistId, playlist, tracks, lang);
   const playlistArtist = decodeHtmlEntities(playlist?.artist);
+  const playlistArtistIds = [...new Set(playlist ? getArtistIds(playlist).filter((id) => /^[1-9]\d*$/.test(id)) : [])];
   const playlistCover = getPulseDailySlot(playlistId)
     ? (dailyKey && daily?.key === dailyKey ? daily.cover : null)
     : getPlaylistCover(playlistId, playlist, tracks);
@@ -366,6 +373,8 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   const togglePlaylistLike = useCallback(async () => {
     if (!requireAuth(lang?.logintoaddplaylist || 'Войдите, чтобы добавить плейлист в избранное')) return;
 
+    if (!beginFavoriteRequest(playlistId, 'playlist')) return;
+
     try {
       const action = playlistLiked ? 'unlike' : 'like';
       const response = await AncialAPI.pulsePlaylistAction<{ message?: string; likes?: number }>(action, { id: playlistId });
@@ -380,9 +389,10 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
           likes: response.likes !== undefined ? String(response.likes) : String(Math.max(0, toNumber(currentPlaylist.likes) + (liked ? 1 : -1))),
         };
       });
-      showPulseNote(liked ? (lang?.playlistadded || 'Плейлист добавлен') : (lang?.playlistremoved || 'Плейлист удалён'), 'success');
     } catch (err) {
       showPulseNote(getApiMessage(err instanceof Error ? err.message : null, lang, lang?.pulse_error_happened || 'Произошла ошибка =('), 'error');
+    } finally {
+      endFavoriteRequest(playlistId, 'playlist');
     }
   }, [lang, playlistId, playlistLiked, requireAuth, showPulseNote]);
 
@@ -552,7 +562,19 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                 <div className="flex flex-col gap-1.5 text-center lg:text-left">
                   <h1 className="flex max-w-[92vw] flex-col break-words text-2xl font-black leading-none md:text-4xl lg:max-w-4xl lg:text-7xl">
                     {playlistTitle}
-                    <span className="text-sm font-thin text-content-600 lg:text-lg">{playlistArtist}</span>
+                    {playlistArtist ? (
+                      <span className="text-sm font-thin text-content-600 lg:text-lg">
+                        {playlistArtistIds.length === 1 ? (
+                          <Link href={`/pulse/artist/${encodeURIComponent(playlistArtistIds[0])}`} className="hover:underline focus-visible:underline">
+                            {playlistArtist}
+                          </Link>
+                        ) : playlistArtistIds.length > 1 ? (
+                          <button type="button" aria-haspopup="dialog" onClick={() => setIsArtistsOpen(true)} className="cursor-pointer hover:underline focus-visible:underline">
+                            {playlistArtist}
+                          </button>
+                        ) : playlistArtist}
+                      </span>
+                    ) : null}
                   </h1>
                   {playlistDescription ? (
                     <span className="text-base text-zinc-200 md:text-lg lg:text-xl">{playlistDescription}</span>
@@ -641,13 +663,17 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                       <button
                         type="button"
                         disabled={!isAuthenticated}
+                        aria-disabled={playlistLikePending || undefined}
+                        aria-busy={playlistLikePending}
+                        aria-pressed={playlistLiked}
+                        aria-label={lang?.favorites || 'Избранное'}
                         onClick={() => void togglePlaylistLike()}
                         className={cn(
                           'flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-900/20 shadow duration-300',
-                          isAuthenticated ? 'cursor-pointer hover:bg-zinc-700 active:scale-95' : 'cursor-not-allowed opacity-30',
+                          isAuthenticated ? (playlistLikePending ? 'cursor-wait' : 'cursor-pointer hover:bg-zinc-700 active:scale-95') : 'cursor-not-allowed opacity-30',
                         )}
                       >
-                        <Icon name={playlistLiked ? 'IC-heart-filled' : 'IC-heart'} className="inline fill-current h-10 w-10" />
+                        <FavoriteStateIcon busy={playlistLikePending} liked={playlistLiked} size="h-10 w-10" likedClassName="fill-pink-400" />
                       </button>
                       <span className="text-sm text-content-500">{playlistLikes}</span>
                     </div>
@@ -711,6 +737,9 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
         <PulseLegalFooter className="hidden lg:flex" />
 
         {shareModal}
+        {isArtistsOpen && playlistArtistIds.length > 1 ? (
+          <PulseArtistsModal artistIds={playlistArtistIds} isOpen onClose={() => setIsArtistsOpen(false)} onOpenArtist={openArtistPage} />
+        ) : null}
         <ReportModal
           isOpen={isReportModalOpen}
           onClose={closeReportModal}

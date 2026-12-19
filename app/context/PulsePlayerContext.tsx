@@ -2273,13 +2273,20 @@ export function PulsePlayerProvider({
       setStatusAudio('Loading');
       setLoading(true);
     };
-    const handleWaiting = () => setLoading(true);
+    const handleWaiting = () => {
+      if (nativeAudioReady || !audio.paused) setLoading(true);
+    };
     const handleSettled = () => setLoading(false);
-    // Звук идёт, а кнопка застряла на «Play» (событие pause догнало play после быстрых нажатий/перемотки): сверяем с <audio>.
+    // В браузере события после быстрой паузы, старта или перемотки могут прийти позже
+    // самого переключения. Сверяемся с текущим состоянием элемента в обе стороны.
     const reconcilePlaying = () => {
       const el = audioRef.current;
-      if (!el || el.paused || el.ended || isPlayingMirrorRef.current || isRemotePlayback()) return;
-      handlePlay();
+      if (el !== audio || audio.ended || isRemotePlayback()) return;
+      if (audio.paused) {
+        if (!nativeAudioReady && isPlayingMirrorRef.current) handlePause();
+        return;
+      }
+      if (!isPlayingMirrorRef.current) handlePlay();
     };
     const handlePlaying = () => {
       setLoading(false);
@@ -2295,12 +2302,14 @@ export function PulsePlayerProvider({
     };
 
     const handlePlay = () => {
+      if (!nativeAudioReady && (audio.paused || audio.ended)) return;
       // Пульт: локального звука быть не должно. Частый случай — ОС возобновила старый трек
       // после сна ноутбука, пока играющим стало другое устройство. Глушим и не «крадём» звук.
       if (isRemotePlayback()) {
         audioRef.current?.pause();
         return;
       }
+      isPlayingMirrorRef.current = true;
       setIsPlaying(true);
       // Заиграло здесь — значит, звук аккаунта теперь тут, остальные устройства становятся пультами.
       claimActiveDevice();
@@ -2329,6 +2338,9 @@ export function PulsePlayerProvider({
     };
 
     const handlePause = () => {
+      if (!nativeAudioReady && !audio.paused) return;
+      if (!nativeAudioReady) setLoading(false);
+      isPlayingMirrorRef.current = false;
       setIsPlaying(false);
       if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
         try {
@@ -2346,6 +2358,7 @@ export function PulsePlayerProvider({
     };
 
     const handleEnded = () => {
+      isPlayingMirrorRef.current = false;
       stopProgressLoop();
       setIsPlaying(false);
 

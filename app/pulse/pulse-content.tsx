@@ -307,7 +307,7 @@ function RecentlyListenedPill({
   const { lang } = useAuth();
   const title = resolvePulsePlaylistTitle(card, lang);
   return (
-    <div className={cn('flex w-full items-center gap-1.5 rounded-full border border-zinc-600/30 bg-zinc-900/80 shadow duration-300 hover:bg-zinc-700 active:scale-95', className)}>
+    <div className={cn('flex w-full items-center rounded-full border border-zinc-600/30 bg-zinc-900/80 shadow duration-300 hover:bg-zinc-700 active:scale-95', className)}>
       <button type="button" onClick={onPlay} className="relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-full xl:h-16 xl:w-16 2xl:h-20 2xl:w-20">
         <PulseCoverImage
           alt={title || 'Playlist cover'}
@@ -320,8 +320,8 @@ function RecentlyListenedPill({
         </span>
       </button>
 
-      <button type="button" onClick={onOpen} className="min-w-0 flex-grow cursor-pointer text-left">
-        <span className="block truncate text-base font-medium text-white lg:text-lg 2xl:text-xl">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer items-center self-stretch pr-3 pl-1.5 text-left">
+        <span className="block min-w-0 truncate text-base font-medium text-white lg:text-lg 2xl:text-xl">
           {title}
         </span>
       </button>
@@ -852,7 +852,7 @@ export default function PulseContent() {
         </>
       ) : null}
 
-      <PulseWaveCard />
+      <PulseWaveCard pageTone={pageTint.tone} />
 
       {isAuthenticated && friendsListening.length > 0 ? (
         <>

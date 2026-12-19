@@ -296,6 +296,7 @@ export default function PulseSearchContent() {
                     key={`search-playlist-${card.id ?? card.genlist ?? card.name}`}
                     onOpen={() => openSearchResult(`/pulse/playlist/${encodeURIComponent(normalizeText(String(card.id ?? '0')) || '0')}`)}
                     onPlay={() => playPlaylistCard(card)}
+                    showAlbumArtist={false}
                   />
                 );
               })}

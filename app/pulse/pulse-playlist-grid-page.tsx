@@ -37,6 +37,7 @@ export function PulsePlaylistGridPage({
   loading,
   onBack,
   playlists,
+  showAlbumArtist,
   title,
 }: {
   /** Справа в шапке — например, поисковый запрос. */
@@ -46,6 +47,7 @@ export function PulsePlaylistGridPage({
   loading: boolean;
   onBack: () => void;
   playlists: PulsePlaylistCardData[];
+  showAlbumArtist?: boolean;
   title: ReactNode;
 }) {
   const router = useRouter();
@@ -109,6 +111,7 @@ export function PulsePlaylistGridPage({
                   key={`playlist-grid-${card.id ?? card.genlist ?? card.name}`}
                   onOpen={() => openCard(card)}
                   onPlay={() => playCard(card)}
+                  showAlbumArtist={showAlbumArtist}
                   variant="big"
                 />
               );

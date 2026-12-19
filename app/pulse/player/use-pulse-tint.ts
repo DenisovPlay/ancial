@@ -4,7 +4,6 @@ import type { CSSProperties } from 'react';
 
 import { useAppearanceMotion } from '../../lib/use-appearance';
 import { getPulseMoodColor } from '../mood-color';
-import { getPulseBackgroundColorByMood } from '../pulse-components';
 import { useCoverColorState } from './cover-color';
 import { FALLBACK_TRACK_IMAGE, getPlayerTrackArtwork } from './player-utils';
 import type { PulseTrack } from '../../context/PulsePlayerContext';
@@ -26,25 +25,33 @@ export interface PulseLayerTint {
   /** Цвет обложки (CSS), если подкраска по обложке и цвет достался; иначе null. */
   color: string | null;
   mode: 'cover' | 'mood' | 'off';
+  /** Общий исходный цвет подложки и её акцентов, до применения прозрачности. */
+  tone: string | null;
   style: CSSProperties | undefined;
 }
 
 /**
- * Прозрачный цветной слой под блоком Pulse (страница, Вейв). По настроению — прежние классы Tailwind (вид не меняется),
+ * Прозрачный цветной слой под блоком Pulse (страница, Вейв). По настроению — прежние цвета Tailwind,
  * по обложке — тот же слой цветом обложки (плавно: transition-colors у слоя). Нет трека — розовый Pulse.
  */
 export function usePulseLayerTint(artwork: string | null | undefined, mood: string | null | undefined, hasTrack: boolean): PulseLayerTint {
   const { pulseColor } = useAppearanceMotion();
   const { color, failed } = useCoverColorState(artwork, pulseColor === 'cover' && hasTrack, FALLBACK_TRACK_IMAGE);
-  if (pulseColor === 'off') return { className: '', color: null, mode: 'off', style: undefined };
+  if (pulseColor === 'off') return { className: '', color: null, mode: 'off', tone: null, style: undefined };
   if (pulseColor === 'cover' && hasTrack && !failed) {
-    return { className: '', color, mode: 'cover', style: color ? { backgroundColor: `color-mix(in srgb, ${color} 35%, transparent)` } : undefined };
+    return { className: '', color, mode: 'cover', tone: color, style: color ? { backgroundColor: `color-mix(in srgb, ${color} 35%, transparent)` } : undefined };
   }
-  return { className: getPulseBackgroundColorByMood(mood), color: null, mode: 'mood', style: undefined };
+  const tone = getPulseMoodColor(mood);
+  return {
+    className: 'bg-[color-mix(in_oklab,var(--pulse-mood-tone)_25%,transparent)]',
+    color: null,
+    mode: 'mood',
+    tone,
+    style: { '--pulse-mood-tone': tone } as CSSProperties,
+  };
 }
 
 /** Фон страниц Pulse под играющий трек. */
-export function usePulsePageTint(track: PulseTrack | null | undefined): { className: string; style: CSSProperties | undefined } {
-  const { className, style } = usePulseLayerTint(track ? getPlayerTrackArtwork(track) : null, track?.mood, Boolean(track));
-  return { className, style };
+export function usePulsePageTint(track: PulseTrack | null | undefined): PulseLayerTint {
+  return usePulseLayerTint(track ? getPlayerTrackArtwork(track) : null, track?.mood, Boolean(track));
 }

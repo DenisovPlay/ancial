@@ -85,6 +85,16 @@ export function paletteFromCss(css: string): [Rgb, Rgb] | null {
   return [toRgb(hue, saturation, 0.5), toRgb((hue + 24) % 360, saturation, 0.62)];
 }
 
+/** Один оттенок страницы, два уровня яркости: градиент не спорит с фоном. */
+export function paletteFromPageRgb(color: Rgb): [Rgb, Rgb] {
+  const scale = (mix: number, neutral: number): Rgb => [
+    Math.round(color[0] * mix + neutral * (1 - mix)),
+    Math.round(color[1] * mix + neutral * (1 - mix)),
+    Math.round(color[2] * mix + neutral * (1 - mix)),
+  ];
+  return [scale(0.82, 25), scale(0.74, 205)];
+}
+
 export function waveTarget(input: { genre?: string; mood?: string; palette?: [Rgb, Rgb]; playing: boolean }): WaveTarget {
   const moodKey = (input.mood ?? '').trim().toLowerCase();
   const byGenre = genreEnergy(input.genre ?? '');

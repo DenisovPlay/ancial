@@ -22,3 +22,20 @@ test('virtual Yandex albums use the ordinary playlist route and collection ID', 
   }
   assert.equal(model.normalizePulsePlaylistId(42), '42');
 });
+
+test('album captions prefer real descriptions and otherwise use the artist, not generic Pulse', () => {
+  const { outputText } = ts.transpileModule(read('app/pulse/playlist/playlist-model.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext },
+  });
+  const model = {};
+  new Function('exports', 'require', outputText)(model, () => ({ decodeHtmlEntities: x => x }));
+  const caption = model.resolvePulsePlaylistDescription;
+  assert.equal(caption({ id: 21, type: 1, desk: '', artist: 'Daft Punk' }), 'Daft Punk');
+  assert.equal(caption({ id: 21, type: 1, desk: 'Original soundtrack', artist: 'Daft Punk' }), 'Original soundtrack');
+  assert.equal(caption({ id: 21, type: 1, desk: '', artist: '' }), '');
+  assert.equal(caption({ id: 21, type: 2, desk: '', artist: 'Daft Punk' }), 'Pulse');
+  const search = { showAlbumArtist: false };
+  assert.equal(caption({ id: 21, type: 1, desk: '', artist: 'Daft Punk' }, null, search), '');
+  assert.equal(caption({ id: 'ext_album_yandex_123', type: 1, desk: 'Daft Punk', artist: 'Daft Punk' }, null, search), '');
+  assert.equal(caption({ id: 21, type: 1, desk: 'Original soundtrack', artist: 'Daft Punk' }, null, search), 'Original soundtrack');
+});

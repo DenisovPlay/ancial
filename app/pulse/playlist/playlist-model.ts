@@ -2,6 +2,7 @@ import { decodeHtmlEntities } from '../../lib/convert';
 
 export type PulsePlaylistMeta = {
   artist?: string | null;
+  artists_ids?: string[] | string | null;
   creator?: string | null;
   desk?: string | null;
   genlist?: string | null;
@@ -212,12 +213,14 @@ export function resolvePulsePlaylistTitle(
 
 export function resolvePulsePlaylistDescription(
   card: {
+    artist?: string | null;
     id?: number | string | null;
     genlist?: string | null;
     desk?: string | null;
     type?: number | string | null;
   } | null | undefined,
   lang?: Record<string, string> | null,
+  { showAlbumArtist = true }: { showAlbumArtist?: boolean } = {},
 ): string {
   if (!card) return 'Pulse';
   const genlist = String(card.genlist ?? '').trim();
@@ -228,7 +231,14 @@ export function resolvePulsePlaylistDescription(
   if (genlist === 'Top' || id === '-1') return lang?.playlist_top_desc || 'Самые популярные треки Zypo Pulse.';
   if (genlist === 'New' || id === '-2') return lang?.playlist_new_desc || 'Новые треки Zypo Pulse.';
   if (Number(card.type) === 3) return lang?.playlist_favorites_desc || 'Ваши избранные треки в Zypo Pulse.';
-  return decodeHtmlEntities(String(card.desk ?? '').trim()) || 'Pulse';
+  const description = decodeHtmlEntities(String(card.desk ?? '').trim()).trim();
+  if (Number(card.type) === 1) {
+    const artist = decodeHtmlEntities(String(card.artist ?? '').trim()).trim();
+    // Older search responses sometimes put the artist into the description too.
+    if (!showAlbumArtist && description === artist) return '';
+    return description || (showAlbumArtist ? artist : '');
+  }
+  return description || 'Pulse';
 }
 
 export function getPulsePlaylistTrackParams(

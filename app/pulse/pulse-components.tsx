@@ -69,6 +69,7 @@ export type PulseTrack = {
 };
 
 export type PulsePlaylistCardData = {
+  artist?: string | null;
   creator?: string | null;
   desk?: string | null;
   genlist?: string | null;
@@ -352,6 +353,7 @@ export function PulsePlaylistTile({
   variant = 'compact',
   covers,
   showCoverTitle = false,
+  showAlbumArtist = true,
 }: {
   card: PulsePlaylistCardData;
   isPlaying: boolean;
@@ -361,11 +363,12 @@ export function PulsePlaylistTile({
   /** Подборки дня: вместо одной обложки — коллаж 2×2 из обложек первых треков. */
   covers?: string[];
   showCoverTitle?: boolean;
+  showAlbumArtist?: boolean;
 }) {
   const { lang } = useAuth();
   const coverUrl = getImageUrl(card.img, DEFAULT_TRACK_IMAGE);
   const title = resolvePulsePlaylistTitle(card, lang);
-  const description = resolvePulsePlaylistDescription(card, lang);
+  const description = resolvePulsePlaylistDescription(card, lang, { showAlbumArtist });
   const playButtonSize = variant === 'big' ? 'h-10 w-10 lg:h-14 lg:w-14' : 'h-10 w-10';
   const playIconSize = variant === 'big' ? 'h-6 w-6' : 'h-6 w-6';
   const titleWidth = variant === 'big' ? 'w-28 lg:w-32' : 'w-28';
@@ -404,7 +407,8 @@ export function PulsePlaylistTile({
       </button>
 
       <div className={cn(
-        'absolute inset-x-0 bottom-0 flex w-full items-end bg-gradient-to-t from-black via-black/90 to-transparent',
+        'absolute inset-x-0 bottom-0 flex w-full bg-gradient-to-t from-black via-black/90 to-transparent',
+        showCoverTitle || description ? 'items-end' : 'items-center',
         showCoverTitle
           ? 'pointer-events-none gap-0 px-3 pt-8 pb-3 transition-[padding,gap] duration-300 group-hover:gap-1 group-hover:p-1 group-has-[:focus-visible]:gap-1 group-has-[:focus-visible]:p-1 motion-reduce:transition-none lg:pt-12 lg:group-hover:gap-3 lg:group-hover:p-3 lg:group-has-[:focus-visible]:gap-3 lg:group-has-[:focus-visible]:p-3'
           : 'gap-1 p-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none lg:gap-3 lg:p-3',
@@ -443,7 +447,7 @@ export function PulsePlaylistTile({
               </div>
             </div>
           ) : (
-            <span className={descriptionTextClass}>{description}</span>
+            description ? <span className={descriptionTextClass}>{description}</span> : null
           )}
         </div>
       </div>

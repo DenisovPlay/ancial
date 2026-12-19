@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { cn } from '../../lib/cn';
 import { usePulseLayerTint } from '../player/use-pulse-tint';
-import { PALETTE_DEFAULT, effectiveAmp, paletteFromCss, initialWaveState, rgbCss, stepWave, waveOffset, waveTarget, type WaveState, type WaveTarget } from './wave-motion';
+import { drawWaveLiquid } from './wave-liquid';
+import { PALETTE_DEFAULT, effectiveAmp, paletteFromCss, paletteFromPageRgb, initialWaveState, rgbCss, stepWave, waveOffset, waveTarget, type Rgb, type WaveState, type WaveTarget } from './wave-motion';
 
 /**
  * Живой фон Вейва: три слоя волн на canvas. Движение и цвет задают только метаданные (играет ли, настроение/жанр
@@ -18,6 +19,21 @@ const LAYERS = [
   { base: 0.74, depth: 0.12, alpha: 0.24, amp: 0.6 },
 ] as const;
 const SEGMENTS = 48;
+/** Canvas 2D converts both HSL artwork and Tailwind's OKLCH tokens to the same sRGB. */
+function resolvePageRgb(element: HTMLElement, tone: string | null | undefined): Rgb | null {
+  if (!tone) return null;
+  const token = /^var\((--[\w-]+)\)$/.exec(tone)?.[1];
+  const color = token ? getComputedStyle(element).getPropertyValue(token).trim() : tone;
+  if (!color) return null;
+  const swatch = document.createElement('canvas');
+  swatch.width = swatch.height = 1;
+  const context = swatch.getContext('2d', { willReadFrequently: true });
+  if (!context) return null;
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+  return [r, g, b];
+}
 
 interface Props {
   playing: boolean;
@@ -25,11 +41,14 @@ interface Props {
   live: boolean;
   /** Обложка играющего трека — для подкраски «по обложке» (настройка «Цвет Pulse»). */
   artwork?: string;
+  /** Цвет подложки главной страницы: используется для варианта liquid. */
+  pageTone?: string | null;
   mood?: string;
   genre?: string;
   /** Меняется со сменой трека — запускает «перекат» */
   trackKey?: string | number;
   className?: string;
+  variant?: 'waves' | 'liquid';
 }
 
 function draw(ctx: CanvasRenderingContext2D, width: number, height: number, state: WaveState) {
@@ -52,13 +71,14 @@ function draw(ctx: CanvasRenderingContext2D, width: number, height: number, stat
   });
 }
 
-export default function WaveBackdrop({ playing, live, artwork, mood, genre, trackKey, className }: Props) {
+export default function WaveBackdrop({ playing, live, artwork, pageTone, mood, genre, trackKey, className, variant = 'waves' }: Props) {
   const tint = usePulseLayerTint(artwork, mood, Boolean(artwork));
   // Волны под цвет подкраски: по обложке — её оттенки, «не менять» — нейтральные, по настроению — палитра настроения.
-  const palette = useMemo(
-    () => (tint.mode === 'off' ? PALETTE_DEFAULT : tint.mode === 'cover' && tint.color ? paletteFromCss(tint.color) ?? undefined : undefined),
-    [tint.color, tint.mode],
-  );
+  const palette = useMemo(() => {
+    if (tint.mode === 'off') return PALETTE_DEFAULT;
+    if (tint.mode === 'cover' && tint.color) return paletteFromCss(tint.color) ?? undefined;
+    return undefined;
+  }, [tint.color, tint.mode]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const targetRef = useRef<WaveTarget>(waveTarget({ playing, mood, genre, palette }));
   const stateRef = useRef<WaveState | null>(null);
@@ -66,8 +86,11 @@ export default function WaveBackdrop({ playing, live, artwork, mood, genre, trac
 
   // Цель и «перекат» — в эффекте (не в рендере): рефы в теле компонента не пишем.
   useEffect(() => {
-    targetRef.current = waveTarget({ playing, mood, genre, palette });
-  }, [playing, mood, genre, palette]);
+    const canvas = canvasRef.current;
+    const rgb = variant === 'liquid' && canvas ? resolvePageRgb(canvas, pageTone) : null;
+    const nextPalette = variant === 'liquid' ? (rgb ? paletteFromPageRgb(rgb) : PALETTE_DEFAULT) : palette;
+    targetRef.current = waveTarget({ playing, mood, genre, palette: nextPalette });
+  }, [playing, mood, genre, palette, pageTone, variant]);
   useEffect(() => {
     if (lastTrackRef.current === trackKey) return;
     lastTrackRef.current = trackKey;
@@ -79,7 +102,11 @@ export default function WaveBackdrop({ playing, live, artwork, mood, genre, trac
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     const state = stateRef.current ?? (stateRef.current = initialWaveState(targetRef.current));
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const wide = window.matchMedia('(min-width: 64rem)');
+    const paint = variant === 'liquid'
+      ? (context: CanvasRenderingContext2D, width: number, height: number, next: WaveState) => drawWaveLiquid(context, width, height, next, wide.matches)
+      : draw;
     let width = 0;
     let height = 0;
     let frame = 0;
@@ -93,17 +120,18 @@ export default function WaveBackdrop({ playing, live, artwork, mood, genre, trac
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      draw(ctx, width, height, stateRef.current ?? state);
+      if (motion.matches) stateRef.current = initialWaveState(targetRef.current);
+      paint(ctx, width, height, stateRef.current ?? state);
     };
     const tick = (now: number) => {
       const dt = last ? (now - last) / 1000 : 0;
       last = now;
       stateRef.current = stepWave(stateRef.current ?? state, targetRef.current, dt);
-      draw(ctx, width, height, stateRef.current);
+      paint(ctx, width, height, stateRef.current);
       frame = requestAnimationFrame(tick);
     };
     const start = () => {
-      if (running || reduced || !live || document.visibilityState !== 'visible') return;
+      if (running || motion.matches || !live || document.visibilityState !== 'visible') return;
       running = true;
       last = 0;
       frame = requestAnimationFrame(tick);
@@ -114,23 +142,34 @@ export default function WaveBackdrop({ playing, live, artwork, mood, genre, trac
     };
     const onVisibility = () => (document.visibilityState === 'visible' ? start() : stop());
 
+    const onMotion = () => {
+      if (motion.matches) { stop(); resize(); }
+      else start();
+    };
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     document.addEventListener('visibilitychange', onVisibility);
+    motion.addEventListener('change', onMotion);
     start();
     return () => {
       stop();
       observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
+      motion.removeEventListener('change', onMotion);
     };
-  }, [live]);
+  }, [live, variant, palette, pageTone, mood, genre, playing]);
 
   return (
-    <div aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden bg-zinc-950', className)}>
-      {/* Тот же цвет, что у подложки страницы Pulse (обложка или настроение), плавная смена. */}
-      <div className={cn('absolute inset-0 transition-colors duration-1000', tint.className)} style={tint.style} />
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+    <div aria-hidden className={cn(
+      'pointer-events-none absolute',
+      variant === 'waves' ? 'inset-0 overflow-hidden bg-zinc-950' : 'inset-x-0 -inset-y-12 [mask-image:radial-gradient(ellipse_at_center,black_48%,transparent_95%)]',
+      className,
+    )}>
+      {variant === 'waves' ? (
+        <div className={cn('absolute inset-0 transition-colors duration-1000', tint.className)} style={tint.style} />
+      ) : null}
+      <canvas ref={canvasRef} className={cn('absolute inset-0 h-full w-full', variant === 'liquid' && 'blur-[16px] sm:blur-[22px]')} />
     </div>
   );
 }

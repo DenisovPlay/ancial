@@ -11,25 +11,34 @@ const subscribe = (listener: () => void) => {
   return () => { listeners.delete(listener); };
 };
 
-export function beginFavoriteRequest(id: string) {
-  if (!id || pending.has(id)) return false;
-  pending.add(id);
+type FavoriteKind = 'track' | 'playlist';
+
+const requestKey = (id: string, kind: FavoriteKind) => `${kind}:${id}`;
+
+export function beginFavoriteRequest(id: string, kind: FavoriteKind = 'track') {
+  const key = requestKey(id, kind);
+  if (!id || pending.has(key)) return false;
+  pending.add(key);
   emit();
   return true;
 }
 
-export function endFavoriteRequest(id: string) {
-  pending.delete(id);
-  emit();
+export function endFavoriteRequest(id: string, kind: FavoriteKind = 'track') {
+  if (pending.delete(requestKey(id, kind))) emit();
 }
 
-export function FavoriteIcon({ trackId, liked, size, likedClassName = 'fill-white' }: {
-  trackId: number | string;
-  liked: boolean;
-  size: string;
-  likedClassName?: string;
-}) {
-  const busy = useSyncExternalStore(subscribe, () => pending.has(String(trackId)), () => false);
+export function useFavoritePending(id: number | string, kind: FavoriteKind = 'track') {
+  return useSyncExternalStore(subscribe, () => pending.has(requestKey(String(id), kind)), () => false);
+}
+
+type FavoriteIconStyle = { liked: boolean; size: string; likedClassName?: string };
+
+export function FavoriteIcon({ trackId, ...style }: FavoriteIconStyle & { trackId: number | string }) {
+  const busy = useFavoritePending(trackId);
+  return <FavoriteStateIcon busy={busy} {...style} />;
+}
+
+export function FavoriteStateIcon({ busy, liked, size, likedClassName = 'fill-white' }: FavoriteIconStyle & { busy: boolean }) {
   const state = busy ? 'loading' : liked ? 'liked' : 'unliked';
   return (
     <span className={`relative inline-block shrink-0 ${size}`} aria-hidden="true">
