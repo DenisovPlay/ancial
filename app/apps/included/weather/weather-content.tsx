@@ -709,14 +709,14 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                                   height={20}
                                   alt="Yandex"
                                   className="h-5 w-auto shrink-0"
-                                  src="https://yastatic.net/s3/weather-frontend/front2/_next/static/media/ru_white.6900a042.svg"
+                                  src="/img/weather/yandex-ru-white.svg"
                                 />
                                 <AppImage
                                   width={80}
                                   height={20}
                                   alt="Weather"
                                   className="h-5 w-auto shrink-0"
-                                  src="https://yastatic.net/s3/weather-frontend/front2/_next/static/media/ru_white.43698d95.svg"
+                                  src="/img/weather/weather-ru-white.svg"
                                 />
                               </>
                             ) : (
@@ -726,14 +726,14 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                                   height={20}
                                   alt="Yandex"
                                   className="h-5 w-auto shrink-0"
-                                  src="https://yastatic.net/s3/weather-frontend/front2/_next/static/media/com_white.e2f9fd51.svg"
+                                  src="/img/weather/yandex-en-white.svg"
                                 />
                                 <AppImage
                                   width={80}
                                   height={20}
                                   alt="Weather"
                                   className="h-5 w-auto shrink-0"
-                                  src="https://yastatic.net/s3/weather-frontend/front2/_next/static/media/weather_white.138770f1.svg"
+                                  src="/img/weather/weather-en-white.svg"
                                 />
                               </>
                             )}
@@ -753,7 +753,7 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                             {lang?.weather_map || 'Precipitation map'}
                           </span>
                           <span className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] absolute bottom-3 right-3 z-[99] text-xs px-3 py-1.5 rounded-full text-white border border-white/20 flex items-center gap-1 group-hover:[--glass-tint:var(--color-blue-600)] group-hover:[--glass-alpha:0.8] transition-colors">
-                            <span>{langCode === 'en' ? 'Open interactive map' : 'Открыть интерактивную карту'}</span>
+                            <span>{lang?.weather_open_interactive_map || 'Открыть интерактивную карту'}</span>
                             <Icon name="IC-arrow-right" className="w-3.5 h-3.5 fill-none stroke-current stroke-[2]" />
                           </span>
                           <AppImage

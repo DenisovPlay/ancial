@@ -560,15 +560,13 @@ function FriendsContent() {
                 aria-selected={tab === item.id}
                 onClick={() => goTab(item.id)}
                 className={cn(
-                  'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 px-3 py-1.5 text-sm duration-300 active:scale-95',
-                  tab === item.id
-                    ? 'bg-zinc-800 text-white'
-                    : 'bg-zinc-900/60 text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-200',
+                  'glass-panel [--glass-alpha:0] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center gap-1.5 border border-zinc-600/30 active:scale-95 duration-300 rounded-full',
+                  tab === item.id ? 'bg-zinc-700/80 text-white shadow' : 'bg-zinc-900/20 text-zinc-300 hover:bg-zinc-700 hover:text-white',
                 )}
               >
-                <span>{lang?.[item.key] || item.fallback}</span>
+                {lang?.[item.key] || item.fallback}
                 {item.id === 'requests' && requestsCount > 0 ? (
-                  <span className="rounded-full bg-purple-500 px-1.5 py-0.5 text-xs font-medium leading-none text-white">{requestsCount}</span>
+                  <span className="rounded-full bg-purple-500 px-1.5 text-sm font-semibold leading-5 text-white">{requestsCount}</span>
                 ) : null}
               </button>
             ))}

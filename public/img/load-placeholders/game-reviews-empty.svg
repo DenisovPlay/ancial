@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <defs>
+    <linearGradient id="grad-body-game-reviews-outline" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="48%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+
+    <linearGradient id="grad-smear-game-reviews-outline" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="72%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1"/>
+    </linearGradient>
+
+    <linearGradient id="grad-rim-game-reviews-outline" x1="15%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="52%" stop-color="#FCD34D" stop-opacity="0.14"/>
+      <stop offset="84%" stop-color="#FFFFFF" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.76"/>
+    </linearGradient>
+
+    <filter id="filter-blur-game-reviews-outline" x="-55%" y="-35%" width="200%" height="170%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="9 1.6"/>
+    </filter>
+
+    <mask id="mask-smear-game-reviews-outline" maskUnits="userSpaceOnUse" x="-40" y="-20" width="240" height="180">
+      <rect x="-40" y="-20" width="240" height="180" fill="url(#grad-smear-game-reviews-outline)"/>
+    </mask>
+  </defs>
+
+  <g transform="translate(0 4) rotate(-14 110 68)">
+    <!-- Directional Motion Smear Trail (Outline) -->
+    <g mask="url(#mask-smear-game-reviews-outline)" filter="url(#filter-blur-game-reviews-outline)" fill="none" stroke="#F59E0B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M110 20 L123 48 L154 52 L131 73 L137 104 L110 88 L83 104 L89 73 L66 52 L97 48 Z" opacity="0.18" transform="translate(-26.1 -7.9)"/>
+      <path d="M110 20 L123 48 L154 52 L131 73 L137 104 L110 88 L83 104 L89 73 L66 52 L97 48 Z" opacity="0.36" transform="translate(-16.6 -5.0)"/>
+      <path d="M110 20 L123 48 L154 52 L131 73 L137 104 L110 88 L83 104 L89 73 L66 52 L97 48 Z" opacity="0.58" transform="translate(-8.1 -2.5)"/>
+    </g>
+
+    <!-- Main outline star -->
+    <path d="M110 20 L123 48 L154 52 L131 73 L137 104 L110 88 L83 104 L89 73 L66 52 L97 48 Z" fill="none" stroke="url(#grad-body-game-reviews-outline)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Glossy edge highlight -->
+    <path d="M110 20 L123 48 L154 52 L131 73 L137 104 L110 88 L83 104 L89 73 L66 52 L97 48 Z" fill="none" stroke="url(#grad-rim-game-reviews-outline)" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

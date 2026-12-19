@@ -40,32 +40,50 @@ type ReviewPage = {
 };
 
 const REVIEW_LIMIT = 1200;
-const labels = {
-  ru: {
-    title: 'Отзывы об игре',
-    loading: 'Загрузка отзывов…', unavailable: 'Не удалось загрузить отзывы.',
-    retry: 'Повторить', more: 'Ещё отзывы', recommend: 'Рекомендую', disapprove: 'Не рекомендую',
-    choice: 'Твоя рекомендация', form: 'Твой отзыв', save: 'Опубликовать отзыв', update: 'Сохранить отзыв',
-    remove: 'Удалить отзыв', cancel: 'Отмена', confirm: 'Да, удалить', deleteQuestion: 'Удалить твой отзыв?',
-    writeFailed: 'Не удалось обновить отзыв. Попробуй ещё раз.',
-  },
-  en: {
-    title: 'Game reviews',
-    loading: 'Loading reviews…', unavailable: 'Could not load reviews.',
-    retry: 'Try again', more: 'More reviews', recommend: 'Recommended', disapprove: 'Not recommended',
-    choice: 'Your recommendation', form: 'Your review', save: 'Post review', update: 'Save review',
-    remove: 'Delete review', cancel: 'Cancel', confirm: 'Yes, delete', deleteQuestion: 'Delete your review?',
-    writeFailed: 'Could not update your review. Try again.',
-  },
-  be: {
-    title: 'Водгукі аб гульні',
-    loading: 'Загрузка водгукаў…', unavailable: 'Не ўдалося загрузіць водгукі.',
-    retry: 'Паўтарыць', more: 'Яшчэ водгукі', recommend: 'Рэкамендую', disapprove: 'Не рэкамендую',
-    choice: 'Твая рэкамендацыя', form: 'Твой водгук', save: 'Апублікаваць водгук', update: 'Захаваць водгук',
-    remove: 'Выдаліць водгук', cancel: 'Скасаваць', confirm: 'Так, выдаліць', deleteQuestion: 'Выдаліць твой водгук?',
-    writeFailed: 'Не ўдалося абнавіць водгук. Паспрабуй яшчэ раз.',
-  },
-} as const;
+
+interface ReviewLabels {
+  title: string;
+  loading: string;
+  unavailable: string;
+  retry: string;
+  more: string;
+  recommend: string;
+  disapprove: string;
+  choice: string;
+  form: string;
+  save: string;
+  update: string;
+  remove: string;
+  cancel: string;
+  confirm: string;
+  deleteQuestion: string;
+  writeFailed: string;
+  empty: string;
+  emptyDesc: string;
+}
+
+function getReviewLabels(lang: Record<string, string> | null | undefined): ReviewLabels {
+  return {
+    title: lang?.apps_reviews_title || 'Отзывы об игре',
+    loading: lang?.apps_reviews_loading || 'Загрузка отзывов…',
+    unavailable: lang?.apps_reviews_unavailable || 'Не удалось загрузить отзывы.',
+    retry: lang?.apps_reviews_retry || 'Повторить',
+    more: lang?.apps_reviews_more || 'Ещё отзывы',
+    recommend: lang?.apps_reviews_recommend || 'Рекомендую',
+    disapprove: lang?.apps_reviews_disapprove || 'Не рекомендую',
+    choice: lang?.apps_reviews_choice || 'Твоя рекомендация',
+    form: lang?.apps_reviews_form || 'Твой отзыв',
+    save: lang?.apps_reviews_save || 'Опубликовать отзыв',
+    update: lang?.apps_reviews_update || 'Сохранить отзыв',
+    remove: lang?.apps_reviews_remove || 'Удалить отзыв',
+    cancel: lang?.apps_reviews_cancel || 'Отмена',
+    confirm: lang?.apps_reviews_confirm || 'Да, удалить',
+    deleteQuestion: lang?.apps_reviews_delete_question || 'Удалить твой отзыв?',
+    writeFailed: lang?.apps_reviews_write_failed || 'Не удалось обновить отзыв. Попробуй ещё раз.',
+    empty: lang?.apps_reviews_empty || 'Отзывов пока нет',
+    emptyDesc: lang?.apps_reviews_empty_desc || 'Будь первым, кто поделится впечатлением об игре.',
+  };
+}
 
 const endpoint = '/apps/GameReviews.php';
 const buttonClass = 'w-fit cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-medium transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50';
@@ -113,8 +131,8 @@ function RecommendationIcon({ recommended, compact = false }: { recommended: boo
 }
 
 export default function GameReviews({ appId }: { appId: number }) {
-  const { user, langCode, isLoading, isAuthenticated } = useAuth();
-  const copy = labels[langCode] ?? labels.ru;
+  const { user, lang, isLoading, isAuthenticated } = useAuth();
+  const copy = getReviewLabels(lang);
   if (isLoading && !isAuthenticated) return null;
   if (isLoading || (isAuthenticated && !user?.id)) return (
     <section aria-busy="true" className={reviewSectionClass}>
@@ -130,7 +148,7 @@ export default function GameReviews({ appId }: { appId: number }) {
 
 function GameReviewsContent({
   appId, cacheKey, copy, signedIn,
-}: { appId: number; cacheKey: string; copy: typeof labels[keyof typeof labels]; signedIn: boolean }) {
+}: { appId: number; cacheKey: string; copy: ReviewLabels; signedIn: boolean }) {
   const titleId = useId();
   const { lang } = useAuth();
   const { showNote } = useNotification();
@@ -396,6 +414,14 @@ function GameReviewsContent({
             );
           })}
         </ul>
+      ) : signedIn && page && !readFailed ? (
+        <div className="flex flex-col items-center justify-center gap-3 py-6 text-center select-none">
+          <AppImage skeleton={false} width={180} height={140} src="/img/load-placeholders/game-reviews-empty.svg" alt="" className="h-auto w-36 shrink-0 object-contain" />
+          <div className="flex flex-col gap-0.5 w-full">
+            <span className="text-base text-zinc-200 w-full text-center font-black">{copy.empty}</span>
+            <span className="text-sm text-zinc-400 w-full text-center font-medium">{copy.emptyDesc}</span>
+          </div>
+        </div>
       ) : null}
       {fresh && page?.next_before ? (
         <div ref={scrollSupported ? paginationRef : undefined} className="flex flex-col items-center gap-3">

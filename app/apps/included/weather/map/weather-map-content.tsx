@@ -36,7 +36,7 @@ export default function WeatherMapContent({ hideHeaderBackButton = false }: Weat
 
   const initialLat = parseFloat(searchParams.get('lat') || '55.7558');
   const initialLon = parseFloat(searchParams.get('lon') || '37.6173');
-  const cityName = searchParams.get('city') || (langCode === 'en' ? 'Weather Map' : 'Карта осадков');
+  const cityName = searchParams.get('city') || lang?.weather_map || 'Карта осадков';
   const cityTemp = searchParams.get('temp');
 
   const modeParam = searchParams.get('mode');
@@ -407,7 +407,7 @@ export default function WeatherMapContent({ hideHeaderBackButton = false }: Weat
             className="glass-panel [--glass-alpha:0.8] pointer-events-auto flex items-center gap-2 px-4 py-2 rounded-full border border-zinc-600/40 text-white font-medium shadow-lg transition-transform active:scale-95 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] cursor-pointer"
           >
             <Icon name="IC-arrow-left" className="w-5 h-5 fill-none stroke-current stroke-[2.5]" strokeLinecap="round" strokeLinejoin="round" />
-            <span>{lang?.save ? (langCode === 'en' ? 'Back' : 'Назад') : 'Назад'}</span>
+            <span>{lang?.back || 'Назад'}</span>
           </button>
         </div>
       )}

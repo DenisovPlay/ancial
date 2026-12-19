@@ -154,29 +154,59 @@ function NotificationRowComponent({ highlighted, lang, langCode, notification, o
           {actionIds.size > 0 ? (
             <div className="pointer-events-auto flex flex-wrap gap-3 pt-1">
               {actionIds.has('accept') ? (
-                <button type="button" onClick={() => onAction(notification, 'accept')} className={cn('flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-white duration-300 active:scale-95', isCall ? 'bg-lime-600 hover:bg-lime-500' : 'bg-purple-600 hover:bg-purple-500')}>
-                  {isCall ? <Icon name="IC-call" className="h-4 w-4 fill-white" /> : null}
+                <button
+                  type="button"
+                  onClick={() => onAction(notification, 'accept')}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors duration-300 active:scale-95',
+                    isCall
+                      ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                      : 'border-purple-500/30 bg-purple-500/20 text-purple-200 hover:bg-purple-500/30',
+                  )}
+                >
+                  {isCall ? <Icon name="IC-call" className="h-4 w-4 fill-current" /> : null}
                   {lang?.notif_accept || 'Принять'}
                 </button>
               ) : null}
               {actionIds.has('decline') ? (
-                <button type="button" onClick={() => onAction(notification, 'decline')} className={cn('flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold duration-300 active:scale-95', isCall ? 'bg-red-600 text-white hover:bg-red-500' : 'border border-zinc-600/30 bg-zinc-800 text-zinc-200 hover:bg-zinc-700')}>
-                  {isCall ? <Icon name="IC-call-end" className="h-4 w-4 fill-white" /> : null}
+                <button
+                  type="button"
+                  onClick={() => onAction(notification, 'decline')}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors duration-300 active:scale-95',
+                    isCall
+                      ? 'border-red-500/30 bg-red-500/15 text-red-300 hover:bg-red-500/25'
+                      : 'border-zinc-600/30 bg-zinc-800/80 text-zinc-200 hover:bg-zinc-700',
+                  )}
+                >
+                  {isCall ? <Icon name="IC-call-end" className="h-4 w-4 fill-current" /> : null}
                   {lang?.notif_decline || 'Отклонить'}
                 </button>
               ) : null}
               {actionIds.has('callback') && href ? (
-                <Link href={href} className="cursor-pointer rounded-full bg-lime-600 px-4 py-2 text-sm font-semibold text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-lime-500 active:scale-95">
+                <Link
+                  href={href}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-sm font-medium text-emerald-300 transition-colors duration-300 hover:bg-emerald-500/25 active:scale-95"
+                >
+                  <Icon name="IC-call" className="h-4 w-4 fill-current" />
                   {lang?.notif_callback || 'Перезвонить'}
                 </Link>
               ) : null}
               {actionIds.has('confirm') ? (
-                <button type="button" onClick={() => onAction(notification, 'confirm')} className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm font-semibold text-zinc-200 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95">
+                <button
+                  type="button"
+                  onClick={() => onAction(notification, 'confirm')}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 bg-zinc-800/80 px-3 py-1.5 text-sm font-medium text-zinc-200 transition-colors duration-300 hover:bg-zinc-700 active:scale-95"
+                >
                   {lang?.notif_its_me || 'Это я'}
                 </button>
               ) : null}
               {actionIds.has('deny') ? (
-                <button type="button" onClick={() => onAction(notification, 'deny')} className="cursor-pointer rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500 active:scale-95">
+                <button
+                  type="button"
+                  onClick={() => onAction(notification, 'deny')}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/15 px-3 py-1.5 text-sm font-medium text-red-300 transition-colors duration-300 hover:bg-red-500/25 active:scale-95"
+                >
                   {lang?.notif_not_me || 'Это не я'}
                 </button>
               ) : null}
