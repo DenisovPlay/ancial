@@ -7,7 +7,6 @@ import { useAuth } from '../../context/AuthContext';
 import { usePulsePlayer } from '../../context/PulsePlayerContext';
 import { AncialAPI } from '../../lib/api-v2';
 import { readPulseJsonCache, writePulseJsonCache } from '../pulse-cache';
-import { getPulseBuiltinPlaylistCover } from '../playlist/playlist-model';
 import { PulsePlaylistTile, PulseScrollSection, PulseSectionTitle } from '../pulse-components';
 
 export interface PulseDailyCard {
@@ -55,7 +54,7 @@ export default function PulseDailyRow() {
             <PulsePlaylistTile
               key={card.slot}
               showCoverTitle
-              card={{ id: card.id, genlist, type: 4, name: lang?.[card.title_key] || card.title_key, creator: 'Pulse', img: card.cover || getPulseBuiltinPlaylistCover(card.id) }}
+              card={{ id: card.id, genlist, type: 4, name: lang?.[card.title_key] || card.title_key, creator: 'Pulse', img: card.cover }}
               isPlaying={currentCollectionId === genlist && isPlaying}
               onOpen={() => router.push(`/pulse/playlist/${card.id}`)}
               onPlay={() => void playGenlist(genlist)}

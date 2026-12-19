@@ -130,7 +130,9 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   const playlistActive = currentCollectionId === playlistPlayTarget.id && isPlaying;
   const playlistTitle = getPlaylistTitle(playlistId, playlist, tracks, lang);
   const playlistArtist = decodeHtmlEntities(playlist?.artist);
-  const playlistCover = (dailyKey && daily?.key === dailyKey ? daily.cover : null) || getPlaylistCover(playlistId, playlist, tracks);
+  const playlistCover = getPulseDailySlot(playlistId)
+    ? (dailyKey && daily?.key === dailyKey ? daily.cover : null)
+    : getPlaylistCover(playlistId, playlist, tracks);
   const playlistDescription = decodeHtmlEntities(playlist?.desk);
   const playlistLikes = normalizeText(String(playlist?.likes ?? '0')) || '0';
   const canUploadTrack = canUploadToPulseFavoritesPlaylist(playlistId, playlist);
