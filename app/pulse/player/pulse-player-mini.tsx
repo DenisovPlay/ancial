@@ -402,13 +402,14 @@ export function PulsePlayerMini({
       ) : null}
 
         {/* prev/next — только десктоп; на телефонах треки листаются свайпом */}
-        <button type="button" onClick={onPrevTrack} disabled={isFollower} className={cn(MINI_ICON_BUTTON, docked ? 'h-8 w-8' : 'h-10 w-10')}>
+        <button type="button" onClick={onPrevTrack} aria-label={lang?.pulse_prev_track || 'Предыдущий трек'} disabled={isFollower} className={cn(MINI_ICON_BUTTON, docked ? 'h-8 w-8' : 'h-10 w-10')}>
           <Icon name="IC-moveback" className={cn('fill-white', docked ? 'h-6 w-6' : 'h-7 w-7')} />
         </button>
 
         <button
           type="button"
           onClick={onTogglePlay}
+          aria-label={isPlaying ? (lang?.pulse_wave_pause || 'Пауза') : (lang?.pulse_wave_play || 'Включить')}
           className={cn(
             'flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 active:scale-95 lg:bg-[var(--play-tint,var(--color-purple-500))] lg:shadow lg:hover:brightness-110',
             !docked && 'lg:h-12 lg:w-12',
@@ -418,7 +419,7 @@ export function PulsePlayerMini({
           <Icon name={isPlaying ? 'IC-pause' : 'IC-play'} className={cn('h-7 w-7 fill-white', docked ? 'lg:h-6 lg:w-6' : 'lg:h-8 lg:w-8')} />
         </button>
 
-        <button type="button" onClick={onNextTrack} disabled={isFollower} className={cn(MINI_ICON_BUTTON, docked ? 'h-8 w-8' : 'h-10 w-10')}>
+        <button type="button" onClick={onNextTrack} aria-label={lang?.pulse_next_track || 'Следующий трек'} disabled={isFollower} className={cn(MINI_ICON_BUTTON, docked ? 'h-8 w-8' : 'h-10 w-10')}>
           <Icon name="IC-moveforward" className={cn('fill-white', docked ? 'h-6 w-6' : 'h-7 w-7')} />
         </button>
       </div>

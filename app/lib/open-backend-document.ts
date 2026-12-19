@@ -14,7 +14,7 @@ export type AppDocumentDetail = { html: string; title: string };
  */
 export async function openBackendDocument(path: string, title: string): Promise<void> {
   if (!IS_NATIVE_APP) {
-    window.open(path, '_blank');
+    window.open(path, '_blank', 'noopener');
     return;
   }
   const response = await backendFetch(path);

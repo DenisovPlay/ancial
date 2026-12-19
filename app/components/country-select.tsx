@@ -9,6 +9,7 @@ interface CountrySelectProps {
   id?: string;
   name?: string;
   label?: string;
+  ariaLabel?: string;
   value: string;
   onChange: (code: string) => void;
   disabled?: boolean;
@@ -17,7 +18,7 @@ interface CountrySelectProps {
 }
 
 /** Выбор страны — наш выпадающий список с поиском по названию. */
-export default function CountrySelect({ id, label, value, onChange, disabled = false, placeholder }: CountrySelectProps) {
+export default function CountrySelect({ id, label, ariaLabel, value, onChange, disabled = false, placeholder }: CountrySelectProps) {
   const { lang } = useAuth();
   const locale = lang?.langname || 'ru';
   const options = useMemo(() => getCountryOptions(locale), [locale]);
@@ -35,6 +36,7 @@ export default function CountrySelect({ id, label, value, onChange, disabled = f
     <SelectDropdown
       id={id}
       label={label}
+      ariaLabel={ariaLabel}
       disabled={disabled}
       value={matched ? matched.code : trimmed}
       onChange={onChange}

@@ -1,4 +1,5 @@
 export const be: Record<string, string> = {
+    "chat_send_unconfirmed": "Дастаўка не пацверджаная",
     "chat_search_messages": "Пошук па паведамленнях",
     "chat_search_action": "Пошук",
     "chat_search_placeholder": "Увядзіце тэкст паведамлення",

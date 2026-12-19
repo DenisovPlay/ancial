@@ -915,16 +915,18 @@ export class AncialAPI {
     reply_to?: number | null;
     media_ids?: number[];
     forward_id?: number;
+    client_token?: string;
   }): Promise<T> {
     const body = new FormData();
     const query = new URLSearchParams();
 
-    const { di_id, message, img, sticker, reply_to, media_ids, forward_id } = params;
+    const { di_id, message, img, sticker, reply_to, media_ids, forward_id, client_token } = params;
 
     body.set('di_id', String(di_id));
     if (message !== undefined) body.set('message', message);
     if (reply_to) body.set('reply_to', String(reply_to));
     if (forward_id) body.set('forward_id', String(forward_id));
+    if (client_token) body.set('client_token', client_token);
 
     // img и sticker — legacy-параметры, идут в query string
     if (img !== undefined) query.set('img', String(img));
@@ -936,7 +938,8 @@ export class AncialAPI {
     }
 
     const queryString = query.toString();
-    const url = queryString ? `/messages/SendMessage.php?${queryString}` : '/messages/SendMessage.php';
+    const endpoint = client_token ? '/messages/SendReliableMessage.php' : '/messages/SendMessage.php';
+    const url = queryString ? `${endpoint}?${queryString}` : endpoint;
 
     return this.request<T>(url, { method: 'POST', body });
   }

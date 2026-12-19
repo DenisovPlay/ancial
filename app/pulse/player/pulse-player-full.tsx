@@ -368,6 +368,7 @@ export function PulsePlayerFull({
           style={{ backgroundColor: tint ? `color-mix(in srgb, ${tint} 40%, transparent)` : 'transparent' }}
         />
         <PulsePlayerFullHeader
+          lang={lang}
           albumLabel={albumLabel}
           canOpenAlbum={canOpenAlbum}
           onClose={onClose}

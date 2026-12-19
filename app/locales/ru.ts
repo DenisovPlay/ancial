@@ -1,4 +1,5 @@
 export const ru: Record<string, string> = {
+    "chat_send_unconfirmed": "Отправка не подтверждена",
     "chat_search_messages": "Поиск по сообщениям",
     "chat_search_action": "Поиск",
     "chat_search_placeholder": "Введите текст сообщения",

@@ -17,6 +17,9 @@ import { useIsClient } from '../lib/use-is-client';
 import { useChatWindow } from './lib/use-chat-window';
 import { linkedCommunityPath } from './lib/group-info-actions';
 import { useDialogDraft } from './lib/use-dialog-draft';
+import { hasUnreadyChatAttachments } from './lib/chat-attachment-state';
+import { markDialogRead } from './lib/dialog-unread';
+import { allocateChatSendIdentity, readChatOutbox, writeChatOutbox, type QueuedChatSend } from './lib/chat-outbox';
 import { useDialogDraftPreviews } from './lib/use-dialog-draft-previews';
 
 import Modal from '../components/modal';
@@ -209,6 +212,10 @@ export default function MessagesContent() {
   const authUserImage = normalizeAssetUrl(user?.img, FALLBACK_AVATAR);
 
   const [dialogs, setDialogs] = useState<DialogListItem[]>([]);
+  const dialogsSnapshotRef = useRef<DialogListItem[]>([]);
+  useEffect(() => {
+    dialogsSnapshotRef.current = dialogs;
+  }, [dialogs]);
   const [dialogsLoading, setDialogsLoading] = useState(true);
   const [dialogsError, setDialogsError] = useState('');
   const [selectedDialog, setSelectedDialog] = useState<DialogMeta | null>(null);
@@ -217,6 +224,27 @@ export default function MessagesContent() {
   const [dialogLoading, setDialogLoading] = useState(false);
   const [dialogError, setDialogError] = useState('');
   const [messages, setMessages] = useState<DialogMessage[]>([]);
+  const [outbox, setOutbox] = useState<Record<string, QueuedChatSend>>({});
+  const [outboxUserId, setOutboxUserId] = useState(0);
+  useEffect(() => {
+    if (!currentUserId) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      let saved: Record<string, QueuedChatSend> = {};
+      try { saved = readChatOutbox(window.sessionStorage, currentUserId); } catch { /* storage unavailable */ }
+      setOutbox((entries) => ({ ...saved, ...entries }));
+      setOutboxUserId(currentUserId);
+    });
+    return () => { active = false; };
+  }, [currentUserId]);
+  useEffect(() => {
+    if (!currentUserId || currentUserId !== outboxUserId) return;
+    try { writeChatOutbox(window.sessionStorage, currentUserId, outbox); } catch { /* storage unavailable */ }
+  }, [currentUserId, outboxUserId, outbox]);
+  const sendingTokens = useRef(new Set<string>());
+  const lastLocalSendId = useRef(0);
+
   const messagesRef = useRef<DialogMessage[]>(messages);
   useEffect(() => {
     messagesRef.current = messages;
@@ -246,6 +274,7 @@ export default function MessagesContent() {
   const savedDialogEnsuredRef = useRef(false);
   const [attachedImages, setAttachedImages] = useState<AttachedChatImage[]>([]);
   const hasUploadingAttachments = attachedImages.some((attachment) => attachment.uploading);
+  const hasUnreadyAttachments = hasUnreadyChatAttachments(attachedImages);
   const [isDraggingOverChat, setIsDraggingOverChat] = useState(false);
   const [uploadingDialogBackground, setUploadingDialogBackground] = useState(false);
   const [wallpaperPreview, setWallpaperPreview] = useState<ChatWallpaperPreview | null>(null);
@@ -414,7 +443,36 @@ export default function MessagesContent() {
   const currentMessageCacheKeyRef = useRef('');
   const cancelledMessageIdsRef = useRef<Set<number>>(new Set());
 
-  const timelineItems = useMemo(() => buildTimelineItems(messages, lang), [messages, lang]);
+  const confirmedSendTokens = useMemo(() => new Set(messages.map(message => message.client_token).filter(Boolean)), [messages]);
+  const timelineItems = useMemo(() => {
+    const dialogId = toNumber(selectedDialog?.id);
+    const local = Object.values(outbox).filter(entry =>
+      entry.payload.di_id === dialogId &&
+      Number(entry.optimistic.sender_id) === currentUserId &&
+      !confirmedSendTokens.has(entry.payload.client_token)
+    );
+    return buildTimelineItems(local.length ? [...messages, ...local.map(entry => ({
+      ...entry.optimistic,
+      sendFailed: entry.phase === 'failed',
+    }))] : messages, lang);
+  }, [confirmedSendTokens, currentUserId, lang, messages, outbox, selectedDialog?.id]);
+
+  useEffect(() => {
+    // A server echo can arrive even when the response to SendMessage is lost.
+    if (!confirmedSendTokens.size) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setOutbox((entries) => {
+        const tokens = Object.keys(entries).filter(token => confirmedSendTokens.has(token));
+        if (!tokens.length) return entries;
+        const next = { ...entries };
+        for (const token of tokens) delete next[token];
+        return next;
+      });
+    });
+    return () => { active = false; };
+  }, [confirmedSendTokens]);
   const timelineRowIds = useMemo(
     () => timelineItems.map((item) => (item.kind === 'separator' ? `sep:${item.dayKey}` : `msg:${getMessageId(item.message)}`)),
     [timelineItems],
@@ -792,7 +850,9 @@ export default function MessagesContent() {
 
     const dialogCache = getDialogsCache();
     if (!force && dialogCache) {
-      setDialogs(applyCachedDialogs(dialogCache.dialogs));
+      const cachedDialogs = applyCachedDialogs(dialogCache.dialogs);
+      dialogsSnapshotRef.current = cachedDialogs;
+      setDialogs(cachedDialogs);
       setDialogsLoading(false);
     }
 
@@ -839,6 +899,7 @@ export default function MessagesContent() {
         return d;
       });
 
+      dialogsSnapshotRef.current = nextDialogs;
       setDialogs(nextDialogs);
       setDialogsError('');
       setDialogsLoading(false);
@@ -1121,6 +1182,7 @@ export default function MessagesContent() {
    * сначала переносим окно к нему и ждём отрисовки. false — сообщения в ленте нет.
    */
   const scrollToLoadedMessage = (replyToId: string | number) => {
+    const session = dialogSessionRef.current;
     const targetId = `msg-${replyToId}`;
     const highlight = (el: HTMLElement) => {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1144,6 +1206,7 @@ export default function MessagesContent() {
     if (!chatWindow.reveal(`msg:${replyToId}`)) return false;
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
+        if (session !== dialogSessionRef.current) return;
         const revealed = document.getElementById(targetId);
         if (revealed) highlight(revealed);
       });
@@ -1222,10 +1285,11 @@ export default function MessagesContent() {
 
     if (found) {
       setTimeout(() => {
-        scrollToLoadedMessage(replyToId);
+        if (session === dialogSessionRef.current) scrollToLoadedMessage(replyToId);
       }, 100);
     }
     } catch (error) {
+      if (session !== dialogSessionRef.current) return;
       console.error('Failed to find message', error);
       showNote({ content: lang?.failed_to_load_dialog || 'Не удалось загрузить диалог', type: 'error', time: 5 });
     } finally {
@@ -1234,40 +1298,21 @@ export default function MessagesContent() {
   };
 
   const clearDialogUnreadLocally = (targetIdOrHash: number | string) => {
-    setDialogs((currentDialogs) => {
-      let unreadDelta = 0;
-      const updated = currentDialogs.map((dialog) => {
-        const isMatch = typeof targetIdOrHash === 'number'
-          ? Number(dialog.id) === targetIdOrHash
-          : normalizeHash(dialog.hash) === normalizeHash(String(targetIdOrHash));
+    const target = typeof targetIdOrHash === 'number' ? targetIdOrHash : normalizeHash(targetIdOrHash);
+    if (!target) return;
+    const matches = (dialog: DialogListItem) => typeof target === 'number'
+      ? Number(dialog.id) === target
+      : normalizeHash(dialog.hash) === target;
+    const updated = markDialogRead(dialogsSnapshotRef.current, matches);
+    if (updated.unread === 0) return;
 
-        if (isMatch) {
-          const count = Number(dialog.unread_count ?? dialog.unread ?? 0);
-          if (count > 0) {
-            unreadDelta = count;
-          }
-          return {
-            ...dialog,
-            unread_count: 0,
-            unread: 0,
-            status: 1,
-          };
-        }
-        return dialog;
-      });
-
-      writeDialogsCache(updated);
-
-      if (unreadDelta > 0) {
-        window.dispatchEvent(
-          new CustomEvent('ancial:unread_update', {
-            detail: { type: 'messages_decrement', amount: unreadDelta }
-          })
-        );
-      }
-
-      return updated;
-    });
+    // Mark synchronously before announcing the delta: opening the same chat twice must not subtract twice.
+    dialogsSnapshotRef.current = updated.dialogs;
+    setDialogs((current) => markDialogRead(current, matches).dialogs);
+    writeDialogsCache(updated.dialogs);
+    window.dispatchEvent(new CustomEvent('ancial:unread_update', {
+      detail: { type: 'messages', delta: -updated.unread },
+    }));
   };
 
   const loadDialogByHash = async (hash: string, session: number) => {
@@ -1635,7 +1680,8 @@ export default function MessagesContent() {
       refreshTimer = window.setTimeout(() => void loadDialogs({ force: true }), 400);
     };
     const handleUnread = (event: Event) => {
-      if ((event as CustomEvent<{ type?: string }>).detail?.type === 'messages') refreshSoon();
+      const detail = (event as CustomEvent<{ type?: string; delta?: number }>).detail;
+      if (detail?.type === 'messages' && (detail.delta ?? 1) > 0) refreshSoon();
     };
     // Вернулись на вкладку или переподключились — могли что-то пропустить.
     const handleVisible = () => {
@@ -1690,6 +1736,7 @@ export default function MessagesContent() {
     void loadDialogByHash(routeHash, session);
 
     return () => {
+      dialogSessionRef.current += 1;
       teardownWs();
     };
     // The dialog session is driven by auth/hash changes; helpers read current refs/state.
@@ -1821,6 +1868,16 @@ export default function MessagesContent() {
     if (!messageId) return;
 
     const numericMessageId = Number(messageId);
+    const token = message.client_token;
+    if (message.isSending && token && outbox[token]) {
+      if (sendingTokens.current.has(token)) cancelledMessageIdsRef.current.add(numericMessageId);
+      setOutbox((entries) => {
+        const next = { ...entries };
+        delete next[token];
+        return next;
+      });
+      return;
+    }
 
     if (message.isSending || !isRealMessageId(numericMessageId)) {
       if (numericMessageId) {
@@ -2042,6 +2099,7 @@ export default function MessagesContent() {
         targetId: currentDialogIdRef.current || undefined,
       })
         .then((result) => {
+          if (!(Number(result.media_id) > 0)) throw new Error('Upload did not return a media ID');
           setAttachedImages((prev) =>
             prev.map((item) =>
               item.id === id
@@ -2318,18 +2376,16 @@ export default function MessagesContent() {
       return;
     }
 
-    if (hasUploadingAttachments) return;
+    if (hasUnreadyAttachments) return;
 
     const currentAttached = [...attachedImages];
     const currentReplyingTo = replyingTo;
-    const tempId = Date.now();
-
-    // Новая система: собираем media_ids и optimistic attachments (без HTML-тегов)
-    const readyAttachments = currentAttached.filter((att) => att.uploadedMediaId);
-    const mediaIds = readyAttachments.map((att) => att.uploadedMediaId!);
-    const optimisticAttachments = readyAttachments.map((att) => ({
+    const { id: tempId, token, timestamp } = allocateChatSendIdentity(lastLocalSendId.current);
+    lastLocalSendId.current = tempId;
+    const mediaIds = currentAttached.map(att => att.uploadedMediaId!);
+    const optimisticAttachments = currentAttached.map(att => ({
       media_id: att.uploadedMediaId!,
-      url: att.previewUrl, // blob URL — для немедленного рендера до ответа сервера
+      url: att.uploadedUrl || `/api/V2/media/Image.php?id=${att.uploadedMediaId}`,
     }));
 
     const optimisticMsg: DialogMessage = {
@@ -2337,8 +2393,9 @@ export default function MessagesContent() {
       dialog_id: dialogId,
       sender_id: currentUserId,
       message: nextValue ? escapeHtml(nextValue) : '',
-      date: new Date().toISOString(),
+      date: timestamp,
       isSending: true,
+      client_token: token,
       reply_to: currentReplyingTo ? currentReplyingTo.id : null,
       reply_author: currentReplyingTo ? currentReplyingTo.sender_id : null,
       reply_msg: currentReplyingTo ? currentReplyingTo.message : null,
@@ -2347,69 +2404,76 @@ export default function MessagesContent() {
       attachments: optimisticAttachments.length > 0 ? optimisticAttachments : null,
     };
 
-    // Освобождаем blob URL только после того как сообщение ушло на сервер
-    // (не здесь — иначе оптимистичное изображение исчезнет до ответа)
+    const entry: QueuedChatSend = {
+      payload: {
+        di_id: dialogId,
+        message: optimisticMsg.message || '',
+        media_ids: mediaIds.length ? mediaIds : undefined,
+        ...(currentReplyingTo ? { reply_to: Number(currentReplyingTo.id) } : {}),
+        client_token: token,
+      },
+      optimistic: optimisticMsg,
+      phase: 'sending',
+    };
+
+    // The upload is complete; the outbox can render the uploaded media without retaining local blobs.
+    currentAttached.forEach(att => { if (att.previewUrl.startsWith('blob:')) URL.revokeObjectURL(att.previewUrl); });
     setAttachedImages([]);
     setComposerText('');
     setReplyingTo(null);
     scrollToLatest();
-    setMessages((prev) => [...prev, optimisticMsg]);
+    void transmitChatMessage(entry);
+  };
 
-    // Fire-and-forget: don't block the input — send in background
-    (async () => {
-      try {
-        if (cancelledMessageIdsRef.current.has(tempId)) {
-          // Освобождаем blob URL при отмене
-          currentAttached.forEach((a) => { if (a.previewUrl.startsWith('blob:')) URL.revokeObjectURL(a.previewUrl); });
-          return;
-        }
-        const res = await AncialAPI.sendMessage<{ msg_id?: number; data?: { msg_id?: number } }>({
-          di_id: dialogId,
-          message: nextValue ? escapeHtml(nextValue) : '',
-          media_ids: mediaIds.length > 0 ? mediaIds : undefined,
-          ...(currentReplyingTo ? { reply_to: Number(currentReplyingTo.id) } : {}),
-        });
-
-        const sentMsgId = res?.msg_id || res?.data?.msg_id;
-
-        // Пока сообщение летело, его могли «удалить» из чата — тогда стираем на сервере.
-        if (cancelledMessageIdsRef.current.has(tempId)) {
-          if (sentMsgId) {
-            void AncialAPI.messageAction('delete', { msg_id: sentMsgId });
-          }
-          return;
-        }
-
-        // Повышаем оптимистичную копию на месте (temp-id -> реальный id),
-        // пузырь не исчезает из списка и не моргает перед приходом серверной версии.
-        if (sentMsgId) {
-          setMessages((prev) =>
-            prev.map((m) =>
-              Number(getMessageId(m)) === Number(tempId)
-                ? { ...m, id: sentMsgId, isSending: false }
-                : m
-            )
-          );
-        }
-
-        await loadMessagesNewer(dialogSessionRef.current);
-        await loadDialogs({ force: true });
-      } catch (error) {
-        if (cancelledMessageIdsRef.current.has(tempId)) {
-          return;
-        }
-        console.error('Failed to send message', error);
-        notify({
-          content: lang?.somethingwrong || 'Произошла ошибка =(',
-          type: 'error',
-        });
-      } finally {
-        // Освобождаем blob URL — к этому моменту сообщение либо принято сервером, либо удалено из списка
-        currentAttached.forEach((a) => { if (a.previewUrl.startsWith('blob:')) URL.revokeObjectURL(a.previewUrl); });
+  const transmitChatMessage = async (entry: QueuedChatSend) => {
+    const token = entry.payload.client_token;
+    if (sendingTokens.current.has(token)) return;
+    sendingTokens.current.add(token);
+    setOutbox((entries) => ({ ...entries, [token]: { ...entry, phase: 'sending' } }));
+    const tempId = Number(entry.optimistic.id);
+    let sentId: number;
+    try {
+      const result = await AncialAPI.sendMessage<{ msg_id?: number; data?: { msg_id?: number } }>(entry.payload);
+      sentId = Number(result?.msg_id || result?.data?.msg_id);
+      if (!(sentId > 0)) throw new Error('Message response is missing its ID');
+    } catch (error) {
+      if (cancelledMessageIdsRef.current.has(tempId)) {
         cancelledMessageIdsRef.current.delete(tempId);
-        setMessages((prev) => prev.filter((m) => Number(getMessageId(m)) !== Number(tempId)));
+      } else {
+        console.error('Failed to send message', error);
+        setOutbox((entries) => entries[token]
+          ? { ...entries, [token]: { ...entry, phase: 'failed' } }
+          : entries);
       }
-    })();
+      return;
+    } finally {
+      sendingTokens.current.delete(token);
+    }
+
+    if (cancelledMessageIdsRef.current.delete(tempId)) {
+      void AncialAPI.messageAction('delete', { msg_id: sentId }).catch((error: unknown) => console.error('Failed to cancel sent message', error));
+      return;
+    }
+    setOutbox((entries) => {
+      if (!entries[token]) return entries;
+      const next = { ...entries };
+      delete next[token];
+      return next;
+    });
+    if (currentDialogIdRef.current === entry.payload.di_id) {
+      setMessages((messages) => messages.some(message => Number(getMessageId(message)) === sentId)
+        ? messages
+        : [...messages, { ...entry.optimistic, id: sentId, isSending: false }]);
+      void loadMessagesNewer(dialogSessionRef.current);
+    }
+    void loadDialogs({ force: true });
+  };
+
+  const retryChatSend = (message: DialogMessage) => {
+    const entry = message.client_token ? outbox[message.client_token] : undefined;
+    if (!canUseComposer || !entry || entry.phase !== 'failed' ||
+        entry.payload.di_id !== currentDialogIdRef.current || Number(entry.optimistic.sender_id) !== currentUserId) return;
+    void transmitChatMessage(entry);
   };
 
   const handleStickerSend = async (stickerName: string) => {
@@ -2705,17 +2769,15 @@ export default function MessagesContent() {
                     <div className="glass-input [--glass-sat:2] flex items-center justify-center border border-zinc-600/30 rounded-full w-full p-1 h-12 z-[11]">
                       <input
                         className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
+                        aria-label={lang?.search_chats_placeholder || 'Поиск диалогов'}
                         placeholder={lang?.search_chats_placeholder || 'Поиск диалогов...'}
                         type="text"
                         value={dialogSearchQuery}
                         onChange={(e) => setDialogSearchQuery(e.target.value)}
                       />
-                      <button
-                        type="button"
-                        className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700/50 border border-transparent hover:border-zinc-600/30"
-                      >
+                      <span aria-hidden="true" className="shrink-0 w-10 h-10 flex items-center justify-center">
                         <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
-                      </button>
+                      </span>
                     </div>
                     <div
                       ref={filterTabsRef}
@@ -3070,6 +3132,7 @@ export default function MessagesContent() {
                         <button
                           type="button"
                           onClick={handleDialogClose}
+                          aria-label={lang?.back || 'Назад'}
                           className="flex h-10 w-10 cursor-pointer items-center justify-start text-lg font-medium transition-transform ease-[ease] duration-300 hover:scale-95 lg:hidden"
                         >
                           <Icon name="IC-chevron-left" className="h-8 w-8 fill-white" />
@@ -3104,6 +3167,7 @@ export default function MessagesContent() {
                             id="call-button"
                             type="button"
                             onClick={handleStartCall}
+                            aria-label={lang?.call || 'Позвонить'}
                             className={cn(
                               'lg:shadow flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full duration-300 active:scale-95',
                               hasActiveCall ? 'bg-lime-500 hover:bg-lime-400 animate-pulse' : 'lg:glass-panel lg:[--glass-alpha:0.8] lg:[--glass-blur:16px] lg:[--glass-sat:2] lg:border lg:border-zinc-600/30 hover:bg-zinc-700'
@@ -3293,6 +3357,7 @@ export default function MessagesContent() {
                                     onEditMessage={handleBubbleEdit}
                                     onOpenImage={setActiveDialogImageKey}
                                     onReplyClick={handleBubbleReplyClick}
+                                    onRetrySend={retryChatSend}
                                   />
                                   )}
                                   </div>
@@ -3367,7 +3432,7 @@ export default function MessagesContent() {
                         {replyingTo?.type == 1 ? (lang?.image_sticker || 'Картинка/стикер') : (getSevenTvStickerTokenData(replyingTo?.message) || isSingleSticker(replyingTo?.message) ? (lang?.image_sticker || 'Картинка/стикер') : replyingTo?.message?.replace(/<[^>]*>?/gm, '') || (lang?.message || 'Сообщение'))}
                       </span>
                     </div>
-                    <button type="button" onClick={() => setReplyingTo(null)} className="shrink-0 p-1 rounded-full hover:bg-zinc-700/50 text-zinc-400 cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300">
+                    <button type="button" onClick={() => setReplyingTo(null)} aria-label={lang?.comment_reply_cancel || 'Отменить ответ'} disabled={!replyingTo} className="shrink-0 p-1 rounded-full hover:bg-zinc-700/50 text-zinc-400 cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300">
                       <Icon name="IC-close-material" className="w-5 h-5 fill-current" />
                     </button>
                   </div>
@@ -3411,6 +3476,7 @@ export default function MessagesContent() {
                               <button
                                 type="button"
                                 onClick={() => removeAttachment(att.id)}
+                                aria-label={lang?.delete || 'Удалить'}
                                 className="cursor-pointer absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-500 text-white flex items-center justify-center transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
                               >
                                 <Icon name="IC-times" className="w-3.5 h-3.5 fill-white" />
@@ -3444,6 +3510,7 @@ export default function MessagesContent() {
                                 }
                               }
                             }}
+                            aria-label={lang?.message || 'Сообщение'}
                             placeholder={composerPlaceholder}
                             disabled={!selectedDialog || !canUseComposer}
                             className="relative z-[1] w-full h-[40px] max-h-32 min-h-[40px] resize-none bg-transparent py-2 pl-3 pr-1 text-white placeholder-zinc-600/80 focus:border-0 focus:outline-none focus:ring-0 leading-6 scrollbar-none"
@@ -3460,6 +3527,7 @@ export default function MessagesContent() {
                           <button
                             type="button"
                             onClick={() => imageInputRef.current?.click()}
+                            aria-label={lang?.comment_photo_attach || 'Прикрепить фото'}
                             disabled={!selectedDialog || !canUseComposer}
                             className="group relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 active:scale-95 mb-[1px]"
                           >
@@ -3470,6 +3538,7 @@ export default function MessagesContent() {
                             <button
                               type="button"
                               disabled
+                              aria-label={lang?.stickers || 'Стикеры'}
                               className="group relative z-[1] flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-full opacity-50 mb-[1px]"
                             >
                               <Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 transition-[fill,opacity] ease-[ease] duration-300" />
@@ -3505,8 +3574,9 @@ export default function MessagesContent() {
 
                           <button
                             type="submit"
-                            disabled={!selectedDialog || !canUseComposer || hasUploadingAttachments}
+                            disabled={!selectedDialog || !canUseComposer || hasUnreadyAttachments}
                             aria-busy={hasUploadingAttachments}
+                            aria-label={lang?.send || 'Отправить'}
                             className="relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-500 disabled:cursor-not-allowed disabled:bg-zinc-500/50 disabled:opacity-70 active:scale-95 mb-[1px]"
                           >
                             {hasUploadingAttachments ? (

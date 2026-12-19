@@ -72,6 +72,7 @@ export function PulsePlayerFullControls({
         <button
           type="button"
           onClick={onTogglePlay}
+          aria-label={isPlaying ? (lang?.pulse_wave_pause || 'Пауза') : (lang?.pulse_wave_play || 'Включить')}
           className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-full bg-[var(--play-tint,var(--color-purple-500))] shadow transition-[filter,scale,transform] ease-[ease] duration-300 hover:brightness-110 active:scale-95"
             style={{ '--play-tint': tint ?? undefined } as React.CSSProperties}
         >

@@ -47,6 +47,7 @@ export async function translateToLang(sourceText: string, targetLang: string): P
     'https://translate.googleapis.com/translate_a/single?client=gtx' +
     `&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(sourceText)}`;
   const response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Translation request failed with status ${response.status}`);
   const data = (await response.json()) as unknown[];
   if (Array.isArray(data) && Array.isArray(data[0])) {
     const translated = (data[0] as Array<[string]>).map((item) => item?.[0]).filter(Boolean).join('');

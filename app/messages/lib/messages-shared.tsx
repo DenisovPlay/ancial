@@ -150,6 +150,8 @@ export type DialogMessage = {
   dialog_id?: number | string | null;
   di_id?: number | string | null;
   isSending?: boolean;
+  sendFailed?: boolean;
+  client_token?: string;
   /** Структурированные вложения изображений (новая система). Если null — рендерится через legacy extractMessageImages. */
   attachments?: MessageAttachment[] | null;
 };

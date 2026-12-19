@@ -23,7 +23,7 @@ export default function ContactsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 w-full max-w-4xl items-cente justify-center gap-3 px-3 lg:px-0 transition-[padding] ease-[ease] duration-300">
 
-                <a target="_blank" href="https://t.me/zypocc" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
+                <a target="_blank" rel="noopener noreferrer" href="https://t.me/zypocc" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/zypo/logo.webp" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-blue-400 shadow">
@@ -36,7 +36,7 @@ export default function ContactsPage() {
                     </div>
                 </a>
 
-                <a target="_blank" href="https://vk.com/ancial" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
+                <a target="_blank" rel="noopener noreferrer" href="https://vk.com/ancial" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/zypo/logo.webp" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-blue-500 shadow">
@@ -49,7 +49,7 @@ export default function ContactsPage() {
                     </div>
                 </a>
 
-                <a target="_blank" href="https://max.ru/join/uv2IksDpcTpFQ3-AP7jn7rLkLUIFpTv8G6GczqLi7FE" className="relative group border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
+                <a target="_blank" rel="noopener noreferrer" href="https://max.ru/join/uv2IksDpcTpFQ3-AP7jn7rLkLUIFpTv8G6GczqLi7FE" className="relative group border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative shrink-0">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/logos/ancial.png" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-purple-700 shadow">
@@ -65,7 +65,7 @@ export default function ContactsPage() {
                     </div>
                 </a>
 
-                <a target="_blank" href="https://t.me/ancialen" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
+                <a target="_blank" rel="noopener noreferrer" href="https://t.me/ancialen" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/logos/ancial.png" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-blue-400 shadow">
@@ -78,7 +78,7 @@ export default function ContactsPage() {
                     </div>
                 </a>
 
-                <a target="_blank" href="https://x.com/zypo_cc" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
+                <a target="_blank" rel="noopener noreferrer" href="https://x.com/zypo_cc" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/zypo/logo.webp" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-slate-900 shadow">
@@ -91,7 +91,7 @@ export default function ContactsPage() {
                     </div>
                 </a>
 
-                <a target="_blank" href="https://t.me/ancialtoken" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
+                <a target="_blank" rel="noopener noreferrer" href="https://t.me/ancialtoken" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/logos/ANCItoken.png" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-blue-400 shadow">
@@ -104,7 +104,7 @@ export default function ContactsPage() {
                     </div>
                 </a>
 
-                <a target="_blank" href="https://t.me/zeniflow" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
+                <a target="_blank" rel="noopener noreferrer" href="https://t.me/zeniflow" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/logos/zeni.png" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-blue-400 shadow">
@@ -117,7 +117,7 @@ export default function ContactsPage() {
                     </div>
                 </a>
 
-                <a target="_blank" href="https://dzen.ru/znflw" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
+                <a target="_blank" rel="noopener noreferrer" href="https://dzen.ru/znflw" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">
                     <div className="w-14 h-14 flex items-center justify-center bg-zinc-900 rounded-full shadow relative">
                         <AppImage fill sizes="56px" className="absolute inset-0 h-full w-full rounded-full object-cover" src="/img/logos/zeni.png" alt="" />
                         <div className="w-5 h-5 absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-black shadow">

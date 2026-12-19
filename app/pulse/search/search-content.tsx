@@ -4,6 +4,7 @@ import { usePulsePageTint } from '../player/use-pulse-tint';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import ErrorState from '../../components/error-state';
 import ReportModal from '../../components/report-modal';
 import { useAuth } from '../../context/AuthContext';
 import { usePulsePlayer } from '../../context/PulsePlayerContext';
@@ -63,7 +64,10 @@ export default function PulseSearchContent() {
   const urlSearchValue = searchParams.get('q') ?? '';
   const urlQuery = normalizeText(urlSearchValue);
   const [query, setQuery] = useState(urlQuery);
-  const [resultQuery, setResultQuery] = useState(urlQuery);
+  const [searchOutcome, setSearchOutcome] = useState<{ query: string; failed: boolean } | null>(null);
+  const resultQuery = searchOutcome?.query ?? urlQuery;
+  const loading = searchOutcome?.query !== query;
+  const failed = !loading && searchOutcome?.failed === true;
   const { isAuthenticated, lang, user } = useAuth();
   const {
     currentCollectionId,
@@ -81,7 +85,6 @@ export default function PulseSearchContent() {
   const [artists, setArtists] = useState<PulseArtistCardData[]>([]);
   const artistsScrollRef = useDragScroll({ speed: 2 });
   const playlistsScrollRef = useDragScroll({ speed: 2 });
-  const [loading, setLoading] = useState(true);
   const [playlists, setPlaylists] = useState<PulsePlaylistCardData[]>([]);
   const [searchReloadToken, setSearchReloadToken] = useState(0);
   const [searchValue, setSearchValue] = useState(urlSearchValue);
@@ -115,35 +118,25 @@ export default function PulseSearchContent() {
     const searchCacheKey = getPulseSearchCacheKey(query);
     const cachedSearch = readPulseJsonCache<PulseSearchResponse>(searchCacheKey);
 
+    const showResult = (result: PulseSearchResponse) => {
+      setArtists(Array.isArray(result.artists) ? result.artists : []);
+      setPlaylists(Array.isArray(result.playlists) ? result.playlists : []);
+      setTracks(Array.isArray(result.tracks) ? result.tracks : []);
+      setSearchOutcome({ query, failed: false });
+    };
+
     const runSearch = async () => {
-      if (cachedSearch) {
-        setArtists(Array.isArray(cachedSearch.artists) ? cachedSearch.artists : []);
-        setPlaylists(Array.isArray(cachedSearch.playlists) ? cachedSearch.playlists : []);
-        setTracks(Array.isArray(cachedSearch.tracks) ? cachedSearch.tracks : []);
-        setResultQuery(query);
-        setLoading(false);
+      if (cachedSearch) showResult(cachedSearch);
+      try {
+        const result = await AncialAPI.pulseSearch<PulseSearchResponse>(query);
+        if (cancelled) return;
+        writePulseJsonCache(searchCacheKey, result);
+        showResult(result);
+      } catch (error) {
+        if (cancelled || cachedSearch) return;
+        console.error('Pulse search failed', error);
+        setSearchOutcome({ query, failed: true });
       }
-
-      const [searchResult] = await Promise.allSettled([
-        AncialAPI.pulseSearch<PulseSearchResponse>(query),
-      ]);
-
-      if (cancelled) return;
-
-      if (searchResult.status === 'fulfilled') {
-        const nextSearchResult: PulseSearchResponse = {
-          artists: Array.isArray(searchResult.value.artists) ? searchResult.value.artists : [],
-          playlists: Array.isArray(searchResult.value.playlists) ? searchResult.value.playlists : [],
-          tracks: Array.isArray(searchResult.value.tracks) ? searchResult.value.tracks : [],
-        };
-        writePulseJsonCache(searchCacheKey, nextSearchResult);
-        setArtists(nextSearchResult.artists ?? []);
-        setPlaylists(nextSearchResult.playlists ?? []);
-        setTracks(nextSearchResult.tracks ?? []);
-        setResultQuery(query);
-      }
-
-      setLoading(false);
     };
 
     void runSearch();
@@ -222,7 +215,7 @@ export default function PulseSearchContent() {
     setTrackToDelete(track);
   }, []);
 
-  const empty = !loading && !artists.length && !playlists.length && !tracks.length;
+  const empty = !loading && !failed && !artists.length && !playlists.length && !tracks.length;
 
   const submitSearch = useCallback((event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -268,7 +261,7 @@ export default function PulseSearchContent() {
           </div>
         ) : null}
 
-        {!loading && artists.length ? (
+        {!loading && !failed && artists.length ? (
           <>
             {sectionHeader(lang?.artists || 'Артисты', `/pulse/search/artists?q=${encodeURIComponent(resultQuery)}`)}
             <PulseScrollSection scrollRef={artistsScrollRef}>
@@ -283,7 +276,7 @@ export default function PulseSearchContent() {
           </>
         ) : null}
 
-        {!loading && playlists.length ? (
+        {!loading && !failed && playlists.length ? (
           <>
             {sectionHeader(lang?.playlists || 'Плейлисты', `/pulse/search/playlists?q=${encodeURIComponent(resultQuery)}`)}
             <PulseScrollSection scrollRef={playlistsScrollRef}>
@@ -304,7 +297,7 @@ export default function PulseSearchContent() {
           </>
         ) : null}
 
-        {!loading && tracks.length ? (
+        {!loading && !failed && tracks.length ? (
           <>
             {sectionHeader(lang?.tracks || 'Треки', `/pulse/search/tracks?q=${encodeURIComponent(resultQuery)}`)}
             <div className="flex h-full w-full flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3">
@@ -331,6 +324,13 @@ export default function PulseSearchContent() {
               ))}
             </div>
           </>
+        ) : null}
+
+        {failed ? (
+          <ErrorState variant="inline" onRetry={() => {
+            setSearchOutcome(null);
+            setSearchReloadToken((token) => token + 1);
+          }} />
         ) : null}
 
         {empty ? (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../context/AuthContext';
 import { isDayTime } from '../weather-model';
@@ -67,6 +67,14 @@ export default function WeatherMapContent({ hideHeaderBackButton = false }: Weat
   const touchPinchDistRef = useRef<number | null>(null);
   const TILE_SIZE = 256;
 
+  // Stop both animation loops as soon as the map leaves the screen.
+  useLayoutEffect(() => () => {
+    if (zoomAnimFrameRef.current !== null) cancelAnimationFrame(zoomAnimFrameRef.current);
+    if (inertiaAnimRef.current !== null) cancelAnimationFrame(inertiaAnimRef.current);
+    zoomAnimFrameRef.current = null;
+    inertiaAnimRef.current = null;
+  }, []);
+
   // Smooth lerp animation loop for fractional zoom physics
   useEffect(() => {
     targetZoomRef.current = targetZoom;
@@ -88,7 +96,7 @@ export default function WeatherMapContent({ hideHeaderBackButton = false }: Weat
       }
     };
 
-    if (Math.abs(targetZoomRef.current - smoothZoomRef.current) > 0.001 && !zoomAnimFrameRef.current) {
+    if (Math.abs(targetZoomRef.current - smoothZoomRef.current) > 0.001 && zoomAnimFrameRef.current === null) {
       zoomAnimFrameRef.current = requestAnimationFrame(loop);
     }
   }, [targetZoom]);

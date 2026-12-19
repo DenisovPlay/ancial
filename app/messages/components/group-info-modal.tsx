@@ -993,15 +993,13 @@ export default function GroupInfoModal({
                   className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
                   type="text"
                   placeholder={lang?.search_friends_placeholder || 'Поиск среди друзей...'}
+                  aria-label={lang?.search_friends_placeholder || 'Поиск среди друзей...'}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
-                <button
-                  type="button"
-                  className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700"
-                >
+                <span aria-hidden="true" className="shrink-0 w-10 h-10 flex items-center justify-center">
                   <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
-                </button>
+                </span>
               </div>
             </div>
             <div className="flex flex-col max-h-96 overflow-y-auto -mb-10 pb-8 -mt-8 pt-8 -mx-3">

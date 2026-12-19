@@ -1,4 +1,5 @@
 export const en: Record<string, string> = {
+  "chat_send_unconfirmed": "Delivery not confirmed",
   "chat_search_messages": "Search messages",
   "chat_search_action": "Search",
   "chat_search_placeholder": "Enter message text",

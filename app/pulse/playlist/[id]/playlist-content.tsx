@@ -545,7 +545,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
             {isLoading ? (
               <>
                 <div className="flex flex-col gap-3 text-center lg:text-left">
-                  <h1 className="flex h-14 w-64 animate-pulse flex-col rounded-full bg-zinc-800 text-2xl font-black md:text-4xl lg:text-7xl" />
+                  <div aria-hidden="true" className="flex h-14 w-64 animate-pulse flex-col rounded-full bg-zinc-800 text-2xl font-black md:text-4xl lg:text-7xl" />
                   <span className="flex w-full items-center justify-center gap-3 text-zinc-300 lg:justify-start">
                     <span className="h-8 w-8 animate-pulse rounded-full bg-zinc-800" />
                     <span className="flex h-8 w-14 animate-pulse flex-col rounded-full bg-zinc-800 text-2xl font-black md:text-4xl lg:text-7xl" />

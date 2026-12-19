@@ -211,6 +211,7 @@ function MessageBubble({
   onEditMessage,
   onOpenImage,
   onReplyClick,
+  onRetrySend,
   senderName,
   senderAvatarUrl,
   hideAvatar,
@@ -235,6 +236,7 @@ function MessageBubble({
   onEditMessage: (message: DialogMessage) => void;
   onOpenImage: (imageKey: string) => void;
   onReplyClick: (replyToId: string | number) => void;
+  onRetrySend?: (message: DialogMessage) => void;
   senderName?: string;
   senderAvatarUrl?: string;
   hideAvatar?: boolean | null;
@@ -865,13 +867,14 @@ function MessageBubble({
                       )}
                     >
                       {block.type === 'reply' && (
-                        <div
+                        <button
+                          type="button"
                           onClick={(event) => {
                             event.stopPropagation();
                             onReplyClick(message.reply_to!);
                           }}
                           className={cn(
-                            'flex flex-col cursor-pointer border-l-2 border-purple-400 bg-zinc-900/40 rounded-3xl p-1 px-1.5 text-sm hover:bg-zinc-800/50 max-w-full shadow active:scale-95 duration-300',
+                            'flex flex-col text-left cursor-pointer border-l-2 border-purple-400 bg-zinc-900/40 rounded-3xl p-1 px-1.5 text-sm hover:bg-zinc-800/50 max-w-full shadow active:scale-95 duration-300',
                             !isOwn && isTextMessage && !isStickerOnlyMessage && 'bg-zinc-800/50 hover:bg-zinc-700/50',
                           )}
                         >
@@ -886,7 +889,7 @@ function MessageBubble({
                                 : (message.reply_msg?.replace(/<[^>]*>?/gm, '') || (lang?.message || 'Сообщение')))
                             }
                           </span>
-                        </div>
+                        </button>
                       )}
 
                       {block.type === 'post' && (
@@ -1045,7 +1048,16 @@ function MessageBubble({
                             })}
                           </AnimatePresence>
 
-                          {message.isSending ? (
+                          {message.sendFailed && onRetrySend ? (
+                            <button
+                              type="button"
+                              onClick={() => onRetrySend(message)}
+                              title={lang?.chat_send_unconfirmed || 'Отправка не подтверждена'}
+                              className="flex shrink-0 cursor-pointer items-center text-[10px] text-rose-300 hover:underline"
+                            >
+                              {lang?.retry || 'Повторить'}
+                            </button>
+                          ) : message.isSending ? (
                             <span className="flex shrink-0 select-none items-center gap-1 whitespace-nowrap text-[10px]">
                               <Icon name="IC-loader" className="h-3 w-3 animate-spin fill-zinc-200" />
                             </span>

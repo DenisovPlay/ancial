@@ -1211,8 +1211,8 @@ export default function RichTextEditor({ value, onChange, placeholder, className
 
   return (
     <div className={cn('flex flex-col w-full relative overflow-hidden', className)}>
-      {/* ── Тулбар (парит сверху, скроллится по горизонтали) ── */}
-      <div className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent flex items-center gap-1.5 p-1.5 overflow-x-auto overflow-y-hidden whitespace-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shrink-0">
+      {/* Тулбар прокручивается, но его контейнер тоже не должен получать Tab в Chromium. */}
+      <div tabIndex={-1} className="absolute top-0 left-0 right-0 z-10 bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent flex items-center gap-1.5 p-1.5 overflow-x-auto overflow-y-hidden whitespace-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shrink-0">
         {/* Инлайн форматирование */}
         <InlineBtn onClick={() => execCmd('bold')} active={activeFormats.bold} title={strings?.editor_bold || 'Жирный'}>
           <strong>B</strong>

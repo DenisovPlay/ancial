@@ -295,7 +295,7 @@ export default function SignupContent() {
                     <div className="px-3 py-2 bg-red-500/25 text-red-500 shadow rounded-3xl w-full border border-zinc-600/30">
                       <div className="flex items-center w-full gap-3">
                         <Icon name="IC-info-circle" fill="none" className="w-6 h-6 shrink-0 stroke-current" />
-                        <label className="text-sm lg:text-base w-full break-words">{error}</label>
+                        <span role="alert" className="text-sm lg:text-base w-full break-words">{error}</span>
                       </div>
                     </div>
                   </m.div>

@@ -34,6 +34,7 @@ import {
 import { globalWS } from '../lib/global-ws';
 import { loadPulseCollection } from '../pulse/player/collection-loader';
 import { useOfflineAudioSave } from '../pulse/player/use-offline-audio-save';
+import { clearAudioPreload } from '../pulse/player/audio-preload';
 import { IS_NATIVE_APP, NATIVE_MEDIA_SESSION_READY_EVENT } from '../lib/platform';
 import { useVisualAudioProgress, VISUAL_PROGRESS_STEP_MS } from '../pulse/player/use-visual-audio-progress';
 import type { RepeatMode } from '../pulse/player/pulse-player-full-controls';
@@ -1016,6 +1017,7 @@ export function PulsePlayerProvider({
         closeListenAlongRoom();
       }
       if (preloadedNextRef.current?.isBlobUrl) releaseObjectUrl(preloadedNextRef.current.src);
+      preloadedNextRef.current = null;
       const activeAudio = audioRef.current ?? audio;
       if (activeAudio) {
         activeAudio.pause();
@@ -1082,6 +1084,10 @@ export function PulsePlayerProvider({
     // Звука на аккаунте больше нет — пультам показывать нечего.
     releaseActiveDevice();
 
+    // Закрытие прекращает и фоновую загрузку. Пауза оставляет предзагрузку для перехода.
+    clearAudioPreload(preloadAudioRef.current);
+    if (preloadedNextRef.current?.isBlobUrl) releaseObjectUrl(preloadedNextRef.current.src);
+    preloadedNextRef.current = null;
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
@@ -1113,11 +1119,6 @@ export function PulsePlayerProvider({
       playerCloseTimerRef.current = null;
       setStatusAudio('');
       preloadStartedRef.current = false;
-      // Сбрасывая предрезолв, освобождаем и его blob (если был из IndexedDB)
-      if (preloadedNextRef.current?.isBlobUrl) {
-        releaseObjectUrl(preloadedNextRef.current.src);
-      }
-      preloadedNextRef.current = null;
       lastMediaPositionUpdateRef.current = 0;
       currentSongIdRef.current = 0;
       setPlaylistState([]);
@@ -2136,16 +2137,18 @@ export function PulsePlayerProvider({
       }
     }
     let cancelled = false;
+    const request = sourceRequest.current;
+    const isCurrent = () => !cancelled && sourceRequest.current === request;
     const prepare = async () => {
       // Одиночный трек и конец плейлиста запускают радио. Запрос делаем до
       // окончания звука, сам режим меняем только при фактическом переходе.
       const seed = toNumber(currentTrack?.sid);
       if (local && currentTrack && !tracks.length && !isRadioMode && repeatMode === 'none' && seed > 0 && navigator.onLine) {
         await native.prepareQueue([]);
-        if (cancelled) return;
+        if (!isCurrent()) return;
         const played = playlist.map(track => playedKeyOf(track.sid)).filter(Boolean);
         const batch = await AncialAPI.pulseGetRadioWave<PulseTrack[]>(seed, played.slice(-200));
-        if (cancelled || !Array.isArray(batch)) return;
+        if (!isCurrent() || !Array.isArray(batch)) return;
         const upcoming = batch.filter(track => String(track.sid) !== String(currentTrack.sid) &&
           !isPulseTrackDisliked(track) && isTrackPlayable(track, userCountry) && normalizeTrackSource(track.src));
         preparedRadio.current = { seed: currentTrack, tracks: upcoming };
@@ -2158,7 +2161,7 @@ export function PulsePlayerProvider({
           console.error('Pulse cache lookup failed', error);
           return null;
         });
-        if (cancelled) {
+        if (!isCurrent()) {
           releaseObjectUrl(blob);
           return;
         }
@@ -2166,7 +2169,7 @@ export function PulsePlayerProvider({
         if (blob) next.url = blob;
         preloadedNextRef.current = next.url ? { trackId: toNumber(next.sid), src: next.url, isBlobUrl: Boolean(blob) } : null;
       }
-      if (!cancelled) await native.prepareQueue(next && !next.url ? [] : tracks);
+      if (isCurrent()) await native.prepareQueue(next && !next.url ? [] : tracks);
     };
     void prepare().catch((error: unknown) => console.error('Pulse queue preparation failed', error));
     return () => { cancelled = true; };
@@ -2180,6 +2183,7 @@ export function PulsePlayerProvider({
 
     return () => {
       stopProgressLoop();
+      clearAudioPreload(preloadAudioRef.current);
       preloadAudioRef.current = null;
     };
   }, []);

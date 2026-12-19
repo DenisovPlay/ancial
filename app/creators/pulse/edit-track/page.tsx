@@ -207,9 +207,10 @@ function EditTrackContent() {
             <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Name */}
               <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.trackName || 'Название трека'} *</span>
+                <label htmlFor="edit-track-name" className="z-20 pl-4 text-zinc-400">{lang?.trackName || 'Название трека'} *</label>
                 <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                   <input
+                    id="edit-track-name"
                     type="text"
                     required
                     autoComplete="off"
@@ -222,9 +223,10 @@ function EditTrackContent() {
 
               {/* Artist */}
               <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.albumartist || 'Исполнитель'} *</span>
+                <label htmlFor="edit-track-artist" className="z-20 pl-4 text-zinc-400">{lang?.albumartist || 'Исполнитель'} *</label>
                 <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                   <input
+                    id="edit-track-artist"
                     type="text"
                     required
                     autoComplete="off"
@@ -245,9 +247,10 @@ function EditTrackContent() {
 
               {/* Genre (Canonical select) */}
               <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.pulse_genre_label || 'Жанр'}</span>
+                <label htmlFor="edit-track-genre" className="z-20 pl-4 text-zinc-400">{lang?.pulse_genre_label || 'Жанр'}</label>
                 <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                   <select
+                    id="edit-track-genre"
                     value={genre}
                     onChange={(e) => setGenre(e.target.value)}
                     className="w-full bg-transparent pl-2 pr-4 text-zinc-100 placeholder-zinc-600 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
@@ -266,9 +269,10 @@ function EditTrackContent() {
 
               {/* Mood (Canonical 12 moods select) */}
               <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.pulse_mood_label || 'Настроение'}</span>
+                <label htmlFor="edit-track-mood" className="z-20 pl-4 text-zinc-400">{lang?.pulse_mood_label || 'Настроение'}</label>
                 <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                   <select
+                    id="edit-track-mood"
                     value={mood}
                     onChange={(e) => setMood(e.target.value)}
                     className="w-full bg-transparent pl-2 pr-4 text-zinc-100 placeholder-zinc-600 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
@@ -287,9 +291,10 @@ function EditTrackContent() {
 
               {/* Language */}
               <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.tracklang || 'Язык трека'}</span>
+                <label htmlFor="edit-track-language" className="z-20 pl-4 text-zinc-400">{lang?.tracklang || 'Язык трека'}</label>
                 <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                   <select
+                    id="edit-track-language"
                     value={trackLang}
                     onChange={(e) => setTrackLang(e.target.value)}
                     className="w-full bg-transparent pl-2 pr-4 text-zinc-100 placeholder-zinc-600 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
@@ -306,9 +311,10 @@ function EditTrackContent() {
               {/* Explicit & Status */}
               <div className="grid grid-cols-2 gap-3 -mt-3">
                 <div className="flex w-full flex-col">
-                  <span className="z-20 pl-4 text-zinc-400">{lang?.trackexp || '18+'}</span>
+                  <label htmlFor="edit-track-explicit" className="z-20 pl-4 text-zinc-400">{lang?.trackexp || '18+'}</label>
                   <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                     <select
+                      id="edit-track-explicit"
                       value={explicit}
                       onChange={(e) => setExplicit(e.target.value)}
                       className="w-full bg-transparent pl-2 pr-4 text-zinc-100 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"
@@ -320,9 +326,10 @@ function EditTrackContent() {
                 </div>
 
                 <div className="flex w-full flex-col">
-                  <span className="z-20 pl-4 text-zinc-400">{lang?.creators_status_label || 'Статус'}</span>
+                  <label htmlFor="edit-track-status" className="z-20 pl-4 text-zinc-400">{lang?.creators_status_label || 'Статус'}</label>
                   <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                     <select
+                      id="edit-track-status"
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
                       className="w-full bg-transparent pl-2 pr-4 text-zinc-100 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"

@@ -9,6 +9,7 @@ import { cache } from '../../lib/cache.ts';
 import { mapPreviewTrack } from '../lib/use-track-by-id';
 import type { PulseTrack } from '../../pulse/pulse-components';
 import { usePulsePlayer } from '../../context/PulsePlayerContext';
+import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../pulse/pulse-components';
 import Icon from '../../components/svg-icon';
 
@@ -19,6 +20,7 @@ type TrackPreviewProps = {
 };
 
 export default function TrackPreview({ trackId, onLoadSuccess, className }: TrackPreviewProps) {
+  const { lang } = useAuth();
   const [track, setTrack] = useState<PulseTrack | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -110,26 +112,32 @@ export default function TrackPreview({ trackId, onLoadSuccess, className }: Trac
   if (!track) return null;
 
   return (
-    <Link href={`/pulse/track/${track.sid}`} className={cn("w-[300px] max-w-full rounded-3xl bg-zinc-900/40 border border-zinc-700/30 hover:bg-zinc-800/40 duration-300 flex items-center gap-1.5 shadow", className)}>
-      <div className="w-10 h-10 rounded-3xl overflow-hidden relative shrink-0">
-        <AppImage
-          src={coverSrc}
-          alt={track.title || 'Track cover'}
-          fill
-          sizes="40px"
-          className="object-cover"
-        />
-      </div>
+    <div className={cn("relative w-[300px] max-w-full rounded-3xl bg-zinc-900/40 border border-zinc-700/30 hover:bg-zinc-800/40 duration-300 flex items-center gap-1.5 shadow", className)}>
+      <Link
+        href={`/pulse/track/${track.sid}`}
+        className="flex flex-1 min-w-0 items-center gap-1.5 after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:outline-purple-400"
+      >
+        <div className="w-10 h-10 rounded-3xl overflow-hidden relative shrink-0">
+          <AppImage
+            src={coverSrc}
+            alt=""
+            fill
+            sizes="40px"
+            className="object-cover"
+          />
+        </div>
 
-      <div className="flex flex-col flex-1 min-w-0">
-        <span className="text-sm font-semibold text-zinc-100 truncate">{track.title}</span>
-        <span className="text-xs text-zinc-400 truncate">{track.artist}</span>
-      </div>
+        <div className="flex flex-col flex-1 min-w-0">
+          <span className="text-sm font-semibold text-zinc-100 truncate">{track.title}</span>
+          <span className="text-xs text-zinc-400 truncate">{track.artist}</span>
+        </div>
+      </Link>
 
       <button
         type="button"
         onClick={handlePlayPause}
-        className="cursor-pointer w-8 h-8 flex items-center justify-center rounded-full bg-purple-600 hover:bg-purple-500 text-white shadow shrink-0 mr-1 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300"
+        aria-label={`${isThisTrackPlaying ? (lang?.pulse_wave_pause || 'Пауза') : (lang?.pulse_wave_play || 'Включить')}: ${track.title}`}
+        className="relative z-10 cursor-pointer w-8 h-8 flex items-center justify-center rounded-full bg-purple-600 hover:bg-purple-500 text-white shadow shrink-0 mr-1 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300"
       >
         {isThisTrackPlaying ? (
           <Icon name="IC-pause" className="w-4 h-4 fill-current" />
@@ -137,6 +145,6 @@ export default function TrackPreview({ trackId, onLoadSuccess, className }: Trac
           <Icon name="IC-play" className="w-4 h-4 fill-current ml-0.5" />
         )}
       </button>
-    </Link>
+    </div>
   );
 }

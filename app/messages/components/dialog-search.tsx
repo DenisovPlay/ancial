@@ -45,7 +45,13 @@ function SearchMatch({ text, query }: { text: string; query: string }) {
   );
 }
 
-export default function DialogSearch({ dialogId, onSelect }: { dialogId: number; onSelect: (id: number) => void }) {
+type DialogSearchProps = { dialogId: number; onSelect: (id: number) => void };
+
+export default function DialogSearch(props: DialogSearchProps) {
+  return <DialogSearchResults key={props.dialogId} {...props} />;
+}
+
+function DialogSearchResults({ dialogId, onSelect }: DialogSearchProps) {
   const { lang } = useAuth();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState<SearchPage | null>(null);
@@ -58,7 +64,8 @@ export default function DialogSearch({ dialogId, onSelect }: { dialogId: number;
   useEffect(() => {
     const text = query.trim();
     if (!text) return;
-    let active = true;
+    const requestGeneration = generation.current;
+    const isCurrent = () => requestGeneration === generation.current;
     const timer = window.setTimeout(async () => {
       setLoading(true);
       setFailed(false);
@@ -69,19 +76,21 @@ export default function DialogSearch({ dialogId, onSelect }: { dialogId: number;
         let batches = 0;
         do {
           result = await AncialAPI.searchDialog<SearchPage>(dialogId, text, before);
-          if (!active) return;
+          if (!isCurrent()) return;
           before = result.next_before_id;
           batches += 1;
         } while (!result.items.length && result.has_more && before > 0 && batches < MAX_SCAN_BATCHES);
-        if (active) setPage(result);
+        if (isCurrent()) setPage(result);
       } catch (error) {
-        console.error('Failed to search messages', error);
-        if (active) setFailed(true);
+        if (isCurrent()) {
+          console.error('Failed to search messages', error);
+          setFailed(true);
+        }
       } finally {
-        if (active) setLoading(false);
+        if (isCurrent()) setLoading(false);
       }
     }, 300);
-    return () => { active = false; generation.current += 1; window.clearTimeout(timer); };
+    return () => { generation.current += 1; window.clearTimeout(timer); };
   }, [dialogId, query, attempt]);
 
   const loadMore = async () => {

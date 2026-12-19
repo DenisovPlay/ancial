@@ -222,9 +222,10 @@ function EditAlbumContent() {
             <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Title */}
               <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.albumtitle || 'Название альбома'} *</span>
+                <label htmlFor="edit-album-title" className="z-20 pl-4 text-zinc-400">{lang?.albumtitle || 'Название альбома'} *</label>
                 <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                   <input
+                    id="edit-album-title"
                     type="text"
                     required
                     autoComplete="off"
@@ -237,9 +238,10 @@ function EditAlbumContent() {
 
               {/* Artist */}
               <div className="flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.albumartist || 'Исполнитель'} *</span>
+                <label htmlFor="edit-album-artist" className="z-20 pl-4 text-zinc-400">{lang?.albumartist || 'Исполнитель'} *</label>
                 <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                   <input
+                    id="edit-album-artist"
                     type="text"
                     required
                     autoComplete="off"
@@ -260,9 +262,10 @@ function EditAlbumContent() {
 
               {/* Description */}
               <div className="col-span-1 sm:col-span-2 flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.albumdesc || 'Описание'}</span>
+                <label htmlFor="edit-album-description" className="z-20 pl-4 text-zinc-400">{lang?.albumdesc || 'Описание'}</label>
                 <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                   <input
+                    id="edit-album-description"
                     type="text"
                     autoComplete="off"
                     value={desk}
@@ -274,9 +277,10 @@ function EditAlbumContent() {
 
               {/* Genre select */}
               <div className="col-span-1 sm:col-span-2 flex w-full flex-col -mt-3">
-                <span className="z-20 pl-4 text-zinc-400">{lang?.pulse_genre_label || 'Жанр'}</span>
+                <label htmlFor="edit-album-genre" className="z-20 pl-4 text-zinc-400">{lang?.pulse_genre_label || 'Жанр'}</label>
                 <div className="-mt-3 z-10 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
                   <select
+                    id="edit-album-genre"
                     value={genre}
                     onChange={(e) => setGenre(e.target.value)}
                     className="w-full bg-transparent pl-2 pr-4 text-zinc-100 placeholder-zinc-600 focus:border-0 focus:outline-0 focus:ring-0 cursor-pointer"

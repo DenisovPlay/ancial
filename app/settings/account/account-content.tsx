@@ -166,13 +166,13 @@ export default function AccountSettingsPage() {
             
             <div className="grid grid-cols-2 gap-3 w-full">
                 <div className="flex flex-col w-full">
-                    <span className="text-zinc-400 pl-4 z-20">{lang?.name || 'Имя'}</span>
+                    <label htmlFor="fname" className="text-zinc-400 pl-4 z-20">{lang?.name || 'Имя'}</label>
                     <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
                         <input id="fname" name="fname" type="text" autoComplete="off" value={formData.fname} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
                     </div>
                 </div>
                 <div className="flex flex-col w-full">
-                    <span className="text-zinc-400 pl-4 z-20">{lang?.lname || 'Фамилия'}</span>
+                    <label htmlFor="lname" className="text-zinc-400 pl-4 z-20">{lang?.lname || 'Фамилия'}</label>
                     <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
                         <input id="lname" name="lname" type="text" autoComplete="off" value={formData.lname} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
                     </div>
@@ -180,7 +180,7 @@ export default function AccountSettingsPage() {
             </div>
             
             <div className="flex flex-col w-full">
-                <span className="text-zinc-400 pl-4 z-20">{lang?.description || 'О себе'}</span>
+                <label htmlFor="desk" className="text-zinc-400 pl-4 z-20">{lang?.description || 'О себе'}</label>
                 <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
                     <input id="desk" name="desk" type="text" autoComplete="off" value={formData.desk} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
                 </div>
@@ -190,6 +190,7 @@ export default function AccountSettingsPage() {
                 <div className="flex flex-col w-full">
                     <span className="text-zinc-400 pl-4 z-20">{lang?.country || 'Страна'}</span>
                     <CountrySelect
+                      ariaLabel={lang?.country || 'Страна'}
                       id="country"
                       value={formData.country}
                       onChange={(code) => {
@@ -199,13 +200,13 @@ export default function AccountSettingsPage() {
                     />
                 </div>
                 <div className="flex flex-col w-full">
-                    <span className="text-zinc-400 pl-4 z-20">{lang?.city || 'Город'}</span>
+                    <label htmlFor="city" className="text-zinc-400 pl-4 z-20">{lang?.city || 'Город'}</label>
                     <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
                         <input id="city" name="city" type="text" autoComplete="off" value={formData.city} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
                     </div>
                 </div>
                 <div className="flex flex-col w-full col-span-2 lg:col-span-1 -mt-3 lg:mt-0">
-                    <span className="text-zinc-400 pl-4 z-20">{lang?.address || 'Адрес'}</span>
+                    <label htmlFor="address" className="text-zinc-400 pl-4 z-20">{lang?.address || 'Адрес'}</label>
                     <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
                         <input id="address" name="address" type="text" autoComplete="off" value={formData.address} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
                     </div>
@@ -239,7 +240,7 @@ export default function AccountSettingsPage() {
             </div>
 
             <div className="flex flex-col w-full">
-                <span className="text-zinc-400 pl-4 z-20">{lang?.work_study || 'Работа / учёба'}</span>
+                <label htmlFor="work" className="text-zinc-400 pl-4 z-20">{lang?.work_study || 'Работа / учёба'}</label>
                 <div className={PILL}>
                     <input id="work" type="text" autoComplete="off" maxLength={100} value={extra.work} onChange={(e) => { touch(); setExtra((prev) => ({ ...prev, work: e.target.value })); }} className={FIELD} />
                 </div>
