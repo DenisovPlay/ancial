@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
   <defs>
-    <linearGradient id="g-body-rc" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="g-body-rc" gradientUnits="userSpaceOnUse" x1="76" y1="26" x2="146" y2="112">
       <stop offset="0%" stop-color="#E11D48"/><stop offset="48%" stop-color="#FB7185"/><stop offset="100%" stop-color="#FECDD3"/>
     </linearGradient>
     <linearGradient id="g-smear-rc" x1="0%" y1="0%" x2="100%" y2="0%">

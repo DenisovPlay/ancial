@@ -225,7 +225,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
               <Link
                 className={cn(
                   'animationClass' in item ? item.animationClass : '',
-                  'relative flex h-28 min-w-32 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-3xl border border-zinc-600/30 px-4 py-2 shadow duration-300 group active:scale-95',
+                  'relative flex h-24 min-w-36 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden rounded-3xl border border-zinc-600/30 px-4 py-2 shadow duration-300 group active:scale-95',
                   isActive ? 'bg-zinc-800/50 shadow-md' : 'bg-zinc-900/20 hover:bg-zinc-800/50',
                 )}
                 data-category-active={isActive ? 'true' : 'false'}
@@ -240,10 +240,10 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
                     categoryGlowClass(item.key, isActive),
                   )}
                 />
-                <div className="relative z-10 flex h-16 w-24 items-center justify-center">
+                <div className="relative z-10 flex h-14 w-20 items-center justify-center">
                   <span
                     className={cn(
-                      `${categoryAnimationIconClass(item.key)} relative block h-16 w-[82px] duration-300 group-hover:scale-110`,
+                      `${categoryAnimationIconClass(item.key)} relative block h-14 w-[72px] duration-300 group-hover:scale-110`,
                       isActive && 'scale-110',
                     )}
                   >
@@ -251,10 +251,10 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
                       skeleton={false}
                       width={180}
                       height={140}
-                      src={`/img/apps/categories/${item.key}.svg?v=2`}
+                      src={`/img/apps/categories/${item.key}.svg?v=3`}
                       alt=""
                       className={cn(
-                        'absolute inset-0 h-16 w-[82px] object-contain transition-opacity duration-300',
+                        'absolute inset-0 h-14 w-[72px] object-contain transition-opacity duration-300',
                         isActive ? 'opacity-0' : 'opacity-100',
                       )}
                     />
@@ -265,7 +265,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
                       src={`/img/apps/categories/${item.key}-filled.svg`}
                       alt=""
                       className={cn(
-                        'absolute inset-0 h-16 w-[82px] object-contain transition-opacity duration-300',
+                        'absolute inset-0 h-14 w-[72px] object-contain transition-opacity duration-300',
                         isActive ? 'opacity-100' : 'opacity-0',
                       )}
                     />
@@ -345,7 +345,7 @@ export default function AppsContent({ categorySlug }: { categorySlug?: string })
         </div>
         {!categorySlug ? <AppsHomeFeaturedSkeleton /> : null}
         <div aria-hidden="true" className="flex w-full max-w-screen-2xl gap-3 overflow-hidden px-3 lg:px-0">
-          {APP_CATEGORIES.map(item => <div key={item.key} className="h-28 w-32 shrink-0 rounded-3xl border border-zinc-600/30 bg-zinc-800 motion-safe:animate-pulse" />)}
+          {APP_CATEGORIES.map(item => <div key={item.key} className="h-24 w-36 shrink-0 rounded-3xl border border-zinc-600/30 bg-zinc-800 motion-safe:animate-pulse" />)}
         </div>
         <div aria-hidden="true" className="flex w-full max-w-screen-2xl px-3 lg:px-0">
           <div className="h-8 w-40 rounded-full bg-zinc-800 motion-safe:animate-pulse lg:h-9 xl:h-10" />
