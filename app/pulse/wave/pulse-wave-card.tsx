@@ -111,16 +111,24 @@ export default function PulseWaveCard({ pageTone }: { pageTone: string | null })
               aria-busy={isStarting}
               disabled={isStarting}
               onClick={() => (isActive ? togglePlay() : void start(wave))}
-              className="flex min-w-0 cursor-pointer items-center gap-3 rounded-full transition-transform duration-300 motion-safe:enabled:hover:scale-[1.025] motion-safe:enabled:active:scale-[0.97] disabled:cursor-wait motion-reduce:transition-none lg:gap-6"
+              className="group/wave-play flex min-w-0 cursor-pointer appearance-none items-center gap-3 rounded-full border-0 bg-transparent p-0 [-webkit-tap-highlight-color:transparent] disabled:cursor-wait lg:gap-6"
             >
-              <span aria-hidden className={cn(WAVE_PLAY, 'bg-white text-black')}>
+              <span
+                aria-hidden
+                className={cn(
+                  WAVE_PLAY,
+                  'bg-white text-black motion-safe:transition-transform motion-safe:duration-300',
+                  !isStarting && 'motion-safe:group-hover/wave-play:scale-[1.025] motion-safe:group-active/wave-play:scale-[0.97]',
+                )}
+              >
                 {isStarting ? (
                   <Icon name="IC-loader" className="size-7 animate-spin fill-current motion-reduce:animate-none" />
                 ) : (
                   <Icon name={isWavePlaying ? 'IC-pause' : 'IC-play'} className="size-9 fill-current lg:size-10" />
                 )}
               </span>
-              <span className={cn(waveFont.className, WAVE_TITLE, 'text-white drop-shadow-lg')}>
+              {/* Keep the label out of the spinner and pointer transform layers. */}
+              <span className={cn(waveFont.className, WAVE_TITLE, 'text-white [text-shadow:0_4px_6px_rgba(0,0,0,0.2)]')}>
                 {title}
               </span>
             </button>
