@@ -35,7 +35,7 @@ type AudioEventPayload = PlaybackID & {
 type ZypoAudioPluginInterface = {
   setQueue(options: PlaybackID & { tracks: QueueTrack[] }): Promise<void>;
   loadTrack(options: { url: string; loadID: number; resumeAt?: number; durationHint?: number }): Promise<AudioEventPayload>;
-  play(options: PlaybackID & { restartEnded: boolean }): Promise<AudioEventPayload>;
+  play(options: PlaybackID & { restartEnded: boolean; userInitiated?: true }): Promise<AudioEventPayload>;
   pause(): Promise<AudioEventPayload>;
   stop(options: { loadID: number }): Promise<AudioEventPayload>;
   seek(options: PlaybackID & { time: number }): Promise<AudioEventPayload>;
@@ -354,7 +354,7 @@ export class NativeIosAudioElement {
     });
   }
 
-  async play(restartEnded = false): Promise<void> {
+  async play(restartEnded = false, userInitiated = false): Promise<void> {
     // Background resume/late play must not rewind the item that just finished.
     if (this._ended && !restartEnded) return;
     if (this._error && restartEnded) this.loadAt(this._currentTime);
@@ -365,10 +365,23 @@ export class NativeIosAudioElement {
     await this.pendingLoad;
     if (request !== this.playSeq || id.loadID !== this.loadSeq || id.step !== this.step ||
       (this._ended && !restartEnded) || this._error || !this._src) return;
-    const state = await plugin.play({ ...id, restartEnded });
-    if (request === this.playSeq && state.loadID === this.loadSeq && state.step === this.step &&
-      (state.seekID ?? 0) >= this.confirmedSeek &&
-      (state.revision === undefined || state.revision >= this.receivedRevision)) this.syncFromPayload(state);
+    try {
+      const state = await plugin.play({ ...id, restartEnded, ...(userInitiated ? { userInitiated: true as const } : {}) });
+      if (request === this.playSeq && state.loadID === this.loadSeq && state.step === this.step &&
+        (state.seekID ?? 0) >= this.confirmedSeek &&
+        (state.revision === undefined || state.revision >= this.receivedRevision)) {
+        const wasPaused = this._paused;
+        this.syncFromPayload(state);
+        if (!wasPaused && this._paused) this.dispatch('pause');
+      }
+    } catch (error) {
+      if (request === this.playSeq && id.loadID === this.loadSeq && id.step === this.step && !this._paused) {
+        this._paused = true;
+        this._buffering = true;
+        this.dispatch('pause');
+      }
+      throw error;
+    }
   }
 
   pause() {

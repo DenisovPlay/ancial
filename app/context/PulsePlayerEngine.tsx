@@ -1743,7 +1743,8 @@ export function PulsePlayerEngine({ publish }: {
    * за играющим устройством, а в <audio> оставался src прежнего трека — голый audio.play() включил бы
    * «не тот» трек под названием нынешнего. Не совпало — загружаем показанный.
    */
-  const resumeCurrentTrack = () => {
+  const resumeCurrentTrack = (userInitiated = false) => {
+    if (isSuspended) return;
     const audio = audioRef.current;
     if (!audio) return;
     const track = playlistRef.current[indexRef.current] ?? null;
@@ -1752,7 +1753,7 @@ export function PulsePlayerEngine({ publish }: {
       return;
     }
     const playback = isNativeIosEqualizer()
-      ? (audio as unknown as NativeIosAudioElement).play(true)
+      ? (audio as unknown as NativeIosAudioElement).play(true, userInitiated)
       : audio.play();
     void playback.catch(() => {
       // автозапуск заблокирован — человек нажмёт плей на самом устройстве
@@ -1760,6 +1761,7 @@ export function PulsePlayerEngine({ publish }: {
   };
 
   const togglePlay = () => {
+    if (isSuspended) return;
     // Пульт: звук на другом устройстве, здесь только команда.
     if (isRemotePlayback()) {
       sendDeviceCommand(getRemoteDevicesSnapshot().state?.playing ? 'pause' : 'play');
@@ -1772,7 +1774,7 @@ export function PulsePlayerEngine({ publish }: {
     if (audio.paused) {
       // Слушатель вернулся к прослушиванию — снимаем свою паузу и дальше идём за хостом.
       followerPausedRef.current = false;
-      resumeCurrentTrack();
+      resumeCurrentTrack(true);
     } else {
       audio.pause();
     }
@@ -2243,7 +2245,7 @@ export function PulsePlayerEngine({ publish }: {
 
     const handlePause = () => {
       if (!nativeAudioReady && !audio.paused) return;
-      if (!nativeAudioReady) setLoading(false);
+      setLoading(false);
       isPlayingMirrorRef.current = false;
       setIsPlaying(false);
       if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {

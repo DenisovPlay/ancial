@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { setImmediate as tick } from 'node:timers/promises';
 import { NativeIosAudioElement } from '../../../app/pulse/player/native-ios-audio.ts';
 
-function player() {
+function player(playResult = (_, state) => state) {
   let send;
   const calls = [];
   const seeks = [];
@@ -19,7 +19,7 @@ function player() {
       state = { loadID, step: 0, seekID: 0 };
       return state;
     },
-    play: async options => { playCommands.push(options); calls.push(['play']); return state; },
+    play: async options => { playCommands.push(options); calls.push(['play']); return playResult(options, state); },
     pause: async () => { calls.push(['pause']); return state; },
     seek: ({ time }) => new Promise(resolve => {
       const seekID = seeks.length + 1;
@@ -283,6 +283,40 @@ test('Pulse iOS: восстановление на 80% замораживает 
   assert.equal(audio.currentTime, 0);
   assert.deepEqual(events, ['waiting', 'advance']);
   assert.deepEqual(calls.map(([name]) => name), ['load', 'play']);
+});
+
+test('Pulse iOS: ручной Play после прерывания снимает паузу на той же позиции без повторной загрузки', async () => {
+  const { audio, playCommands, calls, emit } = player((options, state) => ({
+    ...state, currentTime: 42, paused: !options.userInitiated,
+  }));
+  await audio.play();
+  emit({ type: 'pause', currentTime: 42, paused: true, advancing: false });
+  const pauseEvents = [];
+  audio.addEventListener('pause', () => pauseEvents.push(audio.currentTime));
+  await audio.play(true); // Repeat may restart an ended item, but cannot reclaim an interrupted session.
+  assert.equal(audio.paused, true);
+  assert.deepEqual(pauseEvents, [42]);
+  assert.equal(playCommands.at(-1).userInitiated, undefined);
+  await audio.play(true, true);
+  assert.equal(audio.paused, false);
+  assert.deepEqual(playCommands.at(-1), { loadID: 1, step: 0, restartEnded: true, userInitiated: true });
+  assert.equal(audio.currentTime, 42);
+  assert.deepEqual(calls.filter(([kind]) => kind === 'load'), [['load', 'first.mp3']]);
+});
+
+test('Pulse iOS: отказ аудиосессии оставляет кнопку Play доступной для повтора', async () => {
+  let attempts = 0;
+  const { audio } = player((_, state) => {
+    if (++attempts === 1) throw new Error('Audio session still busy');
+    return { ...state, paused: false };
+  });
+  let pausedEvents = 0;
+  audio.addEventListener('pause', () => pausedEvents++);
+  await assert.rejects(audio.play(true, true), /still busy/);
+  assert.equal(audio.paused, true);
+  assert.equal(pausedEvents, 1);
+  await audio.play(true, true);
+  assert.equal(audio.paused, false);
 });
 
 test('offline bridge sends bounded chunks sequentially, including a partial last chunk', async (t) => {

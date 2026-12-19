@@ -504,7 +504,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                     self.interruptionCheckpoint = (item, self.seekID, self.lastKnownPosition)
                 }
                 self.player?.pause()
-                if self.shouldPlayWhenReady { self.emitEvent("waiting") }
+                if self.shouldPlayWhenReady { self.emitEvent("pause") }
                 self.syncNowPlayingInfo()
             } else {
                 guard self.interrupted else { return }
@@ -659,7 +659,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             "loadID": loadID, "step": step, "seekID": seekID, "src": currentSrc, "revision": eventRevision,
             "currentTime": safeCurrent,
             "duration": safeDuration,
-            "paused": isPaused && !shouldPlayWhenReady,
+            "paused": interrupted || (isPaused && !shouldPlayWhenReady),
             "advancing": advancing,
             "ended": ended,
             "failed": failed,
@@ -927,17 +927,32 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             let avPlayer = self.ensurePlayer()
-            if self.interrupted {
-                self.shouldPlayWhenReady = true
-                if let item = avPlayer.currentItem {
-                    self.interruptionCheckpoint = (item, self.seekID, self.lastKnownPosition)
-                }
+            // iOS does not guarantee an interruption-ended notification. Only an explicit
+            // Play may try to reclaim the session; a queue/retry must not resume over a call.
+            if self.interrupted && call.getBool("userInitiated") != true {
                 call.resolve(self.snapshot())
                 return
             }
-            guard self.activateAudioSession() else { call.resolve(self.snapshot()); return }
+            guard self.activateAudioSession() else {
+                self.shouldPlayWhenReady = false
+                avPlayer.pause()
+                self.syncNowPlayingInfo()
+                call.resolve(self.snapshot())
+                return
+            }
+            let checkpoint = self.interruptionCheckpoint
+            self.interrupted = false
+            self.interruptionCheckpoint = nil
             self.shouldPlayWhenReady = true
-            if self.ended { self.seekTo(0) }
+            if self.ended {
+                self.seekTo(0)
+            } else if let checkpoint, avPlayer.currentItem === checkpoint.item,
+                      checkpoint.seek == self.seekID, !self.seeking, checkpoint.time > 0 {
+                let position = checkpoint.item.currentTime().seconds
+                if !position.isFinite || position + 0.75 < checkpoint.time {
+                    self.seekTo(checkpoint.time, restoringPosition: true)
+                }
+            }
             if !self.seeking, let item = avPlayer.currentItem, item.status == .readyToPlay {
                 if !self.eq.isFlatNow { self.attachAudioMixIfPossible(to: item) }
                 self.startPlayback()
