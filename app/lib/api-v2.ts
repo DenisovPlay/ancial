@@ -1347,7 +1347,7 @@ export class AncialAPI {
     const query = new URLSearchParams({ gid: 'Wave' });
     if (excludeIds.length > 0) query.set('exclude', excludeIds.join(','));
     if (excludeArtists.length > 0) query.set('exclude_artists', excludeArtists.join('|'));
-    const response = await this.request<{ tracks?: unknown } | unknown>(`/pulse/GetPlaylist.php?${query.toString()}`);
+    const response = await this.request<{ tracks?: unknown } | unknown>(`/pulse/GetPlaylist.php?${query.toString()}`, { cache: 'no-store' });
     return (response && typeof response === 'object' && 'tracks' in response) ? (response as { tracks: unknown }).tracks as T : response as T;
   }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { APP_CATEGORIES, appCategoryHref, appCategoryLabel, getAppCategory } from '../../app/apps/app-categories.ts';
+import { APP_CATEGORIES, appCategoryHref, appCategoryLabel, appCategorySlugFromPath, getAppCategory } from '../../app/apps/app-categories.ts';
 import { be } from '../../app/locales/be.ts';
 import { en } from '../../app/locales/en.ts';
 import { ru } from '../../app/locales/ru.ts';
@@ -34,4 +34,14 @@ test('unknown or malformed category slugs do not become API categories', () => {
   for (const slug of [null, undefined, '', 'not-a-category', 'adventures/extra', '%E0%A4%A']) {
     assert.equal(getAppCategory(slug), null);
   }
+});
+
+
+test('category state is read from the canonical location, including historical entries', () => {
+  assert.equal(appCategorySlugFromPath('/apps/category/races'), 'races');
+  assert.equal(appCategorySlugFromPath('/apps/category/role-playing/'), 'role-playing');
+  assert.equal(appCategorySlugFromPath('/apps'), undefined);
+  assert.equal(appCategorySlugFromPath('/apps/game/5'), undefined);
+  assert.equal(appCategorySlugFromPath('/apps/category/extra/segment'), undefined);
+  assert.equal(getAppCategory(appCategorySlugFromPath('/apps/category/%E0%A4%A')), null);
 });

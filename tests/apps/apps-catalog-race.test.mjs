@@ -6,6 +6,8 @@ import { JSDOM } from 'jsdom';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
+import * as categories from '../../app/apps/app-categories.ts';
+import * as routes from '../../app/apps/game-details-route.ts';
 
 const requireModule = createRequire(import.meta.url);
 const implementation = ts.transpileModule(
@@ -40,13 +42,14 @@ test('catalog ignores stale search success, errors and completion across navigat
   const Noop = () => null;
   let q = '';
   const mocks = {
-    'next/link': { default: ({ children, href }) => React.createElement('a', { href }, children) },
+    'next/link': { default: ({ children, href, onNavigate, prefetch, ...props }) =>
+      React.createElement('a', { ...props, href, onClick: onNavigate, 'data-prefetch': String(prefetch) }, children) },
     'next/dynamic': { default: () => Noop },
     'next/navigation': { useRouter: () => router, usePathname: () => '/apps', useSearchParams: () => new URLSearchParams({ q }) },
     '../context/AuthContext': { useAuth: () => ({ lang }) },
     '../hooks/useDragScroll': { useDragScroll: () => React.useRef(null) },
     '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
-    './app-categories': { APP_CATEGORIES: [], getAppCategory: () => null },
+    './app-categories': { ...categories, APP_CATEGORIES: [] },
     './apps-model': { toBooleanFlag: Boolean },
     '../lib/api-v2': {
       AncialAPI: { searchApps: makeRequest, getAppsHomePage: signal => makeRequest('HOME', signal) },
@@ -55,7 +58,7 @@ test('catalog ignores stale search success, errors and completion across navigat
     '../lib/cache.ts': { cache: { get: key => saved.get(key), set: (key, value) => saved.set(key, value) } },
     './apps-home-discovery': { AppsHomeFeatured: Noop, AppsHomeRecent: Noop, AppsHomeFeaturedSkeleton: Noop },
     './zynt-logo': { default: Noop },
-    './game-details-route': { gameDetailsIdFromPath: () => null },
+    './game-details-route': routes,
     '../components/app-image': { default: Noop },
     '../components/svg-icon': { default: Noop },
     '../components/skeletons': { SkeletonGrid: Noop, SkeletonPage: Noop },
@@ -104,8 +107,7 @@ test('catalog ignores stale search success, errors and completion across navigat
   }
 });
 
-test('opening and closing a game preserves the mounted catalog, sample and active slide', async () => {
-  const routes = await import('../../app/apps/game-details-route.ts');
+test('game details and category history keep the same catalogue shell and discovery state', async () => {
   const templateCode = ts.transpileModule(
     readFileSync(new URL('../../app/template.tsx', import.meta.url), 'utf8'),
     { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
@@ -113,13 +115,16 @@ test('opening and closing a game preserves the mounted catalog, sample and activ
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://zypo.cc/apps' });
   const previous = { window: globalThis.window, document: globalThis.document, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT };
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true });
-  const root = createRoot(document.querySelector('#root'));
+  const container = document.querySelector('#root');
+  const root = createRoot(container);
   let reads = 0;
+  const categoryReads = [];
   let samples = 0;
   const Noop = () => null;
   const lang = {};
   const router = {
     replace: () => assert.fail('Closing an in-catalog game must not navigate via Next'),
+    push: () => assert.fail('Selecting a category must not navigate via Next'),
   };
   const nav = {
     usePathname: () => dom.window.location.pathname,
@@ -135,7 +140,8 @@ test('opening and closing a game preserves the mounted catalog, sample and activ
     );
   }
   const mocks = {
-    'next/link': { default: ({ children, href }) => React.createElement('a', { href }, children) },
+    'next/link': { default: ({ children, href, onNavigate, prefetch, ...props }) =>
+      React.createElement('a', { ...props, href, onClick: onNavigate, 'data-prefetch': String(prefetch) }, children) },
     'next/dynamic': { default: () => function TestModal({ appId, isOpen, onClose }) {
       return isOpen ? React.createElement('button', { id: 'close', 'data-game': appId, onClick: onClose }) : null;
     } },
@@ -143,12 +149,18 @@ test('opening and closing a game preserves the mounted catalog, sample and activ
     '../context/AuthContext': { useAuth: () => ({ lang }) },
     '../hooks/useDragScroll': { useDragScroll: () => React.useRef(null) },
     '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
-    './app-categories': { APP_CATEGORIES: [], getAppCategory: () => null },
+    './app-categories': categories,
     './apps-model': { toBooleanFlag: Boolean },
-    '../lib/api-v2': { AncialAPI: { getAppsHomePage: async () => {
-      reads++;
-      return { apps: [{ id: 1, name: 'One' }, { id: 2, name: 'Two' }] };
-    } } },
+    '../lib/api-v2': { AncialAPI: {
+      getAppsHomePage: async () => {
+        reads++;
+        return { apps: [{ id: 1, name: 'One' }, { id: 2, name: 'Two' }] };
+      },
+      getAppsCategory: async (key) => {
+        categoryReads.push(key);
+        return { apps: [{ id: 3, name: `Category result ${key}` }] };
+      },
+    } },
     '../lib/cache.ts': { cache: { get: () => undefined, set: () => {} } },
     './apps-home-discovery': { AppsHomeFeatured: Featured, AppsHomeRecent: Noop, AppsHomeFeaturedSkeleton: Noop },
     './zynt-logo': { default: Noop },
@@ -201,6 +213,64 @@ test('opening and closing a game preserves the mounted catalog, sample and activ
     assert.equal(featured.dataset.active, '2');
     assert.equal(samples, 1);
     assert.equal(reads, 1);
+
+    const navBack = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    await act(async () => {
+      q('#close').click();
+      await navBack;
+    });
+    await render();
+    const templateNode = container.firstElementChild;
+    const searchField = q('input');
+    const categoryStrip = q('[data-category-active]').parentElement.parentElement;
+    const raceLink = q('a[href="/apps/category/races"]');
+    assert.equal(raceLink.dataset.prefetch, 'false');
+    assert.ok(categoryStrip.hasAttribute('data-zynt-touch-chrome'));
+    assert.equal(searchField.closest('[data-zynt-touch-chrome]'), null);
+    const scrollCalls = [];
+    window.matchMedia = () => ({ matches: false });
+    Object.defineProperties(categoryStrip, { scrollWidth: { value: 1250 }, clientWidth: { value: 390 } });
+    categoryStrip.scrollLeft = 720;
+    categoryStrip.getBoundingClientRect = () => ({ left: 0, width: 390 });
+    categoryStrip.scrollTo = ({ left, behavior }) => {
+      scrollCalls.push({ from: categoryStrip.scrollLeft, left, behavior });
+      categoryStrip.scrollLeft = left;
+    };
+    raceLink.getBoundingClientRect = () => ({ left: 220, width: 144 });
+    await act(async () => raceLink.click());
+    await render();
+    await new Promise(resolve => setTimeout(resolve, 130));
+    assert.deepEqual(scrollCalls, [{ from: 720, left: 817, behavior: 'smooth' }]);
+    assert.equal(window.location.pathname, '/apps/category/races');
+    assert.equal(featured.parentElement.className, 'hidden');
+    assert.match(container.textContent, /Category result Гонки/);
+    assert.equal(raceLink.getAttribute('aria-current'), 'page');
+    assert.strictEqual(container.firstElementChild, templateNode);
+    assert.strictEqual(q('input'), searchField);
+    assert.strictEqual(q('[data-category-active]').parentElement.parentElement, categoryStrip);
+    assert.strictEqual(q('[data-featured]'), featured);
+
+    const arcadeLink = q('a[href="/apps/category/arcades"]');
+    await act(async () => arcadeLink.click());
+    await render();
+    assert.equal(window.location.pathname, '/apps/category/arcades');
+    assert.equal(arcadeLink.getAttribute('aria-current'), 'page');
+    assert.match(container.textContent, /Category result Аркады/);
+
+    const backCategory = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    window.history.back();
+    await backCategory;
+    await render();
+    assert.equal(window.location.pathname, '/apps/category/races');
+    assert.equal(raceLink.getAttribute('aria-current'), 'page');
+    const forwardCategory = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    window.history.forward();
+    await forwardCategory;
+    await render();
+    assert.equal(window.location.pathname, '/apps/category/arcades');
+    assert.equal(arcadeLink.getAttribute('aria-current'), 'page');
+    assert.strictEqual(container.firstElementChild, templateNode);
+    assert.deepEqual(categoryReads, ['Гонки', 'Аркады', 'Гонки', 'Аркады']);
   } finally {
     await act(() => root.unmount());
     dom.window.close();

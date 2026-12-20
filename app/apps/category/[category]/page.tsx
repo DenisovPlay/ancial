@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 
-import { AppRouteShell } from '../../../components/app-route-shell';
+import { AppRouteGate } from '../../../components/app-route-shell';
 import { appShellStaticParams } from '../../../lib/app-shell-params';
 import { IS_NATIVE_APP } from '../../../lib/platform';
 import { createPageMetadata } from '../../../seo';
@@ -29,9 +29,9 @@ export default async function AppsCategoryPage({ params }: AppsCategoryPageProps
   const { category } = await params;
   if (IS_NATIVE_APP) {
     return (
-      <AppRouteShell param="category" prop="categorySlug">
+      <AppRouteGate>
         <AppsContent categorySlug={category} />
-      </AppRouteShell>
+      </AppRouteGate>
     );
   }
   if (!getAppCategory(category)) notFound();

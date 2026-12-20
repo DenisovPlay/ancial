@@ -28,3 +28,14 @@ export function appCategoryHref(slug: AppCategorySlug, search = ''): string {
   const query = params.toString();
   return `/apps/category/${slug}${query ? `?${query}` : ''}`;
 }
+
+/** Use the current catalogue path, including shallow pushes and browser history. */
+export function appCategorySlugFromPath(pathname: string): string | undefined {
+  const match = /^\/apps\/category\/([^/]+)\/?$/.exec(pathname);
+  if (!match) return undefined;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}

@@ -1563,6 +1563,15 @@ body:has(.apps-overlay-route) #main-content {
   -webkit-user-drag: none;
 }
 
+/* ZYNT catalogue controls are interactive, not copyable text. Leave inputs and details alone. */
+[data-zynt-touch-chrome],
+[data-zynt-touch-chrome] img {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

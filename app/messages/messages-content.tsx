@@ -10,9 +10,9 @@ import React, {
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { IS_NATIVE_APP } from '../lib/platform';
 import { AnimatePresence, m } from 'framer-motion';
 import { TypingBubble } from './components/typing-bubble';
+import { DesktopChatCreateButton, isChatCreateVisibleAtScroll, MobileChatCreateButton } from './components/chat-create-button';
 import { useIsClient } from '../lib/use-is-client';
 import { useChatWindow } from './lib/use-chat-window';
 import { linkedCommunityPath } from './lib/group-info-actions';
@@ -364,51 +364,16 @@ export default function MessagesContent() {
     .map(dialog => getDialogCounterpartId(dialog, currentUserId)), [dialogs, currentUserId]);
   const dialogPresences = usePresences(counterpartIds);
 
-  const [isPlusVisible, setIsPlusVisible] = useState(true);
+  const [isDesktopPlusVisible, setIsDesktopPlusVisible] = useState(true);
   const lastDialogsScrollTopRef = useRef(0);
 
-  const handleDialogsScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const currentScrollTop = e.currentTarget.scrollTop;
-    const lastScrollTop = lastDialogsScrollTopRef.current;
-
-    if (currentScrollTop <= 10) {
-      setIsPlusVisible(true);
-    } else {
-      const diff = currentScrollTop - lastScrollTop;
-      if (diff > 5) {
-        setIsPlusVisible(false);
-      } else if (diff < -5) {
-        setIsPlusVisible(true);
-      }
-    }
-
-    lastDialogsScrollTopRef.current = Math.max(0, currentScrollTop);
+  const handleDialogsScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    if (!isDesktop) return;
+    const top = Math.max(0, event.currentTarget.scrollTop);
+    const before = lastDialogsScrollTopRef.current;
+    lastDialogsScrollTopRef.current = top;
+    setIsDesktopPlusVisible(visible => isChatCreateVisibleAtScroll(top, before, visible));
   };
-
-  useEffect(() => {
-    const handleWindowScroll = () => {
-      const currentScrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-      const lastScrollTop = lastDialogsScrollTopRef.current;
-
-      if (currentScrollTop <= 10) {
-        setIsPlusVisible(true);
-      } else {
-        const diff = currentScrollTop - lastScrollTop;
-        if (diff > 5) {
-          setIsPlusVisible(false);
-        } else if (diff < -5) {
-          setIsPlusVisible(true);
-        }
-      }
-
-      lastDialogsScrollTopRef.current = Math.max(0, currentScrollTop);
-    };
-
-    window.addEventListener('scroll', handleWindowScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleWindowScroll);
-    };
-  }, []);
 
   const dialogsInFlightRef = useRef(false);
   const dialogsLastFetchAtRef = useRef(0);
@@ -3023,23 +2988,18 @@ export default function MessagesContent() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
+                <DesktopChatCreateButton
+                  visible={isDesktopPlusVisible}
+                  label={lang?.create_group || 'Создать групповой чат'}
                   onClick={() => setCreateGroupModalOpen(true)}
-                  className={cn(
-                    'fixed right-3 lg:absolute z-20 flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 text-white shadow-2xl hover:bg-purple-500 active:scale-95 duration-300 border border-zinc-600/30 cursor-pointer transition-[background-color,scale,opacity,translate,bottom] ease-in-out',
-                    routeHash && 'hidden lg:flex',
-                    IS_NATIVE_APP
-                      ? 'chat-create-button bottom-21 lg:bottom-3'
-                      : isPulsePlayerActive ? 'bottom-32 lg:bottom-3 max-lg:[html[data-player-in-nav]_&]:bottom-21' : 'bottom-21 lg:bottom-3',
-                    isPlusVisible
-                      ? 'translate-y-0 opacity-100 scale-100'
-                      : 'translate-y-28 opacity-0 scale-90 pointer-events-none',
-                  )}
-                  title={lang?.create_group || 'Создать групповой чат'}
-                >
-                  <Icon name="IC-plus-material" className="w-7 h-7 fill-white" />
-                </button>
+                />
+                {!routeHash && !paramsHash && (
+                  <MobileChatCreateButton
+                    playerActive={isPulsePlayerActive}
+                    label={lang?.create_group || 'Создать групповой чат'}
+                    onClick={() => setCreateGroupModalOpen(true)}
+                  />
+                )}
               </div>
             </div>
 

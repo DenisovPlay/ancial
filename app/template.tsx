@@ -9,8 +9,8 @@ export default function Template({ children }: { children: React.ReactNode }) {
     ? 'messages'
     : pathname.startsWith('/cinema')
       ? 'cinema'
-      : pathname.startsWith('/apps/category/')
-        ? 'apps-category'
+      : pathname === '/apps' || pathname === '/apps/' || pathname.startsWith('/apps/category/')
+        ? 'apps-catalog'
         : pathname;
 
   return (

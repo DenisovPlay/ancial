@@ -169,6 +169,26 @@ class MainViewController: CAPBridgeViewController {
     }
 
     override func capacitorDidLoad() {
+        if let web = webView {
+            // WebKit checks touch-callout on the hit-tested element before
+            // opening a link preview, including when an icon is pressed.
+            let noLocalLinkCallout = """
+            (() => {
+                if (location.protocol !== 'capacitor:' || location.host !== 'localhost') return;
+                const install = () => {
+                    const style = document.createElement('style');
+                    const localLink = 'a[href^="/"]:not([href^="//"]), a[href]:not([href*=":"]):not([href^="//"]), a[href="capacitor://localhost"], a[href^="capacitor://localhost/"]';
+                    style.textContent = ':is(' + localLink + '), :is(' + localLink + ') * { -webkit-touch-callout: none; }';
+                    document.documentElement.appendChild(style);
+                };
+                if (document.documentElement) install();
+                else document.addEventListener('DOMContentLoaded', install, { once: true });
+            })();
+            """
+            web.configuration.userContentController.addUserScript(
+                WKUserScript(source: noLocalLinkCallout, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+            )
+        }
         bridge?.registerPluginInstance(ZypoAudioPlugin())
         bridge?.registerPluginInstance(ZypoLaunchPlugin())
     }

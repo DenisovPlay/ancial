@@ -13,9 +13,9 @@ const posterClass = 'aspect-[611/785] w-full rounded-3xl';
 export const appCatalogGridClass = 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 w-full px-3 lg:px-0 max-w-screen-2xl';
 export const appCatalogCompactGridClass = 'grid grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-3 w-full px-3 lg:px-0 max-w-screen-2xl';
 
-export function AppCatalogHeading({ id, children }: { id?: string; children: ReactNode }) {
+export function AppCatalogHeading({ id, children, touchChrome = false }: { id?: string; children: ReactNode; touchChrome?: boolean }) {
   return (
-    <h2 id={id} className="text-2xl lg:text-3xl xl:text-4xl w-full max-w-screen-2xl font-black px-3 lg:px-0">
+    <h2 id={id} data-zynt-touch-chrome={touchChrome || undefined} className="text-2xl lg:text-3xl xl:text-4xl w-full max-w-screen-2xl font-black px-3 lg:px-0">
       {children}
     </h2>
   );
@@ -68,9 +68,9 @@ export function AppCatalogGrid({ apps, compact = false, onOpen }: {
           </>
         );
         return onOpen ? (
-          <button key={String(app.id)} type="button" className={cardClass} aria-label={app.name} onClick={() => onOpen(app.id)}>{card}</button>
+          <button key={String(app.id)} type="button" className={cardClass} aria-label={app.name} data-zynt-touch-chrome onClick={() => onOpen(app.id)}>{card}</button>
         ) : href ? (
-          <Link key={String(app.id)} href={href} className={cardClass} aria-label={app.name}>{card}</Link>
+          <Link key={String(app.id)} href={href} className={cardClass} aria-label={app.name} data-zynt-touch-chrome>{card}</Link>
         ) : null;
       })}
     </div>

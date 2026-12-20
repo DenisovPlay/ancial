@@ -9,13 +9,13 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
-import { APP_CATEGORIES, appCategoryHref, appCategoryLabel, getAppCategory } from './app-categories';
+import { APP_CATEGORIES, appCategoryHref, appCategoryLabel, appCategorySlugFromPath, getAppCategory } from './app-categories';
 import type { LegacyAppSummary } from './apps-model';
 import { AppCatalogGrid, AppCatalogHeading, AppCatalogGridSkeleton } from './app-catalog-grid';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
 import { AppsHomeFeatured, AppsHomeFeaturedSkeleton, AppsHomeRecent } from './apps-home-discovery';
-import { gameDetailsCloseTarget, gameDetailsIdFromPath, gameDetailsNavigation } from './game-details-route';
+import { gameCatalogViewPath, gameDetailsCloseTarget, gameDetailsIdFromPath, gameDetailsNavigation } from './game-details-route';
 import AppImage from '../components/app-image';
 import ZyntLogo from './zynt-logo';
 import Icon from '../components/svg-icon';
@@ -24,12 +24,13 @@ import ErrorState from '../components/error-state';
 
 const AppInfoModal = dynamic(() => import('./app-info-modal'), { ssr: false });
 
-function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
+function AppsContentInner() {
   const router = useRouter();
   const { lang, isAuthenticated, isLoading: authLoading } = useAuth();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const modalAppId = gameDetailsIdFromPath(pathname);
+  const categorySlug = appCategorySlugFromPath(gameCatalogViewPath(pathname));
 
   const category = getAppCategory(categorySlug);
   const initialQuery = searchParams.get('q') ?? '';
@@ -60,6 +61,11 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
     else router.replace(target.href, { scroll: false });
   };
   const showHomeDiscovery = mode === 'home' && !invalidCategory && homeApps.length > 0;
+  const navigateCatalog = (href: string) => {
+    if (window.location.pathname + window.location.search === href) return;
+    // Next syncs usePathname/useSearchParams without replacing the catalogue page.
+    window.history.pushState(null, '', href);
+  };
 
   const loadApps = useCallback(async (signal: AbortSignal) => {
     if (invalidCategory) return;
@@ -141,12 +147,17 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
 
       if (!container || !activeButton) return;
 
-      const scrollLeft =
-        activeButton.offsetLeft - container.offsetWidth / 2 + activeButton.offsetWidth / 2;
+      const viewport = container.getBoundingClientRect();
+      const active = activeButton.getBoundingClientRect();
+      const left = Math.max(0, Math.min(
+        container.scrollWidth - container.clientWidth,
+        container.scrollLeft + active.left + active.width / 2 - viewport.left - viewport.width / 2,
+      ));
+      if (Math.abs(left - container.scrollLeft) < 1) return;
 
       container.scrollTo({
-        left: scrollLeft,
-        behavior: 'smooth',
+        left,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       });
     }, 100);
 
@@ -184,6 +195,12 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
           aria-label="Zynt"
           className={`shrink-0 overflow-hidden duration-300 active:scale-95 ${focused ? 'w-0 opacity-0 scale-95' : 'mr-3 w-28 opacity-100 scale-100'}`}
           href="/apps"
+          prefetch={false}
+          data-zynt-touch-chrome
+          onNavigate={(event) => {
+            event.preventDefault();
+            navigateCatalog('/apps');
+          }}
         >
           <ZyntLogo className="cursor-pointer transition-opacity ease-[ease] duration-300 hover:opacity-80" />
         </Link>
@@ -202,7 +219,7 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
             placeholder={lang?.appssearchplaceholder ?? 'Найти игру'}
             value={query}
           />
-          <button className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700" type="submit">
+          <button data-zynt-touch-chrome className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700" type="submit">
             <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
           </button>
         </form>
@@ -210,17 +227,23 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
           className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] ml-3 cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full"
           aria-label={lang?.apps_library || 'Игровой профиль'}
           href="/apps/library"
+          data-zynt-touch-chrome
         >
           <Icon name="IC-user" className="inline w-8 h-8 fill-white" />
         </Link> : null}
       </div>
 
-      {showHomeDiscovery ? <AppsHomeFeatured apps={homeApps} onOpen={openApp} /> : mode === 'home' && !invalidCategory && loading ? <AppsHomeFeaturedSkeleton /> : null}
+      {homeApps.length ? (
+        <div className={showHomeDiscovery ? 'contents' : 'hidden'}>
+          <AppsHomeFeatured apps={homeApps} onOpen={openApp} />
+        </div>
+      ) : mode === 'home' && !invalidCategory && loading ? <AppsHomeFeaturedSkeleton /> : null}
 
-      <div ref={categoryScrollRef} className="overflow-auto flex lg:rounded-box viewport dragscroll w-full px-3 lg:px-0 max-w-screen-2xl">
+      <div ref={categoryScrollRef} className="overflow-auto flex lg:rounded-box viewport dragscroll w-full px-3 lg:px-0 max-w-screen-2xl" data-zynt-touch-chrome>
         <div className="flex flex-row flex-nowrap gap-3 accounts-content justify-center items-center">
           {APP_CATEGORIES.map((item) => {
             const isActive = category?.slug === item.slug;
+            const href = appCategoryHref(item.slug, searchParams.toString());
             return (
               <Link
                 className={cn(
@@ -230,7 +253,12 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
                 )}
                 data-category-active={isActive ? 'true' : 'false'}
                 key={item.key}
-                href={appCategoryHref(item.slug, searchParams.toString())}
+                href={href}
+                prefetch={false}
+                onNavigate={(event) => {
+                  event.preventDefault();
+                  navigateCatalog(href);
+                }}
                 aria-current={isActive ? 'page' : undefined}
               >
                 <span
@@ -285,8 +313,12 @@ function AppsContentInner({ categorySlug }: { categorySlug?: string }) {
         </div>
       </div>
 
-      {showHomeDiscovery ? <AppsHomeRecent apps={homeApps} onOpen={openApp} /> : null}
-      <AppCatalogHeading>{heading}</AppCatalogHeading>
+      {homeApps.length ? (
+        <div className={showHomeDiscovery ? 'contents' : 'hidden'}>
+          <AppsHomeRecent apps={homeApps} onOpen={openApp} />
+        </div>
+      ) : null}
+      <AppCatalogHeading touchChrome={mode !== 'search'}>{heading}</AppCatalogHeading>
 
       {invalidCategory && (
         <div className="w-full max-w-screen-2xl px-3 py-12">
@@ -353,7 +385,7 @@ export default function AppsContent({ categorySlug }: { categorySlug?: string })
         <AppCatalogGridSkeleton />
       </div>
     }>
-      <AppsContentInner categorySlug={categorySlug} />
+      <AppsContentInner />
     </Suspense>
   );
 }

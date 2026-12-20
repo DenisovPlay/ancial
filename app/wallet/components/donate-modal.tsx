@@ -278,7 +278,7 @@ export function DonateModal({
                             {preset.value}
                             <Icon name="IC-anci" className="w-7 h-7 fill-purple-500" />
                           </span>
-                          <span className="text-sm font-medium">{preset.value}</span>
+                          <span className="text-sm font-medium">{preset.value} ₽</span>
                         </div>
                       </div>
                     );
