@@ -279,7 +279,7 @@ export default function CallClient() {
   const loadDialog = async () => {
     try {
       const resp = await AncialAPI.getDialogByHash<CallDialogResponse>(hash);
-      if (!resp?.dialog || !resp?.foreignUser) {
+      if (!resp?.dialog) {
         setErrorMsg('Dialog not found');
         return;
       }
@@ -287,13 +287,23 @@ export default function CallClient() {
       const dialog = resp.dialog;
       const fUser = resp.foreignUser;
       const cUserId = parseInt(String(user?.id || resp.currentUserId || '')) || 0;
-      let fUserId = parseInt(String(fUser.id ?? '')) || 0;
+      let fUserId = parseInt(String(fUser?.id ?? '')) || 0;
 
-      if (!fUserId && dialog) {
-        const creatorId = parseInt(String(dialog.creator_id ?? '')) || 0;
-        const recipientId = parseInt(String(dialog.recipient_id ?? '')) || 0;
+      const creatorId = parseInt(String(dialog.creator_id ?? '')) || 0;
+      const recipientId = parseInt(String(dialog.recipient_id ?? '')) || 0;
+      if (!fUserId) {
         if (cUserId === creatorId) fUserId = recipientId;
         else if (cUserId === recipientId) fUserId = creatorId;
+      }
+
+      if (cUserId > 0 && (fUserId === cUserId || (creatorId === cUserId && recipientId === cUserId))) {
+        router.replace(`/messages/${encodeURIComponent(hash)}`);
+        return;
+      }
+
+      if (!fUser) {
+        setErrorMsg('Dialog not found');
+        return;
       }
 
       setDialogInfo(dialog);

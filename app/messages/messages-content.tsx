@@ -28,6 +28,7 @@ import YandexRtb, { YANDEX_RTB_ENABLED } from '../components/yandex-rtb';
 import { useAuth } from '../context/AuthContext';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { useAppearanceMotion } from '../lib/use-appearance';
+import { listFilterTabClass } from '../lib/list-filter-tab';
 import { useNotification } from '../context/NotificationContext';
 import { usePulsePlayer } from '../context/PulsePlayerContext';
 import { setMiniPlayerSlot } from '../pulse/player/mini-player-slot';
@@ -542,7 +543,12 @@ export default function MessagesContent() {
   const communityPath = linkedCommunityPath(selectedDialog ? selectedDialog.community_link : dialogListItem?.community_link);
   const groupMembersCount = selectedDialog?.members?.length || Number(selectedDialog?.members_count) || Number(dialogListItem?.members_count) || 0;
 
-  const isSavedDialog = !isGroupDialog && currentUserId > 0 && Number(effectiveForeignUser?.id) === currentUserId;
+  const isSavedDialog = !isGroupDialog && currentUserId > 0 && (
+    Number(effectiveForeignUser?.id) === currentUserId
+    || (Number(dialogListItem?.creator_id) === currentUserId && Number(dialogListItem?.recipient_id) === currentUserId)
+  );
+  const canStartDirectCall = !isGroupDialog && !blockedDialog && !isSavedDialog && currentUserId > 0
+    && (dialogListItem !== null || toNumber(effectiveForeignUser?.id) > 0);
   const dialogTitle = isSavedDialog ? (lang?.saved_messages || 'Избранное') : isGroupDialog
     ? (selectedDialog?.title || dialogListItem?.title || (lang?.group_chat || 'Групповой чат'))
     : getDialogTitle(effectiveForeignUser);
@@ -2610,11 +2616,9 @@ export default function MessagesContent() {
   }, [isGroupDialog]);
 
   const handleStartCall = () => {
-    if (blockedDialog && !isGroupDialog) return;
-    if (routeHash) {
-      if (isPlaying) togglePlay();
-      router.push(`/call/${routeHash}`);
-    }
+    if (!canStartDirectCall || !routeHash) return;
+    if (isPlaying) togglePlay();
+    router.push(`/call/${routeHash}`);
   };
 
   /**
@@ -2761,17 +2765,13 @@ export default function MessagesContent() {
                           <button
                             key={tabItem.id}
                             type="button"
+                            aria-pressed={isActive}
                             onClick={() => setDialogFilter(tabItem.id)}
-                            className={cn(
-                              'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 px-3 py-1.5 text-sm duration-300 active:scale-95',
-                              isActive
-                                ? 'bg-zinc-800 text-white'
-                                : 'bg-zinc-900/60 text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-200',
-                            )}
+                            className={listFilterTabClass(isActive, 'compact')}
                           >
                             <span>{tabItem.label}</span>
                             {tabItem.count > 0 ? (
-                              <span className="rounded-full bg-purple-500 px-1.5 py-0.5 text-xs font-medium leading-none text-white">
+                              <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-purple-500 px-1 text-xs font-medium tabular-nums leading-none text-white">
                                 {tabItem.count}
                               </span>
                             ) : null}
@@ -3122,7 +3122,7 @@ export default function MessagesContent() {
                       </div>
 
                       <div className="flex w-23 shrink-0 items-center justify-end gap-3">
-                        {!isGroupDialog && !blockedDialog && (
+                        {canStartDirectCall && (
                           <button
                             id="call-button"
                             type="button"

@@ -11,6 +11,7 @@ import { cache } from '../lib/cache.ts';
 import { getPresenceText, isPresenceOnline, usePresences } from '../lib/presence';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
+import { listFilterTabClass } from '../lib/list-filter-tab';
 import { INTEREST_KEYS, LANGUAGE_KEYS, interestIcon, interestLabel, languageLabel } from '../lib/profile-fields';
 import Modal from '../components/modal';
 import CountrySelect from '../components/country-select';
@@ -559,10 +560,7 @@ function FriendsContent() {
                 role="tab"
                 aria-selected={tab === item.id}
                 onClick={() => goTab(item.id)}
-                className={cn(
-                  'glass-panel [--glass-alpha:0] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center gap-1.5 border border-zinc-600/30 active:scale-95 duration-300 rounded-full',
-                  tab === item.id ? 'bg-zinc-700/80 text-white shadow' : 'bg-zinc-900/20 text-zinc-300 hover:bg-zinc-700 hover:text-white',
-                )}
+                className={listFilterTabClass(tab === item.id)}
               >
                 {lang?.[item.key] || item.fallback}
                 {item.id === 'requests' && requestsCount > 0 ? (
