@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
 import { getCinemaReferrer, removeCinemaReferrer } from '../../../lib/cache-helpers';

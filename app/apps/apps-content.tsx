@@ -2,13 +2,14 @@
 
 
 import { FormEvent, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { useAuth } from '../context/AuthContext';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
+import { PlatformRouteAction } from '../components/platform-route-action';
 import { APP_CATEGORIES, appCategoryHref, appCategoryLabel, appCategorySlugFromPath, getAppCategory } from './app-categories';
 import type { LegacyAppSummary } from './apps-model';
 import { AppCatalogGrid, AppCatalogHeading, AppCatalogGridSkeleton } from './app-catalog-grid';
@@ -244,23 +245,17 @@ function AppsContentInner() {
           {APP_CATEGORIES.map((item) => {
             const isActive = category?.slug === item.slug;
             const href = appCategoryHref(item.slug, searchParams.toString());
-            return (
-              <Link
-                className={cn(
-                  'animationClass' in item ? item.animationClass : '',
-                  'relative flex h-24 min-w-36 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden rounded-3xl border border-zinc-600/30 px-4 py-2 shadow duration-300 group active:scale-95',
-                  isActive ? 'bg-zinc-800/50 shadow-md' : 'bg-zinc-900/20 hover:bg-zinc-800/50',
-                )}
-                data-category-active={isActive ? 'true' : 'false'}
-                key={item.key}
-                href={href}
-                prefetch={false}
-                onNavigate={(event) => {
-                  event.preventDefault();
-                  navigateCatalog(href);
-                }}
-                aria-current={isActive ? 'page' : undefined}
-              >
+            const props = {
+              className: cn(
+                'animationClass' in item ? item.animationClass : '',
+                'relative flex h-24 min-w-36 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 overflow-hidden rounded-3xl border border-zinc-600/30 px-4 py-2 shadow duration-300 group active:scale-95',
+                isActive ? 'bg-zinc-800/50 shadow-md' : 'bg-zinc-900/20 hover:bg-zinc-800/50',
+              ),
+              'data-category-active': isActive ? 'true' : 'false',
+              'aria-current': isActive ? 'page' as const : undefined,
+            };
+            const content = (
+              <>
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -307,7 +302,12 @@ function AppsContentInner() {
                 >
                   {appCategoryLabel(item, lang)}
                 </span>
-              </Link>
+              </>
+            );
+            return (
+              <PlatformRouteAction {...props} key={item.key} href={href} onActivate={() => navigateCatalog(href)}>
+                {content}
+              </PlatformRouteAction>
             );
           })}
         </div>

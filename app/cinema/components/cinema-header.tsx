@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useAuth } from '../../context/AuthContext';
 import { ContentType } from '../types';
 import Icon from '../../components/svg-icon';

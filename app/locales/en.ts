@@ -1595,6 +1595,8 @@ export const en: Record<string, string> = {
   "cache_usage": "Storage Usage",
   "cache_total": "Total Used",
   "cache_clear_selected": "Clear Selected",
+    "cache_delete_drafts_title": "Delete all drafts?",
+    "cache_delete_drafts_warning": "All drafts will be deleted from your account on every device, even if you selected only one category.",
   "cache_select_all": "All",
   "cache_deselect_all": "None",
   "cache_cleared_success": "Cache cleared successfully",

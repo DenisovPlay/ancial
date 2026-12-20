@@ -2,7 +2,7 @@
 
 import { useIsClient } from '../../lib/use-is-client';
 import React, { useState, useRef, useEffect } from 'react';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { getAuthToken } from '../../lib/cache-helpers';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';

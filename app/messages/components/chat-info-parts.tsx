@@ -4,6 +4,7 @@ import { AnimatePresence, m } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import AppImage from '../../components/app-image';
+import AppLink from '../../components/app-link';
 import ErrorState from '../../components/error-state';
 import ImageViewerModal from '../../components/image-viewer-modal';
 import Icon from '../../components/svg-icon';
@@ -224,8 +225,9 @@ export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind
             {state.links.items.map((item, index) => {
               const url = item.url ?? '';
               const internal = toInternalPath(url);
+              const ItemLink = internal ? AppLink : 'a';
               return (
-                <a
+                <ItemLink
                   key={`${item.message_id}-${index}`}
                   href={internal ?? `/redirect?link=${encodeURIComponent(url)}`}
                   {...(internal ? {} : { rel: 'noopener noreferrer', target: '_blank' })}
@@ -239,7 +241,7 @@ export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind
                     <span className="truncate text-sm text-purple-300">{url}</span>
                   </span>
                   <span className="shrink-0 text-xs text-zinc-500">{formatRelativeTime(item.date, lang, '')}</span>
-                </a>
+                </ItemLink>
               );
             })}
           </div>

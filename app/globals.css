@@ -843,6 +843,11 @@ html[data-motion-lyrics='lines'] .pulse-lyric-line.is-active .pulse-lyric-word {
  * оставляем только то, что анимируют намеренно; явный transition-* в разметке это перекрывает (слой base).
  */
 @layer base {
+  :where([data-native-route-button]) {
+    text-align: inherit;
+    -webkit-touch-callout: none;
+  }
+
   img {
     transition-property: transform, translate, scale, rotate, opacity, filter, box-shadow;
   }

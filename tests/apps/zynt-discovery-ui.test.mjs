@@ -56,7 +56,7 @@ const catalog = [
 ];
 
 const catalogGrid = load('app/apps/app-catalog-grid.tsx', {
-  'next/link': { default: Link },
+  '@/app/components/app-link': { default: Link },
   './game-details-route': gameDetailsRoute,
   '../components/app-image': { default: Image },
   '../components/svg-icon': { default: Icon },
@@ -258,7 +258,7 @@ function loadGameProgress(request) {
 
 function loadProfile(useAuth, request) {
   const personalCollectionLayout = load('app/components/personal-collection-layout.tsx', {
-    'next/link': { default: Link },
+    '@/app/components/app-link': { default: Link },
     './app-image': { default: Image },
     './svg-icon': { default: Icon },
   });
@@ -268,14 +268,14 @@ function loadProfile(useAuth, request) {
     '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
   });
   const achievementsList = load('app/apps/game-achievements-list.tsx', {
-    'next/link': { default: Link },
+    '@/app/components/app-link': { default: Link },
     '../components/app-image': { default: Image },
     '../components/svg-icon': { default: Icon },
     '../components/skeletons': skeletons,
     './game-details-route': gameDetailsRoute,
   });
   return load('app/apps/library/library-content.tsx', {
-    'next/link': { default: Link },
+    '@/app/components/app-link': { default: Link },
     'next/navigation': { useRouter: () => ({}) },
     '../../components/error-state': { default: ({ onRetry }) => React.createElement('button', { type: 'button', onClick: onRetry }, 'Retry') },
     '../../components/personal-collection-layout': personalCollectionLayout,
@@ -409,7 +409,7 @@ test('achievement visibility uses ProfileInfo and UpdateProfile with the existin
   });
   const h = React.createElement;
   const { default: Privacy } = load('app/settings/security/privacy/privacy-content.tsx', {
-    'next/link': { default: Link },
+    '@/app/components/app-link': { default: Link },
     'next/navigation': { useRouter: () => ({ replace: Noop }) },
     '../../../context/AuthContext': { useAuth: () => ({ user, isAuthenticated: true, isLoading: false, lang, checkAuth: async () => {} }) },
     '../../../context/NotificationContext': { useNotification: () => ({ showNote: Noop }) },
@@ -458,7 +458,7 @@ test('public profile uses icon-only achievement previews and compact detail rows
   const h = React.createElement;
   const Modal = ({ isOpen, title, children }) => isOpen ? h('div', { role: 'dialog', 'aria-label': title }, children) : null;
   const profileUi = load('app/components/profile-ui.tsx', {
-    'next/link': { default: Link },
+    '@/app/components/app-link': { default: Link },
     './app-image': { default: Image },
     '../hooks/useDragScroll': { useDragScroll: () => React.useRef(null) },
     '../feed/editor-shared': { cn: (...classes) => classes.filter(Boolean).join(' ') },
@@ -469,7 +469,7 @@ test('public profile uses icon-only achievement previews and compact detail rows
   const { default: ProfileAchievements } = load('app/profile/[login]/profile-achievements.tsx', {
     '../../context/AuthContext': { useAuth: () => ({ lang }) },
     '../../apps/game-achievements-list': load('app/apps/game-achievements-list.tsx', {
-      'next/link': { default: Link },
+      '@/app/components/app-link': { default: Link },
       '../components/app-image': { default: Image },
       '../components/svg-icon': { default: Icon },
       './game-details-route': gameDetailsRoute,

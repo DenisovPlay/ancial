@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import AppImage from '../../components/app-image';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 
 import { AncialAPI } from '../../lib/api-v2';
 import { cache } from '../../lib/cache.ts';

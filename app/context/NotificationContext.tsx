@@ -81,7 +81,7 @@ const NotificationToast = ({ note, layout, onClose, onExpand, onHeight }: Notifi
   const swipeRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ x: number; at: number; startX: number; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
-  const noteHtmlProps = useSanitizedHtml(note.html && typeof note.content === 'string' ? note.content : '', true);
+  const noteHtmlProps = useSanitizedHtml(note.html && typeof note.content === 'string' ? note.content : '', true, 'navigation');
 
   // Появление: один кадр в начальном положении, затем в своё.
   useEffect(() => {
@@ -213,7 +213,7 @@ const NotificationToast = ({ note, layout, onClose, onExpand, onHeight }: Notifi
           ) : null}
           {note.html && typeof note.content === 'string' ? (
             <span
-              className="min-w-0 flex-1 break-words text-sm font-medium leading-tight sm:text-base [&_a]:underline [&_a]:underline-offset-2"
+              className="min-w-0 flex-1 break-words text-sm font-medium leading-tight sm:text-base [&_a]:underline [&_a]:underline-offset-2 [&_[data-native-html-route]]:underline [&_[data-native-html-route]]:underline-offset-2"
               dangerouslySetInnerHTML={noteHtmlProps}
             />
           ) : (

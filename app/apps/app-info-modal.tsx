@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 
 import ImageViewerModal, { type ImageViewerSlide } from '../components/image-viewer-modal';

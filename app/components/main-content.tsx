@@ -8,6 +8,7 @@ import { cn } from '../lib/cn';
 import { ensureHtmlImageLoading } from '../lib/image-loading';
 import { isRestoreNavigation } from '../lib/entry-nav';
 import { toInternalPath } from '../lib/internal-link';
+import { isUnmodifiedPrimaryClick, nativeHtmlRouteHref } from '../lib/html-route-actions';
 import { openLinkGuard, parseRedirectHref } from '../lib/link-guard-store';
 import LinkGuardHost from './link-guard-host';
 import NotificationToaster from './notification-toaster';
@@ -43,12 +44,19 @@ export default function MainContent({ children }: { children: React.ReactNode })
   useEffect(() => installScrollRestore(), []);
 
   // Ссылки в тексте постов и сообщений без перезагрузки страницы:
+  //  - button[data-native-html-route] — внутрисайтовые действия из очищенного HTML в приложении;
   //  - a[data-internal] — наш же сайт, обычный SPA-переход;
   //  - a[href^="/redirect?"] — внешний сайт, проверка открывается окном на месте (страница /redirect остаётся запасной:
   //    средняя кнопка, Ctrl/Cmd/Shift-клик и «открыть в новой вкладке» работают как раньше).
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!isUnmodifiedPrimaryClick(event)) return;
+      const nativeHref = nativeHtmlRouteHref(event.target);
+      if (nativeHref) {
+        event.preventDefault();
+        router.push(nativeHref);
+        return;
+      }
       const target = event.target as HTMLElement | null;
       const anchor = target?.closest<HTMLAnchorElement>('a[data-internal], a[href^="/redirect?"]');
       const href = anchor?.getAttribute('href');

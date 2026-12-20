@@ -104,3 +104,11 @@ test('preloadImages не трогает SVG', () => {
     assert.ok(!svgTag.includes('img-skeleton') && !svgTag.includes('data-zimg'), 'у svg нет прелоадера');
     assert.ok(rasterTag.includes('img-skeleton'), 'у растровой картинки прелоадер есть');
 });
+
+test('rich display navigation remains real hyperlinks on the web', () => {
+    const html = '<a href="/@artist" data-user="artist"><b>@artist</b></a><a href="/redirect?link=test" target="_blank">Other</a>';
+    const display = sanitizeUserHtml(html, { nativeLinkMode: 'navigation' });
+    assert.match(display, /<a href="\/@artist" data-user="artist"><b>@artist<\/b><\/a>/);
+    assert.match(display, /<a href="\/redirect\?link=test" target="_blank">Other<\/a>/);
+    assert.doesNotMatch(display, /data-native-html-route|<button/);
+});

@@ -44,7 +44,7 @@ test('game preview is one Details link and reports when the original URL can be 
   const source = new Promise(resolve => { finish = resolve; });
   const available = [];
   const Preview = load('messages/components/game-preview.tsx', {
-    'next/link': Link,
+    '@/app/components/app-link': Link,
     '../../apps/game-details-route': { gameDetailsHref: id => `/apps/game/${id}` },
     '../../apps/game-preview-model': { safeGamePreviewCover: src => src },
     '../../apps/game-preview-data': { readGamePreview: () => null, refreshGamePreview: () => source },

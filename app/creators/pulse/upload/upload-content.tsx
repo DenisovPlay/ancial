@@ -6,7 +6,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
-import { uploadImage } from '../../../lib/upload';
+import { useCoverUpload } from '../use-cover-upload';
 import { PULSE_GENRES, PULSE_MOODS, PULSE_TRACK_LANGUAGES } from '../../../pulse/pulse-constants';
 import { PulseArtistLinkPicker } from '../pulse-artist-link-picker';
 import AppImage from '../../../components/app-image';
@@ -108,7 +108,7 @@ export default function UploadContent() {
   // ----------------------------------------------------
   // SINGLE TRACK STATE
   // ----------------------------------------------------
-  const [singleCover, setSingleCover] = useState('');
+  const singleCover = useCoverUpload();
   const [singleTitle, setSingleTitle] = useState('');
   const [singleArtistName, setSingleArtistName] = useState('');
   const [singleArtistsIds, setSingleArtistsIds] = useState<string[]>([]);
@@ -126,7 +126,7 @@ export default function UploadContent() {
   // ----------------------------------------------------
   // ALBUM / EP STATE
   // ----------------------------------------------------
-  const [albumCover, setAlbumCover] = useState('');
+  const albumCover = useCoverUpload();
   const [albumTitle, setAlbumTitle] = useState('');
   const [albumArtistName, setAlbumArtistName] = useState('');
   const [albumArtistsIds, setAlbumArtistsIds] = useState<string[]>([]);
@@ -151,8 +151,8 @@ export default function UploadContent() {
 
   const previews = usePreviewUrls();
   useEffect(() => {
-    previews.retainOnly(new Set([singleCover, albumCover, singleAudioUrl, ...albumTracks.map(track => track.audioUrl)]));
-  }, [previews, singleCover, albumCover, singleAudioUrl, albumTracks]);
+    previews.retainOnly(new Set([singleAudioUrl, ...albumTracks.map(track => track.audioUrl)]));
+  }, [previews, singleAudioUrl, albumTracks]);
 
   // Load user artists
   useEffect(() => {
@@ -167,33 +167,14 @@ export default function UploadContent() {
     }
   }, [isAuthenticated]);
 
-  // Handle Cover Upload
   const handleCoverUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'single' | 'album') => {
-    if (!e.target.files || e.target.files.length === 0) return;
-    const file = e.target.files[0];
-    const previewUrl = previews.create(file);
-
-    if (target === 'single') {
-      setSingleCover(previewUrl);
-    } else {
-      setAlbumCover(previewUrl);
-    }
-
-    uploadImage(file, { type: 'track_cover', targetType: 'track' })
-      .then((uploadedUrl) => {
-        if (uploadedUrl) {
-          const setCover = target === 'single' ? setSingleCover : setAlbumCover;
-          setCover(current => current === previewUrl ? uploadedUrl : current);
-        }
-      })
-      .catch((err) => {
-        console.error(err);
-        showNote({
-          content: lang?.errorhappend || 'Ошибка загрузки обложки',
-          type: 'error',
-          time: 5,
-        });
-      });
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || loading) return;
+    const cover = target === 'single' ? singleCover : albumCover;
+    void cover.upload(file, { type: 'track_cover', targetType: 'track' }, () => {
+      showNote({ content: lang?.error_uploading_image || 'Ошибка загрузки изображения', type: 'error', time: 5 });
+    });
   };
 
   // ----------------------------------------------------
@@ -258,6 +239,8 @@ export default function UploadContent() {
 
   // Publish Single
   const handlePublishSingle = async () => {
+    const img = singleCover.forSubmit();
+    if (img === null || loading) return;
     if (!hasExplicitChoice(singleExplicit)) {
       showNote({ content: lang?.creators_err_track_explicit || 'Укажите, есть ли в треке плохие слова', type: 'error', time: 5 });
       return;
@@ -284,7 +267,7 @@ export default function UploadContent() {
         name: singleTitle.trim(),
         artist: singleArtistName.trim(),
         artists_ids: toArtistsIdsField(singleArtistsIds),
-        img: singleCover,
+        img,
         genre: singleGenre,
         mood: singleMood,
         lang: singleLang,
@@ -412,13 +395,15 @@ export default function UploadContent() {
   };
 
   const handlePublishAlbum = async () => {
+    const img = albumCover.forSubmit();
+    if (img === null || loading) return;
     const missingExplicitIndex = albumTracks.findIndex((track) => !hasExplicitChoice(track.exp));
     if (missingExplicitIndex !== -1) {
       const message = lang?.creators_err_album_track_explicit || 'Укажите, есть ли плохие слова в треке №{number}';
       showNote({ content: message.replace('{number}', String(missingExplicitIndex + 1)), type: 'error', time: 5 });
       return;
     }
-    if (!albumCover) {
+    if (!img) {
       showNote({ content: lang?.albumcoverupload || 'Загрузите обложку альбома!', type: 'error', time: 5 });
       return;
     }
@@ -453,7 +438,7 @@ export default function UploadContent() {
       await AncialAPI.pulseManagement('album', 'create', {
         name: albumTitle.trim(),
         artist: albumArtistName.trim(),
-        img: albumCover,
+        img,
         desk: albumDesc.trim(),
         genre: albumGenre,
         lang: albumLang,
@@ -507,15 +492,16 @@ export default function UploadContent() {
                 id="single-cover-file"
                 accept="image/*"
                 onChange={(e) => handleCoverUpload(e, 'single')}
+                disabled={loading}
                 className="hidden"
               />
               <label
                 htmlFor="single-cover-file"
                 className="w-56 h-56 rounded-3xl border border-zinc-600/30 bg-zinc-800/70 hover:bg-zinc-700/70 relative flex flex-col items-center justify-center cursor-pointer overflow-hidden group transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 shadow"
               >
-                {singleCover ? (
+                {singleCover.url ? (
                   <>
-                    <AppImage width={224} height={224} src={singleCover} alt="Cover" className="w-full h-full object-cover" />
+                    <AppImage width={224} height={224} src={singleCover.url} alt="Cover" className="w-full h-full object-cover" />
                     <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300">
                       <span className="text-white text-xs font-medium px-3 py-1.5 rounded-full bg-zinc-800 border border-zinc-600/30">
                         {lang?.replacetrackcover || 'Заменить обложку'}
@@ -655,9 +641,9 @@ export default function UploadContent() {
           <LoadingButton
             type="button"
             onClick={handlePublishSingle}
-            loading={loading}
+            loading={loading || singleCover.uploading}
             disabled={singleUploadingAudio}
-            loadingText={statusText || 'Публикация...'}
+            loadingText={singleCover.uploading ? (lang?.uploading || 'Загружается...') : (statusText || 'Публикация...')}
             spinnerClassName="h-5 w-5 fill-black"
             className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 shadow disabled:opacity-50"
           >
@@ -679,15 +665,16 @@ export default function UploadContent() {
                 id="album-cover-file"
                 accept="image/*"
                 onChange={(e) => handleCoverUpload(e, 'album')}
+                disabled={loading}
                 className="hidden"
               />
               <label
                 htmlFor="album-cover-file"
                 className="w-56 h-56 rounded-3xl border border-zinc-600/30 bg-zinc-800/70 hover:bg-zinc-700/70 relative flex flex-col items-center justify-center cursor-pointer overflow-hidden group transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 shadow"
               >
-                {albumCover ? (
+                {albumCover.url ? (
                   <>
-                    <AppImage width={224} height={224} src={albumCover} alt="Cover" className="w-full h-full object-cover" />
+                    <AppImage width={224} height={224} src={albumCover.url} alt="Cover" className="w-full h-full object-cover" />
                     <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300">
                       <span className="text-white text-xs font-medium px-3 py-1.5 rounded-full bg-zinc-800 border border-zinc-600/30">
                         {lang?.replacetrackcover || 'Заменить обложку'}
@@ -895,8 +882,8 @@ export default function UploadContent() {
           <LoadingButton
             type="button"
             onClick={handlePublishAlbum}
-            loading={loading}
-            loadingText={statusText || 'Публикация...'}
+            loading={loading || albumCover.uploading}
+            loadingText={albumCover.uploading ? (lang?.uploading || 'Загружается...') : (statusText || 'Публикация...')}
             spinnerClassName="h-5 w-5 fill-black"
             className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 shadow disabled:opacity-50"
           >

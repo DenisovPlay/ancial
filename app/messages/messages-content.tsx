@@ -18,8 +18,9 @@ import { useChatWindow } from './lib/use-chat-window';
 import { linkedCommunityPath } from './lib/group-info-actions';
 import { useDialogDraft } from './lib/use-dialog-draft';
 import { hasUnreadyChatAttachments } from './lib/chat-attachment-state';
+import { quotedMessageAuthorId, resolveReplyAuthorLabel } from './lib/reply-author';
 import { markDialogRead } from './lib/dialog-unread';
-import { allocateChatSendIdentity, readChatOutbox, writeChatOutbox, type QueuedChatSend } from './lib/chat-outbox';
+import { allocateChatSendIdentity, confirmedChatSendTokens, readChatOutbox, visibleChatOutbox, writeChatOutbox, type QueuedChatSend } from './lib/chat-outbox';
 import { useDialogDraftPreviews } from './lib/use-dialog-draft-previews';
 
 import Modal from '../components/modal';
@@ -255,7 +256,6 @@ export default function MessagesContent() {
   const [loadingNewer, setLoadingNewer] = useState(false);
   const hasMoreMessagesRef = useRef(true);
   const [composerText, setComposerText] = useState('');
-  const [sendingMessage, setSendingMessage] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [createGroupModalOpen, setCreateGroupModalOpen] = useState(false);
   const [groupInfoModalOpen, setGroupInfoModalOpen] = useState(false);
@@ -409,14 +409,12 @@ export default function MessagesContent() {
   const currentMessageCacheKeyRef = useRef('');
   const cancelledMessageIdsRef = useRef<Set<number>>(new Set());
 
-  const confirmedSendTokens = useMemo(() => new Set(messages.map(message => message.client_token).filter(Boolean)), [messages]);
+  const confirmedSendTokens = useMemo(
+    () => confirmedChatSendTokens(messages, currentUserId, toNumber(selectedDialog?.id)),
+    [messages, currentUserId, selectedDialog?.id],
+  );
   const timelineItems = useMemo(() => {
-    const dialogId = toNumber(selectedDialog?.id);
-    const local = Object.values(outbox).filter(entry =>
-      entry.payload.di_id === dialogId &&
-      Number(entry.optimistic.sender_id) === currentUserId &&
-      !confirmedSendTokens.has(entry.payload.client_token)
-    );
+    const local = visibleChatOutbox(outbox, currentUserId, toNumber(selectedDialog?.id), confirmedSendTokens);
     return buildTimelineItems(local.length ? [...messages, ...local.map(entry => ({
       ...entry.optimistic,
       sendFailed: entry.phase === 'failed',
@@ -477,6 +475,37 @@ export default function MessagesContent() {
     }
     return members;
   }, [groupMembers]);
+  const groupReplySendersByMessageId = useMemo(() => {
+    const senders = new Map<number, DialogMessage['sender_id']>();
+    if (isGroupDialog) {
+      for (const message of messages) {
+        const id = getMessageId(message);
+        if (id > 0) senders.set(id, message.sender_id);
+      }
+    }
+    return senders;
+  }, [isGroupDialog, messages]);
+
+  const getReplyAuthorLabel = (author: DialogMessage['sender_id'], inComposer = false) => {
+    const id = Number(author);
+    const member = isGroupDialog && id > 0 ? groupMembersById.get(id) : null;
+    return resolveReplyAuthorLabel({
+      author,
+      self: currentUserId,
+      isGroup: isGroupDialog,
+      member,
+      getCachedMember: getCachedUserInfo,
+      directUser: effectiveForeignUser,
+      labels: {
+        own: inComposer ? (lang?.yourself || 'себе') : (lang?.you || 'Вы'),
+        participant: lang?.group_participant || 'Участник',
+        direct: inComposer
+          ? (lang?.interlocutor_dative || lang?.interlocutor?.toLowerCase() || 'собеседнику')
+          : (lang?.interlocutor || 'Собеседник'),
+      },
+    });
+  };
+
   const groupVoiceEnabled = isGroupDialog && !['0', 'false', 'off', 'no'].includes(
     String(selectedDialog?.voice_enabled ?? dialogListItem?.voice_enabled ?? 1).toLowerCase(),
   );
@@ -502,6 +531,7 @@ export default function MessagesContent() {
     slowModeSeconds,
   });
   const canUseComposer = communityChatAccess.canSendMessages && slowModeRemaining === 0;
+  const canSubmitComposer = Boolean(selectedDialog) && canUseComposer && !hasUnreadyAttachments;
   const composerPlaceholder = selectedDialog?.active_mute
     ? (lang?.community_chat_muted || 'Вы временно не можете писать')
     : !communityChatAccess.canSendMessages
@@ -2447,140 +2477,54 @@ export default function MessagesContent() {
     void transmitChatMessage(entry);
   };
 
-  const handleStickerSend = async (stickerName: string) => {
-    if (!canUseComposer) return;
+  const enqueueSticker = (message: string, variant: 'native' | '7tv') => {
     const dialogId = currentDialogIdRef.current;
-    if (!dialogId) return;
+    if (!canUseComposer || !dialogId) return;
+    const { id, token, timestamp } = allocateChatSendIdentity(lastLocalSendId.current);
+    lastLocalSendId.current = id;
+    const reply = replyingTo;
+    const native = variant === 'native';
 
-    const tempId = Date.now();
-    const currentReplyingTo = replyingTo;
-
-    const optimisticMsg: DialogMessage = {
-      id: tempId,
-      dialog_id: dialogId,
-      sender_id: currentUserId,
-      message: `:${stickerName}:`,
-      date: new Date().toISOString(),
-      isSending: true,
-      reply_to: currentReplyingTo ? currentReplyingTo.id : null,
-      reply_author: currentReplyingTo ? currentReplyingTo.sender_id : null,
-      reply_msg: currentReplyingTo ? currentReplyingTo.message : null,
-      reply_type: currentReplyingTo ? currentReplyingTo.type : null,
-      type: 1,
+    const entry: QueuedChatSend = {
+      payload: {
+        di_id: dialogId,
+        message: native ? '' : message,
+        ...(native ? { sticker: message } : {}),
+        ...(reply ? { reply_to: Number(reply.id) } : {}),
+        client_token: token,
+      },
+      optimistic: {
+        id,
+        dialog_id: dialogId,
+        sender_id: currentUserId,
+        message,
+        date: timestamp,
+        isSending: true,
+        client_token: token,
+        reply_to: reply?.id ?? null,
+        reply_author: reply?.sender_id ?? null,
+        reply_msg: reply?.message ?? null,
+        reply_type: reply?.type ?? null,
+        type: native ? 1 : 0,
+      },
+      phase: 'sending',
     };
 
     setStickerDropdownOpen(false);
     setReplyingTo(null);
     scrollToLatest();
-    setMessages((prev) => [...prev, optimisticMsg]);
-
-    (async () => {
-      try {
-        const res = await AncialAPI.sendMessage<{ msg_id?: number; data?: { msg_id?: number } }>({
-          di_id: dialogId,
-          sticker: `:${stickerName}:`,
-          ...(currentReplyingTo ? { reply_to: Number(currentReplyingTo.id) } : {}),
-        });
-
-        const sentMsgId = res?.msg_id || res?.data?.msg_id;
-
-        if (cancelledMessageIdsRef.current.has(tempId)) {
-          if (sentMsgId) {
-            void AncialAPI.messageAction('delete', { msg_id: sentMsgId });
-          }
-        } else if (sentMsgId) {
-          // Повышаем оптимистичную копию на месте — без моргания.
-          setMessages((prev) =>
-            prev.map((m) =>
-              Number(getMessageId(m)) === Number(tempId)
-                ? { ...m, id: sentMsgId, status: 0, isSending: false }
-                : m
-            )
-          );
-        }
-
-        await loadMessagesNewer(dialogSessionRef.current);
-        await loadDialogs({ force: true });
-      } catch (error) {
-        console.error('Failed to send sticker', error);
-        notify({
-          content: lang?.somethingwrong || 'Произошла ошибка =(',
-          type: 'error',
-        });
-      } finally {
-        setMessages((prev) => prev.filter((m) => Number(getMessageId(m)) !== Number(tempId)));
-      }
-    })();
+    void transmitChatMessage(entry);
   };
 
-  const handleSevenTvStickerSend = async (sticker: SevenTvSticker) => {
-    if (!canUseComposer) return;
-    const dialogId = currentDialogIdRef.current;
-    const normalizedStickerName = normalizeText(sticker.name);
-    if (!dialogId || !normalizedStickerName) return;
+  const handleStickerSend = (stickerName: string) => {
+    enqueueSticker(`:${stickerName}:`, 'native');
+  };
 
-    const tempId = Date.now();
-    const currentReplyingTo = replyingTo;
-
-    const optimisticMsg: DialogMessage = {
-      id: tempId,
-      dialog_id: dialogId,
-      sender_id: currentUserId,
-      message: `:7tv-${normalizedStickerName}-${sticker.id}:`,
-      date: new Date().toISOString(),
-      isSending: true,
-      reply_to: currentReplyingTo ? currentReplyingTo.id : null,
-      reply_author: currentReplyingTo ? currentReplyingTo.sender_id : null,
-      reply_msg: currentReplyingTo ? currentReplyingTo.message : null,
-      reply_type: currentReplyingTo ? currentReplyingTo.type : null,
-      type: 0,
-    };
-
-    setStickerDropdownOpen(false);
-    setReplyingTo(null);
-    scrollToLatest();
-    setMessages((prev) => [...prev, optimisticMsg]);
-
-    setSendingMessage(true);
-
-    try {
-      seedSevenTvStickerCache([sticker]);
-
-      const res = await AncialAPI.sendMessage<{ msg_id?: number; data?: { msg_id?: number } }>({
-        di_id: dialogId,
-        message: `:7tv-${normalizedStickerName}-${sticker.id}:`,
-        ...(currentReplyingTo ? { reply_to: Number(currentReplyingTo.id) } : {}),
-      });
-
-      const sentMsgId = res?.msg_id || res?.data?.msg_id;
-
-      if (cancelledMessageIdsRef.current.has(tempId)) {
-        if (sentMsgId) {
-          void AncialAPI.messageAction('delete', { msg_id: sentMsgId });
-        }
-      } else if (sentMsgId) {
-        // Повышаем оптимистичную копию на месте — без моргания.
-        setMessages((prev) =>
-          prev.map((m) =>
-            Number(getMessageId(m)) === Number(tempId)
-              ? { ...m, id: sentMsgId, status: 0, isSending: false }
-              : m
-          )
-        );
-      }
-
-      await loadMessagesNewer(dialogSessionRef.current);
-      await loadDialogs({ force: true });
-    } catch (error) {
-      console.error('Failed to send 7TV sticker', error);
-      notify({
-        content: lang?.somethingwrong || 'Произошла ошибка =(',
-        type: 'error',
-      });
-    } finally {
-      setMessages((prev) => prev.filter((m) => Number(getMessageId(m)) !== Number(tempId)));
-      setSendingMessage(false);
-    }
+  const handleSevenTvStickerSend = (sticker: SevenTvSticker) => {
+    const name = normalizeText(sticker.name);
+    if (!canUseComposer || !name || !sticker.id) return;
+    seedSevenTvStickerCache([sticker]);
+    enqueueSticker(`:7tv-${name}-${sticker.id}:`, '7tv');
   };
 
   const blockAction = useUserBlockAction();
@@ -3317,6 +3261,12 @@ export default function MessagesContent() {
                                     onEditMessage={handleBubbleEdit}
                                     onOpenImage={setActiveDialogImageKey}
                                     onReplyClick={handleBubbleReplyClick}
+                                    replyAuthorLabel={item.message.reply_to ? getReplyAuthorLabel(
+                                      quotedMessageAuthorId(
+                                        item.message.reply_author,
+                                        groupReplySendersByMessageId.get(Number(item.message.reply_to)),
+                                      ),
+                                    ) : undefined}
                                     onRetrySend={retryChatSend}
                                   />
                                   )}
@@ -3387,7 +3337,7 @@ export default function MessagesContent() {
                     )}
                   >
                     <div className="flex flex-col min-w-0 pr-1 rounded-full border-l-2 border-purple-500 pl-2">
-                      <span className="text-xs font-semibold text-purple-400">{lang?.reply_to || 'Ответ'} {replyingTo?.sender_id == currentUserId ? (lang?.yourself || 'себе') : (foreignUser?.fname || (lang?.interlocutor?.toLowerCase() || 'собеседнику'))}</span>
+                      <span className="text-xs font-semibold text-purple-400">{lang?.reply_to || 'Ответ'} {replyingTo ? getReplyAuthorLabel(replyingTo.sender_id, true) : ''}</span>
                       <span className="text-sm text-zinc-300 truncate max-w-[200px] sm:max-w-xs md:max-w-md -mt-1">
                         {replyingTo?.type == 1 ? (lang?.image_sticker || 'Картинка/стикер') : (getSevenTvStickerTokenData(replyingTo?.message) || isSingleSticker(replyingTo?.message) ? (lang?.image_sticker || 'Картинка/стикер') : replyingTo?.message?.replace(/<[^>]*>?/gm, '') || (lang?.message || 'Сообщение'))}
                       </span>
@@ -3465,7 +3415,7 @@ export default function MessagesContent() {
                               // На телефоне Enter — перенос строки, отправка кнопкой; на ПК Enter отправляет, Shift+Enter — перенос.
                               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
                                 event.preventDefault();
-                                if (composerText.trim() && selectedDialog && canUseComposer) {
+                                if (canSubmitComposer && (composerText.trim() || attachedImages.length > 0)) {
                                   void handleMessageSend(event);
                                 }
                               }
@@ -3520,7 +3470,7 @@ export default function MessagesContent() {
                               {stickerDropdownOpen ? (
                                 <StickerPickerDropdownContent
                                   isOpen={stickerDropdownOpen}
-                                  isSending={sendingMessage}
+                                  sendDisabled={!canUseComposer}
                                   onSendNativeSticker={(stickerName) => {
                                     void handleStickerSend(stickerName);
                                   }}
@@ -3534,7 +3484,7 @@ export default function MessagesContent() {
 
                           <button
                             type="submit"
-                            disabled={!selectedDialog || !canUseComposer || hasUnreadyAttachments}
+                            disabled={!canSubmitComposer}
                             aria-busy={hasUploadingAttachments}
                             aria-label={lang?.send || 'Отправить'}
                             className="relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-500 disabled:cursor-not-allowed disabled:bg-zinc-500/50 disabled:opacity-70 active:scale-95 mb-[1px]"

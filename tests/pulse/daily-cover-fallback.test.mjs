@@ -39,6 +39,7 @@ test('the daily shelf uses the track placeholder until a generated cover arrives
     '../../context/PulsePlayerContext': { usePulsePlayer: () => ({}) },
     '../../lib/api-v2': { AncialAPI: {} },
     '../pulse-cache': { readPulseJsonCache: () => cards },
+    '../playlist/playlist-model': model,
     '../pulse-components': {
       PulsePlaylistTile: ({ card }) => React.createElement(PulseCoverImage, { alt: card.name, sizes: '128px', src: card.img }),
       PulseScrollSection: ({ children }) => children,

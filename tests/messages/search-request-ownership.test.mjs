@@ -134,6 +134,7 @@ test('Pulse switches queries without stale results and recovers from a failed un
     '../../hooks/use-pulse-track-share': { usePulseTrackShare: () => ({}) },
     '../../components/app-image': empty,
     './search-history': { savePulseSearchQuery: noop },
+    '../playlist/playlist-model': { pulsePlaylistHref: id => `/pulse/playlist/${id}` },
   }, process.env.ZYPO_PULSE_BEFORE);
   const track = (title, sid) => ({ tracks: [{ sid, title }] });
   await fixture(t, async ({ render, tick, text, click }) => {

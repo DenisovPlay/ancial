@@ -1,4 +1,6 @@
-import DOMPurify from 'dompurify';
+import DOMPurify, { type Config } from 'dompurify';
+
+import { replaceSanitizedLinksWithButtons } from './html-route-actions.ts';
 
 import { isBackendPath, toBackendUrl } from './api-url.ts';
 import { IS_NATIVE_APP } from './platform.ts';
@@ -45,7 +47,7 @@ const ALLOWED_TAGS = [
 
 const ALLOWED_ATTR = [
     // классы и ссылки
-    'class', 'href', 'target', 'rel',
+    'class', 'href', 'target', 'rel', 'download',
     // изображения
     'src', 'alt', 'width', 'height', 'loading', 'draggable',
     // служебные data-атрибуты рендера и редактора
@@ -100,27 +102,42 @@ function installUriGuard(): void {
     });
 }
 
+export type NativeHtmlLinkMode = 'navigation' | 'inert';
+
 /**
  * Санитизирует пользовательский HTML. Единственная точка входа
  * для контента, попадающего в dangerouslySetInnerHTML.
  *
+ * nativeLinkMode — navigation buttons for rich display; inert content inside an existing card control.
  * preloadImages — только для отображения (лента, пост, сообщения): картинки получают скелетон.
  * В редакторе не включать: служебные классы уехали бы в сохранённый контент.
  */
-export function sanitizeUserHtml(html: string, options?: { preloadImages?: boolean }): string {
+export function sanitizeUserHtml(html: string, options?: { preloadImages?: boolean; nativeLinkMode?: NativeHtmlLinkMode }): string {
     if (!html) return '';
     if (typeof window === 'undefined') return html; // SSR: DOMPurify недоступен
     installUriGuard();
     markImages = options?.preloadImages === true;
     try {
-        return DOMPurify.sanitize(html, {
+        const config = {
             ALLOWED_TAGS,
             ALLOWED_ATTR,
             FORBID_ATTR: ['style', 'srcset', 'srcdoc', 'formaction', 'xlink:href'],
             ALLOW_DATA_ATTR: false,
             KEEP_CONTENT: true,
             RETURN_TRUSTED_TYPE: false,
-        });
+        } satisfies Config;
+        if (IS_NATIVE_APP && options?.nativeLinkMode === 'inert') {
+            // A linked preview is already inside an AppLink button; do not nest another control.
+            return DOMPurify.sanitize(html, { ...config, FORBID_TAGS: ['a', 'button'] });
+        }
+        if (IS_NATIVE_APP && options?.nativeLinkMode === 'navigation' && /<a(?:\s|>|\/)/i.test(html)) {
+            const fragment = DOMPurify.sanitize(html, { ...config, RETURN_DOM_FRAGMENT: true });
+            replaceSanitizedLinksWithButtons(fragment);
+            const template = document.createElement('template');
+            template.content.appendChild(fragment);
+            return template.innerHTML;
+        }
+        return DOMPurify.sanitize(html, config);
     } finally {
         markImages = false;
     }

@@ -1,7 +1,7 @@
 'use client';
 
 import { LoadingButton } from '../../components/loading-button';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useEffect, useState } from 'react';
 import BrandLoader from '../../components/brand-loader';
 import { SkeletonRows } from '../../components/skeletons';

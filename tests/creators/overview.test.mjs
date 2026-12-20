@@ -25,7 +25,7 @@ const DropdownFixture = { default: ({ id, value, onChange, options, required, pl
 const Image = { default: ({ src, alt }) => h('img', { src, alt }) };
 const common = {
   react: { ...React, default: React },
-  'next/link': { default: props => h('a', props) },
+  '@/app/components/app-link': { default: props => h('a', props) },
   '../components/app-image': Image,
   '../components/svg-icon': load('components/svg-icon.tsx'),
   '../lib/cn': load('lib/cn.ts'),
@@ -292,7 +292,7 @@ test('OAuth keeps list, creation and editing separate and preserves the authoriz
         return new Promise(resolve => { response = resolve; });
       },
     } },
-    'next/link': common['next/link'],
+    '@/app/components/app-link': common['@/app/components/app-link'],
     'next/navigation': {
       usePathname: () => path,
       useSearchParams: () => new URLSearchParams({ id }),
@@ -338,7 +338,7 @@ test('ZYNT management views defer developer and achievement forms to separate de
   const error = { default: ({ title }) => h('p', null, title) };
   const formStyle = load('creators/account-form-style.ts');
   const Achievement = load('creators/games/achievement-editor.tsx', {
-    'next/link': common['next/link'],
+    '@/app/components/app-link': common['@/app/components/app-link'],
     '../account-form-style': formStyle,
     './game-image-picker': { publishClass: '' },
     '../../components/select-dropdown': DropdownFixture,
@@ -361,7 +361,7 @@ test('ZYNT management views defer developer and achievement forms to separate de
   assert.equal(gameDropdown.dataset.value, '7');
   assert.ok(gameDropdown.closest('fieldset').classList.contains('gap-y-0.5'));
   const Developer = load('creators/games/developer/page.tsx', {
-    'next/link': common['next/link'],
+    '@/app/components/app-link': common['@/app/components/app-link'],
     '../../../apps/developer/api': { developerApi: { mine: async () => ({
       profile: { id: 8, name: 'Example developer', description: 'Makes games', live: true },
     }) } },
@@ -388,7 +388,7 @@ test('developer creation opens the existing editor if there is already a profile
   const router = { replace: path => navigations.push(path) };
   const blank = () => null;
   const Editor = load('creators/games/developer-editor.tsx', {
-    'next/link': common['next/link'],
+    '@/app/components/app-link': common['@/app/components/app-link'],
     'next/navigation': { useRouter: () => router },
     '../account-form-style': load('creators/account-form-style.ts'),
     '../../components/select-dropdown': DropdownFixture,
@@ -457,6 +457,7 @@ test('Pulse release editor wires both original modes to the shared Liquid select
   const publish = () => [...document.querySelectorAll('button')].find(button => button.textContent.startsWith('Опубликовать'));
   const Upload = load('creators/pulse/upload/upload-content.tsx', {
     '../../../lib/use-preview-url': await import('../../app/lib/use-preview-url.ts'),
+    '../use-cover-upload': { useCoverUpload: () => ({ url: '', uploading: false, forSubmit: () => '' }) },
     react: common.react,
     'next/navigation': { useSearchParams: () => new URLSearchParams(React.useSyncExternalStore(subscribe, () => window.location.search)), useRouter: () => ({}) },
     '../../../context/AuthContext': { useAuth: () => ({ lang: {}, isAuthenticated: true }) },

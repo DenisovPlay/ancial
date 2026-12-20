@@ -16,7 +16,7 @@ const compiled = ts.transpileModule(source, {
 
 function load(supported) {
   const modules = {
-    'next/link': ({ href, children }) => React.createElement('a', { href }, children),
+    '@/app/components/app-link': ({ href, children }) => React.createElement('a', { href }, children),
     'next/navigation': { useRouter: () => ({ replace: () => {} }) },
     '../../../context/AuthContext': { useAuth: () => ({ isAuthenticated: true, isLoading: false, user: { id: 1 } }) },
     '../../../context/NotificationContext': { useNotification: () => ({ showNote: () => {} }) },

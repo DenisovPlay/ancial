@@ -39,7 +39,7 @@ test('Pulse track page requests bounded data, advances cursor, deduplicates and 
   const UI = load('../../app/creators/pulse/tracks/page.tsx', name => {
     if (name.endsWith('/creator-track-page')) return helper;
     if (name.endsWith('/api-v2')) return { AncialAPI: { pulseManagement }, getApiMessage: () => '' };
-    if (name === 'next/link') return { __esModule: true, default: 'a' };
+    if (name === '@/app/components/app-link') return { __esModule: true, default: 'a' };
     if (name.endsWith('AuthContext')) return { useAuth: () => ({ isAuthenticated: true, user: { id: owner }, lang: { more: 'More' } }) };
     if (name.endsWith('NotificationContext')) return { useNotification: () => ({ showNote: () => {} }) };
     if (name.endsWith('use-copy-to-clipboard')) return { useCopyToClipboard: () => () => {} };

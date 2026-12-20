@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./context/AuthContext";
-import Link from "next/link";
+import Link from "@/app/components/app-link";
 
 export default function NotFound() {
   const { lang } = useAuth() as { lang?: Record<string, string> | null };

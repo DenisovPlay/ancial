@@ -1,9 +1,8 @@
 'use client';
 
-import { usePreviewUrl } from '../../../lib/use-preview-url';
+import { useCoverUpload } from '../use-cover-upload';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
-import { uploadImage } from '../../../lib/upload';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -34,7 +33,8 @@ export default function EditArtistContent() {
   const [name, setName] = useState('');
   const [socLinks, setSocLinks] = useState('');
   const [desk, setDesk] = useState('');
-  const [img, setImg] = useState('');
+  const cover = useCoverUpload();
+  const { setUrl: setCoverUrl } = cover;
   // Автопривязка треков (переключатели работают только у проверенной карточки)
   const [aliases, setAliases] = useState('');
   const [autoExternal, setAutoExternal] = useState(false);
@@ -42,7 +42,6 @@ export default function EditArtistContent() {
   const [isVerified, setIsVerified] = useState(false);
   const [autoLinks, setAutoLinks] = useState<AutoLinkedTrack[]>([]);
   const [linkBusy, setLinkBusy] = useState(false);
-  const preview = usePreviewUrl();
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -67,7 +66,7 @@ export default function EditArtistContent() {
                 setName(artist.name || '');
                 setSocLinks(artist.soc_links || '');
                 setDesk(artist.desk || '');
-                setImg(artist.img || '');
+                setCoverUrl(artist.img || '');
                 setAliases(artist.aliases || '');
                 // У непроверенной карточки переключатели не действуют (сервер их сбрасывает) — не показываем их включёнными.
                 const verified = String(artist.verify) === '1';
@@ -83,26 +82,21 @@ export default function EditArtistContent() {
         setLoading(false);
       }
     }
-  }, [isAuthenticated, id]);
+  }, [isAuthenticated, id, setCoverUrl]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || e.target.files.length === 0) return;
-    const file = e.target.files[0];
-
-    const tempUrl = preview.replace(file);
-    setImg(tempUrl);
-
-    uploadImage(file, { type: 'avatar', targetType: 'artist' })
-      .then((uploadedUrl) => {
-        if (uploadedUrl && preview.finish(tempUrl)) {
-          setImg(uploadedUrl);
-        }
-      })
-      .catch(console.error);
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || saving) return;
+    void cover.upload(file, { type: 'avatar', targetType: 'artist' }, () => {
+      showNote({ content: lang?.error_uploading_image || 'Ошибка загрузки изображения', type: 'error', time: 5 });
+    });
   };
 
   const saveArtist = (e: React.FormEvent) => {
     e.preventDefault();
+    const img = cover.forSubmit();
+    if (img === null || saving) return;
     setSaving(true);
 
     const action = id > 0 ? 'update' : 'create';
@@ -178,14 +172,14 @@ export default function EditArtistContent() {
       ) : (
         <form onSubmit={saveArtist} className="flex flex-col gap-3 w-full">
           <div className="flex flex-col items-center justify-center py-3">
-            <input type="file" id="artistcover" accept="image/*" onChange={handleImageUpload} className="hidden" />
+            <input type="file" id="artistcover" accept="image/*" onChange={handleImageUpload} disabled={saving} className="hidden" />
             <label
               htmlFor="artistcover"
               className="w-44 h-44 rounded-full bg-zinc-800/70 border border-zinc-600/30 flex flex-col items-center justify-center gap-2 shadow cursor-pointer transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 hover:bg-zinc-700/70 overflow-hidden relative group"
             >
-              {img ? (
+              {cover.url ? (
                 <>
-                  <AppImage width={176} height={176} className="w-full h-full object-cover" src={img} alt="Preview" />
+                  <AppImage width={176} height={176} className="w-full h-full object-cover" src={cover.url} alt="Preview" />
                   <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300">
                     <span className="text-white text-xs font-medium px-3 py-1.5 rounded-full bg-zinc-800 border border-zinc-600/30">
                       {lang?.creators_replace_photo || 'Заменить фото'}
@@ -306,8 +300,8 @@ export default function EditArtistContent() {
 
           <LoadingButton
             type="submit"
-            loading={saving}
-            loadingText={lang?.creators_saving || 'Сохранение...'}
+            loading={saving || cover.uploading}
+            loadingText={cover.uploading ? (lang?.uploading || 'Загружается...') : (lang?.creators_saving || 'Сохранение...')}
             spinnerClassName="h-5 w-5 fill-black"
             className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 shadow disabled:opacity-50"
           >

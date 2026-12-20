@@ -22,7 +22,7 @@ function load(file, lookup) {
 
 function page(read) {
   const common = {
-    'next/link': { default: 'a' },
+    '@/app/components/app-link': { default: 'a' },
     './game-details-route': routes,
     '../../game-details-route': routes,
     './apps-model': { toBooleanFlag: Boolean },

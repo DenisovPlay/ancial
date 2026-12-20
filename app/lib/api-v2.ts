@@ -109,7 +109,7 @@ export interface VoiceInviteTurn {
 }
 
 /** source: author | musixmatch | lrclib | none. */
-export type PulseLyricsResponse = { lyrics: string; synced: boolean; source: string };
+export type PulseLyricsResponse = { lyrics: string; synced: boolean; source: string; retry_soon?: boolean };
 
 export class AncialAPIError extends Error {
   constructor(
@@ -1085,8 +1085,8 @@ export class AncialAPI {
     return payload.data;
   }
 
-  static async getTurnConfig<T = unknown>(): Promise<T> {
-    return this.request<T>('/calls/Turn.php');
+  static async getTurnConfig(): Promise<VoiceInviteTurn> {
+    return this.request<VoiceInviteTurn>('/calls/Turn.php');
   }
 
   static async updatePresence<T = unknown>(

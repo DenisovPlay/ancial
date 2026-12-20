@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useSyncExternalStore } from 'react';
 
 import { useDragScroll } from '../hooks/useDragScroll';

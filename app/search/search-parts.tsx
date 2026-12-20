@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useState, type ReactNode } from 'react';
 
 import AccountName from '../components/account-name';
@@ -8,6 +8,8 @@ import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
+import { toNativeRouteHref } from '../lib/native-route-href';
+import { IS_NATIVE_APP } from '../lib/platform';
 import type { SearchApp, SearchGroup, SearchImageResult, SearchInfobox, SearchUser, SearchWebResult } from '../lib/search-types';
 
 type Lang = Record<string, string> | null | undefined;
@@ -122,17 +124,24 @@ function SiteFavicon({ host }: { host: string }) {
   );
 }
 
+function SearchResultLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
+  const internal = IS_NATIVE_APP ? toNativeRouteHref(href) : null;
+  return internal
+    ? <Link href={internal} className={className}>{children}</Link>
+    : <a href={href} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>;
+}
+
 /** Сайт в выдаче: адрес, заголовок-ссылка, описание. */
 export function WebResult({ result }: { result: SearchWebResult }) {
   return (
-    <a href={result.url} target="_blank" rel="noopener noreferrer" className="group flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-3xl p-0 transition-[padding,margin,background-color] duration-300 [overflow-wrap:anywhere] hover:-my-3 hover:bg-zinc-900 hover:p-3">
+    <SearchResultLink href={result.url} className="group flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-3xl p-0 transition-[padding,margin,background-color] duration-300 [overflow-wrap:anywhere] hover:-my-3 hover:bg-zinc-900 hover:p-3">
       <span className="flex min-w-0 items-center gap-3 text-sm text-zinc-400">
         <SiteFavicon host={result.host} />
         <span className="truncate">{result.host}</span>
       </span>
       <span className="text-lg font-medium text-purple-300 group-hover:underline lg:text-xl">{result.title}</span>
       {result.snippet ? <span className="line-clamp-3 text-sm text-zinc-300 lg:text-base">{result.snippet}</span> : null}
-    </a>
+    </SearchResultLink>
   );
 }
 
@@ -164,9 +173,9 @@ export function InfoboxCard({ box, stacked = false }: { box: SearchInfobox; stac
         {box.links.length > 0 ? (
           <div className="flex flex-wrap gap-3">
             {box.links.map((link) => (
-              <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="cursor-pointer rounded-full border border-zinc-600/30 px-3 py-1.5 text-xs text-zinc-200 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95">
+              <SearchResultLink key={link.url} href={link.url} className="cursor-pointer rounded-full border border-zinc-600/30 px-3 py-1.5 text-xs text-zinc-200 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95">
                 {link.title}
-              </a>
+              </SearchResultLink>
             ))}
           </div>
         ) : null}

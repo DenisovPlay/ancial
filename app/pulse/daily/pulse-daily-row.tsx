@@ -1,5 +1,7 @@
 'use client';
 
+import { pulsePlaylistHref } from '../playlist/playlist-model';
+
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -58,7 +60,7 @@ export default function PulseDailyRow() {
               showCoverTitle
               card={{ id: card.id, genlist, type: 4, name: lang?.[card.title_key] || card.title_key, creator: 'Pulse', img: card.cover }}
               isPlaying={currentCollectionId === genlist && isPlaying}
-              onOpen={() => router.push(`/pulse/playlist/${card.id}`)}
+              onOpen={() => router.push(pulsePlaylistHref(card.id))}
               onPlay={() => void playGenlist(genlist)}
             />
           );

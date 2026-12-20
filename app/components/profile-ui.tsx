@@ -1,7 +1,7 @@
 'use client';
 
 import AppImage from './app-image';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn, } from '../feed/editor-shared';

@@ -1,5 +1,7 @@
 'use client';
 
+import { pulsePlaylistHref } from './playlist/playlist-model';
+
 import { usePulsePageTint } from './player/use-pulse-tint';
 import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
@@ -63,7 +65,7 @@ export function PulsePlaylistGridPage({
   };
 
   const openCard = (card: PulsePlaylistCardData) => {
-    router.push(`/pulse/playlist/${encodeURIComponent(normalizeText(String(card.id ?? '0')) || '0')}`);
+    router.push(pulsePlaylistHref(card.id));
   };
 
   return (

@@ -1595,6 +1595,8 @@ export const be: Record<string, string> = {
     "cache_usage": "Выкарыстанне памяці",
     "cache_total": "Усяго занята",
     "cache_clear_selected": "Ачысціць выбранае",
+    "cache_delete_drafts_title": "Выдаліць усе чарнавікі?",
+    "cache_delete_drafts_warning": "Усе чарнавікі будуць выдалены з акаўнта на ўсіх прыладах, нават калі выбраны толькі адзін раздзел.",
     "cache_select_all": "Усё",
     "cache_deselect_all": "Зняць",
     "cache_cleared_success": "Кэш паспяхова ачышчаны",

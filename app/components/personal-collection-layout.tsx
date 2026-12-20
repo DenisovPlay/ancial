@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import AppImage from './app-image';
 import Icon from './svg-icon';
 

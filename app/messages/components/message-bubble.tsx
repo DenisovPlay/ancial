@@ -131,7 +131,7 @@ const MentionSafeHtml = memo(function MentionSafeHtml({ html }: { html: string }
   const ref = useRef<HTMLSpanElement>(null);
   useMentionNavigation(ref);
   // Стабильный объект: иначе каждый рендер пузыря перезаписывал бы innerHTML (перезапуск GIF/стикеров).
-  const htmlProps = useSanitizedHtml(html, true);
+  const htmlProps = useSanitizedHtml(html, true, 'navigation');
   return (
     <span
       ref={ref}
@@ -211,6 +211,7 @@ function MessageBubble({
   onEditMessage,
   onOpenImage,
   onReplyClick,
+  replyAuthorLabel,
   onRetrySend,
   senderName,
   senderAvatarUrl,
@@ -236,6 +237,7 @@ function MessageBubble({
   onEditMessage: (message: DialogMessage) => void;
   onOpenImage: (imageKey: string) => void;
   onReplyClick: (replyToId: string | number) => void;
+  replyAuthorLabel?: string;
   onRetrySend?: (message: DialogMessage) => void;
   senderName?: string;
   senderAvatarUrl?: string;
@@ -880,7 +882,9 @@ function MessageBubble({
                           )}
                         >
                           <span className="font-semibold text-purple-300 text-xs">
-                            {message.reply_author == currentUserId ? (lang?.you || 'Вы') : (foreignUser?.fname || (lang?.interlocutor || 'Собеседник'))}
+                            {replyAuthorLabel ?? (message.reply_author == currentUserId
+                              ? (lang?.you || 'Вы')
+                              : isGroupChat ? (lang?.group_participant || 'Участник') : (foreignUser?.fname || (lang?.interlocutor || 'Собеседник')))}
                           </span>
                           <span className="text-zinc-200 truncate opacity-90 max-w-[min(100%,200px)] sm:max-w-[min(100%,20rem)] -mt-1 text-xs">
                             {message.reply_type == 1

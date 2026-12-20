@@ -94,3 +94,73 @@ test('explicit retries cannot fall through to an old backend that ignores client
   const source = readFileSync(new URL('../../app/lib/api-v2.ts', import.meta.url), 'utf8');
   assert.match(source, /client_token \? '\/messages\/SendReliableMessage\.php' : '\/messages\/SendMessage\.php'/);
 });
+
+test('sticker echoes reconcile only their original token, never matching by name or contents', async () => {
+  const { confirmedChatSendTokens, visibleChatOutbox } = await import('../../app/messages/lib/chat-outbox.ts');
+  const send = (token, text, native = true) => ({
+    payload: { client_token: token, di_id: 6, message: native ? '' : text, ...(native ? { sticker: text } : {}) },
+    optimistic: { id: 1000000000000, sender_id: 4, dialog_id: 6, message: text, client_token: token, isSending: true },
+    phase: 'sending',
+  });
+  const first = send('native-first-token', ':hi:');
+  const second = send('native-second-token', ':hi2:');
+  const repeat = send('native-repeat-token', ':hi:');
+  const thirdParty = send('seven-first-token', ':7tv-hi-1a:', false);
+  const entries = Object.fromEntries([first, second, repeat, thirdParty].map(entry => [entry.payload.client_token, entry]));
+  const echoed = confirmedChatSendTokens([
+    { id: 20, sender_id: 4, client_token: first.payload.client_token, message: ':hi:' },
+    { id: 21, sender_id: 4, message: 'hi2' },
+    { id: 22, sender_id: 4, dialog_id: 99, client_token: second.payload.client_token },
+    { id: 23, sender_id: 5, client_token: repeat.payload.client_token },
+    { id: 24, sender_id: 4, message: ':7tv-hi-1ab:' },
+    thirdParty.optimistic,
+  ], 4, 6);
+  assert.deepEqual([...echoed], [first.payload.client_token]);
+  assert.deepEqual(visibleChatOutbox(entries, 4, 6, echoed), [second, repeat, thirdParty]);
+  assert.deepEqual(visibleChatOutbox(entries, 4, 7, echoed), []);
+
+  const storage = { value: '', setItem(_, v) { this.value = v; }, getItem() { return this.value; } };
+  writeChatOutbox(storage, 4, entries);
+  const restored = readChatOutbox(storage, 4);
+  assert.equal(restored[first.payload.client_token].payload.sticker, ':hi:');
+  assert.equal(restored[thirdParty.payload.client_token].payload.message, ':7tv-hi-1a:');
+  assert.equal(restored[first.payload.client_token].phase, 'failed');
+});
+
+test('both sticker pickers enter the same reliable queue and preserve the reply', () => {
+  const tsx = readFileSync(new URL('../../app/messages/messages-content.tsx', import.meta.url), 'utf8');
+  const source = tsx.slice(tsx.indexOf('  const enqueueSticker = '), tsx.indexOf('  const blockAction = '));
+  const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const queued = [];
+  const seeds = [];
+  const state = {
+    allocateChatSendIdentity: (last) => ({ id: last + 1, token: 'sticker-at-' + (last + 1), timestamp: 'timestamp' }),
+    canUseComposer: true,
+    currentDialogIdRef: { current: 6 },
+    lastLocalSendId: { current: 1000000000000 },
+    replyingTo: { id: '33', sender_id: 9, message: 'Original', type: 0 },
+    currentUserId: 4,
+    scrollToLatest: () => {},
+    setReplyingTo: () => {},
+    setStickerDropdownOpen: () => {},
+    seedSevenTvStickerCache: s => seeds.push(...s),
+    transmitChatMessage: entry => queued.push(entry),
+    normalizeText: name => name.trim(),
+  };
+  const { handleStickerSend, handleSevenTvStickerSend } = new Function(
+    ...Object.keys(state), compiled + '\nreturn { handleStickerSend, handleSevenTvStickerSend };',
+  )(...Object.values(state));
+  handleStickerSend('hi');
+  handleStickerSend('hi');
+  handleSevenTvStickerSend({ name: 'Hi_7 ', id: '1abc' });
+  assert.equal(seeds.length, 1);
+  assert.deepEqual(queued.map(entry => entry.payload.sticker), [':hi:', ':hi:', undefined]);
+  assert.deepEqual(queued.map(entry => entry.payload.message), ['', '', ':7tv-Hi_7-1abc:']);
+  assert.deepEqual(queued.map(entry => entry.optimistic.type), [1, 1, 0]);
+  assert.equal(new Set(queued.map(entry => entry.payload.client_token)).size, 3);
+  for (const entry of queued) {
+    assert.equal(entry.payload.reply_to, 33);
+    assert.equal(entry.optimistic.reply_author, 9);
+    assert.equal(entry.optimistic.client_token, entry.payload.client_token);
+  }
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useAuth } from '../../../context/AuthContext';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';

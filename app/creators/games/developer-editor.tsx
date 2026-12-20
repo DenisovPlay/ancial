@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import SelectDropdown from '../../components/select-dropdown';
 import { LoadingButton } from '../../components/loading-button';

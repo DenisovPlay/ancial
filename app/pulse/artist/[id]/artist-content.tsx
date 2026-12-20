@@ -17,7 +17,7 @@ import { buildPulseTrackReportReasons } from '../../../lib/report-reasons';
 import { useListWindow } from '../../../lib/use-list-window';
 import { useUserCountry } from '../../../lib/user-geo';
 import PulseUploadTrackModal, { PulseDeleteTrackModal } from '../../pulse-upload-track-modal';
-import { getPulsePlaylistTracksCacheKey } from '../../playlist/playlist-model';
+import { pulsePlaylistHref, getPulsePlaylistTracksCacheKey } from '../../playlist/playlist-model';
 import { readPulseJsonCache, removePulseCache, writePulseJsonCache } from '../../pulse-cache';
 import { usePulseFavoriteIds } from '../../player/use-pulse-favorite-ids';
 import { usePulsePageTint } from '../../player/use-pulse-tint';
@@ -192,8 +192,7 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
   }, [playGenlist, playPlaylist]);
 
   const openPlaylistCard = useCallback((card: PulsePlaylistCardData) => {
-    const id = normalizeText(String(card.id ?? '0')) || '0';
-    router.push(`/pulse/playlist/${encodeURIComponent(id)}`);
+    router.push(pulsePlaylistHref(card.id));
   }, [router]);
 
   const openAddTrackToPlaylist = useCallback((trackId: number | string) => {
@@ -286,7 +285,7 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
                   {artistDescription ? (
                     <span
                       className="text-base text-zinc-200 md:text-lg lg:text-xl select-text"
-                      dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(artistDescription.replace(/\n/g, '<br>'), { preloadImages: true }) }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(artistDescription.replace(/\n/g, '<br>'), { preloadImages: true, nativeLinkMode: 'navigation' }) }}
                     />
                   ) : null}
                   <span className="flex w-full items-center justify-center gap-1 text-zinc-300 lg:justify-start">

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useSearchParams } from 'next/navigation';
 
 import { useAuth } from '../../../context/AuthContext';

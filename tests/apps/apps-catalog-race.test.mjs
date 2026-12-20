@@ -8,12 +8,32 @@ import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
 import * as categories from '../../app/apps/app-categories.ts';
 import * as routes from '../../app/apps/game-details-route.ts';
+import { toNativeRouteHref } from '../../app/lib/native-route-href.ts';
 
 const requireModule = createRequire(import.meta.url);
 const implementation = ts.transpileModule(
   readFileSync(new URL('../../app/apps/apps-content.tsx', import.meta.url), 'utf8'),
   { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
 ).outputText;
+
+const actionImplementation = ts.transpileModule(
+  readFileSync(new URL('../../app/components/platform-route-action.tsx', import.meta.url), 'utf8'),
+  { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
+).outputText;
+const linkImplementation = ts.transpileModule(
+  readFileSync(new URL('../../app/components/app-link.tsx', import.meta.url), 'utf8'),
+  { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
+).outputText;
+function wireActions(mocks) {
+  const action = {}, link = {};
+  const get = name => mocks[name] ?? requireModule(name);
+  new Function('exports', 'require', linkImplementation)(link,
+    name => name === '../lib/native-route-href' ? { toNativeRouteHref } : get(name));
+  new Function('exports', 'require', actionImplementation)(action,
+    name => name === './app-link' ? link : get(name));
+  mocks['../components/platform-route-action'] = action;
+  mocks['@/app/components/app-link'] = link;
+}
 
 const gridImplementation = ts.transpileModule(
   readFileSync(new URL('../../app/apps/app-catalog-grid.tsx', import.meta.url), 'utf8'),
@@ -48,6 +68,7 @@ test('catalog ignores stale search success, errors and completion across navigat
     'next/navigation': { useRouter: () => router, usePathname: () => '/apps', useSearchParams: () => new URLSearchParams({ q }) },
     '../context/AuthContext': { useAuth: () => ({ lang }) },
     '../hooks/useDragScroll': { useDragScroll: () => React.useRef(null) },
+    '../lib/platform': { IS_NATIVE_APP: false },
     '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
     './app-categories': { ...categories, APP_CATEGORIES: [] },
     './apps-model': { toBooleanFlag: Boolean },
@@ -65,6 +86,7 @@ test('catalog ignores stale search success, errors and completion across navigat
     '../components/error-state': { default: ({ title }) => React.createElement('div', null, title) },
   };
   const exports = {};
+  wireActions(mocks);
   mocks['./app-catalog-grid'] = loadGrid(mocks);
   new Function('exports', 'require', implementation)(exports, name => mocks[name] ?? requireModule(name));
   const go = query => {
@@ -107,7 +129,7 @@ test('catalog ignores stale search success, errors and completion across navigat
   }
 });
 
-test('game details and category history keep the same catalogue shell and discovery state', async () => {
+for (const native of [false, true]) test(`game details and category history retain the catalogue shell (${native ? 'native' : 'web'})`, async () => {
   const templateCode = ts.transpileModule(
     readFileSync(new URL('../../app/template.tsx', import.meta.url), 'utf8'),
     { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
@@ -148,6 +170,7 @@ test('game details and category history keep the same catalogue shell and discov
     'next/navigation': nav,
     '../context/AuthContext': { useAuth: () => ({ lang }) },
     '../hooks/useDragScroll': { useDragScroll: () => React.useRef(null) },
+    '../lib/platform': { IS_NATIVE_APP: native },
     '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
     './app-categories': categories,
     './apps-model': { toBooleanFlag: Boolean },
@@ -172,6 +195,7 @@ test('game details and category history keep the same catalogue shell and discov
   };
   const apps = {};
   const template = {};
+  wireActions(mocks);
   mocks['./app-catalog-grid'] = loadGrid(mocks);
   new Function('exports', 'require', implementation)(apps, name => mocks[name] ?? requireModule(name));
   new Function('exports', 'require', templateCode)(template, name => ({
@@ -223,8 +247,18 @@ test('game details and category history keep the same catalogue shell and discov
     const templateNode = container.firstElementChild;
     const searchField = q('input');
     const categoryStrip = q('[data-category-active]').parentElement.parentElement;
-    const raceLink = q('a[href="/apps/category/races"]');
-    assert.equal(raceLink.dataset.prefetch, 'false');
+    const control = (slug, label) => native
+      ? [...categoryStrip.querySelectorAll('button[data-category-active]')].find(button => button.textContent.trim() === label)
+      : q('a[href="/apps/category/' + slug + '"]');
+    const raceLink = control('races', 'Гонки');
+    if (native) {
+      assert.equal(categoryStrip.querySelector('a[href]'), null);
+      assert.equal(raceLink.type, 'button');
+      raceLink.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      assert.equal(window.location.pathname, '/apps');
+    } else {
+      assert.equal(raceLink.dataset.prefetch, 'false');
+    }
     assert.ok(categoryStrip.hasAttribute('data-zynt-touch-chrome'));
     assert.equal(searchField.closest('[data-zynt-touch-chrome]'), null);
     const scrollCalls = [];
@@ -250,7 +284,7 @@ test('game details and category history keep the same catalogue shell and discov
     assert.strictEqual(q('[data-category-active]').parentElement.parentElement, categoryStrip);
     assert.strictEqual(q('[data-featured]'), featured);
 
-    const arcadeLink = q('a[href="/apps/category/arcades"]');
+    const arcadeLink = control('arcades', 'Аркады');
     await act(async () => arcadeLink.click());
     await render();
     assert.equal(window.location.pathname, '/apps/category/arcades');

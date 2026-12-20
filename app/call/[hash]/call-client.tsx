@@ -6,6 +6,7 @@ import { useAppParams } from '../../components/app-route-shell';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { AncialAPI } from '../../lib/api-v2';
+import { loginHref } from '../../lib/login-return';
 import { type DialogMeta, type DialogUser } from '../../messages/lib/messages-shared';
 import Modal from '../../components/modal';
 import { Dropdown, DropdownItem } from '../../components/navigation';
@@ -41,11 +42,6 @@ interface CallDialogResponse {
   dialog?: CallDialogInfo | null;
   foreignUser?: CallForeignUser | null;
   currentUserId?: number | string | null;
-}
-
-/** Ответ GetTurnConfig.php. */
-interface TurnConfigResponse {
-  data?: { iceServers?: RTCIceServer[] } | null;
 }
 
 /** Полезная нагрузка WebRTC-сигналинга поверх WS (call:signal). */
@@ -326,7 +322,8 @@ export default function CallClient() {
     }
 
     if (!authLoading && !isAuthenticated) {
-      router.push('/login');
+      const { pathname, search, hash: fragment } = window.location;
+      router.replace(loginHref(pathname + search + fragment));
       return;
     }
 
@@ -375,8 +372,8 @@ export default function CallClient() {
     }
 
     try {
-      const turnResp = await AncialAPI.getTurnConfig<TurnConfigResponse>();
-      const iceServers = turnResp?.data?.iceServers || [];
+      const turn = await AncialAPI.getTurnConfig();
+      const iceServers = Array.isArray(turn?.iceServers) ? turn.iceServers : [];
       setupWebRTC(iceServers, activeStream);
       setupGlobalWS();
       callStartedRef.current = true;

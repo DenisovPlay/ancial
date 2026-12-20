@@ -37,12 +37,12 @@
 </p>
 
 <p align="center">
-  <img src="public/img/apps/zypo/feed.png" alt="Лента" width="49%" />
-  <img src="public/img/apps/zypo/messages.png" alt="Чаты" width="49%" />
+  <img src="public/img/apps/zypo/feed.webp" alt="Лента" width="49%" />
+  <img src="public/img/apps/zypo/messages.webp" alt="Чаты" width="49%" />
 </p>
 <p align="center">
-  <img src="public/img/apps/zypo/pulse-home.png" alt="Pulse" width="49%" />
-  <img src="public/img/apps/zypo/pulse-lyrics.png" alt="Pulse — текст песни" width="49%" />
+  <img src="public/img/apps/zypo/pulse-home.webp" alt="Pulse" width="49%" />
+  <img src="public/img/apps/zypo/pulse-lyrics.webp" alt="Pulse — текст песни" width="49%" />
 </p>
 
 ## Что внутри
@@ -115,7 +115,7 @@ npx tsc --noEmit && npm run lint:ratchet && npm test && npm run build
 
 ## Сборка приложений
 
-Версия берётся из `version` в `package.json` (например `3.9.12b`) — для Android `versionCode`, для iOS номер сборки.
+Версия берётся из `version` в `package.json` (например `3.10.2`) — для Android `versionCode`, для iOS номер сборки.
 
 ### Android
 
@@ -142,11 +142,11 @@ npm run release:ios        # release/Zypo-<версия>.ipa — без подп
 ### Релиз
 
 1. Поднимите `version` в `package.json`, соберите `npm run release:all`.
-2. Создайте релиз на GitHub с тегом, **равным версии** (`3.9.12b` или `v3.9.12b`), приложите `.apk` и `.ipa`:
+2. Создайте релиз на GitHub с тегом, **равным версии** (`3.10.2` или `v3.10.2`), приложите `.apk` и `.ipa`:
    ```bash
-   gh release create 3.9.12b release/Zypo-3.9.12b.apk release/Zypo-3.9.12b.ipa --title 3.9.12b
+   gh release create 3.10.2 release/Zypo-3.10.2.apk release/Zypo-3.10.2.ipa --title 3.10.2
    ```
-3. Бэкенд (`info/AppConfig.php`) подхватит версию и прямые ссылки на файлы в течение 10 минут — страница `/app/mobile` и проверка обновлений в приложении заработают сами.
+3. Страница `/app/mobile` и проверка обновлений в приложении используют опубликованный релиз.
 
 ## Структура проекта
 
@@ -165,7 +165,6 @@ ancial/
 ├── android/  ios/        # Нативные проекты Capacitor
 ├── scripts/              # Сборка приложения, релизы, ratchet линтера
 ├── tests/                # Тесты (node --test), структура повторяет app/
-├── DeployUbuntu/         # Скрипт авто-деплоя на сервер
 ├── Dockerfile  docker-compose.yml
 └── AGENTS.md             # Правила кода и дизайн-код проекта
 ```
@@ -174,9 +173,7 @@ ancial/
 
 ## Деплой
 
-Сайт собирается в Docker (`Dockerfile`, standalone-режим Next.js, BuildKit-кэш `npm` и `.next/cache` для быстрых пересборок) и поднимается через `docker-compose.yml` на `127.0.0.1:3000`. Наружу его отдаёт Nginx. Авто-деплой по изменениям в репозитории — `DeployUbuntu/check-deploy.sh` (инструкция в [`DeployUbuntu/README.md`](DeployUbuntu/README.md)). HTML отдаётся с `Cache-Control: no-store`, чтобы прокси не хранил разметку старой сборки.
-
-Бэкенд (PHP V2-API, миграции БД, мост к музыкальным сервисам) живёт в отдельном репозитории и выкладывается независимо от клиента.
+Веб-версия собирается в Docker в standalone-режиме Next.js. Бэкенд поддерживается отдельно от клиента. Конфигурация окружения и инструкции по эксплуатации не входят в публичную документацию.
 
 ## Вклад в проект
 

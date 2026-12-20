@@ -2,26 +2,22 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { isUnmodifiedPrimaryClick, localHtmlRouteHref } from '../lib/html-route-actions';
 
 /**
- * Перехватывает клики по mention-ссылкам (<a data-user> / <a data-group>)
- * внутри переданного ref-контейнера и делает SPA-навигацию через router.push,
- * не позволяя браузеру выполнить полную перезагрузку страницы.
- *
- * Используется в местах с dangerouslySetInnerHTML, где Next.js Link недоступен.
+ * Delegates navigation from rich HTML: mention links on web, internal route buttons in the app.
  */
 export function useMentionNavigation(ref: React.RefObject<HTMLElement | null>) {
   const router = useRouter();
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const handler = (e: Event) => {
-      const anchor = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-user], a[data-group]');
-      if (!anchor) return;
-      const href = anchor.getAttribute('href');
+    const handler = (event: MouseEvent) => {
+      if (!isUnmodifiedPrimaryClick(event)) return;
+      const href = localHtmlRouteHref(event.target);
       if (!href) return;
-      e.preventDefault();
-      e.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
       router.push(href);
     };
     el.addEventListener('click', handler);

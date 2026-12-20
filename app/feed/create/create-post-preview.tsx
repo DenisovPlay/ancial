@@ -168,7 +168,7 @@ export default function CreatePostPreview({
                         spoilerEl.classList.add('revealed');
                     }
                 }}
-                dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(parsePostContentToHtml(safeText, false), { preloadImages: true }) }}
+                dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(parsePostContentToHtml(safeText, false), { preloadImages: true, nativeLinkMode: 'navigation' }) }}
             />
             <PreviewImageBlock images={images} strings={strings} />
             {widgets && widgets.length > 0 && (

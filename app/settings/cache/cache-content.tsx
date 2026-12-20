@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
@@ -11,6 +11,7 @@ import { m, AnimatePresence, animate } from 'framer-motion';
 import { cn } from '../../lib/cn';
 import { useAppearanceMotion } from '../../lib/use-appearance';
 import Modal from '../../components/modal';
+import ConfirmDeleteModal from '../../components/confirm-delete-modal';
 import Icon from '../../components/svg-icon';
 import SettingSelect from '../../components/setting-select';
 
@@ -185,6 +186,9 @@ export default function CacheSettingsPage() {
   const [expandedCats, setExpandedCats] = useState<Set<string>>(new Set());
   const [selectedCats, setSelectedCats] = useState<Set<string>>(new Set());
   const [selectedSubs, setSelectedSubs] = useState<Set<string>>(new Set()); // "category:subcategory"
+  const [pendingDraftClear, setPendingDraftClear] = useState<ReadonlySet<string> | null>(null);
+  const [isClearing, setIsClearing] = useState(false);
+  const clearingRef = useRef(false);
 
   const [isTtlModalOpen, setIsTtlModalOpen] = useState(false);
   const [currentTtl, setCurrentTtl] = useState<number>(DEFAULT_CACHE_TTL);
@@ -567,8 +571,7 @@ export default function CacheSettingsPage() {
     setSelectedSubs(nextSubs);
   };
 
-  // Clear selected keys
-  const handleClear = async () => {
+  const clearSelectedCache = async (selection: ReadonlySet<string>) => {
     const keysToDelete: string[] = [];
     let shouldClearAudio = false;
     let shouldClearPwa = false;
@@ -579,7 +582,7 @@ export default function CacheSettingsPage() {
       if (!catData) return;
 
       Object.keys(catData.subcategories).forEach((subId) => {
-        if (selectedSubs.has(`${catId}:${subId}`)) {
+        if (selection.has(`${catId}:${subId}`)) {
           const keys = catData.subcategories[subId].keys;
           if (keys.includes('__indexeddb_offline_audio__')) {
             shouldClearAudio = true;
@@ -598,7 +601,7 @@ export default function CacheSettingsPage() {
     if (keysToDelete.length === 0 && !shouldClearAudio && !shouldClearPwa && !shouldClearImages) return;
 
     // Черновики стираем целиком: на устройстве, в записях истории и на сервере, иначе синхронизация вернёт их обратно.
-    if ([...selectedSubs].some((id) => id.startsWith('drafts:'))) {
+    if ([...selection].some((id) => id.startsWith('drafts:'))) {
       await clearAllDrafts();
     }
 
@@ -651,6 +654,34 @@ export default function CacheSettingsPage() {
     setSelectedCats(new Set());
     setSelectedSubs(new Set());
     void loadCacheData();
+  };
+
+
+  const runCacheClear = async (selection: ReadonlySet<string>) => {
+    if (clearingRef.current) return;
+    clearingRef.current = true;
+    setIsClearing(true);
+    try {
+      await clearSelectedCache(selection);
+    } finally {
+      clearingRef.current = false;
+      setIsClearing(false);
+    }
+  };
+
+  const handleClear = () => {
+    if (clearingRef.current || !selectedSubs.size || pendingDraftClear) return;
+    if ([...selectedSubs].some((id) => id.startsWith('drafts:'))) {
+      setPendingDraftClear(new Set(selectedSubs));
+      return;
+    }
+    void runCacheClear(selectedSubs);
+  };
+
+  const confirmDraftClear = () => {
+    if (!pendingDraftClear) return;
+    setPendingDraftClear(null);
+    void runCacheClear(pendingDraftClear);
   };
 
   const handleSelectAutoSaveMode = (mode: AudioAutoSaveMode) => {
@@ -735,10 +766,10 @@ export default function CacheSettingsPage() {
               <button
                 type="button"
                 onClick={handleClear}
-                disabled={selectedSize === 0}
+                disabled={selectedSize === 0 || isClearing}
                 className={cn(
                   'h-12 grow border border-zinc-600/30 w-full rounded-full font-semibold shadow-xl flex items-center justify-center overflow-hidden transition-[background-color,color,opacity,transform,box-shadow] duration-300 active:scale-95',
-                  selectedSize > 0
+                  selectedSize > 0 && !isClearing
                     ? 'bg-purple-600 hover:bg-purple-500 text-white shadow-purple-900/20 cursor-pointer'
                     : 'bg-zinc-800 text-zinc-500 cursor-not-allowed shadow-none opacity-50',
                 )}
@@ -957,6 +988,16 @@ export default function CacheSettingsPage() {
       </div>
         </>
       )}
+
+      <ConfirmDeleteModal
+        isOpen={pendingDraftClear !== null}
+        onClose={() => setPendingDraftClear(null)}
+        onConfirm={confirmDraftClear}
+        title={lang?.cache_delete_drafts_title || 'Удалить все черновики?'}
+        description={lang?.cache_delete_drafts_warning || 'Все черновики будут удалены из аккаунта на всех устройствах, даже если выбран только один раздел.'}
+        confirmLabel={lang?.delete || 'Удалить'}
+        cancelLabel={lang?.cancel || 'Отмена'}
+      />
 
       <Modal
         isOpen={isTtlModalOpen}

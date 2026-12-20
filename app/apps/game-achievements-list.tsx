@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import type { GameAchievement } from './game-achievements-model';

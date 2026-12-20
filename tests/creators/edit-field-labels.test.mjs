@@ -14,9 +14,9 @@ function loadEditor(kind) {
   const empty = () => null;
   const stubs = {
     'next/navigation': { useSearchParams: () => new URLSearchParams('id=1'), useRouter: () => ({}) },
-    'next/link': { default: 'a' },
+    '@/app/components/app-link': { default: 'a' },
     '../../../lib/api-v2': { AncialAPI: { pulseManagement: async () => [] } },
-    '../../../lib/use-preview-url': { usePreviewUrl: () => ({}) },
+    '../use-cover-upload': { useCoverUpload: () => ({ url: '', uploading: false, setUrl: empty }) },
     '../../../lib/upload': {},
     '../../../context/AuthContext': { useAuth: () => ({ isAuthenticated: true, lang: { albumartist: 'Artist' } }) },
     '../../../context/NotificationContext': { useNotification: () => ({}) },

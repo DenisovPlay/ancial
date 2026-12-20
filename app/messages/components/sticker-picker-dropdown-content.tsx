@@ -49,12 +49,12 @@ function StickerBtn({ sticker, onClick, disabled }: { sticker: StickerItem; onCl
 
 export default function StickerPickerDropdownContent({
   isOpen,
-  isSending,
+  sendDisabled,
   onSendNativeSticker,
   onSendSevenTvSticker,
 }: {
   isOpen: boolean;
-  isSending: boolean;
+  sendDisabled: boolean;
   onSendNativeSticker: (stickerName: string) => void;
   onSendSevenTvSticker: (sticker: SevenTvSticker) => void;
 }) {
@@ -204,7 +204,7 @@ export default function StickerPickerDropdownContent({
                   </p>
                   <div className="grid grid-cols-4 gap-1">
                     {filteredRecent.map((s) => (
-                      <StickerBtn key={s.code} sticker={s} disabled={isSending} onClick={() => handleNativeSelect(s)} />
+                      <StickerBtn key={s.code} sticker={s} disabled={sendDisabled} onClick={() => handleNativeSelect(s)} />
                     ))}
                   </div>
                 </div>
@@ -215,7 +215,7 @@ export default function StickerPickerDropdownContent({
                     <p className="text-[10px] text-zinc-500 uppercase tracking-wider px-1 pb-1 select-none">{pack.title}</p>
                     <div className="grid grid-cols-4 gap-1">
                       {pack.stickers.map((s) => (
-                        <StickerBtn key={s.code} sticker={s} disabled={isSending} onClick={() => handleNativeSelect(s)} />
+                        <StickerBtn key={s.code} sticker={s} disabled={sendDisabled} onClick={() => handleNativeSelect(s)} />
                       ))}
                     </div>
                   </div>
@@ -247,7 +247,7 @@ export default function StickerPickerDropdownContent({
                   key={sticker.id}
                   type="button"
                   onClick={() => onSendSevenTvSticker(sticker)}
-                  disabled={isSending}
+                  disabled={sendDisabled}
                   title={sticker.name}
                   className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-3xl transition-[background-color,border-radius,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
                 >

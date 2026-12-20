@@ -1,4 +1,8 @@
-import { decodeHtmlEntities } from '../../lib/convert';
+import { decodeHtmlEntities, normalizeText } from '../../lib/convert';
+
+export function pulsePlaylistHref(id: number | string | null | undefined) {
+  return `/pulse/playlist/${encodeURIComponent(normalizeText(String(id ?? '0')) || '0')}`;
+}
 
 export type PulsePlaylistMeta = {
   artist?: string | null;

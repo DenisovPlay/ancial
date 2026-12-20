@@ -2,7 +2,7 @@
 
 import { useAuth } from '../context/AuthContext';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import AppImage from '../components/app-image';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { useScrollPingPong } from '../hooks/useScrollPingPong';

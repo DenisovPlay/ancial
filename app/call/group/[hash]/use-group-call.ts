@@ -774,7 +774,7 @@ export function useGroupCall({
           }));
       const turnPromise = guestCode
         ? AncialAPI.getGuestTurnConfig()
-        : AncialAPI.getTurnConfig<{ iceServers?: RTCIceServer[] }>();
+        : AncialAPI.getTurnConfig();
       const [stream, turn] = await Promise.all([mediaPromise, turnPromise]);
       audioTrackRef.current = stream.getAudioTracks()[0] ?? null;
       cameraTrackRef.current = stream.getVideoTracks()[0] ?? null;

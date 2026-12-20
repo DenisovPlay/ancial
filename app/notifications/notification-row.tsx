@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { memo, useMemo } from 'react';
 
 import AppImage from '../components/app-image';

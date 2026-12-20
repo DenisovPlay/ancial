@@ -10,6 +10,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useCopyToClipboard } from '../../../hooks/use-copy-to-clipboard';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
+import { loginHref } from '../../../lib/login-return';
 import type { DialogMeta, GroupMember } from '../../../messages/lib/messages-shared';
 import { canManageCommunityMember } from '../../../group/[link]/lib/community-types';
 import { useAppearanceMotion } from '../../../lib/use-appearance';
@@ -670,7 +671,8 @@ export default function GroupCallClient() {
 
     if (authLoading) return;
     if (!isAuthenticated) {
-      router.replace(`/login?return=${encodeURIComponent(`/call/group/${hash}`)}`);
+      const { pathname, search, hash: fragment } = window.location;
+      router.replace(loginHref(pathname + search + fragment));
       return;
     }
 

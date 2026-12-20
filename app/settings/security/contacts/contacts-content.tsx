@@ -1,7 +1,7 @@
 'use client';
 
 import AppImage from '../../../components/app-image';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 

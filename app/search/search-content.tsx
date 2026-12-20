@@ -1,7 +1,7 @@
 'use client';
 
 import { m } from 'framer-motion';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 

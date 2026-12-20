@@ -1,8 +1,10 @@
 'use client';
 
+import { PlatformRouteAction } from '../../components/platform-route-action';
+
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 
 import ReportModal from '../../components/report-modal';
 import { useAuth } from '../../context/AuthContext';
@@ -20,7 +22,7 @@ import { AncialAPI } from '../../lib/api-v2';
 import { formatDayLabel } from '../../lib/format-day-label';
 import { readPulseJsonCache, removePulseCache, writePulseJsonCache } from '../pulse-cache';
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from '../pulse-image';
-import { resolvePulsePlaylistTitle } from '../playlist/playlist-model';
+import { pulsePlaylistHref, resolvePulsePlaylistTitle } from '../playlist/playlist-model';
 import {
   DEFAULT_TRACK_IMAGE,
   PulseLogo,
@@ -121,12 +123,9 @@ function PulseHistoryRow({
   const artist = decodeHtmlEntities(item.artist) || 'Pulse';
   const explicit = item.explicit === true || String(item.explicit ?? '') === '1';
 
-  return (
-    <button
-      type="button"
-      onClick={isTrack ? onPlayTrack : onOpenPlaylist}
-      className="group flex w-full cursor-pointer items-center gap-3 rounded-3xl text-left transition-[background-color,padding,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 hover:pr-3 active:scale-[0.99]"
-    >
+  const className = "group flex w-full cursor-pointer items-center gap-3 rounded-3xl text-left transition-[background-color,padding,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 hover:pr-3 active:scale-[0.99]";
+  const content = (
+    <>
       <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl">
         <PulseCoverImage
           alt={title}
@@ -145,8 +144,11 @@ function PulseHistoryRow({
         </span>
         <span className="block truncate text-xs text-zinc-300 lg:text-sm">{artist}</span>
       </div>
-    </button>
+    </>
   );
+  return isTrack
+    ? <button type="button" className={className} onClick={onPlayTrack}>{content}</button>
+    : <PlatformRouteAction className={className} href={pulsePlaylistHref(item.id)} onActivate={onOpenPlaylist}>{content}</PlatformRouteAction>;
 }
 
 /** Подпись дня для разделителя истории: «Сегодня», «Вчера» или «5 октября 2026» (как в чатах); не дата — как есть. */
@@ -280,8 +282,7 @@ export default function PulseMyContent() {
   }, [playGenlist, playPlaylist]);
 
   const openPlaylistCard = useCallback((card: PulsePlaylistCardData) => {
-    const id = normalizeText(String(card.id ?? '0')) || '0';
-    router.push(`/pulse/playlist/${encodeURIComponent(id)}`);
+    router.push(pulsePlaylistHref(card.id));
   }, [router]);
 
   const deleteHistory = useCallback(async () => {
@@ -437,7 +438,7 @@ export default function PulseMyContent() {
                 <PulseHistoryRow
                   item={item}
                   lang={lang}
-                  onOpenPlaylist={() => router.push(`/pulse/playlist/${encodeURIComponent(normalizeText(String(item.id ?? '0')) || '0')}`)}
+                  onOpenPlaylist={() => router.push(pulsePlaylistHref(item.id))}
                   onPlayTrack={() => undefined}
                 />
               )}

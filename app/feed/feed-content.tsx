@@ -1,7 +1,7 @@
 'use client';
 import { coerceToFinite as toNumber } from '../lib/convert';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';

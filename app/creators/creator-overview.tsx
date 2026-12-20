@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useEffect, useState } from 'react';
 import AppImage from '../components/app-image';
 import ErrorState from '../components/error-state';

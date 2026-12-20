@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { gameDetailsHref } from '../../apps/game-details-route';
 import { safeGamePreviewCover } from '../../apps/game-preview-model';

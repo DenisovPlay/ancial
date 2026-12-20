@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import AppImage from '../../../components/app-image';
 import { cn } from '../../../lib/cn';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useAuth } from '../../../context/AuthContext';
 import { cache } from '../../../lib/cache';
 import { safeFetchJson } from '../../../lib/safe-fetch-json';

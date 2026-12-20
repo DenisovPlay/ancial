@@ -1,11 +1,12 @@
 'use client';
 
+import { PlatformRouteAction } from '../components/platform-route-action';
 import { DropdownIconActions } from '../components/dropdown-icon-actions';
 import { decodeHtmlEntities, normalizeText } from '../lib/convert';
 import { cn } from '../lib/cn';
 export { cn };
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import React, { useEffect, useState } from 'react';
 
 import { Dropdown, DropdownItem } from '../components/navigation';
@@ -16,6 +17,7 @@ import { cache } from '../lib/cache.ts';
 import {
   canManagePulseTrack,
   getPulseTrackDropdownZIndex,
+  pulsePlaylistHref,
   resolvePulsePlaylistDescription,
   resolvePulsePlaylistTitle,
 } from './playlist/playlist-model';
@@ -383,7 +385,7 @@ export function PulsePlaylistTile({
         variant === 'big' ? 'aspect-square w-full' : 'h-32 w-32 lg:h-48 lg:w-48',
       )}
     >
-      <button type="button" onClick={onOpen} aria-label={showCoverTitle ? title : undefined} className="h-full w-full cursor-pointer">
+      <PlatformRouteAction href={pulsePlaylistHref(card.id)} onActivate={onOpen} aria-label={showCoverTitle ? title : undefined} className="block h-full w-full cursor-pointer">
         {covers && covers.length > 0 ? (
           <div className="grid h-full w-full grid-cols-2 grid-rows-2 transition-[opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-105">
             {[0, 1, 2, 3].map((index) => (
@@ -404,13 +406,13 @@ export function PulsePlaylistTile({
             src={coverUrl}
           />
         )}
-      </button>
+      </PlatformRouteAction>
 
       <div className={cn(
-        'absolute inset-x-0 bottom-0 flex w-full bg-gradient-to-t from-black via-black/90 to-transparent',
+        'pointer-events-none absolute inset-x-0 bottom-0 flex w-full bg-gradient-to-t from-black via-black/90 to-transparent',
         showCoverTitle || description ? 'items-end' : 'items-center',
         showCoverTitle
-          ? 'pointer-events-none gap-0 px-3 pt-8 pb-3 transition-[padding,gap] duration-300 group-hover:gap-1 group-hover:p-1 group-has-[:focus-visible]:gap-1 group-has-[:focus-visible]:p-1 motion-reduce:transition-none lg:pt-12 lg:group-hover:gap-3 lg:group-hover:p-3 lg:group-has-[:focus-visible]:gap-3 lg:group-has-[:focus-visible]:p-3'
+          ? 'gap-0 px-3 pt-8 pb-3 transition-[padding,gap] duration-300 group-hover:gap-1 group-hover:p-1 group-has-[:focus-visible]:gap-1 group-has-[:focus-visible]:p-1 motion-reduce:transition-none lg:pt-12 lg:group-hover:gap-3 lg:group-hover:p-3 lg:group-has-[:focus-visible]:gap-3 lg:group-has-[:focus-visible]:p-3'
           : 'gap-1 p-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none lg:gap-3 lg:p-3',
       )}>
         <div className={showCoverTitle ? 'relative h-10 w-0 shrink-0 transition-[width] duration-300 group-hover:w-10 group-has-[:focus-visible]:w-10 motion-reduce:transition-none' : 'contents'}>
@@ -421,7 +423,7 @@ export function PulsePlaylistTile({
               'glass-panel [--glass-tint:var(--color-purple-500)] [--glass-sat:2] flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 shadow duration-300 hover:[--glass-tint:var(--color-purple-600)] hover:[--glass-alpha:1] active:scale-95',
               showCoverTitle
                 ? 'pointer-events-none absolute bottom-0 left-0 size-10 translate-x-[calc(-100%_-_0.75rem)] transition-[translate,scale] duration-300 group-hover:pointer-events-auto group-hover:translate-x-0 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:translate-x-0 motion-reduce:transition-none'
-                : playButtonSize,
+                : cn('pointer-events-auto', playButtonSize),
             )}
             aria-label={isPlaying ? 'Pause playlist' : 'Play playlist'}
           >

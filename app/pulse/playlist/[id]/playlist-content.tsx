@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { goBackOr } from '../../../lib/go-back';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 
 import ReportModal from '../../../components/report-modal';
 import { useAuth } from '../../../context/AuthContext';

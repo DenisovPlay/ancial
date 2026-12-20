@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import Icon from './svg-icon';
 
 interface SettingsItemProps {

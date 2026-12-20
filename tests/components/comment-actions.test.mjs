@@ -7,6 +7,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
 import * as rating from '../../app/lib/comment-rating.ts';
+import * as htmlRoutes from '../../app/lib/html-route-actions.ts';
 import * as voteLayout from '../../app/components/vote-control-layout.ts';
 
 const runtime = createRequire(import.meta.url);
@@ -37,6 +38,7 @@ test('comments and replies use post vote spacing without losing their reply acti
     '../lib/user-blocks': { useIsUserHidden: () => false, useUserBlockAction: () => noop },
     '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
     '../lib/comment-rating': rating,
+    '../lib/html-route-actions': htmlRoutes,
     '../lib/use-sanitized-html': { useSanitizedHtml: () => ({ __html: '' }) },
     '../lib/time': { formatRelativeTime: () => 'now' },
     './account-name': { default: noop },

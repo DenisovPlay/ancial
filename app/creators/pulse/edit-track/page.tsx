@@ -1,12 +1,11 @@
 'use client';
 
-import { usePreviewUrl } from '../../../lib/use-preview-url';
+import { useCoverUpload } from '../use-cover-upload';
 import React, { useEffect, useState, Suspense } from 'react';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
-import { uploadImage } from '../../../lib/upload';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PULSE_GENRES, PULSE_MOODS, PULSE_TRACK_LANGUAGES } from '../../../pulse/pulse-constants';
 import { PulseArtistLinkPicker } from '../pulse-artist-link-picker';
@@ -29,7 +28,8 @@ function EditTrackContent() {
   const [name, setName] = useState('');
   const [artist, setArtist] = useState('');
   const [artistsIds, setArtistsIds] = useState<string[]>([]);
-  const [img, setImg] = useState('');
+  const cover = useCoverUpload();
+  const { setUrl: setCoverUrl } = cover;
   const [genre, setGenre] = useState<string>('');
   const [mood, setMood] = useState<string>('');
   const [trackLang, setTrackLang] = useState('');
@@ -59,7 +59,6 @@ function EditTrackContent() {
   }
 
   const [allArtists, setAllArtists] = useState<PulseArtist[]>([]);
-  const preview = usePreviewUrl();
 
   useEffect(() => {
     if (isAuthenticated && id > 0) {
@@ -75,7 +74,7 @@ function EditTrackContent() {
             if (track) {
               setName(track.name || '');
               setArtist(track.artist || '');
-              setImg(track.img || '');
+              setCoverUrl(track.img || '');
               setGenre(track.genre || '');
               setMood(track.mood || '');
               setTrackLang(track.lang || '');
@@ -99,25 +98,21 @@ function EditTrackContent() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);
     }
-  }, [isAuthenticated, id]);
+  }, [isAuthenticated, id, setCoverUrl]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || e.target.files.length === 0) return;
-    const file = e.target.files[0];
-    const tempUrl = preview.replace(file);
-    setImg(tempUrl);
-
-    uploadImage(file, { type: 'track_cover', targetType: 'track' })
-      .then((uploadedUrl) => {
-        if (uploadedUrl && preview.finish(tempUrl)) {
-          setImg(uploadedUrl);
-        }
-      })
-      .catch(console.error);
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || saving) return;
+    void cover.upload(file, { type: 'track_cover', targetType: 'track' }, () => {
+      showNote({ content: lang?.error_uploading_image || 'Ошибка загрузки изображения', type: 'error', time: 5 });
+    });
   };
 
   const saveTrack = (e: React.FormEvent) => {
     e.preventDefault();
+    const img = cover.forSubmit();
+    if (img === null || saving) return;
     setSaving(true);
 
     const data = {
@@ -164,14 +159,14 @@ function EditTrackContent() {
           <div className="flex flex-col lg:flex-row items-start gap-3">
             {/* Cover Upload */}
             <div className="flex flex-col items-center shrink-0 w-full lg:w-56 gap-3">
-              <input type="file" id="trackcover" accept="image/*" onChange={handleImageUpload} className="hidden" />
+              <input type="file" id="trackcover" accept="image/*" onChange={handleImageUpload} disabled={saving} className="hidden" />
               <label
                 htmlFor="trackcover"
                 className="w-56 h-56 bg-zinc-800/70 border border-zinc-600/30 rounded-3xl flex flex-col items-center justify-center gap-3 shadow cursor-pointer transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 hover:bg-zinc-700/70 overflow-hidden relative group"
               >
-                {img ? (
+                {cover.url ? (
                   <>
-                    <AppImage width={224} height={224} className="w-full h-full object-cover" src={img} alt="Cover" />
+                    <AppImage width={224} height={224} className="w-full h-full object-cover" src={cover.url} alt="Cover" />
                     <div className="glass-panel [--glass-tint:var(--color-black)] [--glass-alpha:0.6] [--glass-blur:4px] absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300">
                       <span className="text-white text-xs font-medium px-3 py-1.5 rounded-full bg-zinc-800 border border-zinc-600/30">
                         {lang?.replacetrackcover || 'Заменить обложку'}
@@ -345,8 +340,8 @@ function EditTrackContent() {
 
           <LoadingButton
             type="submit"
-            loading={saving}
-            loadingText={lang?.creators_saving || 'Сохранение...'}
+            loading={saving || cover.uploading}
+            loadingText={cover.uploading ? (lang?.uploading || 'Загружается...') : (lang?.creators_saving || 'Сохранение...')}
             spinnerClassName="h-5 w-5 fill-black"
             className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 shadow disabled:opacity-50"
           >

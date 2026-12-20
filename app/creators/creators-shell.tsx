@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect } from 'react';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { usePathname, useRouter } from 'next/navigation';
 import { goBackOr } from '../lib/go-back';
 import { useDragScroll } from '../hooks/useDragScroll';

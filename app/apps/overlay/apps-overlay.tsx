@@ -4,7 +4,7 @@
 // уже на клиенте. Серверный вариант рендерился при сборке с заготовкой, не находил игру и отдавал 404
 // (чёрный экран с нижним меню вместо погоды и игр). На сайте разметка та же — SSR клиентского компонента.
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 

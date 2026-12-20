@@ -1082,39 +1082,6 @@ export function getLatestMessageId(messages: DialogMessage[]) {
   return getMessageId(realMessages[realMessages.length - 1]);
 }
 
-export function isStickerOrMessageDuplicate(optimisticMsg: DialogMessage, realMsg: DialogMessage) {
-  if (String(optimisticMsg.sender_id) !== String(realMsg.sender_id)) return false;
-
-  const optText = String(optimisticMsg.message || '').trim();
-  const realText = String(realMsg.message || '').trim();
-
-  if (!optText || !realText) return false;
-
-  if (optText === realText) return true;
-
-  const cleanOptCode = optText.replace(/^:|:$/g, '');
-  if (cleanOptCode && realText.includes(cleanOptCode)) {
-    return true;
-  }
-
-  if (optText.startsWith(':7tv-')) {
-    const parts = optText.split('-');
-    const stickerId = parts[parts.length - 1]?.replace(/:/g, '');
-    if (stickerId && realText.includes(stickerId)) {
-      return true;
-    }
-  }
-
-  if (optText.includes('src=') && realText.includes('src=')) {
-    const optSrc = optText.match(/src="([^"]+)"/)?.[1];
-    if (optSrc && realText.includes(optSrc)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 export function mergeMessages(existing: DialogMessage[], incoming: DialogMessage[]) {
   const merged = new Map<number, DialogMessage>();
 
@@ -1130,23 +1097,8 @@ export function mergeMessages(existing: DialogMessage[], incoming: DialogMessage
     merged.set(messageId, message);
   });
 
-  const sorted = sortMessages(Array.from(merged.values()));
-
-  return sorted.filter((msg) => {
-    const msgId = getMessageId(msg);
-    if (!msg.isSending && isRealMessageId(msgId)) return true;
-
-    if (msg.isSending || !isRealMessageId(msgId)) {
-      const hasRealDuplicate = sorted.some(
-        (other) =>
-          !other.isSending &&
-          isRealMessageId(getMessageId(other)) &&
-          isStickerOrMessageDuplicate(msg, other)
-      );
-      if (hasRealDuplicate) return false;
-    }
-    return true;
-  });
+  // Server history has stable message IDs. Pending sends are reconciled by token in the outbox.
+  return sortMessages(Array.from(merged.values()));
 }
 
 export function trimMessageCache(messages: DialogMessage[], keepSide: 'newest' | 'oldest') {

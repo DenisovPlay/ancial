@@ -1,7 +1,9 @@
 'use client';
 
+import { pulsePlaylistHref } from '../playlist/playlist-model';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 
 import { useAuth } from '../../context/AuthContext';
@@ -111,8 +113,7 @@ export default function PulseLibraryContent() {
   }, [playGenlist, playPlaylist]);
 
   const openPlaylistCard = useCallback((card: PulsePlaylistCardData) => {
-    const id = normalizeText(String(card.id ?? '0')) || '0';
-    router.push(`/pulse/playlist/${encodeURIComponent(id)}`);
+    router.push(pulsePlaylistHref(card.id));
   }, [router]);
 
   return (

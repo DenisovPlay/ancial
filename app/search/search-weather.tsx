@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useMemo, useSyncExternalStore } from 'react';
 
 import { detectWeatherKey, isDayTime, type WeatherConditionKey } from '../apps/included/weather/weather-model';

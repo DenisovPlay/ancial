@@ -19,7 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { topicKey, topicLabel } from '../lib/post-topics';
 import { useNotification } from '../context/NotificationContext';
 import YandexRtb, { YANDEX_RTB_ENABLED } from './yandex-rtb';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import TrackPreview from '../messages/components/track-preview';
 import PostWidgetPoll, { type PollWidgetData } from './post-widget-poll';
 import PostWidgetQuote, { type QuoteWidgetData } from './post-widget-quote';
@@ -268,7 +268,7 @@ function ExpandablePostContent({
   }, []);
 
   const postHtml = useMemo(() => parsePostContentToHtml(content), [content]);
-  const parsedHtmlProps = useSanitizedHtml(postHtml, true);
+  const parsedHtmlProps = useSanitizedHtml(postHtml, true, 'navigation');
 
   if (noCollapse) {
     return (

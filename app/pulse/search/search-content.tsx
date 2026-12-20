@@ -1,5 +1,7 @@
 'use client';
 
+import { pulsePlaylistHref } from '../playlist/playlist-model';
+
 import { usePulsePageTint } from '../player/use-pulse-tint';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -287,7 +289,7 @@ export default function PulseSearchContent() {
                     card={card}
                     isPlaying={Boolean(playableId && currentCollectionId === playableId && isPlaying)}
                     key={`search-playlist-${card.id ?? card.genlist ?? card.name}`}
-                    onOpen={() => openSearchResult(`/pulse/playlist/${encodeURIComponent(normalizeText(String(card.id ?? '0')) || '0')}`)}
+                    onOpen={() => openSearchResult(pulsePlaylistHref(card.id))}
                     onPlay={() => playPlaylistCard(card)}
                     showAlbumArtist={false}
                   />

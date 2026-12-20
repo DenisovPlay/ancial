@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import YandexRtb from '../components/yandex-rtb';
 import Modal from '../components/modal';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
 

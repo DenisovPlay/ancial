@@ -9,6 +9,7 @@ import { AncialAPI } from '../lib/api-v2';
 import { useIsUserHidden, useUserBlockAction } from '../lib/user-blocks';
 import { cn } from '../lib/cn';
 import { nextCommentVote } from '../lib/comment-rating';
+import { isUnmodifiedPrimaryClick, localHtmlRouteHref } from '../lib/html-route-actions';
 import { useSanitizedHtml } from '../lib/use-sanitized-html';
 import { formatRelativeTime } from '../lib/time';
 import AccountName from './account-name';
@@ -119,7 +120,7 @@ export default function CommentCard<T extends CommentCardData>({
 
   const contentRef = useRef<HTMLDivElement>(null);
   const commentHtml = useMemo(() => parsePostContentToHtml(c.content), [c.content]);
-  const commentHtmlProps = useSanitizedHtml(commentHtml, true);
+  const commentHtmlProps = useSanitizedHtml(commentHtml, true, 'navigation');
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -236,12 +237,12 @@ export default function CommentCard<T extends CommentCardData>({
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return undefined;
-    const handler = (e: Event) => {
-      const anchor = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-user], a[data-group]');
-      const href = anchor?.getAttribute('href');
+    const handler = (event: MouseEvent) => {
+      if (!isUnmodifiedPrimaryClick(event)) return;
+      const href = localHtmlRouteHref(event.target);
       if (!href) return;
-      e.preventDefault();
-      e.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
       (linkNavigateRef.current ?? router.push)(href);
     };
     el.addEventListener('click', handler);

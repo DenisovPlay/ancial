@@ -55,3 +55,62 @@ test('pressing Enter or submitting with a failed photo retains the text and all 
   await submit();
   assert.deepEqual(calls, []);
 });
+
+test('desktop Enter queues a ready photo without text through the same send routine as the button', async () => {
+  const code = readFileSync(filename, 'utf8');
+  const keyDown = code.slice(code.indexOf('onKeyDown={(event) => {'), code.indexOf('aria-label={lang?.message ||', code.indexOf('onKeyDown={(event) => {'))).trim();
+  const sendRoutine = code.slice(code.indexOf('  const handleMessageSend = '), code.indexOf('  const transmitChatMessage = '));
+  const canSubmit = code.match(/const canSubmitComposer = [^;]+;/)[0];
+  const compile = ts.transpileModule(`${canSubmit}
+${sendRoutine}
+const onKeyDown = ${keyDown.slice('onKeyDown={'.length, -1)};`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const ready = { uploading: false, uploadedMediaId: 62, uploadedUrl: '/63.webp', previewUrl: '' };
+
+  async function press({ attachments = [ready], text = '', key = 'Enter', shiftKey = false, composing = false, mobile = false, allowed = true, dialog = true } = {}) {
+    const requests = [];
+    let prevented = false;
+    const noop = () => {};
+    const state = {
+      selectedDialog: dialog ? { id: 2 } : null,
+      attachedImages: attachments,
+      canUseComposer: allowed,
+      composerText: text,
+      currentDialogIdRef: { current: dialog ? 2 : 0 },
+      currentUserId: 1,
+      hasUnreadyAttachments: hasUnreadyChatAttachments(attachments),
+      allocateChatSendIdentity: () => ({ id: 1700000000000, token: 'test-token', timestamp: '2026-12-20' }),
+      lastLocalSendId: { current: 0 },
+      escapeHtml: value => value,
+      notify: noop,
+      replyingTo: null,
+      scrollToLatest: noop,
+      setAttachedImages: noop,
+      setComposerText: noop,
+      setReplyingTo: noop,
+      transmitChatMessage: async entry => requests.push(entry),
+      window: { matchMedia: () => ({ matches: mobile }) },
+    };
+    const handleKey = new Function(...Object.keys(state), compile + '\nreturn onKeyDown;')(...Object.values(state));
+    await handleKey({ key, shiftKey, nativeEvent: { isComposing: composing }, preventDefault: () => { prevented = true; } });
+    return { requests, prevented };
+  }
+
+  const { requests, prevented } = await press();
+  assert.equal(prevented, true);
+  assert.equal(requests.length, 1);
+  assert.deepEqual(requests[0].payload, { di_id: 2, message: '', media_ids: [62], client_token: 'test-token' });
+  assert.equal(requests[0].optimistic.type, 1);
+  for (const nonSending of [
+    { attachments: [] },
+    { attachments: [{ ...ready, uploading: true }] },
+    { attachments: [{ ...ready, error: true }], text: 'Retain this text' },
+    { allowed: false },
+    { dialog: false },
+  ]) assert.deepEqual(await press(nonSending), { requests: [], prevented: true });
+  for (const keepNewline of [{ mobile: true }, { shiftKey: true }, { composing: true }, { key: 'Tab' }]) {
+    assert.deepEqual(await press(keepNewline), { requests: [], prevented: false });
+  }
+  assert.match(code, /type="submit"\s+disabled=\{!canSubmitComposer\}/);
+});

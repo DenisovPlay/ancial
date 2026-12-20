@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import AppImage from '../../components/app-image';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useSanitizedHtml } from '../../lib/use-sanitized-html';
 
 import { useAuth } from '../../context/AuthContext';
@@ -24,7 +24,7 @@ export default function PostPreview({ postId, onLoadSuccess }: PostPreviewProps)
   const [error, setError] = useState(false);
   const postContent = post?.content;
   const postHtml = useMemo(() => (postContent ? parsePostContentToHtml(postContent) : ''), [postContent]);
-  const postHtmlProps = useSanitizedHtml(postHtml, true);
+  const postHtmlProps = useSanitizedHtml(postHtml, true, 'inert');
 
   useEffect(() => {
     let isMounted = true;

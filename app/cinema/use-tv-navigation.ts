@@ -3,6 +3,13 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
+const NAV_ROUTES = 'nav a[href], nav button[data-native-route-button]';
+
+function getNavRoutePath(element: HTMLElement) {
+  if (element instanceof HTMLAnchorElement) return element.pathname.replace(/\/$/, '');
+  return (element.dataset.nativeRouteButton || '').split(/[?#]/, 1)[0].replace(/\/$/, '');
+}
+
 const getBackBtn = (): HTMLElement | null => {
   const btns = Array.from(document.querySelectorAll<HTMLElement>('[data-cinema-back="true"]'));
   return (
@@ -41,17 +48,13 @@ export function useTvNavigation() {
         }
       }
 
-      const navLinks = Array.from(document.querySelectorAll<HTMLElement>('nav a[href]')).filter(
+      const navLinks = Array.from(document.querySelectorAll<HTMLElement>(NAV_ROUTES)).filter(
         (el) => el.offsetWidth > 0 && el.offsetHeight > 0
       );
       if (navLinks.length === 0) return;
 
       const targetTab =
-        navLinks.find((a) => {
-          const href = (a.getAttribute('href') || '').replace(/\/$/, '');
-          const aPath = (a as HTMLAnchorElement).pathname ? (a as HTMLAnchorElement).pathname.replace(/\/$/, '') : '';
-          return href === currentPath || aPath === currentPath;
-        }) ||
+        navLinks.find((entry) => getNavRoutePath(entry) === currentPath) ||
         navLinks.find((a) => a.classList.contains('bg-white')) ||
         navLinks[0];
 
@@ -142,7 +145,7 @@ export function useTvNavigation() {
 
         // Helper 1: Get all visible nav links inside header <nav>
         const getNavLinks = (): HTMLElement[] => {
-          return Array.from(document.querySelectorAll<HTMLElement>('nav a[href]')).filter(
+          return Array.from(document.querySelectorAll<HTMLElement>(NAV_ROUTES)).filter(
             (el) => el.offsetWidth > 0 && el.offsetHeight > 0
           );
         };
@@ -167,11 +170,7 @@ export function useTvNavigation() {
 
           const currentPath = (pathname || window.location.pathname || '/cinema').replace(/\/$/, '') || '/cinema';
 
-          const match = navLinks.find((a) => {
-            const href = (a.getAttribute('href') || '').replace(/\/$/, '');
-            const aPath = (a as HTMLAnchorElement).pathname ? (a as HTMLAnchorElement).pathname.replace(/\/$/, '') : '';
-            return href === currentPath || aPath === currentPath;
-          });
+          const match = navLinks.find((entry) => getNavRoutePath(entry) === currentPath);
 
           const activeClassMatch = navLinks.find((a) => a.classList.contains('bg-white'));
           return match || activeClassMatch || navLinks[0];

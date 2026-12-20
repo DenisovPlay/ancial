@@ -69,5 +69,4 @@ established publisher session.
 ZYNT does not store game scores or save states. Store progress locally
 or on your authenticated publisher server. Only a reviewed dedicated
 HTTPS origin with an exact approved launch URL and operator enrollment
-gets a bridge. For operator configuration and deployment details, see
-`php-v2-api/CREATOR_GAME_BRIDGE.md` in the project checkout.
+gets a bridge. Operator enrollment is handled by ZYNT.

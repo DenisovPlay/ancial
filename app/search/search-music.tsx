@@ -1,5 +1,7 @@
 'use client';
 
+import { pulsePlaylistHref } from '../pulse/playlist/playlist-model';
+
 import { useRouter } from 'next/navigation';
 
 import { usePulsePlayer } from '../context/PulsePlayerContext';
@@ -91,7 +93,7 @@ export default function SearchMusic({ compact, data, lang, onMore }: { compact: 
         <SearchSection title={lang?.search_playlists || 'Плейлисты'} lang={lang}>
           <SearchRail>
             {playlists.map((card) => (
-              <PulsePlaylistTile key={String(card.id)} card={card} isPlaying={false} onOpen={() => router.push(`/pulse/playlist/${encodeURIComponent(String(card.id))}`)} onPlay={() => playCard(card)} />
+              <PulsePlaylistTile key={String(card.id)} card={card} isPlaying={false} onOpen={() => router.push(pulsePlaylistHref(card.id))} onPlay={() => playCard(card)} />
             ))}
           </SearchRail>
         </SearchSection>

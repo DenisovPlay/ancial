@@ -1595,6 +1595,8 @@ export const ru: Record<string, string> = {
     "cache_usage": "Использование памяти",
     "cache_total": "Всего занято",
     "cache_clear_selected": "Очистить выбранное",
+    "cache_delete_drafts_title": "Удалить все черновики?",
+    "cache_delete_drafts_warning": "Все черновики будут удалены из аккаунта на всех устройствах, даже если выбран только один раздел.",
     "cache_select_all": "Всё",
     "cache_deselect_all": "Снять",
     "cache_cleared_success": "Кэш успешно очищен",

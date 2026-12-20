@@ -16,7 +16,7 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const empty = { default: () => null };
 const mocks = {
-  'next/link': empty,
+  '@/app/components/app-link': empty,
   '../../context/NotificationContext': { useNotification: () => ({ showNote() {} }) },
   '../../context/AuthContext': { useAuth: () => ({ lang: {}, langCode: 'ru' }) },
   '../../components/settings-item': { SettingsItem: ({ rightContent }) => rightContent },

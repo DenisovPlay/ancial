@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useEffect, useState } from 'react';
 import { developerApi, type EditorProfile } from '../../../apps/developer/api';
 import AppImage from '../../../components/app-image';

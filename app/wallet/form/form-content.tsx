@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useMemo, Suspense } from 'react';
 import { useAuth } from '../../context/AuthContext';

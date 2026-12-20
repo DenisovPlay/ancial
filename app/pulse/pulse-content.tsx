@@ -1,5 +1,7 @@
 'use client';
 
+import { PlatformRouteAction } from '../components/platform-route-action';
+
 import { usePulsePageTint } from './player/use-pulse-tint';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -42,6 +44,7 @@ import {
   canManagePulseTrack,
   getPulseShelfTitle,
   getPulseTrackDropdownZIndex,
+  pulsePlaylistHref,
   resolvePulsePlaylistTitle,
 } from './playlist/playlist-model';
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from './pulse-image';
@@ -237,10 +240,6 @@ function getPlayableCardId(card: PulseHomePlaylistCard) {
     : normalizeText(String(card.id ?? ''));
 }
 
-function getCardPlaylistPath(card: PulseHomePlaylistCard) {
-  return `/pulse/playlist/${encodeURIComponent(normalizeText(String(card.id ?? '0')) || '0')}`;
-}
-
 function getArtistPath(artistId: number | string) {
   return `/pulse/artist/${encodeURIComponent(normalizeText(String(artistId)) || '0')}`;
 }
@@ -320,11 +319,11 @@ function RecentlyListenedPill({
         </span>
       </button>
 
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer items-center self-stretch pr-3 pl-1.5 text-left">
+      <PlatformRouteAction href={pulsePlaylistHref(card.id)} onActivate={onOpen} className="flex min-w-0 flex-1 cursor-pointer items-center self-stretch pr-3 pl-1.5 text-left">
         <span className="block min-w-0 truncate text-base font-medium text-white lg:text-lg 2xl:text-xl">
           {title}
         </span>
-      </button>
+      </PlatformRouteAction>
     </div>
   );
 }
@@ -476,7 +475,7 @@ export default function PulseContent() {
   }, [playGenlist, playPlaylist]);
 
   const openPlaylistCard = useCallback((card: PulseHomePlaylistCard) => {
-    openPulseSubpage(getCardPlaylistPath(card));
+    openPulseSubpage(pulsePlaylistHref(card.id));
   }, [openPulseSubpage]);
 
   const openArtistPage = useCallback((artistId: number | string) => {

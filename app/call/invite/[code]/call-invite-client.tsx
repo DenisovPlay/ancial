@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useAppParams } from '../../../components/app-route-shell';
 
 import { useAuth } from '../../../context/AuthContext';
 import { AncialAPI, type VoiceInviteInfo } from '../../../lib/api-v2';
+import { loginHref } from '../../../lib/login-return';
 import { FALLBACK_AVATAR, normalizeAssetUrl } from '../../../messages/lib/messages-shared';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
@@ -185,7 +186,7 @@ export default function CallInviteClient() {
               <div className="text-xs text-zinc-500">
                 <span>{lang?.voice_invite_have_account || 'Уже есть аккаунт?'} </span>
                 <Link
-                  href={`/login?return=${encodeURIComponent(`/call/invite/${code}`)}`}
+                  href={loginHref(`/call/invite/${encodeURIComponent(code)}`)}
                   className="text-purple-400 underline underline-offset-2 transition-colors ease-[ease] duration-300 hover:text-purple-300"
                 >
                   {lang?.voice_invite_sign_in || 'Войти'}

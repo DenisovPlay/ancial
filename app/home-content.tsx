@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { m } from 'framer-motion';
-import Link from 'next/link';
+import Link from "@/app/components/app-link";
 import Image from 'next/image';
 import { useAuth } from './context/AuthContext';
 import { sanitizeUserHtml } from './lib/sanitize-html';
