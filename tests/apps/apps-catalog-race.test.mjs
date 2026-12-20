@@ -7,6 +7,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
 import * as categories from '../../app/apps/app-categories.ts';
+import * as searchQuery from '../../app/lib/search-query.ts';
 import * as routes from '../../app/apps/game-details-route.ts';
 import { toNativeRouteHref } from '../../app/lib/native-route-href.ts';
 
@@ -71,6 +72,7 @@ test('catalog ignores stale search success, errors and completion across navigat
     '../lib/platform': { IS_NATIVE_APP: false },
     '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
     './app-categories': { ...categories, APP_CATEGORIES: [] },
+    '../lib/search-query': searchQuery,
     './apps-model': { toBooleanFlag: Boolean },
     '../lib/api-v2': {
       AncialAPI: { searchApps: makeRequest, getAppsHomePage: signal => makeRequest('HOME', signal) },
@@ -173,6 +175,7 @@ for (const native of [false, true]) test(`game details and category history reta
     '../lib/platform': { IS_NATIVE_APP: native },
     '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
     './app-categories': categories,
+    '../lib/search-query': searchQuery,
     './apps-model': { toBooleanFlag: Boolean },
     '../lib/api-v2': { AncialAPI: {
       getAppsHomePage: async () => {

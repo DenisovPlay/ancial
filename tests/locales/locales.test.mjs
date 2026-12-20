@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { WAVE_PICKS } from '../../app/pulse/wave/wave-picks.ts';
 import { availableLocales, defaultLocaleDict, isSupportedLang, loadLocaleDict } from '../../app/locales/index.ts';
 
 test('словарь по умолчанию — русский, доступен сразу', () => {
@@ -28,4 +29,16 @@ test('loadLocaleDict: неизвестный код — русский', async (
   assert.equal((await loadLocaleDict('en')).langname, 'en');
   assert.equal(await loadLocaleDict('unknown'), defaultLocaleDict);
   assert.equal(await loadLocaleDict(undefined), defaultLocaleDict);
+});
+
+test('Wave quick picks are localized in all supported languages', async () => {
+  const keys = ['pulse_wave_quick_picks', ...WAVE_PICKS.flatMap(pick => pick.kind === 'genre' ? [pick.labelKey] : [])];
+  for (const { code } of availableLocales) {
+    const dict = await loadLocaleDict(code);
+    for (const key of keys) assert.ok(dict[key]?.trim(), `${code}: ${key}`);
+  }
+  const be = await loadLocaleDict('be');
+  assert.equal(be.pulse_wave_quick_picks, 'Падборкі');
+  assert.equal(be.pulse_wave_pick_house, 'Хаўс');
+  assert.equal(be.pulse_wave_pick_electronic, 'Электроніка');
 });

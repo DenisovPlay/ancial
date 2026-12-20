@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { AppsSearchRedirect } from '../query-redirects';
 import { IS_NATIVE_APP } from '../../lib/platform';
+import { appsSearchHref } from '../../lib/search-query';
 
 type AppsSearchPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -25,5 +26,5 @@ export default async function AppsSearchPage({
   const queryValue = params.q;
   const query = Array.isArray(queryValue) ? queryValue[0] : queryValue;
 
-  redirect(`/apps?q=${query ?? ''}`);
+  redirect(appsSearchHref(query));
 }

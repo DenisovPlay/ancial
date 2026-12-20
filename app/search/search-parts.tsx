@@ -8,6 +8,7 @@ import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
+import { appsSearchHref } from '../lib/search-query';
 import { toNativeRouteHref } from '../lib/native-route-href';
 import { IS_NATIVE_APP } from '../lib/platform';
 import type { SearchApp, SearchGroup, SearchImageResult, SearchInfobox, SearchUser, SearchWebResult } from '../lib/search-types';
@@ -64,7 +65,7 @@ export function GroupTile({ group }: { group: SearchGroup }) {
 
 export function AppTile({ app }: { app: SearchApp }) {
   return (
-    <Link href={`/apps?q=${encodeURIComponent(app.name)}`} className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 transition-transform ease-[ease] duration-300 active:scale-95">
+    <Link href={appsSearchHref(app.name)} className="flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1.5 transition-transform ease-[ease] duration-300 active:scale-95">
       <AppImage width={64} height={64} src={app.img || '/img/placeholders/group.png'} fallbackSrc="/img/placeholders/group.png" alt="" className="block h-16 w-16 rounded-3xl border border-zinc-600/30 object-cover shadow" />
       <span className="w-20 truncate text-center text-sm text-zinc-300">{app.name}</span>
     </Link>

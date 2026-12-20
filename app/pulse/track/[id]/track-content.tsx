@@ -84,6 +84,7 @@ export default function PulseTrackContent({ trackId: rawTrackId }: { trackId: st
     isPlaying,
     openAddToPlaylist,
     openBlockedTrackModal,
+    playNextTrack,
     playTrack,
     startRadio,
     togglePlay,
@@ -352,6 +353,11 @@ export default function PulseTrackContent({ trackId: rawTrackId }: { trackId: st
                         {lang?.download || 'Скачать'}
                       </DropdownItem>
                     ) : null}
+                    {available && trackNumericId > 0 ? (
+                      <DropdownItem icon="IC-chart-hor" onClick={() => void playNextTrack(trackNumericId)}>
+                        {lang?.play_next || 'Следующим'}
+                      </DropdownItem>
+                    ) : null}
                     {available ? (
                       <DropdownItem icon="IC-radio" onClick={() => { if (trackCard) void startRadio(trackCard); }}>
                         {lang?.pulse_start_radio || 'Радио по треку'}
@@ -436,7 +442,7 @@ export default function PulseTrackContent({ trackId: rawTrackId }: { trackId: st
                     onPlayTrack={(clickedTrack) => {
                       if (clickedTrack.sid) void playTrack(toNumber(clickedTrack.sid));
                     }}
-                    onQueueTrackNext={async () => { }}
+                    onQueueTrackNext={playNextTrack}
                     onReportTrack={reportTrack}
                     track={t}
                     trackIndex={index}

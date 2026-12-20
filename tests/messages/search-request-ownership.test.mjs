@@ -77,6 +77,7 @@ test('changing chat invalidates search pagination and old results; a network fai
     '../../context/AuthContext': { useAuth: () => ({}) },
     '../../lib/api-v2': { AncialAPI: { searchDialog: request } },
     '../../components/error-state': errorState,
+    '../../components/app-image': empty,
   }, process.env.ZYPO_DIALOG_BEFORE);
   await fixture(t, async ({ render, tick, text, click, type }) => {
     await render(Dialog, { dialogId: 5, onSelect: noop });

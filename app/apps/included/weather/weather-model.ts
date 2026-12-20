@@ -23,13 +23,35 @@ export type WeatherForecastHour = {
 };
 
 export type WeatherAstroData = {
-  sunrise: string;
-  sunset: string;
-  uvIndex: number;
-  uvText: string;
-  moonPhase: string;
-  moonVal: number;
+  sunrise?: string | null;
+  sunset?: string | null;
+  uvIndex?: number | null;
+  uvText?: string | null;
+  moonPhase?: string | null;
+  moonVal?: number | null;
+  moonEstimated?: boolean;
 };
+
+export function weatherAstroDisplay(astro?: WeatherAstroData | null) {
+  const trim = (text?: string | null) => typeof text === 'string' ? text.trim() || null : null;
+  const sunTime = (value?: string | null) => {
+    const text = trim(value);
+    return text && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(text) ? text : null;
+  };
+  const { uvIndex, moonVal } = astro ?? {};
+  return {
+    sunrise: sunTime(astro?.sunrise),
+    sunset: sunTime(astro?.sunset),
+    uvIndex: typeof uvIndex === 'number' && Number.isFinite(uvIndex) && uvIndex >= 0 ? uvIndex : null,
+    uvText: trim(astro?.uvText),
+    moonPhase: trim(astro?.moonPhase),
+    // Idealized illuminated fraction from the lunar phase angle; display as an estimate.
+    moonPercent: typeof moonVal === 'number' && Number.isFinite(moonVal) && moonVal >= 0 && moonVal <= 1
+      ? Math.round(50 * (1 - Math.cos(2 * Math.PI * moonVal)))
+      : null,
+    moonEstimated: astro?.moonEstimated === true,
+  };
+}
 
 export type WeatherDetailsData = {
   humidity: number;

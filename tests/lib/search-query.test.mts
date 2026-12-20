@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { classifySearchInput, isWeatherQuery, parseSearchTab, searchHref } from '../../app/lib/search-query.ts';
+import { appsSearchHref, classifySearchInput, isWeatherQuery, parseSearchTab, searchHref } from '../../app/lib/search-query.ts';
 
 test('вкладка: неизвестное значение — «Интернет»', () => {
   assert.equal(parseSearchTab('images'), 'images');
@@ -22,6 +22,26 @@ test('строка поиска: пустая, запрос или адрес с
   assert.deepEqual(classifySearchInput('http://a.b/c'), { kind: 'url', url: 'http://a.b/c' });
   assert.deepEqual(classifySearchInput('example.com/pulse'), { kind: 'url', url: 'https://example.com/pulse' });
   assert.equal(classifySearchInput('как дела.com ты').kind, 'query');
+});
+
+test('голый домен Zypo и его путь открываются как адрес, а опечатки и файлы остаются запросом', () => {
+  for (const input of ['zypo.cc', 'Zypo.cc', 'zypo.cc/@creator?tab=posts#recent', 'example.dev/']) {
+    assert.deepEqual(classifySearchInput(input), { kind: 'url', url: `https://${input}` });
+  }
+  for (const input of ['README.md', 'словo.НеАдрес', 'zypo.cc@evil.com', 'zypo.cc:70000', 'javascript:alert(1)']) {
+    assert.deepEqual(classifySearchInput(input), { kind: 'query', query: input });
+  }
+});
+
+test('адрес ZYNT кодирует ровно один параметр и сохраняет запрос целиком', () => {
+  for (const query of ['А & Б #2 + C++ %20 ?', ' слова с пробелами ', 'x&admin=1#frag', '%26&%23']) {
+    const url = new URL(appsSearchHref(query), 'https://zypo.cc');
+    assert.equal(url.pathname, '/apps');
+    assert.equal(url.hash, '');
+    assert.deepEqual([...url.searchParams], [['q', query]]);
+  }
+  assert.equal(appsSearchHref(''), '/apps');
+  assert.equal(appsSearchHref(null), '/apps');
 });
 
 test('запрос про погоду: только без города', () => {

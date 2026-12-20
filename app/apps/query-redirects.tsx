@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { appsSearchHref } from '../lib/search-query';
 
 /** Приложение: /apps/search?q= → /apps?q= (на сайте это делает серверный redirect). */
 export function AppsSearchRedirect() {
@@ -9,7 +10,7 @@ export function AppsSearchRedirect() {
   const searchParams = useSearchParams();
   const query = searchParams.get('q');
   useEffect(() => {
-    router.replace(`/apps?q=${query ?? ''}`);
+    router.replace(appsSearchHref(query));
   }, [query, router]);
   return null;
 }

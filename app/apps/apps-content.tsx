@@ -9,6 +9,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
+import { appsSearchHref } from '../lib/search-query';
 import { PlatformRouteAction } from '../components/platform-route-action';
 import { APP_CATEGORIES, appCategoryHref, appCategoryLabel, appCategorySlugFromPath, getAppCategory } from './app-categories';
 import type { LegacyAppSummary } from './apps-model';
@@ -167,11 +168,7 @@ function AppsContentInner() {
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (query.trim()) {
-      router.push(`/apps?q=${encodeURIComponent(query.trim())}`);
-    } else {
-      router.push('/apps');
-    }
+    router.push(appsSearchHref(query.trim()));
   };
 
   const heading = useMemo(() => {

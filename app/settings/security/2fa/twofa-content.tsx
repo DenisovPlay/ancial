@@ -129,11 +129,15 @@ export default function TwoFactorContent() {
     }
   };
 
+  const disableCode = code.trim();
+  const canDisable = Boolean(password) && (useRecovery ? Boolean(disableCode) : /^\d{6}$/.test(disableCode));
+
   const disable = async () => {
+    if (busy || !canDisable) return;
     setBusy(true);
     setError(null);
     try {
-      await AncialAPI.twoFactorDisable(password, code, useRecovery);
+      await AncialAPI.twoFactorDisable(password, disableCode, useRecovery);
       setEnabled(false);
       setRecoveryRemaining(0);
       cache.set('twofa_status_cache', { enabled: false, recovery_remaining: 0 }, { category: 'profile', subcategory: 'twofa' });
@@ -197,7 +201,7 @@ export default function TwoFactorContent() {
             <>
               <span className="text-lg font-bold text-white">{lang?.twofa_recovery_title || 'Резервные коды'}</span>
               <p className="text-sm text-zinc-400">
-                {lang?.twofa_recovery_hint || 'Сохраните эти коды в надёжном месте. Каждый работает один раз и поможет войти, если нет доступа к приложению. Больше они не покажутся.'}
+                {lang?.twofa_recovery_hint || 'Сохраните эти коды в надёжном месте. Каждый работает один раз: для входа или отключения 2FA вместе с паролем. Больше они не покажутся.'}
               </p>
               <div className="grid grid-cols-2 gap-2 rounded-3xl bg-zinc-800/60 p-3 font-mono text-sm text-zinc-100">
                 {recoveryCodes.map((rc) => (
@@ -278,27 +282,49 @@ export default function TwoFactorContent() {
               </span>
               <input
                 type="password"
+                autoComplete="current-password"
+                aria-label={lang?.password || 'Пароль'}
+                disabled={busy}
                 placeholder={lang?.password || 'Пароль'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="h-12 px-3 rounded-full bg-zinc-800 border border-zinc-600/30 focus:outline-0"
               />
               {view === 'disable' ? (
-                useRecovery ? (
-                  <input
-                    placeholder={lang?.twofa_recovery_placeholder || 'xxxx-xxxx'}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    className="h-12 px-3 rounded-full bg-zinc-800 border border-zinc-600/30 text-center tracking-widest focus:outline-0"
-                  />
-                ) : (
-                  <OtpInput value={code} onChange={setCode} disabled={busy} ariaLabel={lang?.twofa_code_placeholder || 'Код'} />
-                )
+                <>
+                  {useRecovery ? (
+                    <input
+                      type="text"
+                      autoComplete="one-time-code"
+                      autoCapitalize="off"
+                      spellCheck={false}
+                      aria-label={lang?.twofa_enter_recovery || 'Введите резервный код'}
+                      placeholder={lang?.twofa_recovery_placeholder || 'xxxx-xxxx'}
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      disabled={busy}
+                      className="h-12 px-3 rounded-full bg-zinc-800 border border-zinc-600/30 text-center tracking-widest focus:outline-0"
+                    />
+                  ) : (
+                    <OtpInput value={code} onChange={setCode} disabled={busy} ariaLabel={lang?.twofa_code_placeholder || 'Код'} />
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => { setUseRecovery((current) => !current); setCode(''); setError(null); }}
+                    className="self-center rounded-3xl border border-transparent text-purple-400 hover:text-purple-300 text-sm cursor-pointer transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:opacity-50"
+                  >
+                    {useRecovery
+                      ? (lang?.twofa_use_code || 'Использовать код из приложения')
+                      : (lang?.twofa_use_recovery || 'Использовать резервный код')}
+                  </button>
+                </>
               ) : null}
               {errorBlock}
               <div className="flex gap-3">
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => { resetForms(); setView('idle'); }}
                   className="flex-1 rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-300 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
                 >
@@ -306,7 +332,7 @@ export default function TwoFactorContent() {
                 </button>
                 <LoadingButton
                   loading={busy}
-                  disabled={!password || (view === 'disable' && !code)}
+                  disabled={view === 'disable' ? !canDisable : !password}
                   onClick={() => (view === 'disable' ? void disable() : void startSetup())}
                   className="flex-1 flex items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2.5 text-sm font-medium text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 disabled:opacity-40 cursor-pointer"
                 >

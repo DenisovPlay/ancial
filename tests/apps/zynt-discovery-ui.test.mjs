@@ -182,7 +182,7 @@ test('featured poster preserves AppImage loading, failure, and reveal independen
   assert.equal(poster().classList.contains('img-error'), true);
 }));
 
-test('home recently played uses the same markup as the popular section, in launch order', () => withUi(async ({ dom, container, render }) => {
+test('home recently played reuses catalog cards in the compact grid, in launch order', () => withUi(async ({ dom, container, render }) => {
   const { AppsHomeRecent } = load('app/apps/apps-home-discovery.tsx', {
     '../context/AuthContext': { useAuth: () => ({ user: { id: 20 } }) },
     '../components/app-image': { default: Image },
@@ -214,8 +214,18 @@ test('home recently played uses the same markup as the popular section, in launc
   assert.equal(section.querySelector('p'), null);
   const grid = heading.nextElementSibling;
   const popular = popularHeading.nextElementSibling;
-  assert.equal(grid.className, popular.className);
-  assert.deepEqual([...grid.children].map(card => card.outerHTML), [popular.children[1].outerHTML, popular.children[0].outerHTML]);
+  assert.equal(grid.className, catalogGrid.appCatalogCompactGridClass);
+  assert.equal(popular.className, catalogGrid.appCatalogGridClass);
+  assert.deepEqual([...grid.children].map(card => card.getAttribute('aria-label')), ['Snake', 'HexGL']);
+  for (const [recentCard, popularCard] of [[grid.children[0], popular.children[1]], [grid.children[1], popular.children[0]]]) {
+    assert.equal(recentCard.className, popularCard.className, 'shared catalog card interaction and appearance');
+    const poster = recentCard.querySelector('img');
+    const popularPoster = popularCard.querySelector('img');
+    assert.equal(poster.getAttribute('src'), popularPoster.getAttribute('src'));
+    assert.equal(poster.className, popularPoster.className, 'same cover aspect and treatment');
+    assert.notEqual(poster.getAttribute('sizes'), popularPoster.getAttribute('sizes'), 'compact covers use smaller requests');
+    assert.equal(recentCard.textContent.trim(), recentCard.getAttribute('aria-label'), 'compact cards omit the description');
+  }
   await act(() => grid.querySelector('button').click());
   assert.deepEqual(opened, [2]);
 }));

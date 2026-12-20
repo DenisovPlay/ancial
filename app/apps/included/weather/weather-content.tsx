@@ -15,6 +15,7 @@ import {
   getDayOfMonthAfter,
   getForecastIconKey,
   isDayTime,
+  weatherAstroDisplay,
   type WeatherAppData,
   type WeatherForecastIconKey,
 } from './weather-model';
@@ -268,6 +269,9 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
     return () => ro.disconnect();
   }, [sortedNearbyCities, updateChipsFade]);
 
+  const astro = weatherAstroDisplay(weatherData?.astro);
+  const noAstroData = lang?.weather_no_data || 'Нет данных';
+
   const requestKey = `${locale}:${searchCity}:${geoCoords?.lat}:${geoCoords?.lon}:${reloadKey}`;
 
   useEffect(() => {
@@ -281,7 +285,7 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
         endpoint += `&lat=${geoCoords.lat}&lon=${geoCoords.lon}`;
       }
 
-      const weatherCacheKey = `weather_${locale}_${searchCity.trim().toLowerCase() || (geoCoords ? `${geoCoords.lat.toFixed(2)}_${geoCoords.lon.toFixed(2)}` : 'default')}`;
+      const weatherCacheKey = `weather_astro_v2_${locale}_${searchCity.trim().toLowerCase() || (geoCoords ? `${geoCoords.lat.toFixed(2)}_${geoCoords.lon.toFixed(2)}` : 'default')}`;
 
       // 1. Instant Cache Hit (Stale-While-Revalidate)
       const cached = cache.get<WeatherAppData>(weatherCacheKey, {
@@ -648,7 +652,8 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                           {lang?.weather_sun || 'Sun'}
                         </span>
                         <span className="text-xs px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-medium">
-                          {lang?.weather_uv || 'UV Index'}: {weatherData?.astro?.uvIndex ?? 3} ({weatherData?.astro?.uvText ?? 'Умеренный'})
+                          {lang?.weather_uv || 'UV Index'}: {astro.uvIndex ?? noAstroData}
+                          {astro.uvIndex !== null && astro.uvText ? ` (${astro.uvText})` : null}
                         </span>
                       </div>
 
@@ -657,7 +662,7 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                           <Icon name="IC-weather-sunrise" className="w-8 h-8 stroke-amber-400 fill-none stroke-[2] shrink-0" strokeLinecap="round" strokeLinejoin="round" />
                           <div className="flex flex-col">
                             <span className="text-xs text-zinc-400">{lang?.weather_sunrise || 'Восход'}</span>
-                            <span className="text-xl text-white font-semibold">{weatherData?.astro?.sunrise || '05:30'}</span>
+                            <span className="text-xl text-white font-semibold">{astro.sunrise ?? noAstroData}</span>
                           </div>
                         </div>
 
@@ -665,7 +670,7 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                           <Icon name="IC-weather-sunset" className="w-8 h-8 stroke-indigo-300 fill-none stroke-[2] shrink-0" strokeLinecap="round" strokeLinejoin="round" />
                           <div className="flex flex-col">
                             <span className="text-xs text-zinc-400">{lang?.weather_sunset || 'Закат'}</span>
-                            <span className="text-xl text-white font-semibold">{weatherData?.astro?.sunset || '21:15'}</span>
+                            <span className="text-xl text-white font-semibold">{astro.sunset ?? noAstroData}</span>
                           </div>
                         </div>
                       </div>
@@ -676,7 +681,7 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                       <div className="flex items-center justify-between">
                         <span className="text-xl text-white font-medium">{lang?.weather_moon || 'Moon phase'}</span>
                         <span className="text-xs px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 font-medium">
-                          {Math.round(((weatherData?.astro?.moonVal ?? 0.5) > 0.5 ? 1 - (weatherData?.astro?.moonVal ?? 0.5) : (weatherData?.astro?.moonVal ?? 0.5)) * 200)}%
+                          {astro.moonPercent === null ? noAstroData : `≈ ${astro.moonPercent}%`}
                         </span>
                       </div>
 
@@ -684,7 +689,9 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                         <Icon name="IC-weather-moon" className="w-8 h-8 fill-purple-300 shrink-0" />
                         <div className="flex flex-col">
                           <span className="text-xs text-zinc-400">{lang?.weather_moon || 'Фаза луны'}</span>
-                          <span className="text-lg text-white font-semibold">{weatherData?.astro?.moonPhase || 'Полнолуние'}</span>
+                          <span className="text-lg text-white font-semibold">{astro.moonPhase
+                            ? `${astro.moonEstimated ? '≈ ' : ''}${astro.moonPhase}`
+                            : noAstroData}</span>
                         </div>
                       </div>
                     </div>

@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import ts from 'typescript';
 import { cache } from '../../app/lib/cache.ts';
 import * as gameViewCache from '../../app/apps/game-view-cache.ts';
+import { en } from '../../app/locales/en.ts';
 
 const requireModule = createRequire(import.meta.url);
 function load(file, lookup) {
@@ -76,7 +77,7 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     id: 8, author_name: 'example', body: '<b>literal review</b>', recommended: true,
     created_at: '2026-01-02 12:34:56', updated_at: '2026-01-02 12:34:56',
   };
-  let auth = { user: null, langCode: 'en', isAuthenticated: false, isLoading: false };
+  let auth = { user: null, lang: en, langCode: 'en', isAuthenticated: false, isLoading: false };
   let draftReview = own;
   let paged = false;
   const recorded = [];
@@ -129,7 +130,7 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     auth = { ...auth, isAuthenticated: true, user: { id: 1 } };
     await render();
     assert.equal(container.querySelector('textarea'), null);
-    await clickText('Save review');
+    await clickText('Edit');
     assert.equal(container.querySelector('textarea').value, own.body);
     assert.equal(container.querySelector('input[type=file]'), null);
     const choiceGroup = container.querySelector('[aria-label="Your recommendation"]');
@@ -146,10 +147,10 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     await act(async () => container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
     assert.deepEqual(recorded[0], { app_id: 10, action: 'save', body: own.body, recommended: false });
 
-    await clickText('Delete review');
+    await clickText('Delete');
     await clickText('Cancel');
     assert.equal(recorded.length, 1);
-    await clickText('Delete review');
+    await clickText('Delete');
     await clickText('Yes, delete');
     assert.deepEqual(recorded[1], { app_id: 10, action: 'remove' });
     assert.equal(cache.get('1:10', gameViewCache.REVIEW_CACHE).summary.count, 0);
@@ -169,14 +170,15 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     await render();
     assert.equal(container.querySelector('h3').textContent, 'Game reviews (0)');
     assert.ok(container.querySelector('textarea').disabled);
-    assert.doesNotMatch(container.textContent, /Launch this game before writing a review|Sign in to review|No reviews yet/);
+    assert.doesNotMatch(container.textContent, /Launch this game before writing a review|Sign in to review/);
+    assert.match(container.textContent, /No reviews yet/);
 
     draftReview = own;
     auth = { ...auth, user: { id: 3 } };
     await render();
     assert.equal(container.querySelector('[aria-label="Your review"]').disabled, true);
-    await act(async () => container.querySelector('[aria-label="Пожаловаться"]').click());
-    await clickText('Спам');
+    await act(async () => container.querySelector('[aria-label="Report"]').click());
+    await clickText('Spam');
     assert.deepEqual(reports, [{ app_id: 10, action: 'report', review_id: 8, reason: 'spam' }]);
   } finally {
     await act(async () => root.unmount());
