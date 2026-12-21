@@ -260,6 +260,35 @@ test('one project list: scoped rows, bounded reads, skeleton, partial failure, r
   assert.deepEqual(limits, [5, 5, 5]);
 }));
 
+test('project rows fill the list when native navigation renders buttons', () => withDom(async render => {
+  const visits = [];
+  const link = load('components/app-link.tsx', {
+    'next/link': common['@/app/components/app-link'],
+    'next/navigation': { useRouter: () => ({ push: path => visits.push(path) }) },
+    '../lib/platform': { IS_NATIVE_APP: true },
+    '../lib/native-route-href': load('lib/native-route-href.ts'),
+  });
+  const Overview = load('creators/creator-overview.tsx', {
+    ...common,
+    '@/app/components/app-link': link,
+    '../context/AuthContext': { useAuth: () => ({ lang: {} }) },
+    '../components/skeletons': { SkeletonRows: () => null },
+    '../components/error-state': { default: () => null },
+    './creator-projects': { listCreatorProjects: async () => ({
+      items: ['Short', 'A much longer track name'].map((title, index) => ({
+        type: 'track', key: title, title, status: 'public', href: `/creators/pulse/edit-track?id=${index + 1}`,
+      })),
+      failed: false,
+    }) },
+  }).default;
+  await render(h(Overview));
+  const buttons = [...document.querySelectorAll('li > button[data-native-route-button]')];
+  assert.equal(buttons.length, 2);
+  assert.ok(buttons.every(button => button.classList.contains('w-full')));
+  buttons[1].click();
+  assert.deepEqual(visits, ['/creators/pulse/edit-track?id=2']);
+}));
+
 test('OAuth keeps list, creation and editing separate and preserves the authorized form submission', () => withDom(async render => {
   let path = '/creators/oauth';
   let id = 'client-a';

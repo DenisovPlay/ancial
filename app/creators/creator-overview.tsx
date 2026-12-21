@@ -59,7 +59,7 @@ export default function CreatorOverview({ scope = 'all' }: { scope?: 'all' | 'ga
           const [status, color] = states[item.status];
           return (
             <li key={item.key}>
-              <Link href={item.href} className="flex min-w-0 cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/50 pr-3 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800/80 active:scale-95">
+              <Link href={item.href} className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/50 pr-3 text-start transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800/80 active:scale-95">
                 {item.image ? (
                   <AppImage width={56} height={56} src={item.image} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
                 ) : (
