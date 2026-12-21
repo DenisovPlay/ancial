@@ -15,7 +15,7 @@ import ErrorState from '../../../components/error-state';
 import { LoadingButton } from '../../../components/loading-button';
 import Modal from '../../../components/modal';
 
-const revokeButtonClassName = 'w-full cursor-pointer rounded-3xl border border-zinc-600/30 bg-red-600/80 px-4 py-2 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500/80 active:scale-95 disabled:cursor-not-allowed';
+const revokeButtonClassName = 'w-full cursor-pointer rounded-3xl border border-zinc-600/30 px-4 py-2 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:cursor-not-allowed';
 
 function formatDateTime(value: string, langName?: string): string {
   const ts = value?.includes('T') ? value : value?.replace(' ', 'T');
@@ -106,6 +106,7 @@ function ServicesPanel() {
   const selected = services.find((service) => connectedServiceKey(service) === selectedKey);
   const selectedUrl = connectedServiceUrl(selected?.site_url);
   const selectedSiteLabel = selectedUrl ? selectedUrl.host + (selectedUrl.pathname === '/' ? '' : selectedUrl.pathname) : null;
+  const selectedAuthorized = formatDateTime(selected?.authorized_at ?? '', lang?.langname);
   const scopes = connectedServiceScopes(selected?.scope ?? '');
   const labels: Record<string, string | undefined> = {
     player_id: lang?.services_scope_player_id,
@@ -184,10 +185,15 @@ function ServicesPanel() {
         {selected ? <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <ServiceIcon key={selected.icon_url} iconUrl={selected.icon_url} isGame={selected.service_type === 'game'} />
-            {selectedUrl && selectedSiteLabel ? (
-              <a href={selectedUrl.href} title={selectedUrl.href} target="_blank" rel="noopener noreferrer"
-                className="min-w-0 break-all text-sm text-zinc-300 hover:text-white hover:underline">{selectedSiteLabel}</a>
-            ) : null}
+            <div className="min-w-0">
+              {selectedUrl && selectedSiteLabel ? (
+                <a href={selectedUrl.href} title={selectedUrl.href} target="_blank" rel="noopener noreferrer"
+                  className="break-all text-sm text-zinc-300 hover:text-white hover:underline">{selectedSiteLabel}</a>
+              ) : null}
+              {selectedAuthorized ? (
+                <p className="text-sm text-zinc-400">{lang?.services_authorized_at}: {selectedAuthorized}</p>
+              ) : null}
+            </div>
           </div>
           {scopes.length > 0 ? (
             <div className="flex flex-col gap-1">
@@ -198,7 +204,7 @@ function ServicesPanel() {
             </div>
           ) : null}
           <LoadingButton onClick={() => void revoke(selected)} loading={pendingAction === 'one'} disabled={pendingAction === 'all'}
-            className={revokeButtonClassName}>
+            className={revokeButtonClassName + ' bg-red-600/50 hover:bg-red-600/80'}>
             {lang?.services_revoke}
           </LoadingButton>
         </div> : null}
@@ -208,7 +214,7 @@ function ServicesPanel() {
         <div className="flex flex-col gap-3">
           <p className="text-sm text-zinc-300">{lang?.services_revoke_all_confirmation}</p>
           <LoadingButton onClick={() => void revoke()} loading={pendingAction === 'all'} disabled={pendingAction === 'one'}
-            className={revokeButtonClassName}>
+            className={revokeButtonClassName + ' bg-red-600/80 hover:bg-red-500/80'}>
             {lang?.services_revoke_all}
           </LoadingButton>
         </div>
