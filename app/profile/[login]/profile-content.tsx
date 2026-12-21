@@ -53,11 +53,10 @@ import { DropdownIconActions } from '../../components/dropdown-icon-actions';
 import { Dropdown, DropdownItem } from '../../components/navigation';
 import { setLocalBlockState, useUserBlockAction, type BlockKind } from '../../lib/user-blocks';
 import { apiUrl } from '../../lib/api-url';
-import ErrorState from '../../components/error-state';
+import ErrorState, { UnavailablePageState } from '../../components/error-state';
 import ProfileQrButton, { PROFILE_SMALL_ACTION_CLASS } from './profile-qr-button';
 import ProfileAchievements from './profile-achievements';
 import { readGameAchievements, type GameAchievement } from '../../apps/game-achievements-model';
-import { htmlToPlainText } from '../../lib/translate';
 import ProfileInfoChips from '../../components/profile-info-chips';
 import type { ProfileInfo } from '../../lib/profile-fields';
 
@@ -471,7 +470,7 @@ export default function UserProfileContent({ login }: { login: string }) {
           clearUserProfileCache(profileCacheKey);
           setUserData(null);
           profileIdRef.current = null;
-          setError(getApiMessage((response as { error?: string })?.error, lang, strings.pagenotfound));
+          setError(strings.pagenotfound);
           setPosts([]);
           setPostsLoading(false);
           currentLastIdRef.current = 0;
@@ -510,12 +509,14 @@ export default function UserProfileContent({ login }: { login: string }) {
 
         void loadPostsRef.current(response.id, 0, false, { preserveExisting });
       } catch (nextError) {
-        console.error('Failed to load profile', nextError);
+        const notFound = nextError instanceof Error && nextError.message === 'pagenotfound';
+        if (!notFound) console.error('Failed to load profile', nextError);
 
-        if (!preserveExisting) {
+        if (notFound || !preserveExisting) {
+          if (notFound) clearUserProfileCache(profileCacheKey);
           setUserData(null);
           profileIdRef.current = null;
-          setError(strings.somethingwrong);
+          setError(notFound ? strings.pagenotfound : strings.somethingwrong);
           setPosts([]);
           setPostsLoading(false);
           currentLastIdRef.current = 0;
@@ -528,7 +529,7 @@ export default function UserProfileContent({ login }: { login: string }) {
         }
       }
     },
-    [lang, login, profileCacheKey, strings.blockedaccdesc, strings.pagenotfound, strings.somethingwrong],
+    [login, profileCacheKey, strings.blockedaccdesc, strings.pagenotfound, strings.somethingwrong],
   );
 
   const loadPosts = useCallback(
@@ -988,15 +989,10 @@ export default function UserProfileContent({ login }: { login: string }) {
     <div className={cn('flex justify-center items-center', !error && 'md:pb-3')}>
       {loading ? (
         <ProfileSkeleton />
+      ) : error === strings.pagenotfound || error === strings.blockedaccdesc ? (
+        <UnavailablePageState homeLabel={strings.home} blocked={error === strings.blockedaccdesc} />
       ) : error ? (
-        <ErrorState
-          variant="page"
-          image={error === strings.blockedaccdesc ? '/img/zippy/zippy-blocked.webp' : undefined}
-          title={htmlToPlainText(error.split(/<br\s*\/?>/i)[0])}
-          description={htmlToPlainText(error.split(/<br\s*\/?>/i).slice(1).join(' ')) || undefined}
-          actionHref="/"
-          actionLabel={strings.home}
-        />
+        <ErrorState variant="page" title={error} actionHref="/" actionLabel={strings.home} />
       ) : userData ? (
         <div className="flex flex-col gap-3 items-center flex-grow w-full max-w-screen-2xl">
           <span className="text-3xl font-extralight w-full pt-3 pl-3 md:pl-0 truncate z-[30]">

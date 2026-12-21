@@ -1,9 +1,7 @@
 'use client';
-import ZippyEmptyState from '../../components/zippy-empty-state';
 import { coerceToFinite as toNumber } from '../../lib/convert';
 
 import AppImage from '../../components/app-image';
-import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -49,7 +47,7 @@ import { useCommunityStructure } from './hooks/use-community-structure';
 import { visibleManagementTabs } from './lib/community-types';
 import Icon from '../../components/svg-icon';
 import { apiUrl } from '../../lib/api-url';
-import ErrorState from '../../components/error-state';
+import ErrorState, { UnavailablePageState } from '../../components/error-state';
 
 type Id = string | number;
 
@@ -230,7 +228,6 @@ export default function GroupProfileContent({ link }: { link: string }) {
     const fb = {
       adult_content_warning: 'Изображение может содержать контент 18+',
       apply: 'Применить',
-      blockedgroupdesc: 'Сообщество заблокировано',
       bookmarked: 'В закладках',
       bookmarkadded: 'Добавлено в закладки',
       bookmarkremoved: 'Удалено из закладок',
@@ -292,7 +289,6 @@ export default function GroupProfileContent({ link }: { link: string }) {
     return {
       adult_content_warning: lang?.adult_content_warning || fb.adult_content_warning,
       apply: lang?.apply || fb.apply,
-      blockedgroupdesc: lang?.blockedgroupdesc || fb.blockedgroupdesc,
       bookmarked: lang?.bookmarked || fb.bookmarked,
       bookmarkadded: lang?.bookmarkadded || fb.bookmarkadded,
       bookmarkremoved: lang?.bookmarkremoved || fb.bookmarkremoved,
@@ -309,7 +305,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
       follow: lang?.follow || fb.follow,
       groupdesc: lang?.groupdesc || fb.groupdesc,
       groupname: lang?.groupname || fb.groupname,
-      groupnotfound: lang?.groupnotfound || fb.groupnotfound,
+      groupnotfound: lang?.pagenotfound || fb.groupnotfound,
       home: lang?.Home || lang?.home || fb.home,
       langname: lang?.langname || fb.langname,
       less: lang?.less || fb.less,
@@ -460,13 +456,16 @@ export default function GroupProfileContent({ link }: { link: string }) {
 
         void loadPostsRef.current(data.id, 0, false, { preserveExisting });
       } catch (nextError) {
-        console.error('Failed to load group', nextError);
+        const code = nextError instanceof Error ? nextError.message : null;
+        const unavailable = code === 'pagenotfound' || code === 'group_blocked';
+        if (!unavailable) console.error('Failed to load group', nextError);
 
-        if (!preserveExisting) {
+        if (unavailable || !preserveExisting) {
+          if (unavailable) clearGroupProfileCache(groupCacheKey);
           setGroupData(null);
           groupIdRef.current = null;
-          setBlocked(false);
-          setError(strings.somethingwrong);
+          setBlocked(code === 'group_blocked');
+          setError(code === 'group_blocked' ? null : unavailable ? strings.groupnotfound : strings.somethingwrong);
           setPosts([]);
           setPostsLoading(false);
           currentLastIdRef.current = 0;
@@ -917,19 +916,12 @@ export default function GroupProfileContent({ link }: { link: string }) {
     <div className={cn('flex justify-center items-center', !blocked && !error && 'md:py-3')}>
       {loading ? (
         <GroupSkeleton />
-      ) : blocked ? (
-        <div className="flex flex-col gap-3 min-h-[calc(100dvh-5rem)] lg:min-h-dvh items-center justify-center p-3">
-          <ZippyEmptyState
-            image="/img/zippy/zippy-blocked.webp"
-            title={strings.blockedgroupdesc}
-          />
-          <Link
-            href="/"
-            className="cursor-pointer px-4 py-2 rounded-3xl shadow bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 uppercase inline-block text-white"
-          >
-            {strings.home}
-          </Link>
-        </div>
+      ) : blocked || error === strings.groupnotfound ? (
+        <UnavailablePageState
+          homeLabel={strings.home}
+          blocked={blocked}
+          description={lang?.community_unavailable_description || 'Сообщество не существует или заблокировано.'}
+        />
       ) : error ? (
         <ErrorState variant="page" title={error} actionHref="/" actionLabel={strings.home} />
       ) : groupData ? (

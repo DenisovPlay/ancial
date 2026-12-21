@@ -3,10 +3,11 @@ import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import AppImage from './app-image';
 
-export default function ZippyEmptyState({ image, title, description, className }: {
+export default function ZippyEmptyState({ image, title, description, action, className }: {
   image: string;
   title?: ReactNode;
   description?: ReactNode;
+  action?: ReactNode;
   className?: string;
 }) {
   return (
@@ -18,6 +19,7 @@ export default function ZippyEmptyState({ image, title, description, className }
           {description ? <p data-zippy-description className="text-sm leading-snug font-medium text-zinc-400">{description}</p> : null}
         </div>
       ) : null}
+      {action}
     </div>
   );
 }
