@@ -198,7 +198,7 @@ function NotificationRowComponent({ highlighted, lang, langCode, notification, o
                   onClick={() => onAction(notification, 'confirm')}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 bg-zinc-800/80 px-3 py-1.5 text-sm font-medium text-zinc-200 transition-colors duration-300 hover:bg-zinc-700 active:scale-95"
                 >
-                  {lang?.notif_its_me || 'Это я'}
+                  {lang?.notif_login_dismiss || 'Понятно'}
                 </button>
               ) : null}
               {actionIds.has('deny') ? (

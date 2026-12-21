@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import Link from "@/app/components/app-link";
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { useAuth } from '../../../context/AuthContext';
@@ -12,6 +12,8 @@ import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
 import { publicUrl } from '../../../lib/api-url';
 import BrandLoader from '../../../components/brand-loader';
+import ErrorState from '../../../components/error-state';
+import { useCreatorResource } from '../use-creator-resource';
 
 interface PulseArtistRow {
   id: number | string;
@@ -21,38 +23,27 @@ interface PulseArtistRow {
   verify?: number | string;
 }
 
+async function loadArtists() {
+  const rows = await AncialAPI.pulseManagement<unknown>('artist', 'list', {});
+  if (!Array.isArray(rows)) throw new Error('Invalid artist list');
+  return rows as PulseArtistRow[];
+}
+
 export default function PulseCreateArtistsPage() {
   const { lang, isAuthenticated } = useAuth();
   const { showNote } = useNotification();
   const copyToClipboard = useCopyToClipboard();
 
-  const [artists, setArtists] = useState<PulseArtistRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: artists, failed, loading, reload } = useCreatorResource(loadArtists);
   const [searchQuery, setSearchQuery] = useState('');
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const artistToDeleteRef = useRef<number | null>(null);
 
-  const fetchArtists = () => {
-    setLoading(true);
-    AncialAPI.pulseManagement<PulseArtistRow[]>('artist', 'list', {})
-      .then((res) => {
-        if (Array.isArray(res)) setArtists(res);
-      })
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- mount fetch
-      fetchArtists();
-    }
-  }, [isAuthenticated]);
-
   const confirmDelete = () => {
     if (artistToDeleteRef.current !== null) {
       AncialAPI.pulseManagement('artist', 'delete', { id: artistToDeleteRef.current })
-        .then(() => fetchArtists())
+        .then(reload)
         .catch((err) => {
           const rawMsg =
             err instanceof Error
@@ -93,6 +84,7 @@ export default function PulseCreateArtistsPage() {
   };
 
   const filteredArtists = useMemo(() => {
+    if (!artists) return [];
     if (!searchQuery.trim()) return artists;
     const q = searchQuery.toLowerCase().trim();
     return artists.filter((art) => {
@@ -112,9 +104,11 @@ export default function PulseCreateArtistsPage() {
           <h1 className="text-2xl font-bold text-zinc-100">
             {lang?.artists || 'Артисты'}
           </h1>
-          <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 border border-zinc-600/30 text-zinc-300">
-            {filteredArtists.length}
-          </span>
+          {artists !== null ? (
+            <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 border border-zinc-600/30 text-zinc-300">
+              {filteredArtists.length}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -149,6 +143,8 @@ export default function PulseCreateArtistsPage() {
       {/* 3. Artists List */}
       {loading ? (
         <BrandLoader page />
+      ) : failed ? (
+        <ErrorState onRetry={reload} />
       ) : filteredArtists.length > 0 ? (
         <div className="flex flex-col gap-3 w-full">
           {filteredArtists.map((artist) => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { useAuth } from '../../../context/AuthContext';
 import { AncialAPI } from '../../../lib/api-v2';
@@ -23,66 +23,67 @@ const COMMUNITY_EVENTS = [
   'community:link_request_changed',
 ];
 
+const CACHE_SCOPE = { category: 'groups', subcategory: 'profile' } as const;
+
+type StructureEntry = {
+  cacheKey: string;
+  structure: CommunityStructure | null;
+  failed: boolean;
+};
+
+function readStructureEntry(cacheKey: string, communityId: number): StructureEntry {
+  return {
+    cacheKey,
+    structure: communityId > 0
+      ? validateCachedCommunityStructure(cache.get<unknown>(cacheKey, CACHE_SCOPE), communityId)
+      : null,
+    failed: false,
+  };
+}
+
 export function useCommunityStructure(communityId: number) {
   const { isAuthenticated, user } = useAuth();
   const viewerId = isAuthenticated ? (user?.id || 'authenticated') : null;
-  const cacheKey = useMemo(
-    () => communityStructureCacheKey(communityId, viewerId),
-    [communityId, viewerId],
-  );
-  const [structureEntry, setStructureEntry] = useState<{
-    cacheKey: string;
-    structure: CommunityStructure | null;
-  }>(() => ({
-    cacheKey,
-    structure: communityId > 0
-      ? validateCachedCommunityStructure(
-        cache.get<unknown>(cacheKey, { category: 'groups', subcategory: 'profile' }),
-        communityId,
-      )
-      : null,
-  }));
-  const structure = structureEntry.cacheKey === cacheKey ? structureEntry.structure : null;
-  const hasUsableStructureRef = useRef(structure !== null);
+  const cacheKey = communityStructureCacheKey(communityId, viewerId);
+  const [entry, setEntry] = useState(() => readStructureEntry(cacheKey, communityId));
+  const current = entry.cacheKey === cacheKey ? entry : null;
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [failed, setFailed] = useState(false);
+  const requestIdRef = useRef(0);
 
   const refreshStructure = useCallback(async () => {
     if (communityId <= 0) return;
+    const requestId = ++requestIdRef.current;
+    setEntry((previous) => previous.cacheKey === cacheKey
+      ? (previous.failed ? { ...previous, failed: false } : previous)
+      : { cacheKey, structure: null, failed: false });
     try {
       const next = await AncialAPI.communityStructure(communityId);
+      if (requestId !== requestIdRef.current) return;
       const validated = validateCachedCommunityStructure(next, communityId);
       if (!validated) throw new Error('Invalid community structure response');
-      hasUsableStructureRef.current = true;
-      setStructureEntry({ cacheKey, structure: validated });
-      cache.set(cacheKey, validated, { category: 'groups', subcategory: 'profile' });
-      setFailed(false);
+      cache.set(cacheKey, validated, CACHE_SCOPE);
+      setEntry({ cacheKey, structure: validated, failed: false });
     } catch (error) {
+      if (requestId !== requestIdRef.current) return;
       console.error('Community channels loading failed', error);
-      if (!hasUsableStructureRef.current) setFailed(true);
+      setEntry((previous) => previous.cacheKey === cacheKey && !previous.structure
+        ? { ...previous, failed: true }
+        : previous);
     }
   }, [cacheKey, communityId]);
   const refresh = useEffectEvent(() => void refreshStructure());
 
   useEffect(() => {
     if (communityId <= 0) return;
-    const cached = validateCachedCommunityStructure(
-      cache.get<unknown>(cacheKey, { category: 'groups', subcategory: 'profile' }),
-      communityId,
-    );
-    if (cached) {
-      hasUsableStructureRef.current = true;
-      const cachedTimer = setTimeout(() => setStructureEntry({ cacheKey, structure: cached }), 0);
-      const timer = setTimeout(refresh, 0);
-      return () => { clearTimeout(cachedTimer); clearTimeout(timer); };
-    }
-    hasUsableStructureRef.current = false;
-    const resetTimer = setTimeout(() => {
-      setFailed(false);
-      setStructureEntry({ cacheKey, structure: null });
+    const timer = setTimeout(() => {
+      const cached = readStructureEntry(cacheKey, communityId);
+      setEntry((previous) => previous.cacheKey === cacheKey ? previous : cached);
+      refresh();
     }, 0);
-    const timer = setTimeout(refresh, 0);
-    return () => { clearTimeout(resetTimer); clearTimeout(timer); };
+    return () => {
+      clearTimeout(timer);
+      requestIdRef.current += 1;
+    };
   }, [cacheKey, communityId]);
 
   useEffect(() => {
@@ -99,5 +100,5 @@ export function useCommunityStructure(communityId: number) {
     };
   }, [communityId]);
 
-  return { failed, refreshStructure, structure };
+  return { failed: current?.failed ?? false, refreshStructure, structure: current?.structure ?? null };
 }

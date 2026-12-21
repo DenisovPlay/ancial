@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 
+import BrandLoader from '../../../components/brand-loader';
+import ErrorState from '../../../components/error-state';
 import Icon from '../../../components/svg-icon';
 import Modal from '../../../components/modal';
 import { useAuth } from '../../../context/AuthContext';
@@ -37,7 +39,8 @@ type Props = {
   onClose: () => void;
   onCommunitySaved: (nextLink: string) => Promise<void>;
   onStructureChanged: () => Promise<void>;
-  structure: CommunityStructure;
+  structure: CommunityStructure | null;
+  structureFailed: boolean;
 };
 
 type ManagementView = 'overview' | 'create_channel' | 'edit_channel' | 'categories' | 'channel_permissions' | 'create_role' | 'edit_role';
@@ -60,12 +63,14 @@ const VIEW_TITLE_KEYS: Record<Exclude<ManagementView, 'overview'>, string> = {
   edit_role: 'community_edit_role',
 };
 
-export default function CommunityManageModal({ communityDescription, communityId, communityLink, communityName, initialTab = 'community', isOpen, onClose, onCommunitySaved, onStructureChanged, structure }: Props) {
+export default function CommunityManageModal({ communityDescription, communityId, communityLink, communityName, initialTab = 'community', isOpen, onClose, onCommunitySaved, onStructureChanged, structure, structureFailed }: Props) {
   const { lang } = useAuth();
   const { showNote } = useNotification();
   const isDesktop = useIsDesktop();
   const slide = useScreenSlide();
-  const tabs = useMemo(() => visibleManagementTabs(structure.permissions), [structure.permissions]);
+  const permissions = structure?.permissions;
+  const tabs = useMemo(() => permissions ? visibleManagementTabs(permissions) : [], [permissions]);
+  const hasManagementTabs = tabs.length > 0;
   const [activeTab, setActiveTab] = useState<CommunityManagementTab>(initialTab);
   const [roles, setRoles] = useState<CommunityRoleList | null>(null);
   const [members, setMembers] = useState<CommunityMember[]>([]);
@@ -81,13 +86,14 @@ export default function CommunityManageModal({ communityDescription, communityId
   const hasLoadedRef = useRef(false);
 
   const loadManagement = useCallback(async () => {
+    if (!hasManagementTabs || !permissions) return;
     if (!hasLoadedRef.current) setLoading(true);
     try {
       const [nextRoles, nextMembers, nextLinks, nextAudit] = await Promise.all([
-        canCommunity(structure.permissions, 'manage_roles') || canCommunity(structure.permissions, 'manage_channels') || canCommunity(structure.permissions, 'manage_members') ? AncialAPI.communityRoles(communityId) : Promise.resolve(null),
-        canCommunity(structure.permissions, 'manage_members') || canCommunity(structure.permissions, 'manage_roles') ? AncialAPI.communityMembers(communityId) : Promise.resolve({ members: [] }),
-        canCommunity(structure.permissions, 'manage_channels') ? AncialAPI.communityLinkRequests(communityId) : Promise.resolve({ requests: [] }),
-        canCommunity(structure.permissions, 'view_audit_log') ? AncialAPI.communityAudit(communityId) : Promise.resolve({ entries: [], has_more: false }),
+        canCommunity(permissions, 'manage_roles') || canCommunity(permissions, 'manage_channels') || canCommunity(permissions, 'manage_members') ? AncialAPI.communityRoles(communityId) : Promise.resolve(null),
+        canCommunity(permissions, 'manage_members') || canCommunity(permissions, 'manage_roles') ? AncialAPI.communityMembers(communityId) : Promise.resolve({ members: [] }),
+        canCommunity(permissions, 'manage_channels') ? AncialAPI.communityLinkRequests(communityId) : Promise.resolve({ requests: [] }),
+        canCommunity(permissions, 'view_audit_log') ? AncialAPI.communityAudit(communityId) : Promise.resolve({ entries: [], has_more: false }),
       ]);
       setRoles(nextRoles);
       setMembers(nextMembers.members);
@@ -100,7 +106,7 @@ export default function CommunityManageModal({ communityDescription, communityId
     } finally {
       setLoading(false);
     }
-  }, [communityId, lang, showNote, structure.permissions]);
+  }, [communityId, hasManagementTabs, lang, permissions, showNote]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -160,15 +166,15 @@ export default function CommunityManageModal({ communityDescription, communityId
 
   const tabLabel = (tab: CommunityManagementTab) => lang?.[`community_tab_${tab}`] || tab;
 
-  const modalTitle = managementView !== 'overview'
+  const modalTitle = hasManagementTabs && managementView !== 'overview'
     ? (lang?.[VIEW_TITLE_KEYS[managementView]] || '')
     : showSection && !isDesktop && resolvedActiveTab
       ? tabLabel(resolvedActiveTab)
       : (lang?.community_management || '');
 
-  const handleBack = managementView !== 'overview'
+  const handleBack = hasManagementTabs && managementView !== 'overview'
     ? () => openView('overview')
-    : !isDesktop && mobileSection
+    : hasManagementTabs && !isDesktop && mobileSection
       ? () => { setDirection(-1); setMobileSection(false); scrollTop(); }
       : undefined;
 
@@ -186,13 +192,13 @@ export default function CommunityManageModal({ communityDescription, communityId
       {resolvedActiveTab === 'community' ? (
         <CommunitySettingsEditor communityId={communityId} description={communityDescription} link={communityLink} name={communityName} onSaved={onCommunitySaved} />
       ) : null}
-      {!loading && resolvedActiveTab === 'channels' ? (
+      {!loading && resolvedActiveTab === 'channels' && structure ? (
         <CommunityChannelEditor communityId={communityId} onChanged={refreshAll} onOpenView={openView} roles={roles?.roles ?? []} structure={structure} view={managementView} />
       ) : null}
       {!loading && resolvedActiveTab === 'roles' && roles ? (
         <CommunityRoleEditor communityId={communityId} onChanged={refreshAll} onOpenView={openView} roleList={roles} view={managementView} />
       ) : null}
-      {!loading && resolvedActiveTab === 'members' ? (
+      {!loading && resolvedActiveTab === 'members' && structure ? (
         <CommunityModeration
           actorIsOwner={roles?.is_owner ?? structure.is_owner === true}
           actorPosition={roles?.highest_role_position ?? structure.highest_role_position}
@@ -283,12 +289,26 @@ export default function CommunityManageModal({ communityDescription, communityId
       title={modalTitle}
       closeLabel={lang?.close || lang?.cancel || 'Закрыть'}
       width={isDesktop ? 'lg' : 'md'}
-      panelClassName={isDesktop ? 'h-[640px]' : undefined}
-      bodyClassName={isDesktop ? 'flex min-h-0 flex-1 !overflow-hidden !p-0' : undefined}
+      panelClassName={isDesktop && hasManagementTabs ? 'h-[640px]' : undefined}
+      bodyClassName={isDesktop && hasManagementTabs ? 'flex min-h-0 flex-1 !overflow-hidden !p-0' : undefined}
       onBack={handleBack}
       backLabel={lang?.back || 'Назад'}
     >
-      {isDesktop ? (
+      {!hasManagementTabs ? (
+        structure ? (
+          <ErrorState variant="inline" title={lang?.community_permission_error || 'Недостаточно прав'} />
+        ) : structureFailed ? (
+          <ErrorState
+            variant="inline"
+            title={lang?.community_load_error}
+            onRetry={() => void onStructureChanged()}
+          />
+        ) : (
+          <div className="flex min-h-32 items-center justify-center">
+            <BrandLoader size="sm" />
+          </div>
+        )
+      ) : isDesktop ? (
         <>
           <aside className="flex w-60 shrink-0 flex-col gap-1.5 overflow-y-auto border-r border-zinc-600/30 px-3 pb-3 pt-16">
             {tabs.map((tab) => {

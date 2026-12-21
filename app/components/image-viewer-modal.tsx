@@ -11,6 +11,7 @@ import {
 import Modal from './modal';
 import AppImage from './app-image';
 import { cn } from '../lib/cn';
+import { useAuth } from '../context/AuthContext';
 import Icon from './svg-icon';
 
 const VIEWER_PENDING_STYLE = { width: 'min(20rem, 80vw)', height: 'min(20rem, 60vh)' };
@@ -61,6 +62,7 @@ export default function ImageViewerModal({
   onNext,
   onPrev,
 }: ImageViewerModalProps) {
+  const { lang } = useAuth();
   const [scale, setScale] = useState(MIN_IMAGE_SCALE);
   const [offset, setOffset] = useState<Point>({ x: 0, y: 0 });
   const [swipeOffsetX, setSwipeOffsetX] = useState(0);
@@ -565,8 +567,8 @@ export default function ImageViewerModal({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(event) => event.stopPropagation()}
-            className="hidden sm:flex cursor-pointer absolute top-3 right-16 z-10 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
-            aria-label="Download image"
+            className="flex cursor-pointer absolute top-[max(env(safe-area-inset-top,0px),0.75rem)] right-[max(env(safe-area-inset-right,0px),0.75rem)] sm:top-3 sm:right-16 z-10 w-12 h-12 items-center justify-center rounded-full bg-zinc-900/70 border border-zinc-700 text-white hover:bg-zinc-800/90 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            aria-label={lang?.download || 'Скачать'}
           >
             <Icon name="IC-download" className="w-5 h-5 fill-white" />
           </a>

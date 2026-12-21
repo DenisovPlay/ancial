@@ -1,6 +1,5 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
 import Link from "@/app/components/app-link";
 import { AncialAPI } from '../../lib/api-v2';
 import { useAuth } from '../../context/AuthContext';
@@ -8,6 +7,8 @@ import { getPulseBackgroundColorByMood, } from '../../pulse/pulse-components';
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
 import BrandLoader from '../../components/brand-loader';
+import ErrorState from '../../components/error-state';
+import { useCreatorResource } from './use-creator-resource';
 import { listCreatorTracks } from './creator-track-page';
 
 type StatsData = {
@@ -31,33 +32,26 @@ type RecentTrack = {
 
 const numberFormat = new Intl.NumberFormat('ru-RU');
 
+async function loadStats() {
+  const stats = await AncialAPI.pulseManagement<StatsData | null>('stats', 'get', {});
+  if (!stats || ![stats.total_listens, stats.total_tracks, stats.total_artists, stats.total_album_likes].every(Number.isFinite)) {
+    throw new Error('Invalid Creator stats');
+  }
+  return stats;
+}
+
+async function loadRecentTracks() {
+  const page = await listCreatorTracks<RecentTrack>({ limit: 5 });
+  return page.tracks;
+}
+
 export default function PulseCreateOverviewPage() {
   const { lang, isAuthenticated } = useAuth();
-  const [stats, setStats] = useState<StatsData | null>(null);
-  const [recentTracks, setRecentTracks] = useState<RecentTrack[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let current = true;
-    if (isAuthenticated) {
-      Promise.all([
-        AncialAPI.pulseManagement<StatsData>('stats', 'get', {}),
-        listCreatorTracks<RecentTrack>({ limit: 5 }),
-      ])
-        .then(([statsRes, tracksRes]) => {
-          if (!current) return;
-          if (statsRes) {
-            setStats(statsRes);
-          }
-          if (Array.isArray(tracksRes.tracks)) {
-            setRecentTracks(tracksRes.tracks);
-          }
-        })
-        .catch((error: unknown) => { if (current) console.error(error); })
-        .finally(() => { if (current) setLoading(false); });
-    }
-    return () => { current = false; };
-  }, [isAuthenticated]);
+  const statsResource = useCreatorResource(loadStats);
+  const recentResource = useCreatorResource(loadRecentTracks);
+  const stats = statsResource.data;
+  const recentTracks = recentResource.data ?? [];
+  const loading = statsResource.loading && recentResource.loading;
 
   const formatNumber = (num: number) => {
     return numberFormat.format(num || 0);
@@ -78,68 +72,74 @@ export default function PulseCreateOverviewPage() {
         <BrandLoader page />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full">
-            <div className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden">
-              <div className="py-3 pl-3 flex flex-col w-full">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-zinc-200">{lang?.creators_stat_listens || 'Прослушивания'}</span>
+          {statsResource.loading ? (
+            <BrandLoader className="mx-auto" />
+          ) : stats ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full">
+              <div className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden">
+                <div className="py-3 pl-3 flex flex-col w-full">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-zinc-200">{lang?.creators_stat_listens || 'Прослушивания'}</span>
+                  </div>
+                  <span className="text-3xl font-bold text-white">{formatNumber(stats.total_listens)}</span>
                 </div>
-                <span className="text-3xl font-bold text-white">{formatNumber(stats?.total_listens || 0)}</span>
+                <span className="text-blue-400 relative p-3 bg-zinc-900 h-fit border-l border-b border-zinc-600/30 rounded-bl-3xl">
+                  <Icon name="IC-play" className="inline w-10 h-10 fill-blue-400 z-30 relative" />
+                  <div className="z-10 w-10 h-10 blur-xl bg-blue-400 absolute top-1.5 right-1.5 /animate-pulse"></div>
+                </span>
               </div>
-              <span className="text-blue-400 relative p-3 bg-zinc-900 h-fit border-l border-b border-zinc-600/30 rounded-bl-3xl">
-                <Icon name="IC-play" className="inline w-10 h-10 fill-blue-400 z-30 relative" />
-                <div className="z-10 w-10 h-10 blur-xl bg-blue-400 absolute top-1.5 right-1.5 /animate-pulse"></div>
-              </span>
+
+              <Link
+                href="/creators/pulse/tracks"
+                className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
+              >
+                <div className="py-3 pl-3 flex flex-col w-full">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-zinc-200">{lang?.creators_stat_tracks || 'Всего треков'}</span>
+                  </div>
+                  <span className="text-3xl font-bold text-white">{formatNumber(stats.total_tracks)}</span>
+                </div>
+                <span className="text-purple-400 relative p-3 bg-zinc-900 h-fit border-l border-b border-zinc-600/30 rounded-bl-3xl">
+                  <Icon name="IC-music" className="inline w-10 h-10 fill-purple-400 z-30 relative" />
+                  <div className="z-10 w-10 h-10 blur-xl bg-purple-400 absolute top-1.5 right-1.5 /animate-pulse"></div>
+                </span>
+              </Link>
+
+              <Link
+                href="/creators/pulse/artists"
+                className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
+              >
+                <div className="py-3 pl-3 flex flex-col w-full">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-zinc-200">{lang?.creators_stat_artists || 'Артисты'}</span>
+                  </div>
+                  <span className="text-3xl font-bold text-white">{formatNumber(stats.total_artists)}</span>
+                </div>
+                <span className="text-emerald-400 relative p-3 bg-zinc-900 h-fit border-l border-b border-zinc-600/30 rounded-bl-3xl">
+                  <Icon name="IC-user" className="inline w-10 h-10 fill-emerald-400 z-30 relative" />
+                  <div className="z-10 w-10 h-10 blur-xl bg-emerald-400 absolute top-1.5 right-1.5 /animate-pulse"></div>
+                </span>
+              </Link>
+
+              <Link
+                href="/creators/pulse/albums"
+                className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
+              >
+                <div className="py-3 pl-3 flex flex-col w-full">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-zinc-200">{lang?.creators_stat_album_likes || 'Лайки релизов'}</span>
+                  </div>
+                  <span className="text-3xl font-bold text-white">{formatNumber(stats.total_album_likes)}</span>
+                </div>
+                <span className="text-rose-400 relative p-3 bg-zinc-900 h-fit border-l border-b border-zinc-600/30 rounded-bl-3xl">
+                  <Icon name="IC-heart-filled" className="inline w-10 h-10 fill-rose-400 z-30 relative" />
+                  <div className="z-10 w-10 h-10 blur-xl bg-rose-400 absolute top-1.5 right-1.5 /animate-pulse"></div>
+                </span>
+              </Link>
             </div>
-
-            <Link
-              href="/creators/pulse/tracks"
-              className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
-            >
-              <div className="py-3 pl-3 flex flex-col w-full">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-zinc-200">{lang?.creators_stat_tracks || 'Всего треков'}</span>
-                </div>
-                <span className="text-3xl font-bold text-white">{formatNumber(stats?.total_tracks || 0)}</span>
-              </div>
-              <span className="text-purple-400 relative p-3 bg-zinc-900 h-fit border-l border-b border-zinc-600/30 rounded-bl-3xl">
-                <Icon name="IC-music" className="inline w-10 h-10 fill-purple-400 z-30 relative" />
-                <div className="z-10 w-10 h-10 blur-xl bg-purple-400 absolute top-1.5 right-1.5 /animate-pulse"></div>
-              </span>
-            </Link>
-
-            <Link
-              href="/creators/pulse/artists"
-              className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
-            >
-              <div className="py-3 pl-3 flex flex-col w-full">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-zinc-200">{lang?.creators_stat_artists || 'Артисты'}</span>
-                </div>
-                <span className="text-3xl font-bold text-white">{formatNumber(stats?.total_artists || 0)}</span>
-              </div>
-              <span className="text-emerald-400 relative p-3 bg-zinc-900 h-fit border-l border-b border-zinc-600/30 rounded-bl-3xl">
-                <Icon name="IC-user" className="inline w-10 h-10 fill-emerald-400 z-30 relative" />
-                <div className="z-10 w-10 h-10 blur-xl bg-emerald-400 absolute top-1.5 right-1.5 /animate-pulse"></div>
-              </span>
-            </Link>
-
-            <Link
-              href="/creators/pulse/albums"
-              className="border border-zinc-600/30 bg-zinc-800/50 rounded-3xl flex gap-3 overflow-hidden hover:bg-zinc-700/50 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
-            >
-              <div className="py-3 pl-3 flex flex-col w-full">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-zinc-200">{lang?.creators_stat_album_likes || 'Лайки релизов'}</span>
-                </div>
-                <span className="text-3xl font-bold text-white">{formatNumber(stats?.total_album_likes || 0)}</span>
-              </div>
-              <span className="text-rose-400 relative p-3 bg-zinc-900 h-fit border-l border-b border-zinc-600/30 rounded-bl-3xl">
-                <Icon name="IC-heart-filled" className="inline w-10 h-10 fill-rose-400 z-30 relative" />
-                <div className="z-10 w-10 h-10 blur-xl bg-rose-400 absolute top-1.5 right-1.5 /animate-pulse"></div>
-              </span>
-            </Link>
-          </div>
+          ) : (
+            <ErrorState variant="inline" onRetry={statsResource.reload} />
+          )}
 
           {/* 2. Recent Tracks */}
           <div className="w-full flex flex-col gap-3">
@@ -158,7 +158,11 @@ export default function PulseCreateOverviewPage() {
               </div>
             </div>
 
-            {recentTracks.length === 0 ? (
+            {recentResource.loading ? (
+              <BrandLoader className="mx-auto" />
+            ) : recentResource.failed ? (
+              <ErrorState variant="inline" onRetry={recentResource.reload} />
+            ) : recentTracks.length === 0 ? (
               <div className="border border-zinc-600/30 p-6 bg-zinc-800/30 rounded-3xl flex flex-col items-center justify-center gap-3 text-center">
                 <span className="text-zinc-400 text-sm">
                   {lang?.creators_no_tracks || 'У вас пока нет загруженных треков'}

@@ -183,9 +183,11 @@ export default function PulseCreateTracksPage() {
           <h1 className="text-2xl font-bold text-zinc-100">
             {lang?.tracks || 'Треки'}
           </h1>
-          <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 border border-zinc-600/30 text-zinc-300">
-            {filteredTracks.length}{snapshot?.scope === scope && snapshot.next ? '+' : ''}
-          </span>
+          {snapshot?.scope === scope ? (
+            <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 border border-zinc-600/30 text-zinc-300">
+              {filteredTracks.length}{snapshot.next ? '+' : ''}
+            </span>
+          ) : null}
         </div>
       </div>
 

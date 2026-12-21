@@ -202,7 +202,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
   // Выбор файла сразу из системного окна, без промежуточных модалок (как отправка фото в чатах).
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
-  const [isCommunityManageOpen, setIsCommunityManageOpen] = useState(false);
+  const [openCommunityManageKey, setOpenCommunityManageKey] = useState<string | null>(null);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const communityId = toNumber(groupData?.id);
@@ -214,6 +214,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
     () => getGroupProfileCacheKey(link, user?.id, isAuthenticated),
     [isAuthenticated, link, user?.id],
   );
+  const communityManageKey = `${groupCacheKey}:${communityId}`;
   const groupDocumentTitle = useMemo(() => {
     if (!groupData) return null;
 
@@ -1011,7 +1012,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
                   {flag(groupData.is_creator) || visibleManagementTabs(communityStructure?.permissions || {}).length > 0 ? (
                     <button
                       type="button"
-                      onClick={() => setIsCommunityManageOpen(true)}
+                      onClick={() => setOpenCommunityManageKey(communityManageKey)}
                       className="border border-zinc-600/30 cursor-pointer flex items-center justify-center px-3 py-1 bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 rounded-3xl flex-1 md:flex-none"
                     >
                       <Icon name="IC-edit" className="w-6 h-6 fill-white inline mr-2" />
@@ -1193,20 +1194,20 @@ export default function GroupProfileContent({ link }: { link: string }) {
         }}
       />
 
-      {groupData && communityStructure ? (
+      {groupData && isAuthenticated && (flag(groupData.is_creator) || communityStructure || openCommunityManageKey === communityManageKey) ? (
         <CommunityManageModal
-          key={`${groupData.id}:${groupData.slnk}:${groupData.name}:${groupData.description}`}
+          key={`${communityManageKey}:${groupData.slnk}:${groupData.name}:${groupData.description}`}
           communityDescription={groupData.description || ''}
           communityId={toNumber(groupData.id)}
           communityLink={String(groupData.slnk || link)}
           communityName={groupData.name || ''}
           initialTab="community"
-          isOpen={isCommunityManageOpen}
-          onClose={() => setIsCommunityManageOpen(false)}
+          isOpen={openCommunityManageKey === communityManageKey}
+          onClose={() => setOpenCommunityManageKey(null)}
           onCommunitySaved={async (nextLink) => {
             clearGroupProfileCache(groupCacheKey);
             if (nextLink !== String(groupData.slnk || link)) {
-              setIsCommunityManageOpen(false);
+              setOpenCommunityManageKey(null);
               router.push(`/$${nextLink}`);
               return;
             }
@@ -1214,6 +1215,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
           }}
           onStructureChanged={refreshStructure}
           structure={communityStructure}
+          structureFailed={communityStructureFailed}
         />
       ) : null}
 

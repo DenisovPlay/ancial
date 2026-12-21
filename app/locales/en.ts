@@ -695,7 +695,7 @@ export const en: Record<string, string> = {
   "notif_accept": "Accept",
   "notif_decline": "Decline",
   "notif_callback": "Call back",
-  "notif_its_me": "It’s me",
+  "notif_login_dismiss": "Got it",
   "notif_not_me": "Not me",
   "notif_comment_post": "{name} commented on your post",
   "notif_comment_post_many": "{name} and {n} others commented on your post",

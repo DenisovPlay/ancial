@@ -724,7 +724,7 @@ export const be: Record<string, string> = {
     "notif_accept": "Прыняць",
     "notif_decline": "Адхіліць",
     "notif_callback": "Перазваніць",
-    "notif_its_me": "Гэта я",
+    "notif_login_dismiss": "Зразумела",
     "notif_not_me": "Гэта не я",
     "notif_comment_post": "{name} пакінуў(ла) каментарый да вашага допісу",
     "notif_comment_post_many": "{name} і яшчэ {n} пракаментавалі ваш допіс",

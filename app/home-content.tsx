@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { m } from 'framer-motion';
 import Link from "@/app/components/app-link";
@@ -36,6 +36,43 @@ interface HomeApiResponse<T> {
 
 interface LocationData {
   city: string | null;
+}
+
+// Совпадает с Tailwind lg: на узком экране отображается только статичный фон.
+const HOME_VIDEO_QUERY = '(min-width: 64rem)';
+
+function subscribeHomeVideo(onChange: () => void) {
+  const query = window.matchMedia(HOME_VIDEO_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+function readHomeVideoViewport() {
+  return window.matchMedia(HOME_VIDEO_QUERY).matches;
+}
+
+function detachHomeVideo(video: HTMLVideoElement | null) {
+  if (video) return () => video.pause();
+}
+
+function HomeBackgroundVideo() {
+  // До определения ширины не добавляем в HTML ни видео, ни ссылку на MP4.
+  const showVideo = useSyncExternalStore(subscribeHomeVideo, readHomeVideoViewport, () => false);
+  if (!showVideo) return null;
+
+  return (
+    <video
+      ref={detachHomeVideo}
+      id="videobackground"
+      autoPlay
+      muted
+      loop
+      preload="none"
+      playsInline
+      className="z-[-1] absolute inset-0 w-full h-full object-cover opacity-0 lg:opacity-50 transition-opacity ease-[ease] duration-300 pointer-events-none select-none"
+      src="/img/backgrounds/ygX.mp4"
+    />
+  );
 }
 
 export default function HomeContent() {
@@ -188,16 +225,7 @@ export default function HomeContent() {
       {/* 1. Главная (скрыта, пока задан запрос) */}
       <div className={`w-full h-full flex flex-col items-center justify-center p-3 md:p-0 gap-3 absolute inset-0 duration-300 transition-opacity ${queryParam ? 'opacity-0 pointer-events-none z-0' : 'opacity-100 z-10'}`}>
         {/* Backgrounds */}
-        <video
-          id="videobackground"
-          autoPlay
-          muted
-          loop
-          preload="none"
-          playsInline
-          className="z-[-1] absolute inset-0 w-full h-full object-cover opacity-0 lg:opacity-50 transition-opacity ease-[ease] duration-300 pointer-events-none select-none"
-          src="/img/backgrounds/ygX.mp4"
-        />
+        <HomeBackgroundVideo />
         <Image
           src="/img/backgrounds/bg.webp"
           fill

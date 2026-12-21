@@ -724,7 +724,7 @@ export const ru: Record<string, string> = {
     "notif_accept": "Принять",
     "notif_decline": "Отклонить",
     "notif_callback": "Перезвонить",
-    "notif_its_me": "Это я",
+    "notif_login_dismiss": "Понятно",
     "notif_not_me": "Это не я",
     "notif_comment_post": "{name} оставил(а) комментарий к вашему посту",
     "notif_comment_post_many": "{name} и ещё {n} прокомментировали ваш пост",

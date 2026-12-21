@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import Link from "@/app/components/app-link";
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { useAuth } from '../../../context/AuthContext';
@@ -11,6 +11,8 @@ import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
 import { publicUrl } from '../../../lib/api-url';
 import BrandLoader from '../../../components/brand-loader';
+import ErrorState from '../../../components/error-state';
+import { useCreatorResource } from '../use-creator-resource';
 
 interface PulseAlbumRow {
   id: number | string;
@@ -25,38 +27,27 @@ interface PulseAlbumRow {
 
 const numberFormat = new Intl.NumberFormat('ru-RU');
 
+async function loadAlbums() {
+  const rows = await AncialAPI.pulseManagement<unknown>('album', 'list', {});
+  if (!Array.isArray(rows)) throw new Error('Invalid album list');
+  return rows as PulseAlbumRow[];
+}
+
 export default function PulseCreateAlbumsPage() {
   const { lang, isAuthenticated } = useAuth();
   const { showNote } = useNotification();
   const copyToClipboard = useCopyToClipboard();
 
-  const [albums, setAlbums] = useState<PulseAlbumRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: albums, failed, loading, reload } = useCreatorResource(loadAlbums);
   const [searchQuery, setSearchQuery] = useState('');
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const albumToDeleteRef = useRef<number | null>(null);
 
-  const fetchAlbums = () => {
-    setLoading(true);
-    AncialAPI.pulseManagement<PulseAlbumRow[]>('album', 'list', {})
-      .then((res) => {
-        if (Array.isArray(res)) setAlbums(res);
-      })
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- mount fetch
-      fetchAlbums();
-    }
-  }, [isAuthenticated]);
-
   const confirmDelete = () => {
     if (albumToDeleteRef.current !== null) {
       AncialAPI.pulseManagement('album', 'delete', { id: albumToDeleteRef.current })
-        .then(() => fetchAlbums())
+        .then(reload)
         .catch((err) =>
           showNote({
             content: getApiMessage(err instanceof Error ? err.message : null, lang, lang?.errorhappend || 'Ошибка удаления'),
@@ -96,6 +87,7 @@ export default function PulseCreateAlbumsPage() {
   };
 
   const filteredAlbums = useMemo(() => {
+    if (!albums) return [];
     if (!searchQuery.trim()) return albums;
     const q = searchQuery.toLowerCase().trim();
     return albums.filter((alb) => {
@@ -121,9 +113,11 @@ export default function PulseCreateAlbumsPage() {
           <h1 className="text-2xl font-bold text-zinc-100">
             {lang?.albums || 'Альбомы'}
           </h1>
-          <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 border border-zinc-600/30 text-zinc-300">
-            {filteredAlbums.length}
-          </span>
+          {albums !== null ? (
+            <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 border border-zinc-600/30 text-zinc-300">
+              {filteredAlbums.length}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -158,6 +152,8 @@ export default function PulseCreateAlbumsPage() {
       {/* 3. Albums List */}
       {loading ? (
         <BrandLoader page />
+      ) : failed ? (
+        <ErrorState onRetry={reload} />
       ) : filteredAlbums.length > 0 ? (
         <div className="flex flex-col gap-3 w-full">
           {filteredAlbums.map((album) => {
