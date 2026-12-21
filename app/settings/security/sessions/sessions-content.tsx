@@ -258,7 +258,7 @@ export default function SessionsContent() {
             onClick={() => void revokeOthers()}
             loading={revokingOthers}
             loadingText={lang?.loading || 'Загрузка...'}
-            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-[background-color,border-color,color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full cursor-pointer flex items-center justify-center rounded-full border border-zinc-600/30 bg-red-600/25 px-4 py-2.5 text-sm font-medium text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-red-600/80 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {lang?.sessions_revoke_others || 'Выйти со всех других устройств'}
           </LoadingButton>

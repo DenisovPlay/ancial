@@ -15,7 +15,8 @@ import ErrorState from '../../../components/error-state';
 import { LoadingButton } from '../../../components/loading-button';
 import Modal from '../../../components/modal';
 
-const revokeButtonClassName = 'w-full cursor-pointer rounded-3xl border border-zinc-600/30 px-4 py-2 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:cursor-not-allowed';
+const revokeButtonTone = 'bg-red-600/25 text-white hover:bg-red-600/80';
+const revokeButtonClassName = 'w-full cursor-pointer rounded-3xl border border-zinc-600/30 px-4 py-2 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:cursor-not-allowed';
 
 function formatDateTime(value: string, langName?: string): string {
   const ts = value?.includes('T') ? value : value?.replace(' ', 'T');
@@ -41,7 +42,7 @@ function ServicesSkeleton() {
   );
 }
 
-function ServiceIcon({ iconUrl, isGame }: { iconUrl?: string | null; isGame?: boolean }) {
+function ServiceIcon({ iconUrl, isGame, compact = false }: { iconUrl?: string | null; isGame?: boolean; compact?: boolean }) {
   const [failed, setFailed] = useState(false);
   // The catalog uses first-party media IDs; don't promote arbitrary
   // relative paths to executable navigation or image requests.
@@ -50,13 +51,13 @@ function ServiceIcon({ iconUrl, isGame }: { iconUrl?: string | null; isGame?: bo
   const icon = storedGameIcon ?? connectedServiceUrl(iconUrl)?.href;
 
   return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 overflow-hidden">
+    <div className={`flex shrink-0 items-center justify-center overflow-hidden bg-indigo-500/10 ${compact ? 'size-12 rounded-2xl lg:size-10 lg:rounded-xl' : 'size-12 rounded-2xl'}`}>
       {icon && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={icon} alt="" referrerPolicy="no-referrer" loading="lazy"
           className="h-full w-full object-cover" onError={() => setFailed(true)} />
       ) : (
-        <Icon name={isGame ? 'IC-app-gamepad' : 'IC-globe'} className="h-6 w-6 fill-indigo-400" />
+        <Icon name={isGame ? 'IC-app-gamepad' : 'IC-globe'} className={compact ? 'size-6 fill-indigo-400 lg:size-5' : 'size-6 fill-indigo-400'} />
       )}
     </div>
   );
@@ -160,7 +161,7 @@ function ServicesPanel() {
               const authorized = formatDateTime(service.authorized_at, lang?.langname);
               return (
                 <button key={key} type="button" aria-haspopup="dialog" onClick={() => setSelectedKey(key)}
-                  className="flex w-full items-center gap-3 p-3 border-b border-zinc-600/30 last:border-b-0 text-left hover:bg-zinc-800 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-indigo-400 cursor-pointer transition-[background-color,border-color,outline-color] ease-[ease] duration-300">
+                  className="flex w-full items-center gap-3 p-3 border-b border-zinc-600/30 last:border-b-0 text-left hover:bg-zinc-800 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-indigo-400 cursor-pointer transition-[background-color,border-color,border-radius,outline-color,scale,transform] ease-[ease] duration-300 active:scale-95 active:rounded-3xl">
                   <ServiceIcon key={service.icon_url} iconUrl={service.icon_url} isGame={service.service_type === 'game'} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-base font-semibold text-white">{service.client_name}</span>
@@ -175,26 +176,33 @@ function ServicesPanel() {
 
         {services.length > 0 ? (
           <button type="button" aria-haspopup="dialog" onClick={() => setConfirmAll(true)}
-            className="w-full cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-[background-color,color,scale,transform] ease-[ease] duration-300 hover:bg-red-500/15 hover:text-red-300 active:scale-95">
+            className={`w-full cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2.5 text-sm font-medium transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 ${revokeButtonTone}`}>
             {lang?.services_revoke_all}
           </button>
         ) : null}
       </div>
 
-      <Modal isOpen={Boolean(selected)} onClose={() => setSelectedKey(null)} title={selected?.client_name} closeLabel={lang?.close}>
+      <Modal
+        isOpen={Boolean(selected)}
+        onClose={() => setSelectedKey(null)}
+        title={selected?.client_name}
+        closeLabel={lang?.close}
+        titleIcon={selected ? (
+          <ServiceIcon compact key={selected.icon_url} iconUrl={selected.icon_url} isGame={selected.service_type === 'game'} />
+        ) : null}
+        titleDetails={
+          <>
+            {selectedUrl && selectedSiteLabel ? (
+              <a href={selectedUrl.href} title={selectedUrl.href} target="_blank" rel="noopener noreferrer"
+                className="block text-[13px] leading-tight text-zinc-300 underline [overflow-wrap:anywhere] decoration-transparent transition-colors duration-300 hover:text-white hover:decoration-current focus-visible:text-white focus-visible:decoration-current">{selectedSiteLabel}</a>
+            ) : null}
+          </>
+        }
+      >
         {selected ? <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <ServiceIcon key={selected.icon_url} iconUrl={selected.icon_url} isGame={selected.service_type === 'game'} />
-            <div className="min-w-0">
-              {selectedUrl && selectedSiteLabel ? (
-                <a href={selectedUrl.href} title={selectedUrl.href} target="_blank" rel="noopener noreferrer"
-                  className="break-all text-sm text-zinc-300 hover:text-white hover:underline">{selectedSiteLabel}</a>
-              ) : null}
-              {selectedAuthorized ? (
-                <p className="text-sm text-zinc-400">{lang?.services_authorized_at}: {selectedAuthorized}</p>
-              ) : null}
-            </div>
-          </div>
+          {selectedAuthorized ? (
+            <p className="text-sm text-zinc-400">{lang?.services_authorized_at}: {selectedAuthorized}</p>
+          ) : null}
           {scopes.length > 0 ? (
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium">{lang?.services_permissions}</p>
@@ -204,7 +212,7 @@ function ServicesPanel() {
             </div>
           ) : null}
           <LoadingButton onClick={() => void revoke(selected)} loading={pendingAction === 'one'} disabled={pendingAction === 'all'}
-            className={revokeButtonClassName + ' bg-red-600/50 hover:bg-red-600/80'}>
+            className={`${revokeButtonClassName} ${revokeButtonTone}`}>
             {lang?.services_revoke}
           </LoadingButton>
         </div> : null}
@@ -214,7 +222,7 @@ function ServicesPanel() {
         <div className="flex flex-col gap-3">
           <p className="text-sm text-zinc-300">{lang?.services_revoke_all_confirmation}</p>
           <LoadingButton onClick={() => void revoke()} loading={pendingAction === 'all'} disabled={pendingAction === 'one'}
-            className={revokeButtonClassName + ' bg-red-600/80 hover:bg-red-500/80'}>
+            className={`${revokeButtonClassName} ${revokeButtonTone}`}>
             {lang?.services_revoke_all}
           </LoadingButton>
         </div>

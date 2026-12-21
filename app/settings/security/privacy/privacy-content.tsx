@@ -265,6 +265,7 @@ export default function PrivacySecurityContent() {
           </span>
           <SelectDropdown
             compact
+            narrowMenu
             allowEmpty={false}
             value={String(groupAddPrivacy)}
             onChange={(next) => setGroupAddPrivacy(Number(next))}
@@ -290,6 +291,7 @@ export default function PrivacySecurityContent() {
               <span className="flex-grow">{label}</span>
               <SelectDropdown
                 compact
+                narrowMenu
                 allowEmpty={false}
                 value={profilePrivacy[key]}
                 onChange={(next) => setProfilePrivacy((current) => ({ ...current, [key]: next as Visibility }))}
@@ -344,6 +346,7 @@ export default function PrivacySecurityContent() {
               <span className="flex-grow">{label}</span>
               <SelectDropdown
                 compact
+                narrowMenu
                 allowEmpty={false}
                 value={presencePrivacy[key]}
                 onChange={(next) => { privacyEditedRef.current = true; setPresencePrivacy((current) => ({ ...current, [key]: next as PresenceVisibility })); }}

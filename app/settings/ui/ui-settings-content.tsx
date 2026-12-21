@@ -110,14 +110,14 @@ export default function UiSettingsContent() {
   const { showNote } = useNotification();
   const { isAuthenticated, lang, langCode, setLanguage } = useAuth();
 
-  const stored = useSyncExternalStore(subscribeAppearance, readStoredAppearance, () => '');
+  const stored = useSyncExternalStore(subscribeAppearance, readStoredAppearance, () => null);
   const settings = useMemo<AppearanceSettings>(
-    () => (stored.startsWith('legacy:') ? parseAppearanceSettings(null, stored.slice(7) || null) : parseAppearanceSettings(stored || null)),
+    () => (stored?.startsWith('legacy:') ? parseAppearanceSettings(null, stored.slice(7) || null) : parseAppearanceSettings(stored || null)),
     [stored],
   );
   // Пресет «Авто» раскрывается под устройство — показываем его в подписи.
   // До гидратации снимок пустой (SSR не знает устройства) — не показываем ничего устройство-зависимого.
-  const resolved = useMemo(() => (stored === '' ? null : applyAppearance(settings, false)), [settings, stored]);
+  const resolved = useMemo(() => (stored === null ? null : applyAppearance(settings, false)), [settings, stored]);
 
   const update = (mutate: (draft: AppearanceSettings) => void) => {
     const draft: AppearanceSettings = cloneAppearance(settings);
@@ -226,7 +226,7 @@ export default function UiSettingsContent() {
 
           <LiquidSegmented<GlassPreset>
             options={presetOptions}
-            value={preset}
+            value={stored === null ? null : preset}
             onChange={(value) => update((draft) => { draft.glass.preset = value; })}
             ariaLabel={lang?.glass_effects || 'Эффекты стекла'}
             fullWidth

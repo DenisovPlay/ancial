@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { m } from 'framer-motion';
 import Link from "@/app/components/app-link";
@@ -24,6 +24,7 @@ import {
 } from './lib/home-info-cache';
 import { safeFetchJson } from './lib/safe-fetch-json';
 import SearchBox from './components/search-box';
+import SearchFrostDecoration from './components/search-frost-decoration';
 import WeatherMarkerOnboarding from './components/weather-marker-onboarding';
 import AppImage from './components/app-image';
 import Icon from './components/svg-icon';
@@ -51,27 +52,81 @@ function readHomeVideoViewport() {
   return window.matchMedia(HOME_VIDEO_QUERY).matches;
 }
 
-function detachHomeVideo(video: HTMLVideoElement | null) {
-  if (video) return () => video.pause();
+function HomeBackgroundVideo() {
+  // До определения ширины не скачиваем MP4 и не создаём видеоплеер.
+  const showVideo = useSyncExternalStore(subscribeHomeVideo, readHomeVideoViewport, () => false);
+  return showVideo ? <WideHomeBackgroundVideo /> : null;
 }
 
-function HomeBackgroundVideo() {
-  // До определения ширины не добавляем в HTML ни видео, ни ссылку на MP4.
-  const showVideo = useSyncExternalStore(subscribeHomeVideo, readHomeVideoViewport, () => false);
-  if (!showVideo) return null;
+function WideHomeBackgroundVideo() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [source, setSource] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
 
+  useEffect(() => {
+    const abort = new AbortController();
+    let url: string | null = null;
+
+    // Публичный прокси может проигнорировать Range. Для короткого фона
+    // скачиваем файл одним GET и даём плееру локальный источник для чтения.
+    const loadVideo = async () => {
+      const response = await fetch('/img/backgrounds/ygX.mp4', { signal: abort.signal });
+      if (response.status !== 200) return;
+      const blob = await response.blob();
+      if (abort.signal.aborted || !blob.size || blob.type !== 'video/mp4') return;
+      url = URL.createObjectURL(blob);
+      setSource(url);
+    };
+    const frame = window.requestAnimationFrame(() => {
+      void loadVideo().catch(() => { /* Оставляем статичный фон. */ });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      abort.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!source || !video) return;
+    // WebKit проверяет свойство muted, а не только HTML-атрибут.
+    video.muted = true;
+    const syncPlayback = () => {
+      if (document.hidden) video.pause();
+      else void video.play().catch(() => { /* Ограничение автозапуска: оставляем статичный фон. */ });
+    };
+    syncPlayback();
+    document.addEventListener('visibilitychange', syncPlayback);
+    return () => {
+      document.removeEventListener('visibilitychange', syncPlayback);
+      video.pause();
+    };
+  }, [source]);
+
+  // Desktop always shows this same scene, even before a video frame is decoded.
   return (
-    <video
-      ref={detachHomeVideo}
-      id="videobackground"
-      autoPlay
-      muted
-      loop
-      preload="none"
-      playsInline
-      className="z-[-1] absolute inset-0 w-full h-full object-cover opacity-0 lg:opacity-50 transition-opacity ease-[ease] duration-300 pointer-events-none select-none"
-      src="/img/backgrounds/ygX.mp4"
-    />
+    <div
+      aria-hidden="true"
+      data-home-desktop-background
+      className="pointer-events-none absolute inset-0 -z-10 bg-[url(/img/backgrounds/ygX-poster.webp)] bg-cover bg-center opacity-50"
+    >
+      {source ? (
+        <video
+          ref={videoRef}
+          id="videobackground"
+          data-playing={playing || undefined}
+          onPlaying={() => setPlaying(true)}
+          onError={() => setPlaying(false)}
+          muted
+          loop
+          playsInline
+          className="absolute inset-0 h-full w-full select-none object-cover opacity-0 data-[playing]:opacity-100"
+          src={source}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -231,7 +286,7 @@ export default function HomeContent() {
           fill
           alt="Background"
           sizes="100vw"
-          className="z-[-1] absolute inset-0 w-full h-full object-cover opacity-40 lg:opacity-0 transition-opacity ease-[ease] duration-300 pointer-events-none select-none"
+          className="z-[-1] absolute inset-0 w-full h-full object-cover opacity-40 pointer-events-none select-none lg:hidden"
           draggable={false}
           priority
         />
@@ -257,6 +312,7 @@ export default function HomeContent() {
         {!queryParam && (
           <m.div layoutId="search-bar" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="relative flex w-full max-w-screen-md flex-col z-[99999]">
             <SearchBox onSearch={handleSearch} />
+            <SearchFrostDecoration />
           </m.div>
         )}
 

@@ -11,6 +11,9 @@ interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
+  /** Иконка слева и дополнительные строки под заголовком. */
+  titleIcon?: React.ReactNode;
+  titleDetails?: React.ReactNode;
   children: React.ReactNode;
   swipeable?: boolean;
   width?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
@@ -60,6 +63,8 @@ export default function Modal({
   isOpen,
   onClose,
   title,
+  titleIcon,
+  titleDetails,
   children,
   swipeable = true,
   width = 'sm',
@@ -287,6 +292,7 @@ export default function Modal({
         : 'translate-y-full sm:translate-y-8 sm:scale-95 opacity-0';
 
   const hasRenderedTitle = showHeader && Boolean(title);
+  const hasRichHeader = titleIcon != null || titleDetails != null;
 
   const modalContent = (
     <div 
@@ -322,14 +328,17 @@ export default function Modal({
         onTouchEnd={handleTouchEnd}
       >
         {showHeader && (
-          <div className="absolute inset-x-0 top-0 flex flex-col items-center bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent z-[999]">
+          <div className={cn(
+            'flex flex-col items-center bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent z-[999]',
+            hasRichHeader ? 'relative shrink-0' : 'absolute inset-x-0 top-0',
+          )}>
               {swipeable && (
               <div className="w-full flex justify-center pt-3 sm:hidden cursor-grab active:cursor-grabbing">
                   <div className="w-12 h-1.5 bg-zinc-700 rounded-full" />
               </div>
               )}
               
-              <div className="flex items-center px-3 pb-3 sm:pt-3 w-full">
+              <div className={cn('flex items-center px-3 pb-3 sm:pt-3 w-full', hasRichHeader && 'pt-2')}>
                   <div
                     className={cn(
                       'overflow-hidden shrink-0 transition-[width,opacity,margin-right] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
@@ -347,7 +356,17 @@ export default function Modal({
                           <Icon name="IC-chevron-left" className="w-4 h-4 fill-zinc-300" />
                       </button>
                   </div>
-                  <h2 id={titleId} className="text-xl font-bold text-white backdrop-shadow-lg flex-1 min-w-0 truncate">{title}</h2>
+                  {hasRichHeader ? (
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      {titleIcon}
+                      <div className="min-w-0 flex-1">
+                        <h2 id={titleId} className="text-lg leading-tight font-bold text-white [overflow-wrap:anywhere]">{title}</h2>
+                        {titleDetails}
+                      </div>
+                    </div>
+                  ) : (
+                    <h2 id={titleId} className="text-xl font-bold text-white backdrop-shadow-lg flex-1 min-w-0 truncate">{title}</h2>
+                  )}
                   {headerAction ? <div className="ml-2 shrink-0">{headerAction}</div> : null}
                   <button
                       type="button"
@@ -363,7 +382,7 @@ export default function Modal({
         <div
           className={cn(
             'overflow-y-auto overflow-x-hidden',
-            showHeader ? 'p-3 pt-[64px]' : 'p-0',
+            showHeader ? (hasRichHeader ? 'p-3 pt-0' : 'p-3 pt-[64px]') : 'p-0',
             bodyClassName,
           )}
           style={animateHeight && bodyHeight !== null ? {

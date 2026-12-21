@@ -1,0 +1,28 @@
+.layer {
+  --walk-distance: 52px;
+  --figure-width: 24px;
+  position: absolute;
+  z-index: 20;
+  /* Search has a 24px radius; keep the entire patrol above its straight edge. */
+  right: 28px;
+  bottom: 100%;
+  width: calc(var(--walk-distance) + var(--figure-width));
+  pointer-events: none;
+  user-select: none;
+}
+
+.walkFigure {
+  width: var(--figure-width);
+  aspect-ratio: 24 / 28;
+  background: url('/img/seasonal/search-frost-walk.svg') 0 0 / 400% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+@media (min-width: 640px) {
+  .layer {
+    --walk-distance: 84px;
+    --figure-width: 36px;
+    right: 34px;
+  }
+}
+

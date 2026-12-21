@@ -21,7 +21,8 @@ export interface SegmentedOption<T extends string> {
 
 export interface LiquidSegmentedProps<T extends string> {
   options: readonly SegmentedOption<T>[];
-  value: T;
+  /** null, пока сохранённое значение ещё не прочитано. */
+  value: T | null;
   onChange: (value: T) => void;
   ariaLabel?: string;
   className?: string;
@@ -86,7 +87,10 @@ export function LiquidSegmented<T extends string>({
       if (!btn) return { left: 0, width: 0 };
       return { left: btn.offsetLeft, width: btn.offsetWidth };
     });
-    setRects(next);
+    setRects((current) => current.length === next.length &&
+      current.every((rect, i) => rect.left === next[i].left && rect.width === next[i].width)
+      ? current
+      : next);
   }, [options]);
 
   useLayoutEffect(() => {
@@ -130,16 +134,17 @@ export function LiquidSegmented<T extends string>({
     [rects, responsive, thumbW, thumbX],
   );
 
-  const hasMountedRectsRef = useRef(false);
+  const positionedRef = useRef<{ index: number; rects: SegmentRect[] } | null>(null);
   useLayoutEffect(() => {
     if (activeIndex < 0) {
-      hasMountedRectsRef.current = false;
+      positionedRef.current = null;
       return;
     }
     if (!rects[activeIndex]?.width || isDraggingRef.current) return;
-    const immediate = !hasMountedRectsRef.current;
-    hasMountedRectsRef.current = true;
-    animateToIndex(activeIndex, immediate);
+    const previous = positionedRef.current;
+    positionedRef.current = { index: activeIndex, rects };
+    // First paint and geometry changes are layout, not a selection gesture.
+    animateToIndex(activeIndex, !previous || previous.index === activeIndex || previous.rects !== rects);
   }, [activeIndex, rects, animateToIndex]);
 
   const findNearestIndex = (centerX: number, list: SegmentRect[]) => {

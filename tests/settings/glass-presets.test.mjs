@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import React, { act } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
 import ts from 'typescript';
 import * as appearance from '../../app/lib/appearance.ts';
@@ -39,12 +40,14 @@ const sliderCompiled = ts.transpileModule(sliderSource, {
   compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext },
 }).outputText;
 const frames = [];
+const springTargets = [];
+let responsive = false;
 const motionMock = {
   m: { div: ({ style, initial, animate, transition, ...props }) => {
     frames.push({ left: style.x.get(), width: style.width.get() });
     return React.createElement('div', props);
   } },
-  animate: (value, target) => { value.set(target); return { stop() {} }; },
+  animate: (value, target) => { springTargets.push(target); value.set(target); return { stop() {} }; },
   useMotionValue: initial => React.useMemo(() => {
     let value = initial;
     return { get: () => value, set: next => { value = next; } };
@@ -53,7 +56,7 @@ const motionMock = {
 new Function('exports', 'require', sliderCompiled)(segmented, name => ({
   'framer-motion': motionMock,
   '../lib/cn': mocks['../../lib/cn'],
-  '../lib/use-appearance': { useAppearanceMotion: () => ({ nav: false }) },
+  '../lib/use-appearance': { useAppearanceMotion: () => ({ nav: responsive }) },
 })[name] ?? requireModule(name));
 mocks['../../components/liquid-segmented'] = segmented;
 const component = {};
@@ -115,6 +118,62 @@ test('glass exposes four presets and keeps stored appearance until the user choo
   }
 });
 
+
+test('glass initializes at the stored preset and only springs on a selection, not a resize', async () => {
+  const element = React.createElement(component.default);
+  const html = renderToString(element);
+  const dom = new JSDOM(`<main>${html}</main>`, { url: 'https://fixture.test/' });
+  let buttonWidth = 68;
+  let resized;
+  const globals = {
+    window: dom.window,
+    document: dom.window.document,
+    Event: dom.window.Event,
+    IS_REACT_ACT_ENVIRONMENT: true,
+    ResizeObserver: class {
+      constructor(callback) { resized = callback; }
+      observe() {}
+      disconnect() {}
+    },
+  };
+  const originals = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  Object.assign(globalThis, globals);
+  Object.defineProperties(window.HTMLButtonElement.prototype, {
+    offsetWidth: { get: () => buttonWidth },
+    offsetLeft: { get() { return 4 + [...this.parentElement.querySelectorAll('button')].indexOf(this) * buttonWidth; } },
+  });
+  const stored = appearance.cloneAppearance();
+  stored.glass.preset = 'lite';
+  window.localStorage.setItem(appearance.APPEARANCE_STORAGE_KEY, JSON.stringify(stored));
+  responsive = true;
+  frames.length = 0;
+  springTargets.length = 0;
+  let root;
+  try {
+    assert.equal(document.querySelector('[role="group"] [aria-pressed="true"]'), null);
+    await act(() => { root = hydrateRoot(document.querySelector('main'), element); });
+    const control = document.querySelector('[role="group"]');
+    assert.equal(control.querySelector('[aria-pressed="true"]').textContent, 'Лайт');
+    assert.deepEqual(frames[0], { left: 72, width: 68 });
+    assert.deepEqual(springTargets, [], 'hydration never flies in from Auto');
+    buttonWidth = 64;
+    await act(() => resized());
+    assert.equal(control.querySelector('.liquid-segmented-thumb').style.transform, 'translateX(68px)');
+    assert.deepEqual(springTargets, [], 'geometry is corrected in place');
+    await act(() => control.querySelectorAll('button')[3].click());
+    assert.deepEqual(springTargets, [196, 64], 'actual selection keeps the spring');
+  } finally {
+    if (root) await act(() => root.unmount());
+    responsive = false;
+    frames.length = 0;
+    springTargets.length = 0;
+    dom.window.close();
+    for (const [key, descriptor] of Object.entries(originals)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  }
+});
 
 test('the short glass preset label follows the interface language', async () => {
   for (const [code, label] of [['ru', 'Лайт'], ['be', 'Лайт'], ['en', 'Lite']]) {
