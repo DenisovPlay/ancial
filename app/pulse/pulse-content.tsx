@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../components/zippy-empty-state';
 import { PlatformRouteAction } from '../components/platform-route-action';
 
 import { usePulsePageTint } from './player/use-pulse-tint';
@@ -808,10 +809,11 @@ export default function PulseContent() {
             ) : null}
 
             {!isLoading && isAuthenticated && listened === 'empty' && downloadedCount === 0 ? (
-              <div className="col-span-2 flex w-full flex-col items-center justify-center gap-3 sm:col-span-3 lg:col-span-4 xl:col-span-5">
-                <AppImage skeleton={false} width={128} height={128} src={EMPTY_MUSIC_IMAGE} alt="" className="w-32 opacity-90" />
-                <div className="text-center text-zinc-200">{lang?.startlistening || 'Начните уже что-нибудь слушать...'}</div>
-              </div>
+              <ZippyEmptyState
+                image={EMPTY_MUSIC_IMAGE}
+                description={lang?.startlistening || 'Начните уже что-нибудь слушать...'}
+                className="col-span-full"
+              />
             ) : null}
 
             {!isLoading && Array.isArray(listened) ? (() => {
@@ -1001,13 +1003,11 @@ export default function PulseContent() {
               </span>
             </div>
             <div className="relative flex h-full min-h-72 flex-col items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-center text-zinc-300 transition ease-[ease] duration-300">
-              <div className="relative">
-                <div className="absolute -right-24 top-0 flex items-center justify-center rounded-2xl rounded-bl-lg bg-purple-500 p-1 text-xs text-white 2xl:-right-32 2xl:text-base">
-                  {lang?.whatareyoulistening || 'Что ты вообще слушаешь?'}
-                </div>
-                <AppImage skeleton={false} width={128} height={128} src={EMPTY_MUSIC_IMAGE} alt="" className="w-32" />
-              </div>
-              <span>{guestYourPulseMessage}</span>
+              <ZippyEmptyState
+                image={EMPTY_MUSIC_IMAGE}
+                title={lang?.whatareyoulistening || 'Что ты вообще слушаешь?'}
+                description={guestYourPulseMessage}
+              />
             </div>
           </div>
         ) : null}

@@ -1,10 +1,10 @@
 "use client";
 
+import ZippyEmptyState from '../components/zippy-empty-state';
 import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -193,15 +193,11 @@ export default function NotificationsPage() {
           feed.error ? (
             <ErrorState onRetry={feed.retry} />
           ) : (
-            <div className="text-center w-full flex flex-col gap-0.5 justify-center items-center transition ease-[ease] duration-300">
-              <AppImage skeleton={false} width={224} height={224} src="/img/zippy/zippy-nonotifications.webp" className="h-56 w-auto" alt="" />
-              <span className="text-base text-zinc-100 w-full text-center font-black">
-                {lang?.notification_empty || 'Ничего нет'}
-              </span>
-              <span className="text-sm text-zinc-300 w-full text-center font-medium">
-                {lang?.notification_empty_desc || 'Здесь будут Ваши уведомления'}
-              </span>
-            </div>
+            <ZippyEmptyState
+              image="/img/zippy/zippy-nonotifications.webp"
+              title={lang?.notification_empty || 'Ничего нет'}
+              description={lang?.notification_empty_desc || 'Здесь будут Ваши уведомления'}
+            />
           )
         )}
 

@@ -475,6 +475,7 @@ test('public profile uses icon-only achievement previews and compact detail rows
   const h = React.createElement;
   const Modal = ({ isOpen, title, children }) => isOpen ? h('div', { role: 'dialog', 'aria-label': title }, children) : null;
   const profileUi = load('app/components/profile-ui.tsx', {
+    './zippy-empty-state': { default: Noop },
     '@/app/components/app-link': { default: Link },
     './app-image': { default: Image },
     '../hooks/useDragScroll': { useDragScroll: () => React.useRef(null) },

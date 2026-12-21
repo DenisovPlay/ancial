@@ -82,6 +82,7 @@ export default function Modal({
   const [render, setRender] = useState(isOpen);
   const [visible, setVisible] = useState(false);
   const startY = useRef<number | null>(null);
+  const backdropPointer = useRef<number | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
   const scrollLockedRef = useRef(false);
@@ -302,7 +303,23 @@ export default function Modal({
         visible ? 'opacity-100' : 'opacity-0',
         overlayClassName,
       )}
-      onClick={onClose}
+      onPointerDownCapture={(event) => {
+        // Перетаскивание из окна наружу может дать click на общем предке — подложке.
+        backdropPointer.current = event.isPrimary && event.button === 0 && event.target === event.currentTarget
+          ? event.pointerId
+          : null;
+      }}
+      onPointerUpCapture={(event) => {
+        if (event.pointerId !== backdropPointer.current || event.target !== event.currentTarget) {
+          backdropPointer.current = null;
+        }
+      }}
+      onPointerCancelCapture={() => { backdropPointer.current = null; }}
+      onClick={(event) => {
+        const close = event.target === event.currentTarget && backdropPointer.current !== null;
+        backdropPointer.current = null;
+        if (close) onClose();
+      }}
     >
       <div 
         ref={panelRef}

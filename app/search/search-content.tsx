@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../components/zippy-empty-state';
 import { m } from 'framer-motion';
 import Link from "@/app/components/app-link";
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -204,11 +205,11 @@ export default function SearchContent() {
     music: '/img/zippy/zippy-nomusic.webp',
   }[tab];
   const nothing = (
-    <div className="flex w-full flex-col items-center gap-3 p-6 text-center">
-      <AppImage skeleton={false} src={emptyImage} alt="" width={224} height={224} className="h-40 w-auto" />
-      <span className="text-base font-black text-zinc-100">{lang?.search_no_results || 'Ничего не найдено'}</span>
-      <span className="text-sm text-zinc-400">{lang?.search_no_results_hint || 'Попробуйте изменить запрос или проверить написание'}</span>
-    </div>
+    <ZippyEmptyState
+      image={emptyImage}
+      title={lang?.search_no_results || 'Ничего не найдено'}
+      description={lang?.search_no_results_hint || 'Попробуйте изменить запрос или проверить написание'}
+    />
   );
 
   let body: React.ReactNode = null;

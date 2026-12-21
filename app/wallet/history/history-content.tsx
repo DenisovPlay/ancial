@@ -1,6 +1,6 @@
 'use client';
 
-import AppImage from '../../components/app-image';
+import ZippyEmptyState from '../../components/zippy-empty-state';
 import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -260,13 +260,12 @@ export default function HistoryContent() {
               ))}
             </div>
           ) : (
-            <div className={`text-center w-full flex flex-col gap-0.5 justify-center items-center pb-3 transition-opacity duration-200 ${isRefreshing ? 'opacity-85' : 'opacity-100'}`}>
-              <AppImage skeleton={false} src="/img/zippy/zippy-nowallet-history.webp" width={224} height={224} className="h-56 w-auto" alt="" />
-              <span className="text-base text-zinc-100 w-full text-center font-black">{lang?.too_empty || 'Слишком пусто...'}</span>
-              <span className="text-sm text-zinc-300 w-full text-center font-medium">
-                {lang?.maybe_filters_broken || 'Может фильтры сломались или ты ничего не переводил...'}
-              </span>
-            </div>
+            <ZippyEmptyState
+              image="/img/zippy/zippy-nowallet-history.webp"
+              title={lang?.too_empty || 'Слишком пусто...'}
+              description={lang?.maybe_filters_broken || 'Может фильтры сломались или ты ничего не переводил...'}
+              className={`transition-opacity duration-200 ${isRefreshing ? 'opacity-85' : 'opacity-100'}`}
+            />
           )}
         </div>
       </div>

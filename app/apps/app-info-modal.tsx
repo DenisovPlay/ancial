@@ -1,6 +1,7 @@
 'use client';
 
 
+import ZippyEmptyState from '../components/zippy-empty-state';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import dynamic from 'next/dynamic';
@@ -478,15 +479,11 @@ function AppInfoSkeleton() {
 
 function AppInfoEmpty({ lang }: { lang: ReturnType<typeof useAuth>['lang'] }) {
   return (
-    <div className="text-center w-full flex flex-col gap-0.5 justify-center items-center pb-3">
-      <AppImage skeleton={false} width={224} height={224} alt="" className="h-56 w-auto" src="/img/zippy/zippy-nogames.webp" />
-      <span className="text-base text-zinc-100 w-full text-center font-black">
-        {lang?.pagenotfound ?? 'Страница не найдена'}
-      </span>
-      <span className="text-sm text-zinc-300 w-full text-center font-medium">
-        {lang?.apps_not_found_desc ?? 'Возможно, эта игра была удалена или ссылка устарела.'}
-      </span>
-    </div>
+    <ZippyEmptyState
+      image="/img/zippy/zippy-nogames.webp"
+      title={lang?.pagenotfound ?? 'Страница не найдена'}
+      description={lang?.apps_not_found_desc ?? 'Возможно, эта игра была удалена или ссылка устарела.'}
+    />
   );
 }
 

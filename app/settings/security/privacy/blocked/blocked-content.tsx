@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../../../../components/zippy-empty-state';
 import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -113,9 +114,11 @@ export default function BlockedUsersContent() {
         {items === null ? (
           <SkeletonSettings />
         ) : visible.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-6 text-center text-zinc-400">
-            <AppImage skeleton={false} width={144} height={144} src="/img/zippy/zippy-blocked.webp" alt="" className="size-36 object-contain" />
-            {tab === 'block' ? (lang?.blocked_empty || 'Чёрный список пуст') : (lang?.ignored_empty || 'Вы никого не игнорируете')}
+          <div className="w-full rounded-3xl border border-zinc-600/30 bg-zinc-900">
+            <ZippyEmptyState
+              image="/img/zippy/zippy-blocked.webp"
+              description={tab === 'block' ? (lang?.blocked_empty || 'Чёрный список пуст') : (lang?.ignored_empty || 'Вы никого не игнорируете')}
+            />
           </div>
         ) : (
           <div className="flex flex-col overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-900">

@@ -1,8 +1,8 @@
 'use client';
 
+import ZippyEmptyState from './zippy-empty-state';
 import { useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import AppImage from './app-image';
 import Modal from './modal';
 import { useAuth } from '../context/AuthContext';
 import { useLoadMoreObserver } from '../hooks/use-load-more-observer';
@@ -173,16 +173,10 @@ export function CommentsEmptyState({
   title: string;
 }) {
   return (
-    <div className="text-center w-full flex flex-col gap-0.5 justify-center items-center">
-      <AppImage skeleton={false}
-        src="/img/zippy/zippy-nocomments.webp"
-        alt=""
-        width={224}
-        height={224}
-        className="h-56 w-auto"
-      />
-      <span className="text-base text-zinc-100 w-full text-center font-black">{title}</span>
-      <span className="text-sm text-zinc-300 w-full text-center font-medium">{description}</span>
-    </div>
+    <ZippyEmptyState
+      image="/img/zippy/zippy-nocomments.webp"
+      title={title}
+      description={description}
+    />
   );
 }

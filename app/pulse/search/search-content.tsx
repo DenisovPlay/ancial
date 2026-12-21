@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../../components/zippy-empty-state';
 import { pulsePlaylistHref } from '../playlist/playlist-model';
 
 import { usePulsePageTint } from '../player/use-pulse-tint';
@@ -35,7 +36,6 @@ import {
   type PulseTrack,
 } from '../pulse-components';
 import { usePulseTrackShare } from '../../hooks/use-pulse-track-share';
-import AppImage from '../../components/app-image';
 import { savePulseSearchQuery } from './search-history';
 
 type PulseSearchResponse = {
@@ -336,11 +336,11 @@ export default function PulseSearchContent() {
         ) : null}
 
         {empty ? (
-          <div className="flex w-full flex-col items-center justify-center gap-0.5 text-center">
-            <AppImage skeleton={false} width={224} height={224} src="/img/zippy/zippy-nomusic.webp" className="h-56 w-auto" alt="" />
-            <span className="w-full text-center text-base font-black text-content-600">{lang?.noposts || 'Ничего не найдено'}</span>
-            <span className="w-full text-center text-sm font-medium text-content-400">{lang?.nopostsdesc || 'Попробуйте другой запрос'}</span>
-          </div>
+          <ZippyEmptyState
+            image="/img/zippy/zippy-nomusic.webp"
+            title={lang?.noposts || 'Ничего не найдено'}
+            description={lang?.nopostsdesc || 'Попробуйте другой запрос'}
+          />
         ) : null}
       </div>
 

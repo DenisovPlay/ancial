@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../components/zippy-empty-state';
 import React, {
   useCallback,
   useEffect,
@@ -2772,31 +2773,21 @@ export default function MessagesContent() {
                           </button>
                         </div>
                       ) : dialogs.length === 0 ? (
-                        <div className="flex h-full flex-col items-center justify-center gap-0.5 pb-3 text-center">
-                          <AppImage skeleton={false} width={224} height={224} src={EMPTY_DIALOGS_IMAGE} alt="" className="h-56 w-56 object-contain" />
-                          <span className="w-full text-base font-black text-zinc-100">
-                            {lang?.emptycomments || 'Пока ничего нет'}
-                          </span>
-                          <span className="w-full text-sm font-medium text-zinc-300">
-                            {lang?.emptymessagesdesc || 'Здесь появятся ваши диалоги'}
-                          </span>
-                        </div>
+                        <ZippyEmptyState
+                          image={EMPTY_DIALOGS_IMAGE}
+                          title={lang?.emptycomments || 'Пока ничего нет'}
+                          description={lang?.emptymessagesdesc || 'Здесь появятся ваши диалоги'}
+                          className="min-h-full"
+                        />
                       ) : (
                         <>
                           {filteredDialogs.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center p-6 text-center text-zinc-400 h-full">
-                              <AppImage skeleton={false} width={128} height={128} src={EMPTY_DIALOGS_IMAGE} alt="" className="mb-3 size-32 object-contain" />
-                              <span className="text-lg font-semibold text-zinc-200">
-                                {dialogSearchQuery.trim()
-                                  ? (lang?.search_not_found || 'Ничего не найдено')
-                                  : (lang?.chats_filter_empty || 'В этой категории пока пусто')}
-                              </span>
-                              {dialogSearchQuery.trim() ? (
-                                <span className="text-sm text-zinc-400 mt-3">
-                                  {lang?.try_another_search || 'Попробуйте изменить поисковый запрос'}
-                                </span>
-                              ) : null}
-                            </div>
+                            <ZippyEmptyState
+                              image={EMPTY_DIALOGS_IMAGE}
+                              title={dialogSearchQuery.trim() ? (lang?.search_not_found || 'Ничего не найдено') : (lang?.chats_filter_empty || 'В этой категории пока пусто')}
+                              description={dialogSearchQuery.trim() ? (lang?.try_another_search || 'Попробуйте изменить поисковый запрос') : undefined}
+                              className="min-h-full"
+                            />
                           ) : (
                             filteredDialogs.map((dialog, index) => {
                               const dialogHash = normalizeHash(dialog.hash);

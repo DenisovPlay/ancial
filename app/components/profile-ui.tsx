@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from './zippy-empty-state';
 import AppImage from './app-image';
 import Link from "@/app/components/app-link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -464,22 +465,12 @@ export function EmptyIllustration({
   title: string;
 }) {
   return (
-    <div className="text-center w-full flex flex-col gap-0.5 justify-center items-center bg-zinc-900 text-zinc-100 rounded-3xl p-6 border border-zinc-600/30">
-      <AppImage skeleton={false}
-        src="/img/zippy/zippy-noposts.webp"
-        alt=""
-        width={224}
-        height={224}
-        className="h-56 w-auto"
+    <div className="w-full rounded-3xl border border-zinc-600/30 bg-zinc-900">
+      <ZippyEmptyState
+        image="/img/zippy/zippy-noposts.webp"
+        title={title}
+        description={description}
       />
-      <span className="text-base text-zinc-200 w-full text-center font-black">
-        {title}
-      </span>
-      {description ? (
-        <span className="text-sm text-zinc-400 w-full text-center font-medium">
-          {description}
-        </span>
-      ) : null}
     </div>
   );
 }

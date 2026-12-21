@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
 import AppImage from './app-image';
 import Icon from './svg-icon';
+import ZippyEmptyState from './zippy-empty-state';
 
 const NOTHING_IMAGE = '/img/zippy/zippy-noposts.webp';
 
@@ -37,6 +38,7 @@ export default function ErrorState({
   const { lang } = useAuth();
   const heading = title || lang?.load_failed || 'Не удалось загрузить';
   const compact = variant === 'inline';
+  const zippy = !compact && image.startsWith('/img/zippy/');
 
   return (
     <div
@@ -49,13 +51,17 @@ export default function ErrorState({
         compact && 'p-3',
       )}
     >
-      {compact ? (
-        <Icon name="IC-warning" className="h-8 w-8 fill-zinc-500" />
-      ) : (
-        <AppImage skeleton={false} src={image} alt="" width={224} height={224} className="h-56 w-auto" />
+      {zippy ? <ZippyEmptyState image={image} title={heading} description={description} /> : (
+        <>
+          {compact ? (
+            <Icon name="IC-warning" className="h-8 w-8 fill-zinc-500" />
+          ) : (
+            <AppImage skeleton={false} src={image} alt="" width={224} height={224} className="h-56 w-auto" />
+          )}
+          <span className={cn('w-full font-black', compact ? 'text-sm' : 'text-base')}>{heading}</span>
+          {description ? <span className="w-full text-sm font-medium text-zinc-300">{description}</span> : null}
+        </>
       )}
-      <span className={cn('w-full font-black', compact ? 'text-sm' : 'text-base')}>{heading}</span>
-      {description ? <span className="w-full text-sm font-medium text-zinc-300">{description}</span> : null}
       {onRetry || actionHref ? (
         <div className="flex flex-wrap items-center justify-center gap-3">
           {onRetry ? (

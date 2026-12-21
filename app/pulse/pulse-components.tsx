@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../components/zippy-empty-state';
 import { PlatformRouteAction } from '../components/platform-route-action';
 import { DropdownIconActions } from '../components/dropdown-icon-actions';
 import { decodeHtmlEntities, normalizeText } from '../lib/convert';
@@ -323,13 +324,12 @@ export function PulseEmptyState({
 }) {
   const { lang } = useAuth();
   return (
-    <div className="flex min-h-72 w-full flex-col items-center justify-center gap-1 text-center">
-      <AppImage skeleton={false} width={176} height={176} src="/img/zippy/zippy-nomusic.webp" alt="" className="size-44 object-contain" />
-      <span className="text-xl text-zinc-300">{title || lang?.empty || 'Пусто'}</span>
-      {description ? (
-        <span className="text-lg text-zinc-500">{description}</span>
-      ) : null}
-    </div>
+    <ZippyEmptyState
+      image="/img/zippy/zippy-nomusic.webp"
+      title={title || lang?.empty || 'Пусто'}
+      description={description}
+      className="min-h-72"
+    />
   );
 }
 

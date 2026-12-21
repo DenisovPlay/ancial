@@ -5,6 +5,7 @@ import type { FormEvent, MouseEvent } from 'react';
 import type { WalletAccount } from '../../lib/api-v2';
 import Icon from '../../components/svg-icon';
 import { LoadingButton } from '../../components/loading-button';
+import { CloseAccountSlider } from './close-account-slider';
 
 interface ProductsAccountsModalProps {
   isOpen: boolean;
@@ -23,7 +24,7 @@ interface ProductsAccountsModalProps {
   handleTopage: (path: string) => void;
   handleCreateAccount: (e: FormEvent) => void;
   handleDeleteAccountClick: (e: MouseEvent, acc: WalletAccount) => void;
-  handleConfirmDeleteAccount: () => void;
+  handleConfirmDeleteAccount: () => void | Promise<void>;
 }
 
 /**
@@ -126,22 +127,21 @@ export function ProductsAccountsModal({
               {deleteAccountError && (
                 <p className="text-red-500 text-sm font-semibold">{deleteAccountError}</p>
               )}
-              <LoadingButton
-                type="button"
-                onClick={handleConfirmDeleteAccount}
+              <CloseAccountSlider
+                key={accountToDelete.id}
+                label={lang?.close_account_slide || 'Сдвиньте, чтобы закрыть'}
+                actionLabel={lang?.closeaccount || 'Закрыть счёт'}
+                keyboardHint={lang?.close_account_slide_keyboard || 'Для подтверждения нажмите дважды. Escape отменяет действие.'}
+                confirmLabel={lang?.close_account_slide_confirm || 'Нажмите ещё раз'}
+                releaseLabel={lang?.close_account_slide_release || 'Отпустите, чтобы закрыть'}
                 loading={deleteAccountLoading}
-                className="w-full flex items-center justify-center gap-3 px-4 py-3 text-base transition-colors ease-[ease] duration-300 bg-red-600 hover:bg-red-500 disabled:bg-red-800/50 disabled:text-zinc-400 text-zinc-100 rounded-full font-bold"
-              >
-                {lang?.closeaccount || 'Закрыть счёт'}
-              </LoadingButton>
+                onConfirm={handleConfirmDeleteAccount}
+              />
             </div>
           )}
 
           {productsView === 'create' && (
             <form onSubmit={handleCreateAccount} className="flex flex-col gap-3 text-zinc-100">
-              <p className="text-sm text-zinc-400">
-                {lang?.account_desc || 'Счёт позволит вам отправлять переводы внутри системы, а также принимать пополнения и оплачивать услуги.'}
-              </p>
               <div className="flex flex-col w-full text-left">
                 <span className="text-zinc-400 pl-4 z-20">{lang?.accountname || 'Название счёта'}</span>
                 <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
@@ -161,7 +161,7 @@ export function ProductsAccountsModal({
               <LoadingButton
                 type="submit"
                 loading={createAccountLoading}
-                className="w-full flex items-center justify-center gap-3 px-4 py-3 text-base transition-colors ease-[ease] duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-purple-800/50 disabled:text-zinc-400 text-zinc-100 rounded-full shadow font-bold"
+                className="enabled:cursor-pointer enabled:active:scale-95 w-full flex items-center justify-center gap-3 px-4 py-3 text-base transition-[background-color,color,scale,transform] ease-[ease] duration-300 bg-purple-700 hover:bg-purple-600 disabled:bg-purple-800/50 disabled:text-zinc-400 text-zinc-100 rounded-full shadow font-bold"
               >
                 {lang?.createaccount || 'Создать счёт'}
               </LoadingButton>

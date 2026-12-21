@@ -3,6 +3,7 @@
 import { m } from 'framer-motion';
 import { useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties, type InputHTMLAttributes, type RefObject } from 'react';
 
+import { LIQUID_RANGE_SCALE_X, LIQUID_RANGE_SCALE_Y, LIQUID_RANGE_SPRING, liquidRangeGlass, liquidRangePressedShadow } from '../../components/liquid-range-appearance';
 import { useAppearanceMotion } from '../../lib/use-appearance';
 import { cn } from './player-utils';
 
@@ -118,12 +119,12 @@ export function PulseRangeTrack({
       <m.span
         initial={false}
         animate={{
-          '--pulse-thumb-width': liquid ? '2.175rem' : '1.5rem',
+          '--pulse-thumb-width': liquid ? `${1.5 * LIQUID_RANGE_SCALE_X}rem` : '1.5rem',
           '--pulse-thumb-edge-freedom': pressed ? 1 : 0,
-          scaleY: liquid ? 1.55 : 1,
+          scaleY: liquid ? LIQUID_RANGE_SCALE_Y : 1,
         }}
         transition={{
-          default: responsive ? { type: 'spring', stiffness: 300, damping: 22 } : { duration: 0 },
+          default: responsive ? LIQUID_RANGE_SPRING : { duration: 0 },
           '--pulse-thumb-edge-freedom': { duration: pressed || !responsive ? 0 : 0.18, ease: 'easeOut' },
         }}
         style={{
@@ -136,8 +137,9 @@ export function PulseRangeTrack({
           translate: '0 -50%',
         } as CSSProperties}
         className={cn(
-          'glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.08] [--glass-blur:0.75px] [--glass-sat:3.2] [--glass-hue:18deg] pointer-events-none absolute top-1/2 block h-3.5 overflow-hidden rounded-full transition-shadow duration-300',
-          liquid ? 'ring-1 ring-inset ring-zinc-400/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_16px_rgba(0,0,0,0.35)]' : 'shadow group-has-[:focus-visible]/range:shadow-[0_0_8px_rgba(255,255,255,0.5)]',
+          liquidRangeGlass,
+          'pointer-events-none absolute top-1/2 block h-3.5 overflow-hidden rounded-full transition-shadow duration-300',
+          liquid ? liquidRangePressedShadow : 'shadow group-has-[:focus-visible]/range:shadow-[0_0_8px_rgba(255,255,255,0.5)]',
         )}
       >
         <span className={cn('absolute inset-0 rounded-full bg-white transition-opacity duration-300', liquid && 'opacity-0')} />

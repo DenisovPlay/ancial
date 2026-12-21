@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../components/zippy-empty-state';
 import ErrorState from '../components/error-state';
 import { LoadingButton } from '../components/loading-button';
 import AppImage from '../components/app-image';
@@ -415,13 +416,11 @@ function GameReviewsContent({
           })}
         </ul>
       ) : signedIn && page && !readFailed ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-6 text-center select-none">
-          <AppImage skeleton={false} width={144} height={144} src="/img/zippy/zippy-noreviews.webp" alt="" className="h-auto w-36 shrink-0 object-contain" />
-          <div className="flex flex-col gap-0.5 w-full">
-            <span className="text-base text-zinc-200 w-full text-center font-black">{copy.empty}</span>
-            <span className="text-sm text-zinc-400 w-full text-center font-medium">{copy.emptyDesc}</span>
-          </div>
-        </div>
+        <ZippyEmptyState
+          image="/img/zippy/zippy-noreviews.webp"
+          title={copy.empty}
+          description={copy.emptyDesc}
+        />
       ) : null}
       {fresh && page?.next_before ? (
         <div ref={scrollSupported ? paginationRef : undefined} className="flex flex-col items-center gap-3">

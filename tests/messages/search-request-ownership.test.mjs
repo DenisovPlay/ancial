@@ -78,6 +78,7 @@ test('changing chat invalidates search pagination and old results; a network fai
     '../../lib/api-v2': { AncialAPI: { searchDialog: request } },
     '../../components/error-state': errorState,
     '../../components/app-image': empty,
+    '../../components/zippy-empty-state': empty,
   }, process.env.ZYPO_DIALOG_BEFORE);
   await fixture(t, async ({ render, tick, text, click, type }) => {
     await render(Dialog, { dialogId: 5, onSelect: noop });
@@ -134,6 +135,7 @@ test('Pulse switches queries without stale results and recovers from a failed un
     },
     '../../hooks/use-pulse-track-share': { usePulseTrackShare: () => ({}) },
     '../../components/app-image': empty,
+    '../../components/zippy-empty-state': empty,
     './search-history': { savePulseSearchQuery: noop },
     '../playlist/playlist-model': { pulsePlaylistHref: id => `/pulse/playlist/${id}` },
   }, process.env.ZYPO_PULSE_BEFORE);

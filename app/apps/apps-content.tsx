@@ -1,6 +1,7 @@
 'use client';
 
 
+import ZippyEmptyState from '../components/zippy-empty-state';
 import { FormEvent, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import Link from "@/app/components/app-link";
 import dynamic from 'next/dynamic';
@@ -337,15 +338,11 @@ function AppsContentInner() {
       )}
 
       {!invalidCategory && !loading && !error && apps.length === 0 && (
-        <div className="text-center w-full max-w-screen-2xl flex flex-col gap-0.5 justify-center items-center py-20 px-3">
-          <AppImage skeleton={false} width={224} height={224} alt="" className="h-56 w-auto" src="/img/zippy/zippy-nogames.webp" />
-          <span className="text-base text-zinc-100 w-full text-center font-black">
-            {lang?.apps_empty_title ?? 'Игры не найдены'}
-          </span>
-          <span className="text-sm text-zinc-300 w-full text-center font-medium">
-            {lang?.apps_empty_desc ?? 'Попробуйте выбрать другую категорию или изменить запрос.'}
-          </span>
-        </div>
+        <ZippyEmptyState
+          image="/img/zippy/zippy-nogames.webp"
+          title={lang?.apps_empty_title ?? 'Игры не найдены'}
+          description={lang?.apps_empty_desc ?? 'Попробуйте выбрать другую категорию или изменить запрос.'}
+        />
       )}
 
       {!invalidCategory && !loading && !error && apps.length > 0 && (

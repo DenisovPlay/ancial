@@ -53,6 +53,8 @@ function loadUI(useAuth, request) {
     '../lib/cache': { cache },
     './game-view-cache': gameViewCache,
   };
+  mocks['../components/zippy-empty-state'] = load('components/zippy-empty-state.tsx',
+    name => mocks[name === './app-image' ? '../components/app-image' : name]);
   return load('apps/game-reviews.tsx', name => mocks[name]).default;
 }
 

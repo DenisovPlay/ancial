@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../../components/zippy-empty-state';
 import { AnimatePresence, m } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
@@ -257,10 +258,10 @@ export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind
       ) : null}
       {current.failed ? <ErrorState variant="inline" onRetry={() => loadMore(kind)} /> : null}
       {current.loaded && !current.failed && current.items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-12 text-center select-none">
-          <AppImage skeleton={false} width={176} height={176} src={emptyStates[kind].image} alt="" className="h-auto w-44 shrink-0 object-contain" />
-          <p className="max-w-xs text-sm text-zinc-400">{emptyStates[kind].text}</p>
-        </div>
+        <ZippyEmptyState
+          image={emptyStates[kind].image}
+          description={emptyStates[kind].text}
+        />
       ) : null}
       {current.hasMore && current.items.length > 0 ? (
         <div ref={sentinelRef} className="flex justify-center py-1.5">

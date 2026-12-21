@@ -1,9 +1,9 @@
 'use client';
 
+import ZippyEmptyState from '../../components/zippy-empty-state';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { AncialAPI } from '../../lib/api-v2';
-import AppImage from '../../components/app-image';
 import ErrorState from '../../components/error-state';
 
 type SearchItem = { id: number; text: string; date: string };
@@ -146,10 +146,10 @@ function DialogSearchResults({ dialogId, onSelect }: DialogSearchProps) {
         </div>
       ) : null}
       {!query.trim() ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-12 text-center select-none">
-          <AppImage skeleton={false} width={176} height={176} src="/img/zippy/zippy-nochats.webp" alt="" className="h-auto w-44 shrink-0 object-contain" />
-          <p className="max-w-xs text-sm text-zinc-400">{lang?.chat_search_placeholder || 'Введите текст сообщения'}</p>
-        </div>
+        <ZippyEmptyState
+          image="/img/zippy/zippy-nochats.webp"
+          description={lang?.chat_search_placeholder || 'Введите текст сообщения'}
+        />
       ) : null}
       {query.trim() && failed ? <ErrorState variant="inline" onRetry={() => setAttempt((value) => value + 1)} /> : null}
       {query.trim() && pageQuery === query.trim() && page ? (
@@ -168,10 +168,10 @@ function DialogSearchResults({ dialogId, onSelect }: DialogSearchProps) {
             </button>
           ))}
           {!loading && !page.items.length ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-12 text-center select-none">
-              <AppImage skeleton={false} width={176} height={176} src="/img/zippy/zippy-nochats.webp" alt="" className="h-auto w-44 shrink-0 object-contain" />
-              <p className="max-w-xs text-sm text-zinc-400">{lang?.chat_search_empty || 'Сообщения не найдены'}</p>
-            </div>
+            <ZippyEmptyState
+              image="/img/zippy/zippy-nochats.webp"
+              description={lang?.chat_search_empty || 'Сообщения не найдены'}
+            />
           ) : null}
           {page.has_more ? (
             <button

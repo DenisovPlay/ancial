@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../components/zippy-empty-state';
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
@@ -181,13 +182,11 @@ function GroupsContent() {
         ) : errorMsg ? (
           <ErrorState variant="inline" title={errorMsg} onRetry={() => void loadGroups(query)} />
         ) : groups.length === 0 ? (
-          <div className="text-center w-full flex flex-col gap-0.5 justify-center items-center pb-3">
-            <AppImage skeleton={false} width={224} height={224} src="/img/zippy/zippy-nogroups.webp" className="h-56 w-auto" alt="" />
-            <span className="text-base text-zinc-100 w-full text-center font-black">{lang?.nogroups || 'Нет сообществ'}</span>
-            <span className="text-sm text-zinc-300 w-full text-center font-medium">
-              {isSearch ? (lang?.nosgroupsdesc || 'Ничего не найдено') : (lang?.nogroupsdesc || 'Вы еще никуда не подписались')}
-            </span>
-          </div>
+          <ZippyEmptyState
+            image="/img/zippy/zippy-nogroups.webp"
+            title={lang?.nogroups || 'Нет сообществ'}
+            description={isSearch ? (lang?.nosgroupsdesc || 'Ничего не найдено') : (lang?.nogroupsdesc || 'Вы еще никуда не подписались')}
+          />
         ) : (
           groups.map((group, index) => (
             <React.Fragment key={group.id || index}>

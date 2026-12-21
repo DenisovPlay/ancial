@@ -1,4 +1,5 @@
 'use client';
+import ZippyEmptyState from '../../components/zippy-empty-state';
 import { coerceToFinite as toNumber } from '../../lib/convert';
 
 import AppImage from '../../components/app-image';
@@ -918,14 +919,10 @@ export default function GroupProfileContent({ link }: { link: string }) {
         <GroupSkeleton />
       ) : blocked ? (
         <div className="flex flex-col gap-3 min-h-[calc(100dvh-5rem)] lg:min-h-dvh items-center justify-center p-3">
-          <AppImage skeleton={false}
-            src="/img/zippy/zippy-blocked.webp"
-            alt=""
-            width={224}
-            height={224}
-            className="h-56 w-auto"
+          <ZippyEmptyState
+            image="/img/zippy/zippy-blocked.webp"
+            title={strings.blockedgroupdesc}
           />
-          <div className="text-center text-zinc-200">{strings.blockedgroupdesc}</div>
           <Link
             href="/"
             className="cursor-pointer px-4 py-2 rounded-3xl shadow bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 uppercase inline-block text-white"

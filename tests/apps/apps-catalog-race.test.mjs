@@ -32,6 +32,11 @@ const animatedCategoryImplementation = ts.transpileModule(
 const animatedCategory = {};
 new Function('exports', 'require', animatedCategoryImplementation)(animatedCategory, requireModule);
 
+const emptyStateImplementation = ts.transpileModule(
+  readFileSync(new URL('../../app/components/zippy-empty-state.tsx', import.meta.url), 'utf8'),
+  { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
+).outputText;
+
 function wireActions(mocks) {
   const action = {}, link = {};
   const get = name => mocks[name] ?? requireModule(name);
@@ -42,6 +47,10 @@ function wireActions(mocks) {
   mocks['../components/platform-route-action'] = action;
   mocks['@/app/components/app-link'] = link;
   mocks['./animated-category-icon'] = animatedCategory;
+  const emptyState = {};
+  new Function('exports', 'require', emptyStateImplementation)(emptyState,
+    name => name === './app-image' ? get('../components/app-image') : get(name));
+  mocks['../components/zippy-empty-state'] = emptyState;
 }
 
 const gridImplementation = ts.transpileModule(

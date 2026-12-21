@@ -1,5 +1,6 @@
 "use client";
 
+import ZippyEmptyState from '../components/zippy-empty-state';
 import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useNotification } from '../context/NotificationContext';
@@ -288,11 +289,11 @@ function ListSkeleton() {
 
 function EmptyBlock({ description, title }: { description?: string; title?: string }) {
   return (
-    <div className="w-full flex flex-col gap-0.5 justify-center items-center px-3 py-10 text-center transition ease-[ease] duration-300">
-      <AppImage skeleton={false} width={224} height={224} src="/img/zippy/zippy-nofriends.webp" className="w-48 lg:w-56" alt="" />
-      <span className="text-base text-zinc-100 w-full text-center font-black">{title}</span>
-      {description ? <span className="text-sm text-zinc-300 w-full text-center font-medium">{description}</span> : null}
-    </div>
+    <ZippyEmptyState
+      image="/img/zippy/zippy-nofriends.webp"
+      title={title}
+      description={description}
+    />
   );
 }
 

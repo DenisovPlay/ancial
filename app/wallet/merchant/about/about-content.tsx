@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../../../components/zippy-empty-state';
 import Link from "@/app/components/app-link";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useMemo, Suspense } from 'react';
@@ -458,12 +459,10 @@ function AboutContentInner() {
                 </div>
               ))
             ) : (
-              <div className="text-center w-full p-6 flex flex-col gap-3 justify-center items-center">
-                <AppImage skeleton={false} src="/img/zippy/zippy-nowallet-history.webp" width={224} height={224} className="h-48 w-auto" alt="" />
-                <span className="text-sm text-zinc-300 font-medium">
-                  {lang?.no_operations_for_merchant || 'Нет зарегистрированных операций по этому мерчанту.'}
-                </span>
-              </div>
+              <ZippyEmptyState
+                image="/img/zippy/zippy-nowallet-history.webp"
+                description={lang?.no_operations_for_merchant || 'Нет зарегистрированных операций по этому мерчанту.'}
+              />
             )}
           </div>
         </div>

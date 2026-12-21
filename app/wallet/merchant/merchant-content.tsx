@@ -1,5 +1,6 @@
 'use client';
 
+import ZippyEmptyState from '../../components/zippy-empty-state';
 import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -202,11 +203,11 @@ export default function MerchantContent() {
             })}
           </div>
         ) : (
-          <div className="w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl p-6 flex flex-col gap-3 items-center justify-center text-center">
-            <AppImage skeleton={false} src="/img/zippy/zippy-nowallet-history.webp" width={224} height={224} className="h-48 w-auto" alt="" />
-            <span className="text-sm text-zinc-300 font-medium">
-              {lang?.no_merchants_yet || 'У вас пока нет созданных мерчантов.'}
-            </span>
+          <div className="w-full rounded-3xl border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70">
+            <ZippyEmptyState
+              image="/img/zippy/zippy-nowallet-history.webp"
+              description={lang?.no_merchants_yet || 'У вас пока нет созданных мерчантов.'}
+            />
           </div>
         )}
       </div>
