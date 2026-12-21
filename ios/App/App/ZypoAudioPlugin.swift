@@ -329,10 +329,14 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             guard let self else { return }
             let copy = FileManager.default.temporaryDirectory.appendingPathComponent("zypo-probe-\(UUID().uuidString).mp3")
             var duration = 0.0
-            if error == nil, let tempUrl, (response as? HTTPURLResponse)?.statusCode == 200 {
+            if error == nil, let tempUrl, let http = response as? HTTPURLResponse,
+               http.statusCode == 200, http.value(forHTTPHeaderField: "Content-Range") == nil {
                 do {
-                    try FileManager.default.moveItem(at: tempUrl, to: copy)
-                    duration = self.exactFileDuration(url: copy)
+                    let bytes = try tempUrl.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+                    if bytes > 0, http.expectedContentLength < 0 || Int64(bytes) == http.expectedContentLength {
+                        try FileManager.default.moveItem(at: tempUrl, to: copy)
+                        duration = self.exactFileDuration(url: copy)
+                    }
                 } catch {
                     NSLog("[ZypoAudio] Cannot retain seek file: %@", error.localizedDescription)
                 }
@@ -344,6 +348,10 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                     return
                 }
                 self.durationProbeTask = nil
+                guard !self.failed, !self.ended else {
+                    try? FileManager.default.removeItem(at: copy)
+                    return
+                }
                 guard seconds.isFinite, seconds > 0 else {
                     try? FileManager.default.removeItem(at: copy)
                     if let pending = self.localSeek {
@@ -806,7 +814,10 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             finish(item)
         } else {
             player?.pause()
-            seekTo(checkpoint, restoringPosition: true)
+            NSLog("[ZypoAudio] Unexpected rewind at %.2f of %.2f (player: %.2f)", checkpoint, duration, position)
+            // A successful seek confirms the AVPlayer position, not the upstream
+            // bytes. Don't reuse the remote stream after an unexpected rewind.
+            seekTo(checkpoint, restoringPosition: true, preferLocalCopy: true)
             // Freeze the WebView/lock-screen clocks while the native seek is pending.
             emitEvent("waiting")
             syncNowPlayingInfo()
@@ -1017,7 +1028,8 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    private func seekTo(_ seconds: Double, call: CAPPluginCall? = nil, restoringPosition: Bool = false) {
+    private func seekTo(_ seconds: Double, call: CAPPluginCall? = nil, restoringPosition: Bool = false,
+                        preferLocalCopy: Bool = false) {
         guard let item = player?.currentItem else { call?.resolve(snapshot()); return }
         let duration = resolvedDurationSeconds()
         let target = duration > 0 ? min(seconds, duration) : seconds
@@ -1038,6 +1050,11 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 localSeek = (target, call)
                 return
             }
+        } else if preferLocalCopy, let asset = item.asset as? AVURLAsset,
+                  let scheme = asset.url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
+            localSeek = (target, call)
+            probeRemoteDurationIfNeeded(url: asset.url, forAsset: asset)
+            return
         }
         performSeek(item, target: target, request: seekID, retry: false, call: call)
     }

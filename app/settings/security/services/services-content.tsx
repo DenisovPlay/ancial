@@ -15,6 +15,8 @@ import ErrorState from '../../../components/error-state';
 import { LoadingButton } from '../../../components/loading-button';
 import Modal from '../../../components/modal';
 
+const revokeButtonClassName = 'w-full cursor-pointer rounded-3xl border border-zinc-600/30 bg-red-600/80 px-4 py-2 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500/80 active:scale-95 disabled:cursor-not-allowed';
+
 function formatDateTime(value: string, langName?: string): string {
   const ts = value?.includes('T') ? value : value?.replace(' ', 'T');
   const date = new Date(ts);
@@ -52,7 +54,7 @@ function ServiceIcon({ iconUrl, isGame }: { iconUrl?: string | null; isGame?: bo
       {icon && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={icon} alt="" referrerPolicy="no-referrer" loading="lazy"
-          className="h-8 w-8 object-contain" onError={() => setFailed(true)} />
+          className="h-full w-full object-cover" onError={() => setFailed(true)} />
       ) : (
         <Icon name={isGame ? 'IC-app-gamepad' : 'IC-globe'} className="h-6 w-6 fill-indigo-400" />
       )}
@@ -103,11 +105,12 @@ function ServicesPanel() {
   const services = result.services ?? [];
   const selected = services.find((service) => connectedServiceKey(service) === selectedKey);
   const selectedUrl = connectedServiceUrl(selected?.site_url);
+  const selectedSiteLabel = selectedUrl ? selectedUrl.host + (selectedUrl.pathname === '/' ? '' : selectedUrl.pathname) : null;
   const scopes = connectedServiceScopes(selected?.scope ?? '');
   const labels: Record<string, string | undefined> = {
-    player_id: lang?.game_access_scope_player_id,
-    player_login: lang?.game_access_scope_player_login,
-    achievements: lang?.game_access_scope_achievements,
+    player_id: lang?.services_scope_player_id,
+    player_login: lang?.game_access_prompt_player_login,
+    achievements: lang?.services_scope_achievements,
     profile: lang?.services_scope_profile,
   };
 
@@ -181,26 +184,21 @@ function ServicesPanel() {
         {selected ? <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <ServiceIcon key={selected.icon_url} iconUrl={selected.icon_url} isGame={selected.service_type === 'game'} />
-            <div className="min-w-0">
-              {selectedUrl ? <a href={selectedUrl.href} target="_blank" rel="noopener noreferrer"
-                className="break-all text-indigo-300 hover:underline">{selectedUrl.href}</a> : null}
-              {selected.authorized_at ? <p className="text-sm text-zinc-400">
-                {lang?.services_authorized_at}: {formatDateTime(selected.authorized_at, lang?.langname)}
-              </p> : null}
-              {selected.last_used_at ? <p className="text-sm text-zinc-400">
-                {lang?.services_last_used}: {formatDateTime(selected.last_used_at, lang?.langname)}
-              </p> : null}
+            {selectedUrl && selectedSiteLabel ? (
+              <a href={selectedUrl.href} title={selectedUrl.href} target="_blank" rel="noopener noreferrer"
+                className="min-w-0 break-all text-sm text-zinc-300 hover:text-white hover:underline">{selectedSiteLabel}</a>
+            ) : null}
+          </div>
+          {scopes.length > 0 ? (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium">{lang?.services_permissions}</p>
+              <ul className="list-disc ps-5 text-sm text-zinc-300">
+                {scopes.map((scope) => <li key={scope}>{labels[scope] ?? scope}</li>)}
+              </ul>
             </div>
-          </div>
-          <div className="rounded-3xl border border-zinc-600/30 p-3">
-            <p className="font-medium">{lang?.services_permissions}</p>
-            {scopes.length > 0
-              ? <ul className="list-disc ps-6 text-sm text-zinc-300">{scopes.map((scope) => <li key={scope}>{labels[scope] ?? scope}</li>)}</ul>
-              : <p className="text-sm text-zinc-400">{lang?.services_permissions_empty}</p>}
-          </div>
-          {selected.service_type === 'game' ? <p className="text-sm text-zinc-400">{lang?.game_access_external_progress}</p> : null}
+          ) : null}
           <LoadingButton onClick={() => void revoke(selected)} loading={pendingAction === 'one'} disabled={pendingAction === 'all'}
-            className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-red-300 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500/15 active:scale-95">
+            className={revokeButtonClassName}>
             {lang?.services_revoke}
           </LoadingButton>
         </div> : null}
@@ -210,7 +208,7 @@ function ServicesPanel() {
         <div className="flex flex-col gap-3">
           <p className="text-sm text-zinc-300">{lang?.services_revoke_all_confirmation}</p>
           <LoadingButton onClick={() => void revoke()} loading={pendingAction === 'all'} disabled={pendingAction === 'one'}
-            className="cursor-pointer rounded-full border border-zinc-600/30 px-4 py-2 text-red-300 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500/15 active:scale-95">
+            className={revokeButtonClassName}>
             {lang?.services_revoke_all}
           </LoadingButton>
         </div>

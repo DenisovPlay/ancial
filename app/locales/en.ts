@@ -1990,6 +1990,8 @@ export const en: Record<string, string> = {
   "services_empty": "No connected services yet.",
   "services_load_error": "Could not load connected services.",
   "services_scope_profile": "Zypo profile information",
+  "services_scope_player_id": "Unique user ID",
+  "services_scope_achievements": "Award achievements",
   "services_authorized_at": "Connected",
   "services_last_used": "Last active",
   "twofa_title": "Two-factor authentication",

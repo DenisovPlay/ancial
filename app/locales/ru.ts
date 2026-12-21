@@ -1990,6 +1990,8 @@ export const ru: Record<string, string> = {
     "services_empty": "Подключённых сервисов пока нет.",
     "services_load_error": "Не удалось загрузить список сервисов.",
     "services_scope_profile": "Данные профиля Zypo",
+    "services_scope_player_id": "Уникальный ID пользователя",
+    "services_scope_achievements": "Выдавать достижения",
     "services_authorized_at": "Подключён",
     "services_last_used": "Активность",
     "twofa_title": "Двухфакторная защита",

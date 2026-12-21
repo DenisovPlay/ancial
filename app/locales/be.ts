@@ -1990,6 +1990,8 @@ export const be: Record<string, string> = {
     "services_empty": "Падключаных сэрвісаў пакуль няма.",
     "services_load_error": "Не ўдалося загрузіць спіс сэрвісаў.",
     "services_scope_profile": "Даныя профілю Zypo",
+    "services_scope_player_id": "Унікальны ID карыстальніка",
+    "services_scope_achievements": "Выдаваць дасягненні",
     "services_authorized_at": "Падключаны",
     "services_last_used": "Актыўнасць",
     "twofa_title": "Двухфактарная абарона",
