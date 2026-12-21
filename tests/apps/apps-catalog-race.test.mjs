@@ -25,6 +25,13 @@ const linkImplementation = ts.transpileModule(
   readFileSync(new URL('../../app/components/app-link.tsx', import.meta.url), 'utf8'),
   { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
 ).outputText;
+const animatedCategoryImplementation = ts.transpileModule(
+  readFileSync(new URL('../../app/apps/animated-category-icon.tsx', import.meta.url), 'utf8'),
+  { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext } },
+).outputText;
+const animatedCategory = {};
+new Function('exports', 'require', animatedCategoryImplementation)(animatedCategory, requireModule);
+
 function wireActions(mocks) {
   const action = {}, link = {};
   const get = name => mocks[name] ?? requireModule(name);
@@ -34,6 +41,7 @@ function wireActions(mocks) {
     name => name === './app-link' ? link : get(name));
   mocks['../components/platform-route-action'] = action;
   mocks['@/app/components/app-link'] = link;
+  mocks['./animated-category-icon'] = animatedCategory;
 }
 
 const gridImplementation = ts.transpileModule(

@@ -103,30 +103,45 @@ export function PulseRangeTrack({
       onTouchStart={(event) => event.stopPropagation()}
       onTouchEnd={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
-      style={progressPercent === undefined ? undefined : ({ '--pulse-progress': `${progressPercent}%` } as CSSProperties)}
+      style={{
+        transition: '--pulse-progress var(--pulse-progress-ease, 0ms) linear',
+        '--pulse-progress': progressPercent === undefined ? undefined : `${progressPercent}%`,
+      } as CSSProperties}
     >
       <div className={cn('glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.19] [--glass-blur:0px] pointer-events-none absolute inset-x-0 overflow-hidden rounded-full transition-[height] duration-300', liquid ? 'h-2.5' : 'h-1.5', progressPercent === undefined && 'pulse-seek-bar')}>
         <div
           className="h-full w-full rounded-full bg-white"
-          style={{ transform: 'translateX(calc(var(--pulse-progress, 0%) - 100%))', transition: 'transform var(--pulse-progress-ease, 0ms) linear' }}
+          style={{ transform: 'translateX(calc(var(--pulse-progress, 0%) - 100%))' }}
         />
       </div>
-      <div
-        className="pointer-events-none absolute inset-x-0 flex items-center"
-        style={{ transform: 'translateX(var(--pulse-progress, 0%))', transition: 'transform var(--pulse-progress-ease, 0ms) linear' }}
+      {/* Во время жеста центр доходит до края. После отпускания возвращаем бегунок внутрь. */}
+      <m.span
+        initial={false}
+        animate={{
+          '--pulse-thumb-width': liquid ? '2.175rem' : '1.5rem',
+          '--pulse-thumb-edge-freedom': pressed ? 1 : 0,
+          scaleY: liquid ? 1.55 : 1,
+        }}
+        transition={{
+          default: responsive ? { type: 'spring', stiffness: 300, damping: 22 } : { duration: 0 },
+          '--pulse-thumb-edge-freedom': { duration: pressed || !responsive ? 0 : 0.18, ease: 'easeOut' },
+        }}
+        style={{
+          '--pulse-thumb-width': '1.5rem',
+          '--pulse-thumb-fit': 'min(100%, var(--pulse-thumb-width))',
+          '--pulse-thumb-edge-freedom': 0,
+          '--pulse-thumb-overhang': 'calc(var(--pulse-thumb-fit) / 2 * var(--pulse-thumb-edge-freedom))',
+          width: 'var(--pulse-thumb-fit)',
+          left: 'clamp(calc(0px - var(--pulse-thumb-overhang)), calc(var(--pulse-progress, 0%) - var(--pulse-thumb-fit) / 2), calc(100% - var(--pulse-thumb-fit) + var(--pulse-thumb-overhang)))',
+          translate: '0 -50%',
+        } as CSSProperties}
+        className={cn(
+          'glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.08] [--glass-blur:0.75px] [--glass-sat:3.2] [--glass-hue:18deg] pointer-events-none absolute top-1/2 block h-3.5 overflow-hidden rounded-full transition-shadow duration-300',
+          liquid ? 'ring-1 ring-inset ring-zinc-400/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_16px_rgba(0,0,0,0.35)]' : 'shadow group-has-[:focus-visible]/range:shadow-[0_0_8px_rgba(255,255,255,0.5)]',
+        )}
       >
-        <m.span
-          initial={false}
-          animate={{ scaleX: liquid ? 1.45 : 1, scaleY: liquid ? 1.55 : 1 }}
-          transition={responsive ? { type: 'spring', stiffness: 300, damping: 22 } : { duration: 0 }}
-          className={cn(
-            'glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.08] [--glass-blur:0.75px] [--glass-sat:3.2] [--glass-hue:18deg] relative block h-3.5 w-6 shrink-0 -translate-x-1/2 overflow-hidden rounded-full transition-shadow duration-300',
-            liquid ? 'ring-1 ring-inset ring-zinc-400/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_16px_rgba(0,0,0,0.35)]' : 'shadow group-has-[:focus-visible]/range:shadow-[0_0_8px_rgba(255,255,255,0.5)]',
-          )}
-        >
-          <span className={cn('absolute inset-0 rounded-full bg-white transition-opacity duration-300', liquid && 'opacity-0')} />
-        </m.span>
-      </div>
+        <span className={cn('absolute inset-0 rounded-full bg-white transition-opacity duration-300', liquid && 'opacity-0')} />
+      </m.span>
       <input
         {...inputProps}
         ref={control}

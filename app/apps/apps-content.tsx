@@ -19,6 +19,7 @@ import { cache } from '../lib/cache.ts';
 import { AppsHomeFeatured, AppsHomeFeaturedSkeleton, AppsHomeRecent } from './apps-home-discovery';
 import { gameCatalogViewPath, gameDetailsCloseTarget, gameDetailsIdFromPath, gameDetailsNavigation } from './game-details-route';
 import AppImage from '../components/app-image';
+import { AnimatedCategoryIcon } from './animated-category-icon';
 import ZyntLogo from './zynt-logo';
 import Icon from '../components/svg-icon';
 import ErrorState from '../components/error-state';
@@ -251,6 +252,7 @@ function AppsContentInner() {
               'data-category-active': isActive ? 'true' : 'false',
               'aria-current': isActive ? 'page' as const : undefined,
             };
+            const partAnimation = item.key === 'adventure' || item.key === 'arcade' ? item.key : null;
             const content = (
               <>
                 <span
@@ -263,32 +265,30 @@ function AppsContentInner() {
                 <div className="relative z-10 flex h-14 w-20 items-center justify-center">
                   <span
                     className={cn(
-                      `${categoryAnimationIconClass(item.key)} relative block h-14 w-[72px] duration-300 group-hover:scale-110`,
+                      'relative block h-14 w-[72px] duration-300',
+                      !partAnimation && `${categoryAnimationIconClass(item.key)} group-hover:scale-110`,
                       isActive && 'scale-110',
                     )}
                   >
-                    <AppImage
-                      skeleton={false}
-                      width={180}
-                      height={140}
-                      src={`/img/apps/categories/${item.key}.svg?v=3`}
-                      alt=""
-                      className={cn(
+                    {[false, true].map((filled) => {
+                      const iconClass = cn(
                         'absolute inset-0 h-14 w-[72px] object-contain transition-opacity duration-300',
-                        isActive ? 'opacity-0' : 'opacity-100',
-                      )}
-                    />
-                    <AppImage
-                      skeleton={false}
-                      width={180}
-                      height={140}
-                      src={`/img/apps/categories/${item.key}-filled.svg`}
-                      alt=""
-                      className={cn(
-                        'absolute inset-0 h-14 w-[72px] object-contain transition-opacity duration-300',
-                        isActive ? 'opacity-100' : 'opacity-0',
-                      )}
-                    />
+                        isActive === filled ? 'opacity-100' : 'opacity-0',
+                      );
+                      return partAnimation ? (
+                        <AnimatedCategoryIcon key={String(filled)} category={partAnimation} filled={filled} className={iconClass} />
+                      ) : (
+                        <AppImage
+                          key={String(filled)}
+                          skeleton={false}
+                          width={180}
+                          height={140}
+                          src={`/img/apps/categories/${item.key}${filled ? '-filled.svg' : '.svg?v=3'}`}
+                          alt=""
+                          className={iconClass}
+                        />
+                      );
+                    })}
                   </span>
                 </div>
                 <span
@@ -411,14 +411,10 @@ function categoryGlowClass(key: string, isActive: boolean) {
 
 function categoryAnimationIconClass(key: string) {
   switch (key) {
-    case 'adventure':
-      return 'mananim';
     case 'sandbox':
       return 'shovelanim';
     case 'racing':
       return 'caranim';
-    case 'arcade':
-      return 'retroanim';
     case 'roleplay':
       return 'roleplayanim';
     case 'classic':
