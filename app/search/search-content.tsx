@@ -196,9 +196,16 @@ export default function SearchContent() {
     </>
   ) : null;
 
+  const emptyImage = {
+    web: '/img/zippy/zippy-noposts.webp',
+    images: '/img/zippy/zippy-noposts.webp',
+    users: '/img/zippy/zippy-nofriends.webp',
+    groups: '/img/zippy/zippy-nogroups.webp',
+    music: '/img/zippy/zippy-nomusic.webp',
+  }[tab];
   const nothing = (
     <div className="flex w-full flex-col items-center gap-3 p-6 text-center">
-      <AppImage skeleton={false} src="/img/load-placeholders/nothingfound.webp" alt="" width={224} height={224} className="h-40 w-auto" />
+      <AppImage skeleton={false} src={emptyImage} alt="" width={224} height={224} className="h-40 w-auto" />
       <span className="text-base font-black text-zinc-100">{lang?.search_no_results || 'Ничего не найдено'}</span>
       <span className="text-sm text-zinc-400">{lang?.search_no_results_hint || 'Попробуйте изменить запрос или проверить написание'}</span>
     </div>

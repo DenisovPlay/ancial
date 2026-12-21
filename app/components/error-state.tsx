@@ -7,7 +7,7 @@ import { cn } from '../lib/cn';
 import AppImage from './app-image';
 import Icon from './svg-icon';
 
-const NOTHING_IMAGE = '/img/load-placeholders/nothingfound.webp';
+const NOTHING_IMAGE = '/img/zippy/zippy-noposts.webp';
 
 /**
  * Единое состояние «не удалось загрузить»: иллюстрация, заголовок, пояснение и действия.

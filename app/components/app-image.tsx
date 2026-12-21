@@ -26,6 +26,7 @@ type LoaderOptions = {
   style?: CSSProperties;
   pendingStyle?: CSSProperties;
   skeleton: boolean;
+  showErrorPlaceholder: boolean;
   onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void;
   onError?: (event: SyntheticEvent<HTMLImageElement>) => void;
   onAnimationEnd?: (event: AnimationEvent<HTMLImageElement>) => void;
@@ -56,6 +57,7 @@ function useImageLoader({
   style,
   pendingStyle,
   skeleton,
+  showErrorPlaceholder,
   onLoad,
   onError,
   onAnimationEnd,
@@ -154,7 +156,7 @@ function useImageLoader({
         status === 'loading' && withSkeleton && 'img-skeleton',
         status === 'loading' && withSkeleton && isClient && 'img-loading',
         status === 'revealed' && 'img-reveal',
-        status === 'error' && 'img-error',
+        status === 'error' && showErrorPlaceholder && 'img-error',
       ) || undefined,
       style: pending && pendingStyle ? { ...style, ...pendingStyle } : style,
       onLoad: handleLoad,
@@ -210,10 +212,16 @@ export default function AppImage({
   ref,
   ...rest
 }: AppImageProps) {
+  // Готовые WebP Зиппи с альфа-каналом загружаются напрямую, без квадратной подложки.
+  const isZippy = Boolean(src?.startsWith('/img/zippy/'));
   // Приложение: пути бэкенда — абсолютные, приватные медиа — через Bearer (на сайте src как есть).
   const image = useRef<HTMLImageElement | null>(null);
   const nativeSrc = useNativeImageSrc(src, image, Boolean(rest.priority || rest.preload || rest.loading === 'eager'));
-  const loader = useImageLoader({ src: nativeSrc, fallbackSrc, className, style, pendingStyle, skeleton, onLoad, onError, onAnimationEnd });
+  const loader = useImageLoader({
+    src: nativeSrc, fallbackSrc, className, style, pendingStyle,
+    skeleton: skeleton && !isZippy, showErrorPlaceholder: !isZippy,
+    onLoad, onError, onAnimationEnd,
+  });
   const loaderRef = loader.props.ref;
   const { skeletonRef } = loader;
   const mergedRef = useCallback((img: HTMLImageElement) => {
@@ -248,7 +256,7 @@ export default function AppImage({
       style={errorStyle}
       ref={mergedRef}
       alt={alt}
-      unoptimized={unoptimized ?? (loader.direct || !canOptimizeImage(loader.props.src))}
+      unoptimized={unoptimized ?? (isZippy || loader.direct || !canOptimizeImage(loader.props.src))}
     />
   );
 }

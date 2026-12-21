@@ -175,8 +175,8 @@ export function CommentsEmptyState({
   return (
     <div className="text-center w-full flex flex-col gap-0.5 justify-center items-center">
       <AppImage skeleton={false}
-        src="/img/load-placeholders/nothingfound.webp"
-        alt="No comments"
+        src="/img/zippy/zippy-nocomments.webp"
+        alt=""
         width={224}
         height={224}
         className="h-56 w-auto"

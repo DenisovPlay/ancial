@@ -918,7 +918,7 @@ export default function CallClient() {
   }
 
   const fName = foreignUser ? `${foreignUser.fname || ''} ${foreignUser.lname || ''}`.trim() : '...';
-  const fAvatar = foreignUser?.img || '/img/load-placeholders/nothingfound.webp';
+  const fAvatar = foreignUser?.img || '/img/placeholders/user.png';
 
   // Обложка: нет соединения, или партнёр выключил камеру (но не во время screen share)
   const showCover = !isRtcConnected || (remoteCamEnabled === false && !remoteScreenEnabled);

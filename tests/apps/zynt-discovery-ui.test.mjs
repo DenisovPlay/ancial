@@ -180,6 +180,13 @@ test('featured poster preserves AppImage loading, failure, and reveal independen
   await act(() => poster().dispatchEvent(new dom.window.Event('error')));
   assert.equal(poster().classList.contains('img-skeleton'), false);
   assert.equal(poster().classList.contains('img-error'), true);
+
+  await render(React.createElement(AppImage, { src: '/img/zippy/zippy-nogames.webp', width: 224, height: 224 }));
+  const sticker = () => container.querySelector('img');
+  assert.equal(sticker().classList.contains('img-skeleton'), false);
+  assert.equal(sticker().classList.contains('img-loading'), false);
+  await act(() => sticker().dispatchEvent(new dom.window.Event('error')));
+  assert.equal(sticker().classList.contains('img-error'), false, 'sticker stays transparent if the image cannot load');
 }));
 
 test('home recently played reuses catalog cards in the compact grid, in launch order', () => withUi(async ({ dom, container, render }) => {

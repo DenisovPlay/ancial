@@ -459,7 +459,7 @@ function AboutContentInner() {
               ))
             ) : (
               <div className="text-center w-full p-6 flex flex-col gap-3 justify-center items-center">
-                <AppImage skeleton={false} src="/img/load-placeholders/nothingfound.webp" width={224} height={224} className="h-48 w-auto" alt="" />
+                <AppImage skeleton={false} src="/img/zippy/zippy-nowallet-history.webp" width={224} height={224} className="h-48 w-auto" alt="" />
                 <span className="text-sm text-zinc-300 font-medium">
                   {lang?.no_operations_for_merchant || 'Нет зарегистрированных операций по этому мерчанту.'}
                 </span>

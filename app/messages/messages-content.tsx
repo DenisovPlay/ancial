@@ -76,6 +76,7 @@ import {
   DIALOGS_CACHE_KEY,
   DIALOGS_REFRESH_INTERVAL_MS,
   FALLBACK_AVATAR,
+  EMPTY_DIALOGS_IMAGE,
   FALLBACK_WELCOME_IMAGE,
   cacheUserInfo,
   getCachedUserInfo,
@@ -104,7 +105,6 @@ import {
   normalizeAssetUrl,
   normalizeHash,
   normalizeText,
-  NOTHING_FOUND_IMAGE,
   parseReactions,
   readMessageCache,
   readMessageCacheByHash,
@@ -2773,7 +2773,7 @@ export default function MessagesContent() {
                         </div>
                       ) : dialogs.length === 0 ? (
                         <div className="flex h-full flex-col items-center justify-center gap-0.5 pb-3 text-center">
-                          <AppImage skeleton={false} width={224} height={224} src={NOTHING_FOUND_IMAGE} alt="" className="h-56 w-56 object-contain" />
+                          <AppImage skeleton={false} width={224} height={224} src={EMPTY_DIALOGS_IMAGE} alt="" className="h-56 w-56 object-contain" />
                           <span className="w-full text-base font-black text-zinc-100">
                             {lang?.emptycomments || 'Пока ничего нет'}
                           </span>
@@ -2785,7 +2785,7 @@ export default function MessagesContent() {
                         <>
                           {filteredDialogs.length === 0 ? (
                             <div className="flex flex-col items-center justify-center p-6 text-center text-zinc-400 h-full">
-                              <Icon name="IC-search" className="w-14 h-14 fill-zinc-600 mb-3" />
+                              <AppImage skeleton={false} width={128} height={128} src={EMPTY_DIALOGS_IMAGE} alt="" className="mb-3 size-32 object-contain" />
                               <span className="text-lg font-semibold text-zinc-200">
                                 {dialogSearchQuery.trim()
                                   ? (lang?.search_not_found || 'Ничего не найдено')

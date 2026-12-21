@@ -147,7 +147,7 @@ function DialogSearchResults({ dialogId, onSelect }: DialogSearchProps) {
       ) : null}
       {!query.trim() ? (
         <div className="flex flex-col items-center justify-center gap-3 py-12 text-center select-none">
-          <AppImage skeleton={false} width={180} height={140} src="/img/load-placeholders/chat-search-empty.svg" alt="" className="h-auto w-44 shrink-0 object-contain" />
+          <AppImage skeleton={false} width={176} height={176} src="/img/zippy/zippy-nochats.webp" alt="" className="h-auto w-44 shrink-0 object-contain" />
           <p className="max-w-xs text-sm text-zinc-400">{lang?.chat_search_placeholder || 'Введите текст сообщения'}</p>
         </div>
       ) : null}
@@ -169,7 +169,7 @@ function DialogSearchResults({ dialogId, onSelect }: DialogSearchProps) {
           ))}
           {!loading && !page.items.length ? (
             <div className="flex flex-col items-center justify-center gap-3 py-12 text-center select-none">
-              <AppImage skeleton={false} width={180} height={140} src="/img/load-placeholders/chat-search-empty.svg" alt="" className="h-auto w-44 shrink-0 object-contain" />
+              <AppImage skeleton={false} width={176} height={176} src="/img/zippy/zippy-nochats.webp" alt="" className="h-auto w-44 shrink-0 object-contain" />
               <p className="max-w-xs text-sm text-zinc-400">{lang?.chat_search_empty || 'Сообщения не найдены'}</p>
             </div>
           ) : null}

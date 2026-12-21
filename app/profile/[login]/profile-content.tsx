@@ -991,6 +991,7 @@ export default function UserProfileContent({ login }: { login: string }) {
       ) : error ? (
         <ErrorState
           variant="page"
+          image={error === strings.blockedaccdesc ? '/img/zippy/zippy-blocked.webp' : undefined}
           title={htmlToPlainText(error.split(/<br\s*\/?>/i)[0])}
           description={htmlToPlainText(error.split(/<br\s*\/?>/i).slice(1).join(' ')) || undefined}
           actionHref="/"

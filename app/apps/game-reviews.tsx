@@ -416,7 +416,7 @@ function GameReviewsContent({
         </ul>
       ) : signedIn && page && !readFailed ? (
         <div className="flex flex-col items-center justify-center gap-3 py-6 text-center select-none">
-          <AppImage skeleton={false} width={180} height={140} src="/img/load-placeholders/game-reviews-empty.svg" alt="" className="h-auto w-36 shrink-0 object-contain" />
+          <AppImage skeleton={false} width={144} height={144} src="/img/zippy/zippy-noreviews.webp" alt="" className="h-auto w-36 shrink-0 object-contain" />
           <div className="flex flex-col gap-0.5 w-full">
             <span className="text-base text-zinc-200 w-full text-center font-black">{copy.empty}</span>
             <span className="text-sm text-zinc-400 w-full text-center font-medium">{copy.emptyDesc}</span>

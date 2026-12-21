@@ -919,8 +919,8 @@ export default function GroupProfileContent({ link }: { link: string }) {
       ) : blocked ? (
         <div className="flex flex-col gap-3 min-h-[calc(100dvh-5rem)] lg:min-h-dvh items-center justify-center p-3">
           <AppImage skeleton={false}
-            src="/img/load-placeholders/nothingfound.webp"
-            alt="Blocked group"
+            src="/img/zippy/zippy-blocked.webp"
+            alt=""
             width={224}
             height={224}
             className="h-56 w-auto"

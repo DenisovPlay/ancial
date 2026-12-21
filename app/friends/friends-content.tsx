@@ -289,7 +289,7 @@ function ListSkeleton() {
 function EmptyBlock({ description, title }: { description?: string; title?: string }) {
   return (
     <div className="w-full flex flex-col gap-0.5 justify-center items-center px-3 py-10 text-center transition ease-[ease] duration-300">
-      <AppImage skeleton={false} width={224} height={224} src="/img/load-placeholders/nothingfound.webp" className="w-48 lg:w-56" alt="Nothing found" />
+      <AppImage skeleton={false} width={224} height={224} src="/img/zippy/zippy-nofriends.webp" className="w-48 lg:w-56" alt="" />
       <span className="text-base text-zinc-100 w-full text-center font-black">{title}</span>
       {description ? <span className="text-sm text-zinc-300 w-full text-center font-medium">{description}</span> : null}
     </div>

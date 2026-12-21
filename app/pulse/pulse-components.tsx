@@ -324,7 +324,7 @@ export function PulseEmptyState({
   const { lang } = useAuth();
   return (
     <div className="flex min-h-72 w-full flex-col items-center justify-center gap-1 text-center">
-      <PulseLogo className="w-48" />
+      <AppImage skeleton={false} width={176} height={176} src="/img/zippy/zippy-nomusic.webp" alt="" className="size-44 object-contain" />
       <span className="text-xl text-zinc-300">{title || lang?.empty || 'Пусто'}</span>
       {description ? (
         <span className="text-lg text-zinc-500">{description}</span>
