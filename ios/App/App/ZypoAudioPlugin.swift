@@ -322,9 +322,30 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         return 0
     }
 
-    private func probeRemoteDurationIfNeeded(url: URL, forAsset asset: AVAsset) {
+    private func isItemSeekable(_ item: AVPlayerItem) -> Bool {
+        if (item.asset as? AVURLAsset)?.url.isFileURL == true { return true }
+        let dur = item.duration.seconds
+        guard dur.isFinite && dur > 0 else { return false }
+        return item.seekableTimeRanges.contains { range in
+            let sec = range.timeRangeValue.duration.seconds
+            return sec.isFinite && sec > 0
+        }
+    }
+
+    private func handoffToSeekFile(_ url: URL, position: Double) {
+        let dur = resolvedDurationSeconds()
+        let clamped = max(0, dur > 0 ? min(position, dur) : position)
+        seekID += 1
+        seeking = true
+        recoveryPosition = clamped
+        lastKnownPosition = clamped
+        localSeek = (clamped, nil)
+        installSeekFile(url)
+    }
+
+    private func probeRemoteDurationIfNeeded(url: URL, forAsset asset: AVAsset, force: Bool = false) {
         guard !url.isFileURL, durationProbeTask == nil, seekFile == nil,
-              resolvedDurationSeconds() <= 0 || localSeek != nil else { return }
+              force || resolvedDurationSeconds() <= 0 || localSeek != nil else { return }
         let task = URLSession.shared.downloadTask(with: url) { [weak self] tempUrl, response, error in
             guard let self else { return }
             let copy = FileManager.default.temporaryDirectory.appendingPathComponent("zypo-probe-\(UUID().uuidString).mp3")
@@ -373,7 +394,22 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 self.lastSyncedNowPlayingDuration = seconds
                 self.emitEvent("loadedmetadata")
                 self.syncNowPlayingInfo()
-                if self.localSeek != nil { self.installSeekFile(copy) }
+                if self.localSeek != nil {
+                    self.installSeekFile(copy)
+                } else if let target = self.recoveryPosition, !self.interrupted {
+                    self.localSeek = (min(target, seconds), nil)
+                    self.installSeekFile(copy)
+                } else if let currentItem = self.player?.currentItem,
+                          !self.isItemSeekable(currentItem),
+                          !self.seeking, !self.interrupted {
+                    let livePos = currentItem.currentTime().seconds
+                    let position = (livePos.isFinite && livePos >= 0) ? livePos : self.lastKnownPosition
+                    // Non-range HTTP streams can restart from byte 0 on mid-stream reconnects while
+                    // AVPlayer keeps advancing its timeline. Hand off to the verified local copy.
+                    if position < seconds - 0.5 {
+                        self.handoffToSeekFile(copy, position: position)
+                    }
+                }
             }
         }
         durationProbeTask = task
@@ -525,7 +561,9 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                     let position = checkpoint.item.currentTime().seconds
                     if checkpoint.seek == self.seekID, !self.seeking, checkpoint.time > 0,
                        !position.isFinite || position + 0.75 < checkpoint.time {
-                        self.seekTo(checkpoint.time, restoringPosition: true)
+                        self.seekTo(checkpoint.time, restoringPosition: true, preferLocalCopy: !self.isItemSeekable(checkpoint.item))
+                    } else if !self.isItemSeekable(checkpoint.item), let file = self.seekFile {
+                        self.handoffToSeekFile(file, position: position.isFinite && position >= 0 ? position : checkpoint.time)
                     } else {
                         self.startPlayback()
                     }
@@ -789,7 +827,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                     self.emitEvent("loadedmetadata")
                     self.syncNowPlayingInfo()
                 } else {
-                    self.probeRemoteDurationIfNeeded(url: url, forAsset: asset)
+                    self.probeRemoteDurationIfNeeded(url: url, forAsset: asset, force: true)
                 }
             }
         }
@@ -844,7 +882,20 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                     }
                     if let target = self.recoveryPosition {
                         let duration = self.resolvedDurationSeconds()
-                        self.performSeek(observedItem, target: duration > 0 ? min(duration, target) : target,
+                        let clamped = duration > 0 ? min(duration, target) : target
+                        if !self.isItemSeekable(observedItem), let asset = observedItem.asset as? AVURLAsset,
+                           let scheme = asset.url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
+                            self.localSeek = (clamped, nil)
+                            self.player?.pause()
+                            self.emitEvent("waiting")
+                            if let file = self.seekFile {
+                                self.installSeekFile(file)
+                            } else {
+                                self.probeRemoteDurationIfNeeded(url: asset.url, forAsset: asset, force: true)
+                            }
+                            return
+                        }
+                        self.performSeek(observedItem, target: clamped,
                                          request: self.seekID, retry: false, call: nil)
                         return
                     }
@@ -961,7 +1012,9 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                       checkpoint.seek == self.seekID, !self.seeking, checkpoint.time > 0 {
                 let position = checkpoint.item.currentTime().seconds
                 if !position.isFinite || position + 0.75 < checkpoint.time {
-                    self.seekTo(checkpoint.time, restoringPosition: true)
+                    self.seekTo(checkpoint.time, restoringPosition: true, preferLocalCopy: !self.isItemSeekable(checkpoint.item))
+                } else if !self.isItemSeekable(checkpoint.item), let file = self.seekFile {
+                    self.handoffToSeekFile(file, position: position.isFinite && position >= 0 ? position : checkpoint.time)
                 }
             }
             if !self.seeking, let item = avPlayer.currentItem, item.status == .readyToPlay {
@@ -1050,10 +1103,13 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 localSeek = (target, call)
                 return
             }
-        } else if preferLocalCopy, let asset = item.asset as? AVURLAsset,
+        } else if preferLocalCopy || (item.status == .readyToPlay && !isItemSeekable(item)),
+                  let asset = item.asset as? AVURLAsset,
                   let scheme = asset.url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
             localSeek = (target, call)
-            probeRemoteDurationIfNeeded(url: asset.url, forAsset: asset)
+            player?.pause()
+            emitEvent("waiting")
+            probeRemoteDurationIfNeeded(url: asset.url, forAsset: asset, force: true)
             return
         }
         performSeek(item, target: target, request: seekID, retry: false, call: call)
@@ -1083,12 +1139,12 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 // Длительность могла прийти из метаданных позднее, без пробы.
                 // Если поток не дал перейти назад, готовим локальный источник по требованию.
                 if !reached, let asset = item.asset as? AVURLAsset, !asset.url.isFileURL,
-                   self.recoveryPosition != nil || (position.isFinite && target < position) {
+                   self.recoveryPosition != nil || (position.isFinite && target < position) || !self.isItemSeekable(item) {
                     self.localSeek = (target, call)
                     self.player?.pause()
                     self.emitEvent("waiting")
                     if let file = self.seekFile { self.installSeekFile(file) }
-                    else { self.probeRemoteDurationIfNeeded(url: asset.url, forAsset: asset) }
+                    else { self.probeRemoteDurationIfNeeded(url: asset.url, forAsset: asset, force: true) }
                     return
                 }
 
