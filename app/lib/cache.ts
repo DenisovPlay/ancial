@@ -21,7 +21,7 @@ export type CacheSubcategory<C extends CacheCategory> =
   C extends 'home'
     ? 'currency' | 'weather' | 'geo'
     : C extends 'pulse'
-    ? 'artists' | 'from_pulse' | 'listened' | 'now_listen' | 'we_like' | 'tracks' | 'favorites' | 'playlists' | 'artist_playlists' | 'offline_audio' | 'lyrics' | 'dislikes' | 'wave' | 'daily'
+    ? 'artists' | 'from_pulse' | 'listened' | 'now_listen' | 'we_like' | 'tracks' | 'favorites' | 'playlists' | 'artist_playlists' | 'offline_audio' | 'lyrics' | 'dislikes' | 'wave' | 'daily' | 'search' | 'shelves'
     : C extends 'wallet'
     ? 'overview' | 'merchants' | 'merchant_details' | 'accounts' | 'transactions' | 'history'
     : C extends 'chats'
@@ -43,8 +43,42 @@ export type CacheSubcategory<C extends CacheCategory> =
     : C extends 'drafts'
     ? 'dialog' | 'post'
     : C extends 'cinema'
-    ? 'updates' | 'search' | 'video' | 'person' | 'translations' | 'genres' | 'history' | 'progress' | 'home_bundle' | 'info' | 'similar' | 'catalog_movies' | 'catalog_series' | 'catalog_cartoons'
+    ? 'updates' | 'search' | 'video' | 'person' | 'translations' | 'genres' | 'history' | 'progress' | 'home_bundle' | 'info' | 'similar' | 'catalog_movies' | 'catalog_series' | 'catalog_cartoons' | 'catalog_anime'
     : never;
+
+export const KNOWN_SUBCATEGORIES_BY_CATEGORY: Record<CacheCategory, ReadonlySet<string>> = {
+  home: new Set(['currency', 'weather', 'geo']),
+  feed: new Set(['posts']),
+  chats: new Set(['dialogs', 'messages', 'messages_hash', 'previews', 'members']),
+  wallet: new Set(['overview', 'merchants', 'merchant_details', 'accounts', 'transactions', 'history']),
+  friends: new Set(['list']),
+  groups: new Set(['list', 'profile']),
+  profile: new Set(['profile_data', 'sessions', 'passkeys', 'twofa', 'services', 'profile_info', 'presence_privacy', 'blocks']),
+  pulse: new Set([
+    'artists', 'from_pulse', 'listened', 'now_listen', 'we_like', 'tracks',
+    'favorites', 'playlists', 'artist_playlists', 'offline_audio', 'lyrics',
+    'dislikes', 'wave', 'daily', 'search', 'shelves',
+  ]),
+  notifications: new Set(['list']),
+  apps: new Set(['home', 'category', 'search', 'info', 'reviews', 'achievements']),
+  users: new Set(['info']),
+  cinema: new Set([
+    'updates', 'search', 'video', 'person', 'translations', 'genres', 'history',
+    'progress', 'home_bundle', 'info', 'similar', 'catalog_movies',
+    'catalog_series', 'catalog_cartoons', 'catalog_anime',
+  ]),
+  drafts: new Set(['dialog', 'post']),
+};
+
+const PULSE_COLON_KEY_SUBCATEGORY: Record<string, CacheSubcategory<'pulse'>> = {
+  pulse_home_daily: 'daily',
+  pulse_search: 'search',
+  pulse_search_artists: 'search',
+  pulse_search_playlists: 'search',
+  pulse_search_tracks: 'search',
+  pulse_shelf: 'shelves',
+  pulse_user_playlists: 'playlists',
+};
 
 export interface CacheOptions<C extends CacheCategory> {
   category: C;
@@ -130,12 +164,25 @@ export function resolveKeyInfo(
   if (key.startsWith('ancial:')) {
     const parts = key.split(':');
     if (parts.length >= 3) {
+      if (parts[1] === 'locale_dict') {
+        return { storageKey: key, category: undefined, subcategory: 'locales' };
+      }
+      if (!Object.prototype.hasOwnProperty.call(KNOWN_SUBCATEGORIES_BY_CATEGORY, parts[1])) {
+        return { storageKey: key };
+      }
       const category = parts[1] as CacheCategory;
       if (parts.length === 3) {
         return { storageKey: key, category, subcategory: undefined };
-      } else {
-        return { storageKey: key, category, subcategory: parts[2] };
       }
+      const candidateSub = parts[2];
+      if (KNOWN_SUBCATEGORIES_BY_CATEGORY[category].has(candidateSub)) {
+        return { storageKey: key, category, subcategory: candidateSub };
+      }
+      if (category === 'pulse' && Object.prototype.hasOwnProperty.call(PULSE_COLON_KEY_SUBCATEGORY, candidateSub)) {
+        return { storageKey: key, category, subcategory: PULSE_COLON_KEY_SUBCATEGORY[candidateSub] };
+      }
+      // Key itself contains ":" without a subcategory segment — keep it under category general.
+      return { storageKey: key, category, subcategory: undefined };
     }
     return { storageKey: key };
   }
@@ -749,7 +796,7 @@ export const cache = {
    */
   get<T>(
     key: string,
-    options?: { category?: CacheCategory; subcategory?: string; defaultValue?: T }
+    options?: { category?: CacheCategory; subcategory?: string; defaultValue?: T; allowStale?: boolean }
   ): T | null {
     if (typeof window === 'undefined') {
       return options?.defaultValue ?? null;
@@ -764,8 +811,9 @@ export const cache = {
     try {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object' && parsed.__cacheEnvelope === true) {
-        // Expiration check
-        if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
+        // Expiration check: while offline (or when stale fallback is requested), keep and return cached data.
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (!isOffline && !options?.allowStale && parsed.expiresAt && Date.now() > parsed.expiresAt) {
           try {
             window.localStorage.removeItem(storageKey);
           } catch {

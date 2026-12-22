@@ -66,3 +66,31 @@ test('remote queue display never depends on which files are downloaded on this d
   }));
   assert.deepEqual(result.tracks, cached);
 });
+
+test('offline play matches resolved external track IDs and falls back on aborted fetch', async () => {
+  const externalCached = [
+    { sid: 'ext_yandex_900', src: 'https://example.test/ext.mp3', status: '1', title: 'External' },
+    { sid: ' 3 ', src: 'https://example.test/3.mp3', status: '1', title: 'Trimmed' },
+  ];
+  const resolveTrackId = (sid) => (String(sid).trim() === 'ext_yandex_900' ? '77' : String(sid ?? '').trim());
+  const abortError = Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' });
+
+  const playlistRes = await loadPulseCollection(options({
+    isOffline: false,
+    fetchTracks: async () => { throw abortError; },
+    readCachedTracks: () => externalCached,
+    resolveTrackId,
+  }));
+  assert.equal(playlistRes.offline, true);
+  assert.deepEqual(playlistRes.tracks.map(track => track.sid), ['ext_yandex_900', ' 3 ']);
+  assert.ok(playlistRes.tracks.every(track => track.src === 'offline-indexeddb'));
+
+  const singleRes = await loadPulseCollection(options({
+    kind: 'track',
+    id: 'ext_yandex_900',
+    isOffline: true,
+    resolveTrackId,
+  }));
+  assert.equal(singleRes.offline, true);
+  assert.deepEqual(singleRes.tracks, [saved[2]]);
+});

@@ -3,7 +3,7 @@
 // заходе сначала показывал страницу прошлого визита (после деплоя мелькала старая версия сайта).
 // v105: синхронизация build-id с сервером (автосброс устаревших HTML/RSC/чанков при деплое),
 // кэширование RSC-переходов с защитой по состоянию роутера, прогрев чанков HTML и честный offline fallback.
-const SW_VERSION = '162';
+const SW_VERSION = '163';
 
 // Нативное приложение (Capacitor) регистрирует SW с ?app=1: там он только кэширует картинки для офлайна.
 // Пуши приложения нативные (FCM через @capacitor/push-notifications), web-push и его скрипты не нужны.
@@ -764,24 +764,30 @@ function staleWhileRevalidate(event, cacheName) {
 }
 
 /** Cache-First для изображений: если в кэше есть — отдаём мгновенно (0ms),
- *  без постоянного фонового перезапроса сети, чтобы картинки не моргали. */
+ *  без постоянного фонового перезапроса сети, чтобы картинки не моргали.
+ *  Для mode: 'cors' (чтение пикселей обложки в canvas) никогда не отдаём opaque-ответ (status 0),
+ *  иначе браузер роняет запрос с net::ERR_FAILED. */
 function cacheFirstImages(event, cacheName) {
+  const needsCors = event.request.mode === 'cors';
+  const bypassCache = event.request.cache === 'no-store' || event.request.cache === 'reload';
   event.respondWith(
     caches.open(cacheName).then((cache) =>
       cache.match(event.request).then((cached) => {
-        if (cached) {
+        const cachedOpaque = Boolean(cached && (cached.type === 'opaque' || cached.status === 0));
+        if (cached && !bypassCache && !(needsCors && cachedOpaque)) {
           return cached;
         }
 
         return fetch(event.request)
           .then(async (res) => {
-            if (isCacheableResponse(res)) {
+            const resOpaque = res.type === 'opaque' || res.status === 0;
+            if (isCacheableResponse(res) && !(needsCors && resOpaque)) {
               await cache.put(event.request, res.clone());
               await trimImageCache(cache);
             }
             return res;
           })
-          .catch(() => new Response('', { status: 504, statusText: 'Gateway Timeout' }));
+          .catch(() => (cached && !needsCors ? cached : new Response('', { status: 504, statusText: 'Gateway Timeout' })));
       })
     )
   );

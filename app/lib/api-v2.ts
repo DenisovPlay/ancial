@@ -1378,7 +1378,10 @@ export class AncialAPI {
     return this.request<T>(`/pulse/GetPlaylist.php?pid=${id}${daily ? `&cover=single&tz=${encodeURIComponent(tz || '')}` : ''}`);
   }
 
-  static async pulseGetPlaylist<T = unknown>(params: { id?: string | number, pid?: string | number, gid?: string, aid?: string | number, tid?: string | number }): Promise<T> {
+  static async pulseGetPlaylist<T = unknown>(
+    params: { id?: string | number, pid?: string | number, gid?: string, aid?: string | number, tid?: string | number },
+    options?: RequestInit,
+  ): Promise<T> {
     const query = new URLSearchParams();
     if (params.id) query.set('pid', String(params.id));
     else if (params.pid) query.set('pid', String(params.pid));
@@ -1390,7 +1393,7 @@ export class AncialAPI {
     if (params.aid) query.set('aid', String(params.aid));
     if (params.tid) query.set('tid', String(params.tid));
     
-    const response = await this.request<{ tracks?: unknown } | unknown>(`/pulse/GetPlaylist.php?${query.toString()}`);
+    const response = await this.request<{ tracks?: unknown } | unknown>(`/pulse/GetPlaylist.php?${query.toString()}`, options);
     return (response && typeof response === 'object' && 'tracks' in response) ? (response as { tracks: unknown }).tracks as T : response as T;
   }
 

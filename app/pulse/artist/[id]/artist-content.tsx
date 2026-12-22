@@ -20,7 +20,6 @@ import PulseUploadTrackModal, { PulseDeleteTrackModal } from '../../pulse-upload
 import { pulsePlaylistHref, getPulsePlaylistTracksCacheKey } from '../../playlist/playlist-model';
 import { readPulseJsonCache, removePulseCache, writePulseJsonCache } from '../../pulse-cache';
 import { usePulseFavoriteIds } from '../../player/use-pulse-favorite-ids';
-import { usePulsePageTint } from '../../player/use-pulse-tint';
 import {
   DEFAULT_ARTIST_IMAGE,
   DEFAULT_TRACK_IMAGE,
@@ -86,7 +85,6 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
   const {
     currentCollectionId,
     currentSongId,
-    currentTrackObj,
     isPlaying,
     openAddToPlaylist,
     playArtistPlaylist,
@@ -227,7 +225,6 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
 
   const missing = !loadingArtist && !artist;
   const artistCollectionActive = currentCollectionId === `artist_${cacheId}` && isPlaying;
-  const pageTint = usePulsePageTint(currentTrackObj);
   const {
     end: tracksWindowEnd,
     setListElement: setTrackListElement,
@@ -241,7 +238,7 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
   );
 
   return (
-    <div className={cn("relative isolate flex flex-col items-center justify-center gap-3 pb-40 transition-colors duration-1000 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-b before:from-transparent before:via-black before:to-black lg:pb-64 lg:before:from-black", pageTint.className)} style={pageTint.style}>
+    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pb-40 lg:pb-64">
       <PulsePageHeader onBack={() => goBackOr(router, '/pulse', { internalOnly: true })} />
 
       {!missing ? (

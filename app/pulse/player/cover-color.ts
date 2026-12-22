@@ -12,6 +12,47 @@ const cache = new BoundedMap<string, string>(512);
 const retryAfter = new Map<string, number>();
 const pending = new Map<string, Promise<string | null>>();
 
+function isCrossOriginUrl(src: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URL(src, window.location.href).origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Повторная загрузка внешней обложки через CORS fetch в обход no-cors записи
+ * в HTTP-кэше браузера (когда CDN шлёт ACAO: *, но без Vary: Origin) и opaque-кэша SW.
+ */
+async function loadCorsBlobImage(src: string): Promise<HTMLImageElement> {
+  const winFetch = typeof window !== 'undefined' && typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
+  const winUrl = typeof window !== 'undefined' ? window.URL : null;
+  if (!winFetch || typeof winUrl?.createObjectURL !== 'function') {
+    throw new Error('cover_cors_fetch_unavailable');
+  }
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = window.setTimeout(() => controller?.abort(), 4000);
+  try {
+    const res = await winFetch(src, {
+      mode: 'cors',
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: controller?.signal,
+    });
+    if (!res.ok) throw new Error('cover_fetch_failed');
+    const blob = await res.blob();
+    const objectUrl = winUrl.createObjectURL(blob);
+    try {
+      return await loadImage(objectUrl);
+    } finally {
+      winUrl.revokeObjectURL(objectUrl);
+    }
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -74,7 +115,9 @@ function dominantColor(image: HTMLImageElement): string | null {
     else if (max === g / 255) hue = (b - r) / 255 / delta + 2;
     else hue = (r - g) / 255 / delta + 4;
   }
-  const saturation = Math.min(0.75, Math.max(0.3, delta === 0 ? 0 : delta / (1 - Math.abs(max + min - 1))));
+  const rawSaturation = delta === 0 ? 0 : delta / (1 - Math.abs(max + min - 1));
+  // Чёрно-белые/ахроматичные обложки оставляем нейтрально-серыми, не усиливая шум JPEG до цветного оттенка.
+  const saturation = rawSaturation < 0.08 ? rawSaturation : Math.min(0.75, Math.max(0.3, rawSaturation));
   return `hsl(${Math.round((hue * 60 + 360) % 360)} ${Math.round(saturation * 100)}% 34%)`;
 }
 
@@ -124,7 +167,14 @@ async function extract(url: string): Promise<string | null> {
       const color = dominantColor(await loadImage(candidate));
       if (color) return color;
     } catch {
-      // следующий источник
+      if (isCrossOriginUrl(candidate)) {
+        try {
+          const color = dominantColor(await loadCorsBlobImage(candidate));
+          if (color) return color;
+        } catch {
+          // следующий источник
+        }
+      }
     }
   }
   return null;

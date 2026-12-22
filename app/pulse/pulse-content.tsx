@@ -779,7 +779,7 @@ export default function PulseContent() {
   ), [lang?.your]);
 
   return (
-    <div className={cn("relative isolate flex flex-col items-center justify-center gap-3 pb-40 transition-colors duration-1000 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-b before:from-transparent before:via-black before:to-black lg:pb-28 lg:before:from-black", pageTint.className)} style={pageTint.style}>
+    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pb-40 lg:pb-28">
       <PulseHeader
         isAuthenticated={isAuthenticated}
         lang={lang}

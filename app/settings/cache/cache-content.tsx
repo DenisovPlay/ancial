@@ -225,19 +225,21 @@ export default function CacheSettingsPage() {
       drafts: { label: lang?.category_drafts || 'Черновики', color: '#a855f7' }, // violet
       home: { label: lang?.category_home || 'Главная', color: '#71717a' }, // zinc
       apps: { label: lang?.category_apps || 'Игры (Zynt)', color: '#22c55e' }, // green
+      cinema: { label: lang?.category_cinema || 'Кино (Frame)', color: '#f43f5e' }, // rose
       users: { label: lang?.category_users || 'Пользователи', color: '#14b8a6' }, // teal
       other: { label: lang?.category_other || 'Другое', color: '#71717a' }, // zinc/grey
     };
   }, [lang]);
 
-  // Subcategory labels
-  const subcategoryMeta = useMemo(() => {
+  // Subcategory labels (supports both "category:subcategory" scoped keys and plain subcategory keys)
+  const subcategoryMeta = useMemo<Record<string, string>>(() => {
     return {
       posts: lang?.subcategory_posts || 'Публикации',
       dialogs: lang?.subcategory_dialogs || 'Диалоги',
       messages: lang?.subcategory_messages || 'История сообщений',
       messages_hash: lang?.subcategory_messages_hash || 'Сообщения (хэш)',
       previews: lang?.subcategory_previews || 'Превью медиа',
+      members: lang?.subcategory_chat_members || 'Участники чатов',
       overview: lang?.subcategory_overview || 'Обзор',
       merchants: lang?.subcategory_merchants || 'Панель мерчанта',
       merchant_details: lang?.subcategory_merchant_details || 'Настройки мерчантов',
@@ -246,8 +248,15 @@ export default function CacheSettingsPage() {
       history: lang?.subcategory_history || 'История',
       list: lang?.subcategory_friends_list || 'Список друзей',
       groups_list: lang?.subcategory_groups_list || 'Мои сообщества',
+      'groups:profile': lang?.subcategory_group_profiles || 'Профили сообществ',
+      profile: lang?.subcategory_group_profiles || 'Профили сообществ',
       profile_data: lang?.subcategory_profile_data || 'Данные профилей',
+      profile_info: lang?.subcategory_profile_info || 'Данные аккаунта',
+      presence_privacy: lang?.subcategory_presence_privacy || 'Приватность статуса',
+      blocks: lang?.subcategory_blocks || 'Чёрный список',
+      services: lang?.subcategory_services || 'Подключённые сервисы',
       general: lang?.subcategory_general || 'Общие данные',
+      locales: lang?.subcategory_locales || 'Словари перевода',
       weather: lang?.subcategory_weather || 'Погода',
       currency: lang?.subcategory_currency || 'Курсы валют',
       artists: lang?.subcategory_artists || 'Артисты',
@@ -260,6 +269,8 @@ export default function CacheSettingsPage() {
       dislikes: lang?.subcategory_dislikes || 'Не интересно',
       wave: lang?.pulse_wave || 'Вейв',
       daily: lang?.pulse_daily_title || 'Для тебя сегодня',
+      'pulse:search': lang?.subcategory_pulse_search || 'Поиск в Pulse',
+      shelves: lang?.subcategory_pulse_shelves || 'Подборки',
       playlists: lang?.subcategory_playlists || 'Плейлисты',
       artist_playlists: lang?.subcategory_artist_playlists || 'Плейлисты артистов',
       offline_audio: lang?.subcategory_offline_audio || 'Скачанные треки (офлайн)',
@@ -267,6 +278,7 @@ export default function CacheSettingsPage() {
       pwa_cache: lang?.subcategory_pwa_cache || 'Файлы сайта (офлайн-доступ)',
       images_cache: lang?.subcategory_images_cache || 'Изображения и обложки',
       notifications_list: lang?.subcategory_notifications_list || 'Список уведомлений',
+      'notifications:list': lang?.subcategory_notifications_list || 'Список уведомлений',
       twofa: lang?.subcategory_twofa || 'Двухфакторная аутентификация',
       sessions: lang?.subcategory_sessions || 'Активные сессии',
       passkeys: lang?.subcategory_passkeys || 'Passkeys',
@@ -278,8 +290,25 @@ export default function CacheSettingsPage() {
       home: lang?.subcategory_apps_home || 'Главная страница',
       category: lang?.subcategory_apps_category || 'Игры по категориям',
       search: lang?.subcategory_apps_search || 'Результаты поиска',
+      'apps:info': lang?.subcategory_apps_info || 'Карточки игр',
       reviews: lang?.subcategory_apps_reviews || 'Отзывы об игре',
       achievements: lang?.apps_achievements || 'Достижения',
+      // Cinema (Frame)
+      home_bundle: lang?.subcategory_cinema_home || 'Главная страница',
+      updates: lang?.subcategory_cinema_updates || 'Обновления',
+      'cinema:search': lang?.subcategory_cinema_search || 'Поиск кино',
+      video: lang?.subcategory_cinema_video || 'Фильмы и сериалы',
+      'cinema:info': lang?.subcategory_cinema_info || 'Описания и детали',
+      similar: lang?.subcategory_cinema_similar || 'Похожие',
+      person: lang?.subcategory_cinema_person || 'Актёры и режиссёры',
+      translations: lang?.subcategory_cinema_translations || 'Озвучки',
+      genres: lang?.subcategory_cinema_genres || 'Жанры',
+      'cinema:history': lang?.subcategory_cinema_history || 'История просмотров',
+      progress: lang?.subcategory_cinema_progress || 'Прогресс просмотра',
+      catalog_movies: lang?.subcategory_cinema_catalog_movies || 'Каталог фильмов',
+      catalog_series: lang?.subcategory_cinema_catalog_series || 'Каталог сериалов',
+      catalog_cartoons: lang?.subcategory_cinema_catalog_cartoons || 'Каталог мультфильмов',
+      catalog_anime: lang?.subcategory_cinema_catalog_anime || 'Каталог аниме',
     };
   }, [lang]);
 
@@ -334,7 +363,7 @@ export default function CacheSettingsPage() {
     const cats: typeof cacheData.categories = {};
 
     // Initialize default categories
-    const defaultCategories: string[] = ['feed', 'chats', 'wallet', 'friends', 'groups', 'profile', 'pulse', 'notifications', 'apps', 'drafts', 'other'];
+    const defaultCategories: string[] = ['feed', 'chats', 'wallet', 'friends', 'groups', 'profile', 'pulse', 'notifications', 'apps', 'cinema', 'drafts', 'other'];
     defaultCategories.forEach((c) => {
       cats[c] = { size: 0, keys: [], subcategories: {} };
     });
@@ -356,7 +385,7 @@ export default function CacheSettingsPage() {
       let subcategoryId = info.subcategory || 'general';
       if (categoryId === 'friends' && subcategoryId === 'general') subcategoryId = 'list';
       if (categoryId === 'groups' && subcategoryId === 'list') subcategoryId = 'groups_list';
-      if (categoryId === 'notifications' && subcategoryId === 'general') subcategoryId = 'notifications_list';
+      if (categoryId === 'notifications' && (subcategoryId === 'general' || subcategoryId === 'list')) subcategoryId = 'notifications_list';
 
       if (!cats[categoryId]) {
         cats[categoryId] = { size: 0, keys: [], subcategories: {} };
@@ -905,7 +934,7 @@ export default function CacheSettingsPage() {
                         className="flex flex-col border-t border-zinc-800/60 bg-zinc-950/40 divide-y divide-zinc-900/50 overflow-hidden"
                       >
                         {subKeys.map((subId) => {
-                          const subLabel = (subcategoryMeta as Record<string, string>)[subId] || subId;
+                          const subLabel = subcategoryMeta[`${catId}:${subId}`] || subcategoryMeta[subId] || subId;
                           const subData = catData.subcategories[subId];
                           const isSubSelected = selectedSubs.has(`${catId}:${subId}`);
                           const isOfflineAudio = subId === 'offline_audio';

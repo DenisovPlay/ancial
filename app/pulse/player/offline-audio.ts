@@ -1,6 +1,7 @@
 'use client';
 
 import { cache } from '../../lib/cache';
+import { registerOfflineBlobUrl, unregisterOfflineBlobUrl } from './offline-blob-registry';
 
 export type OfflineAudioArtwork = {
   sizes?: string | null;
@@ -34,6 +35,7 @@ type DownloadedAudioRecord = {
 
 export function releaseObjectUrl(objectUrl: string | null | undefined) {
   if (!objectUrl) return null;
+  unregisterOfflineBlobUrl(objectUrl);
 
   try {
     URL.revokeObjectURL(objectUrl);
@@ -48,7 +50,10 @@ export async function getCachedAudioObjectUrl(trackId: number) {
   if (trackId <= 0) return null;
 
   const audioBlob = await cache.audio.get(trackId);
-  return audioBlob ? URL.createObjectURL(audioBlob) : null;
+  if (!audioBlob) return null;
+  const objectUrl = URL.createObjectURL(audioBlob);
+  registerOfflineBlobUrl(objectUrl, audioBlob);
+  return objectUrl;
 }
 
 /** Best-effort: ask SW to put cover URL into image cache (same-origin only). */

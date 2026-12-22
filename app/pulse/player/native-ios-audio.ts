@@ -2,6 +2,7 @@
 
 import type { PluginListenerHandle } from '@capacitor/core';
 import { apiUrl } from '../../lib/api-url.ts';
+import { getOfflineBlobByUrl } from './offline-blob-registry.ts';
 
 export type QueueTrack = {
   index: number;
@@ -170,7 +171,7 @@ export class NativeIosAudioElement {
     if (!src.startsWith('blob:')) return Promise.resolve(apiUrl(src));
     if (this.cachedFile?.src === src) return this.cachedFile.url;
     const url = (async () => {
-      const blob = await (await fetch(src)).blob();
+      const blob = getOfflineBlobByUrl(src) ?? await (await fetch(src)).blob();
       const { plugin } = await this.bridge;
       // crypto.randomUUID недоступен в старых WebView.
       const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');

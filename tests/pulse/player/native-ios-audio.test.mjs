@@ -352,3 +352,45 @@ test('offline bridge sends bounded chunks sequentially, including a partial last
   assert.equal(received, input.length);
   assert.equal(url, 'file:///track.mp3');
 });
+
+test('Pulse iOS: офлайн blob-URL читается напрямую из памяти без fetch(blob:)', async (t) => {
+  const { JSDOM } = await import('jsdom');
+  const { registerOfflineBlobUrl, unregisterOfflineBlobUrl } = await import('../../../app/pulse/player/offline-blob-registry.ts');
+  const { window } = new JSDOM();
+  const originalFileReader = globalThis.FileReader;
+  const originalFetch = globalThis.fetch;
+  globalThis.FileReader = window.FileReader;
+  globalThis.fetch = () => assert.fail('must not fetch registered offline blob URL');
+  const blobUrl = 'blob:capacitor://localhost/test-offline-track';
+  const payload = Buffer.from('ID3-test-audio-bytes');
+  registerOfflineBlobUrl(blobUrl, new window.Blob([payload]));
+  t.after(() => {
+    unregisterOfflineBlobUrl(blobUrl);
+    window.close();
+    if (originalFileReader) globalThis.FileReader = originalFileReader;
+    else delete globalThis.FileReader;
+    globalThis.fetch = originalFetch;
+  });
+
+  let written = Buffer.alloc(0);
+  const loaded = [];
+  const plugin = {
+    addListener: async () => ({ remove() {} }),
+    writeTempAudio: async ({ base64, final }) => {
+      written = Buffer.concat([written, Buffer.from(base64, 'base64')]);
+      return { url: final ? 'file:///offline-direct.mp3' : '' };
+    },
+    loadTrack: async (opts) => {
+      loaded.push(opts.url);
+      return { loadID: opts.loadID, step: 0, seekID: 0 };
+    },
+    play: async () => ({ loadID: 1, step: 0, seekID: 0, paused: false }),
+  };
+
+  const audio = new NativeIosAudioElement(Promise.resolve({ plugin }));
+  audio.src = blobUrl;
+  audio.load();
+  await audio.play();
+  assert.deepEqual(written, payload);
+  assert.deepEqual(loaded, ['file:///offline-direct.mp3']);
+});

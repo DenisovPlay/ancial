@@ -3,7 +3,6 @@
 import ZippyEmptyState from '../../components/zippy-empty-state';
 import { pulsePlaylistHref } from '../playlist/playlist-model';
 
-import { usePulsePageTint } from '../player/use-pulse-tint';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -30,7 +29,6 @@ import {
   PulseTrackRow,
   normalizeText,
   toNumber,
-  cn,
   type PulseArtistCardData,
   type PulsePlaylistCardData,
   type PulseTrack,
@@ -74,7 +72,6 @@ export default function PulseSearchContent() {
   const {
     currentCollectionId,
     currentSongId,
-    currentTrackObj,
     isPlaying,
     openAddToPlaylist,
     playGenlist,
@@ -82,7 +79,6 @@ export default function PulseSearchContent() {
     playPlaylist,
     playTrack,
   } = usePulsePlayer();
-  const pageTint = usePulsePageTint(currentTrackObj);
 
   const [artists, setArtists] = useState<PulseArtistCardData[]>([]);
   const artistsScrollRef = useDragScroll({ speed: 2 });
@@ -234,7 +230,7 @@ export default function PulseSearchContent() {
   );
 
   return (
-    <div className={cn("relative isolate flex flex-col items-center justify-center gap-3 pb-64 transition-colors duration-1000 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-b before:from-transparent before:via-black before:to-black lg:before:from-black", pageTint.className)} style={pageTint.style}>
+    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pb-64">
       <PulseHeader
         autoFocusSearch={searchParams.get('focus') === '1'}
         isAuthenticated={isAuthenticated}

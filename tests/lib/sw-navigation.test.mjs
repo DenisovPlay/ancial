@@ -243,3 +243,41 @@ test('hashed asset hits share one refresh and skip rewriting identical ETags', a
   assert.equal(writes, 0);
   assert.equal(deletes, 1);
 });
+
+test('cacheFirstImages skips opaque cached responses for CORS requests and upgrades cache', async () => {
+  const block = src.slice(src.indexOf('function cacheFirstImages'), src.indexOf('// За короткую серию'));
+  let stored = { type: 'opaque', status: 0, clone() { return this; } };
+  let fetches = 0;
+  let trimmed = 0;
+  const corsOk = { type: 'cors', status: 200, clone() { return this; } };
+  const cache = {
+    match: async () => stored,
+    put: async (_req, res) => { stored = res; },
+  };
+  const handler = new Function('caches', 'fetch', 'isCacheableResponse', 'trimImageCache', 'Response', `${block}; return cacheFirstImages;`)(
+    { open: async () => cache },
+    async () => { fetches += 1; return corsOk; },
+    (res) => Boolean(res && (res.status === 200 || res.status === 0)),
+    async () => { trimmed += 1; },
+    Response,
+  );
+  // First: no-cors request gets the cached opaque response without network.
+  let noCorsRes;
+  handler({
+    request: { url: 'https://i.ibb.co/Wvdnnjk7/600x600-1.jpg', mode: 'no-cors', cache: 'default' },
+    respondWith: (p) => { noCorsRes = p; },
+  }, 'images');
+  assert.equal((await noCorsRes).type, 'opaque');
+  assert.equal(fetches, 0);
+
+  // Second: CORS request bypasses opaque cache, fetches CORS 200, and upgrades the cache entry.
+  let corsRes;
+  handler({
+    request: { url: 'https://i.ibb.co/Wvdnnjk7/600x600-1.jpg', mode: 'cors', cache: 'default' },
+    respondWith: (p) => { corsRes = p; },
+  }, 'images');
+  assert.equal(await corsRes, corsOk);
+  assert.equal(fetches, 1);
+  assert.equal(trimmed, 1);
+  assert.equal(stored, corsOk);
+});

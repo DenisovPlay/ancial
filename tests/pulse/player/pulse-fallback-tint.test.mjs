@@ -98,3 +98,63 @@ test('mounted mini players and mobile page follow both fallback and visible CORS
     Object.assign(globalThis, saved);
   }
 });
+
+test('CORS fetch bypasses poisoned no-cors cache without hitting TrackCoverSample and keeps B&W covers neutral', async () => {
+  const { window } = new JSDOM('<div id="root"></div>', { url: 'https://zypo.cc/pulse' });
+  const saved = { window: globalThis.window, document: globalThis.document, Image: globalThis.Image, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT };
+  const requests = new Map();
+  const fetched = [];
+  const revoked = [];
+  class MockImage {
+    set src(value) { this.path = value; requests.set(value, (requests.get(value) ?? []).concat(this)); }
+  }
+  window.fetch = async (url, init) => {
+    fetched.push({ url, init });
+    return { ok: true, blob: async () => ({ size: 16 }) };
+  };
+  window.URL.createObjectURL = () => 'blob:https://zypo.cc/cover-1';
+  window.URL.revokeObjectURL = (value) => { revoked.push(value); };
+  Object.assign(globalThis, { window, document: window.document, Image: MockImage, IS_REACT_ACT_ENVIRONMENT: true });
+  let image;
+  window.HTMLCanvasElement.prototype.getContext = () => ({
+    drawImage: (value) => { image = value; },
+    getImageData: () => {
+      // Near-grayscale pixels (like a B&W album cover with 1-bit JPEG noise).
+      const pixel = image.path === 'blob:https://zypo.cc/cover-1' ? [45, 45, 46, 255] : [160, 40, 220, 255];
+      return { data: new Uint8ClampedArray(pixel) };
+    },
+  });
+  const root = createRoot(window.document.querySelector('#root'));
+  const now = () => window.document.querySelector('output').dataset;
+  try {
+    const colors = load('cover-color.ts', {
+      '../../lib/api-url': { apiUrl: (value) => value },
+      '../../lib/platform': { IS_NATIVE_APP: false },
+      '../../lib/image-hosts': { canOptimizeImage: () => false },
+    });
+    const { usePulseTint } = load('use-pulse-tint.ts', {
+      '../../lib/use-appearance': { useAppearanceMotion: () => ({ pulseColor: 'cover' }) },
+      '../mood-color': { getPulseMoodColor: () => 'pink' },
+      './cover-color': colors,
+      './player-utils': { FALLBACK_TRACK_IMAGE: '/img/pulse/track.png', getPlayerTrackArtwork: (track) => track.src },
+    });
+    function Surface({ src }) {
+      return React.createElement('output', { 'data-color': usePulseTint(src, null) });
+    }
+    const external = 'https://i.ibb.co/Wvdnnjk7/600x600-1.jpg';
+    await act(() => root.render(React.createElement(Surface, { src: external })));
+    await act(async () => { requests.get(external)[0].onerror(); });
+    assert.equal(fetched.length, 1);
+    assert.equal(fetched[0].url, external);
+    assert.equal(fetched[0].init.mode, 'cors');
+    assert.equal(fetched[0].init.cache, 'no-store');
+    await act(() => requests.get('blob:https://zypo.cc/cover-1')[0].onload());
+    assert.equal(requests.get('/api/V2/pulse/TrackCoverSample.php?src=' + encodeURIComponent(external)), undefined);
+    assert.deepEqual(revoked, ['blob:https://zypo.cc/cover-1']);
+    assert.match(now().color, /^hsl\(\d+ [0-5]% 34%\)$/);
+  } finally {
+    await act(() => root.unmount());
+    window.close();
+    Object.assign(globalThis, saved);
+  }
+});
