@@ -101,11 +101,11 @@ export default function LegalContent() {
               animate={{ opacity: 1, scale: 1 }}
               exit={smooth ? { opacity: 0, scale: 0.96 } : { opacity: 0 }}
               transition={{ duration: smooth ? 0.22 : 0, ease: [0.22, 1, 0.36, 1] }}
-              className="h-full"
+              className="h-full w-full"
             >
               <Link
                 href={`/about/legal/${doc.slug}`}
-                className="h-full rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 flex items-center gap-3 hover:bg-zinc-800/60 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer group"
+                className="h-full w-full rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 flex items-center gap-3 text-left hover:bg-zinc-800/60 active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer group"
               >
                 <span className="relative w-12 h-12 shrink-0 rounded-full bg-zinc-800 flex items-center justify-center">
                   <Icon name="IC-file" className="w-6 h-6 stroke-white fill-transparent" />
