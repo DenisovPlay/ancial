@@ -116,7 +116,7 @@ export default function NotificationsPage() {
 
   return (
     <div className="flex flex-col justify-center items-center gap-3 pb-3 w-full">
-      <div className="w-full max-w-3xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
+      <div className="w-full max-w-3xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-black z-[99]">
         <span className="flex-grow text-3xl font-extralight">{lang?.notif || 'Уведомления'}</span>
         <button
           type="button"
