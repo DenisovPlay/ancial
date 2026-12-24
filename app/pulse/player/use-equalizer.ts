@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cache } from '../../lib/cache.ts';
 import { getAppPlatform, IS_NATIVE_APP } from '../../lib/platform';
+import { connectAndroidEqualizer, supportsAndroidWebEqualizer } from './android-web-equalizer';
 
 export function isNativeIosEqualizer() {
   return IS_NATIVE_APP && getAppPlatform() === 'ios';
@@ -11,7 +12,7 @@ export function isNativeIosEqualizer() {
 
 type NativeEqTarget = { setEqBands?: (gains: number[]) => void };
 
-const EQ_BANDS = [60, 230, 910, 3600, 14000];
+export const EQ_BANDS = [60, 230, 910, 3600, 14000];
 
 type WebkitAudioWindow = Window & typeof globalThis & {
   webkitAudioContext?: typeof AudioContext;
@@ -28,7 +29,7 @@ function hasCoarsePointer() {
 }
 
 export function shouldDisableWebAudioForDevice() {
-  if (isNativeIosEqualizer()) return false;
+  if (isNativeIosEqualizer() || supportsAndroidWebEqualizer()) return false;
   if (typeof navigator === 'undefined') return false;
 
   const userAgent = navigator.userAgent || '';
@@ -43,7 +44,9 @@ function readSavedEqGains() {
 
   try {
     const parsed = cache.get<number[]>('pulse-eq-bands');
-    if (Array.isArray(parsed) && parsed.length === EQ_BANDS.length) return parsed;
+    if (Array.isArray(parsed) && parsed.length === EQ_BANDS.length) {
+      return parsed.map((gain) => Number.isFinite(gain) ? Math.min(12, Math.max(-12, gain)) : 0);
+    }
   } catch {
     // Fall back to flat EQ.
   }
@@ -67,14 +70,24 @@ const graphByElement = new WeakMap<HTMLAudioElement, WebAudioGraph>();
 
 export function useEqualizer(audioRef: React.RefObject<HTMLAudioElement | null>) {
   const audioContextRef = useRef<AudioContext | null>(null);
-  const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const androidGraphRef = useRef<ReturnType<typeof connectAndroidEqualizer> | null>(null);
   const filtersRef = useRef<BiquadFilterNode[]>([]);
   const [eqGains, setEqGains] = useState<number[]>(readSavedEqGains);
   const gainsRef = useRef(eqGains);
 
-  useEffect(() => {
-    gainsRef.current = eqGains;
-  }, [eqGains]);
+  const hasActiveEq = useCallback(() => gainsRef.current.some((gain) => gain !== 0), []);
+
+  const releaseAndroidGraph = useCallback(() => {
+    const graph = androidGraphRef.current;
+    if (!graph) return;
+    graph.disconnect();
+    androidGraphRef.current = null;
+    if (audioContextRef.current?.state !== 'closed') {
+      void audioContextRef.current?.close().catch(() => {});
+    }
+    audioContextRef.current = null;
+    filtersRef.current = [];
+  }, []);
 
   const initWebAudio = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -83,16 +96,18 @@ export function useEqualizer(audioRef: React.RefObject<HTMLAudioElement | null>)
       return;
     }
     if (shouldDisableWebAudioForDevice()) return;
+    if (audioContextRef.current?.state === 'closed') releaseAndroidGraph();
     if (!audioRef.current || audioContextRef.current) return;
 
     const element = audioRef.current;
+    const android = supportsAndroidWebEqualizer();
+    if (android && !hasActiveEq()) return;
 
     // Элемент уже подключён (ремаунт провайдера) — переиспользуем граф вместо
     // повторного createMediaElementSource, который бы бросил InvalidStateError.
     const existingGraph = graphByElement.get(element);
     if (existingGraph) {
       audioContextRef.current = existingGraph.context;
-      sourceNodeRef.current = existingGraph.source;
       filtersRef.current = existingGraph.filters;
       existingGraph.filters.forEach((filter, index) => {
         filter.gain.value = gainsRef.current[index] ?? 0;
@@ -100,14 +115,15 @@ export function useEqualizer(audioRef: React.RefObject<HTMLAudioElement | null>)
       return;
     }
 
+    let audioContext: AudioContext | undefined;
     try {
       const AudioContextConstructor = window.AudioContext || (window as WebkitAudioWindow).webkitAudioContext;
       if (!AudioContextConstructor) return;
 
-      const audioContext = new AudioContextConstructor();
-      const source = audioContext.createMediaElementSource(element);
+      const context = new AudioContextConstructor();
+      audioContext = context;
       const filters = EQ_BANDS.map((frequency, index) => {
-        const filter = audioContext.createBiquadFilter();
+        const filter = context.createBiquadFilter();
         filter.type = index === 0 ? 'lowshelf' : index === EQ_BANDS.length - 1 ? 'highshelf' : 'peaking';
         filter.frequency.value = frequency;
         filter.gain.value = gainsRef.current[index];
@@ -115,58 +131,78 @@ export function useEqualizer(audioRef: React.RefObject<HTMLAudioElement | null>)
         return filter;
       });
 
-      audioContextRef.current = audioContext;
-      sourceNodeRef.current = source;
-      filtersRef.current = filters;
-      source.connect(filters[0]);
       filters.slice(0, -1).forEach((filter, index) => filter.connect(filters[index + 1]));
-      filters[filters.length - 1].connect(audioContext.destination);
-      graphByElement.set(element, { context: audioContext, filters, source });
+      const lastFilter = filters[filters.length - 1];
+      if (android) {
+        const output = context.createGain();
+        output.gain.value = 0;
+        lastFilter.connect(output).connect(context.destination);
+        const graph = connectAndroidEqualizer(element, context, filters[0], output);
+        graph.setEnabled(true);
+        androidGraphRef.current = graph;
+      } else {
+        lastFilter.connect(context.destination);
+        const source = context.createMediaElementSource(element);
+        source.connect(filters[0]);
+        graphByElement.set(element, { context, filters, source });
+      }
+      audioContextRef.current = context;
+      filtersRef.current = filters;
     } catch (error) {
+      void audioContext?.close().catch(() => {});
       console.warn('Failed to initialize Web Audio API', error);
     }
-  }, [audioRef]);
+  }, [audioRef, hasActiveEq, releaseAndroidGraph]);
 
-  const changeEqGain = useCallback((index: number, nextGain: number) => {
-    setEqGains((previous) => {
-      const next = [...previous];
-      next[index] = nextGain;
-      cache.set('pulse-eq-bands', next, { category: 'pulse' });
-      if (isNativeIosEqualizer()) {
-        (audioRef.current as NativeEqTarget | null)?.setEqBands?.(next);
-      }
-      return next;
-    });
-    if (filtersRef.current[index]) filtersRef.current[index].gain.value = nextGain;
-  }, [audioRef]);
+  const resumeWebAudio = useCallback(() => {
+    const context = audioContextRef.current;
+    if (context && context.state !== 'running' && context.state !== 'closed') {
+      void context.resume().catch((error: unknown) => console.warn('Pulse audio context could not resume', error));
+    }
+  }, []);
 
-  const resetEqGains = useCallback(() => {
-    const next = EQ_BANDS.map(() => 0);
+  const applyEqGains = useCallback((next: number[]) => {
+    gainsRef.current = next;
     setEqGains(next);
     cache.set('pulse-eq-bands', next, { category: 'pulse' });
     if (isNativeIosEqualizer()) {
       (audioRef.current as NativeEqTarget | null)?.setEqBands?.(next);
+      return;
     }
-    filtersRef.current.forEach((filter) => { filter.gain.value = 0; });
-  }, [audioRef]);
-
-  // Граф намеренно не разбирается при размонтировании: он принадлежит аудио-элементу,
-  // а не хуку. Disconnect или close() здесь сделали бы элемент немым навсегда — отключить
-  // его от контекста уже нельзя, а новый контекст к нему подключить не даст браузер.
-
-  const resumeWebAudio = useCallback(() => {
-    if (audioContextRef.current?.state === 'suspended') {
-      void audioContextRef.current.resume();
+    if (supportsAndroidWebEqualizer()) {
+      if (hasActiveEq()) {
+        initWebAudio();
+        resumeWebAudio();
+      } else {
+        releaseAndroidGraph();
+      }
     }
-  }, []);
+    filtersRef.current.forEach((filter, index) => { filter.gain.value = next[index]; });
+  }, [audioRef, hasActiveEq, initWebAudio, releaseAndroidGraph, resumeWebAudio]);
 
-  /**
-   * Есть ли смысл вообще поднимать граф. Пока полосы на нуле, WebAudio не даёт ничего,
-   * зато делает звук заложником аудио-контекста: тот может умереть ("error from the audio
-   * device or the WebAudio renderer"), а отвязать элемент обратно уже нельзя — выйдет
-   * полная тишина. Поэтому по умолчанию играем напрямую в динамики.
-   */
-  const hasActiveEq = useCallback(() => gainsRef.current.some((gain) => gain !== 0), []);
+  const changeEqGain = useCallback((index: number, nextGain: number) => {
+    const next = [...gainsRef.current];
+    next[index] = nextGain;
+    applyEqGains(next);
+  }, [applyEqGains]);
 
+  const resetEqGains = useCallback(() => {
+    applyEqGains(EQ_BANDS.map(() => 0));
+  }, [applyEqGains]);
+
+  useEffect(() => {
+    if (!supportsAndroidWebEqualizer()) return;
+    const resumeOnReturn = () => {
+      if (!document.hidden && hasActiveEq() && !audioRef.current?.paused) resumeWebAudio();
+    };
+    document.addEventListener('visibilitychange', resumeOnReturn);
+    return () => {
+      document.removeEventListener('visibilitychange', resumeOnReturn);
+      releaseAndroidGraph();
+    };
+  }, [audioRef, hasActiveEq, releaseAndroidGraph, resumeWebAudio]);
+
+  // Граф ПК принадлежит самому элементу: после createMediaElementSource()
+  // закрытие контекста навсегда отключило бы выход этого элемента.
   return { changeEqGain, eqGains, hasActiveEq, initWebAudio, resetEqGains, resumeWebAudio };
 }

@@ -133,7 +133,6 @@ export type PulsePlayerFullProps = {
 
   // Controls
   canUseEqualizer: boolean;
-  isMobileDevice: boolean;
   offlineSaveStatus: 'already' | 'error' | 'idle' | 'saved' | 'saving';
   lang: Record<string, string> | null;
 
@@ -231,7 +230,6 @@ export function PulsePlayerFull({
   canOpenAlbum,
 
   canUseEqualizer,
-  isMobileDevice,
   offlineSaveStatus,
   lang,
 
@@ -623,8 +621,7 @@ export function PulsePlayerFull({
                           : (lang?.pulse_save_offline || 'Сохранить офлайн')}
                     </DropdownItem>
                   ) : null}
-                  {/* На телефоне эквалайзера в меню нет. */}
-                  {canUseEqualizer && !isMobileDevice ? (
+                  {canUseEqualizer ? (
                     <DropdownItem onClick={onOpenEqualizer} icon="IC-equalizer">
                       {lang?.pulse_equalizer || 'Эквалайзер'}
                     </DropdownItem>

@@ -362,7 +362,6 @@ export function PulsePlayerEngine({ publish }: {
     return likedSongIdsRef.current.includes(currentSongIdRef.current);
   };
   const [isEqualizerOpen, setIsEqualizerOpen] = useState(false);
-  const [isMobileDevice, setIsMobileDevice] = useState(false);
   const [canUseEqualizer, setCanUseEqualizer] = useState(false);
 
   useEffect(() => () => {
@@ -372,14 +371,8 @@ export function PulsePlayerEngine({ publish }: {
   }, []);
 
   useEffect(() => {
-    // Определение устройства при монтировании: сеттлеры здесь — источник правды
-    // (navigator недоступен на сервере, начальный useState(false) не знает платформу).
-    if (typeof navigator !== 'undefined') {
-      const isMobile = shouldDisableWebAudioForDevice();
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsMobileDevice(isMobile);
-      setCanUseEqualizer(!isMobile);
-    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- возможность EQ определяет браузер после гидратации
+    setCanUseEqualizer(!shouldDisableWebAudioForDevice());
   }, []);
 
   const [isVisible, setIsVisible] = useState(false);
@@ -3591,7 +3584,6 @@ export function PulsePlayerEngine({ publish }: {
             canOpenAlbum={isRadioMode || Boolean(normalizeText(String(currentTrack?.albumid ?? '')))}
 
             canUseEqualizer={canUseEqualizer}
-            isMobileDevice={isMobileDevice}
             offlineSaveStatus={offlineSaveStatus}
             lang={lang}
 
@@ -3708,7 +3700,6 @@ export function PulsePlayerEngine({ publish }: {
             onLike={() => { void likeCurrentSong(); }}
             onNext={() => { void nextTrack(); }}
             onOpenEqualizer={() => {
-              // Открыли эквалайзер — с этого момента граф нужен.
               initWebAudio();
               resumeWebAudio();
               setIsEqualizerOpen(true);

@@ -2,8 +2,7 @@
 
 import { PulseRangeTrack } from './pulse-range-track';
 import { PulseModal } from '../pulse-modal';
-
-const EQ_BANDS = [60, 230, 910, 3600, 14000];
+import { EQ_BANDS } from './use-equalizer';
 
 type PulseEqualizerModalProps = {
   isOpen: boolean;
