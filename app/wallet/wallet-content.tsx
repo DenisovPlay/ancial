@@ -177,13 +177,13 @@ export default function WalletContent() {
     if (!hasAccounts || (error && !isNoAccountsError)) return null;
     return (
       <div className="hidden flex-nowrap items-center gap-3 lg:flex">
-        <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+        <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
           <Icon name="IC-send" className="fill-white w-5 h-5 inline" /> {strings.send}
         </button>
-        <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+        <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
           <Icon name="IC-send" className="fill-white w-5 h-5 inline rotate-180" /> {strings.receive}
         </button>
-        <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+        <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
           <Icon name="IC-topup" className="fill-white w-5 h-5 inline" /> {strings.deposit}
         </button>
       </div>
@@ -812,10 +812,10 @@ export default function WalletContent() {
 
               {/* Mobile quick actions (hidden on lg) */}
               <div className="flex flex-col gap-3 h-24 lg:hidden sticky left-0 z-[5]">
-                <button onClick={() => handleTopage('/wallet/qr')} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] lg:hidden cursor-pointer border border-zinc-600/30 shrink-0 flex items-center justify-center text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white hover:shadow active:scale-95 transition-[backdrop-filter,background-color,box-shadow,color,scale,transform] ease-[ease] duration-300 rounded-3xl" style={{ width: 42, height: 42 }}>
+                <button onClick={() => handleTopage('/wallet/qr')} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] lg:hidden cursor-pointer border border-zinc-600/30 shrink-0 flex items-center justify-center text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white hover:shadow active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,box-shadow,color,scale,transform] ease-[ease] duration-300 rounded-3xl" style={{ width: 42, height: 42 }}>
                   <Icon name="IC-qr-scanner" className="fill-white w-7 h-7 inline" />
                 </button>
-                <button onClick={() => { }} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] lg:hidden cursor-pointer border border-zinc-600/30 shrink-0 flex items-center justify-center text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white hover:shadow active:scale-95 transition-[backdrop-filter,background-color,box-shadow,color,scale,transform] ease-[ease] duration-300 rounded-3xl" style={{ width: 42, height: 42 }} aria-label="Blockchain explorer">
+                <button onClick={() => { }} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] lg:hidden cursor-pointer border border-zinc-600/30 shrink-0 flex items-center justify-center text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white hover:shadow active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,box-shadow,color,scale,transform] ease-[ease] duration-300 rounded-3xl" style={{ width: 42, height: 42 }} aria-label="Blockchain explorer">
                   <Icon name="IC-poll" className="fill-white w-7 h-7 inline" />
                 </button>
               </div>
@@ -846,13 +846,13 @@ export default function WalletContent() {
 
           {/* QUICK_ACTIONS Mobile */}
           <div className="sticky pt-3 flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 w-full max-w-screen-2xl transition ease-[ease] duration-300 lg:hidden shrink-0 z-[99]" style={{ top: '48px' }}>
-            <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+            <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
               <Icon name="IC-send" className="fill-white w-5 h-5 inline" /> {strings.send}
             </button>
-            <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+            <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
               <Icon name="IC-send" className="fill-white w-5 h-5 inline rotate-180" /> {strings.receive}
             </button>
-            <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+            <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
               <Icon name="IC-topup" className="fill-white w-5 h-5 inline" /> {strings.deposit}
             </button>
           </div>

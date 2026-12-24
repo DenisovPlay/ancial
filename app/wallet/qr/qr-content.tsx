@@ -654,7 +654,7 @@ export default function QRContent() {
               <button
                 onClick={handleToggleFlash}
                 disabled={!flashSupported}
-                className={`flex-1 flex items-center justify-center gap-3 p-3 border border-zinc-600/30 rounded-3xl glass-panel [--glass-blur:16px] transition-[backdrop-filter,background-color,color,scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] duration-300 ${flashEnabled
+                className={`flex-1 flex items-center justify-center gap-3 p-3 border border-zinc-600/30 rounded-3xl glass-panel [--glass-blur:16px] transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] duration-300 ${flashEnabled
                   ? '[--glass-tint:var(--color-zinc-200)] [--glass-alpha:1] text-zinc-800 shadow'
                   : '[--glass-alpha:0.4] text-zinc-300'
                   } ${flashSupported
@@ -669,7 +669,7 @@ export default function QRContent() {
               </button>
               <button
                 onClick={handleSwitchCamera}
-                className="glass-panel [--glass-alpha:0.4] [--glass-blur:16px] flex-grow flex items-center justify-center gap-3 p-3 border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-zinc-300 hover:text-white rounded-3xl cursor-pointer active:scale-95 transition-[backdrop-filter,background-color,color,scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] duration-300"
+                className="glass-panel [--glass-alpha:0.4] [--glass-blur:16px] flex-grow flex items-center justify-center gap-3 p-3 border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-zinc-300 hover:text-white rounded-3xl cursor-pointer active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] duration-300"
               >
                 <Icon name="IC-camera-switch" className="w-5 h-5 fill-none stroke-current" />
                 <span className="font-bold">{strings.camera}</span>
@@ -714,7 +714,7 @@ export default function QRContent() {
             {/* Rescan Button */}
             <button
               onClick={resetScanner}
-              className="glass-panel [--glass-alpha:0.4] [--glass-blur:16px] w-full p-3 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-white font-bold rounded-3xl active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 border border-zinc-700/30"
+              className="glass-panel [--glass-alpha:0.4] [--glass-blur:16px] w-full p-3 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-white font-bold rounded-3xl active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,scale,transform] ease-[ease] duration-300 border border-zinc-700/30"
             >
               {strings.scanagain}
             </button>

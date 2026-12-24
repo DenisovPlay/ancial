@@ -226,7 +226,7 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
       >
         {/* Кнопка закрытия для ПК / десктопа */}
         <button
-          className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.8] [--glass-blur:8px] hidden sm:flex absolute top-3 right-3 z-50 p-2 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] text-zinc-300 hover:text-white rounded-full cursor-pointer active:scale-95 border border-zinc-600/30 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 shadow-md"
+          className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.8] [--glass-blur:8px] hidden sm:flex absolute top-3 right-3 z-50 p-2 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] text-zinc-300 hover:text-white rounded-full cursor-pointer active:scale-95 border border-zinc-600/30 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 shadow-md"
           onClick={handleModalClose}
           type="button"
           aria-label={lang?.close ?? 'Закрыть'}

@@ -40,7 +40,7 @@ export default function GameImagePicker({ name, label, src, shape, required }: P
       {image ? (
         <>
           <AppImage src={image} alt="" width={shape === 'banner' ? 768 : 224} height={shape === 'game' ? 288 : 224} className="size-full object-cover" />
-          <span className="glass-panel absolute inset-0 flex items-center justify-center opacity-0 transition-[backdrop-filter,background-color,opacity] ease-[ease] duration-300 [--glass-alpha:0.6] [--glass-blur:4px] [--glass-tint:var(--color-black)] group-focus-within:opacity-100 group-hover:opacity-100">
+          <span className="glass-panel absolute inset-0 flex items-center justify-center opacity-0 transition-[var(--glass-filter-transition,backdrop-filter),background-color,opacity] ease-[ease] duration-300 [--glass-alpha:0.6] [--glass-blur:4px] [--glass-tint:var(--color-black)] group-focus-within:opacity-100 group-hover:opacity-100">
             <span className="rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-white">
               {shape === 'logo' ? label : lang?.replacetrackcover}
             </span>

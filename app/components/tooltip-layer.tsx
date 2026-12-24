@@ -55,6 +55,7 @@ export default function TooltipLayer() {
     let hiddenAt = 0;
 
     const hide = () => {
+      if (!current && !visible) return;
       window.clearTimeout(timer);
       if (visible) hiddenAt = performance.now();
       visible = false;
@@ -102,7 +103,7 @@ export default function TooltipLayer() {
     document.addEventListener('pointerover', onPointerOver);
     document.addEventListener('pointerout', onPointerOut);
     document.addEventListener('pointerdown', hide, true);
-    document.addEventListener('scroll', hide, true);
+    document.addEventListener('scroll', hide, { capture: true, passive: true });
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', hide);
     document.addEventListener('keydown', onKeyDown);

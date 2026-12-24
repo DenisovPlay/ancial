@@ -42,6 +42,7 @@
 @property --glass-blur { syntax: '*'; inherits: false; }
 @property --glass-alpha { syntax: '*'; inherits: false; }
 @property --glass-sat { syntax: '*'; inherits: false; }
+@property --glass-hue-filter { syntax: '*'; inherits: false; }
 @property --glass-tint { syntax: '*'; inherits: false; }
 
 :root {
@@ -96,22 +97,31 @@
 /* модалки, шторки, плавающие карточки и чипы поверх медиа */
 @utility glass-panel {
   background-color: color-mix(in oklab, var(--glass-tint, var(--color-zinc-900)) calc(clamp(0, calc(1 - (1 - var(--glass-alpha, 0.5)) * var(--glass-panel-clarity-k)), 1) * 100%), transparent);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 12px) * var(--glass-panel-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-panel-sat-k))) hue-rotate(var(--glass-hue, 0deg));
-  backdrop-filter: blur(calc(var(--glass-blur, 12px) * var(--glass-panel-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-panel-sat-k))) hue-rotate(var(--glass-hue, 0deg));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 12px) * var(--glass-panel-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-panel-sat-k))) var(--glass-hue-filter, );
+  backdrop-filter: blur(calc(var(--glass-blur, 12px) * var(--glass-panel-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-panel-sat-k))) var(--glass-hue-filter, );
 }
 
 /* затемнение под модалками и полноэкранными слоями */
 /* Keep the label visible through the pressed thumb even when glass forces opaque backgrounds. */
 :root[data-glass='off'] .liquid-segmented-thumb[data-pressed='true'] {
   background-color: rgb(255 255 255 / 0.08);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 @utility glass-overlay {
   background-color: color-mix(in oklab, var(--glass-tint, var(--color-zinc-950)) calc(clamp(0, calc(1 - (1 - var(--glass-alpha, 0.8)) * var(--glass-overlay-clarity-k)), 1) * 100%), transparent);
   -webkit-backdrop-filter: blur(calc(var(--glass-blur, 8px) * var(--glass-overlay-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-overlay-sat-k)));
   backdrop-filter: blur(calc(var(--glass-blur, 8px) * var(--glass-overlay-blur-k))) saturate(calc(1 + (var(--glass-sat, 1) - 1) * var(--glass-overlay-sat-k)));
+}
+
+/* none убирает проход композитора, в отличие от blur(0px) saturate(1). */
+:root[data-glass='off'] :is(.glass-nav, .glass-menu, .glass-tooltip, .glass-input, .glass-panel, .glass-overlay, .notion-block-toolbar) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Сохраняем остальные свойства в transition-property. */
+:root[data-glass='off'] {
+  --glass-filter-transition: --glass-filter-disabled;
 }
 
 /* Длинные ленты и чаты: браузер не раскладывает и не рисует то, что далеко за экраном.
@@ -130,8 +140,21 @@
 /* Размытое «свечение» под обложкой — отдельный слой с blur-фильтром. В облегчённом стекле и без
    стекла (в т.ч. «Авто» на Android) его не рисуем: обложка и раскладка остаются прежними. */
 :root[data-glass='lite'] .cover-glow,
-:root[data-glass='off'] .cover-glow {
+:root[data-glass='off'] :is(.cover-glow, .apps-featured-cover) {
   display: none;
+}
+
+:root[data-glass='off'] .friends-self-glow {
+  filter: none;
+  background-image: radial-gradient(ellipse at bottom, color-mix(in oklab, var(--color-lime-500) 16%, transparent), transparent 72%);
+}
+
+:root[data-glass='off'] .apps-featured-glow {
+  background-image: radial-gradient(ellipse at right, var(--color-zinc-700), transparent 75%);
+}
+
+:root[data-device-tier='low'][data-glass='off'] .account-badge-glow {
+  filter: none;
 }
 
 body {
@@ -944,8 +967,16 @@ html[data-motion-lyrics='lines'] .pulse-lyric-line.is-active .pulse-lyric-word {
   }
 }
 
+@keyframes img-reveal-opacity {
+  from { opacity: 0; }
+}
+
 .img-reveal {
-  animation: img-reveal 500ms ease-out;
+  animation: var(--img-reveal-animation, img-reveal) 500ms ease-out;
+}
+
+:root[data-glass='off'] {
+  --img-reveal-animation: img-reveal-opacity;
 }
 
 /* Не загрузилась: вместо «битой» иконки браузера — подложка с иконкой картинки (src = прозрачный пиксель). */

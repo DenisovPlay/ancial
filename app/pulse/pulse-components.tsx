@@ -898,7 +898,7 @@ export const PulseTrackRow = React.memo(function PulseTrackRow({
         ) : null}
 
         {isTrackExplicit(track) ? (
-          <div className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-blur:8px] [--glass-sat:2] group absolute -bottom-1.5 -right-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-zinc-600/30 p-1 text-xs text-white transition-[backdrop-filter,background-color,opacity,width] ease-[ease] duration-300 group-hover:duration-300 group-hover:w-7">
+          <div className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-blur:8px] [--glass-sat:2] group absolute -bottom-1.5 -right-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-zinc-600/30 p-1 text-xs text-white transition-[var(--glass-filter-transition,backdrop-filter),background-color,opacity,width] ease-[ease] duration-300 group-hover:duration-300 group-hover:w-7">
             <div className="relative flex items-center justify-center">
               <span className="group-hover:opacity-0 transition-opacity ease-[ease] duration-300">E</span>
               <span className="absolute opacity-0 group-hover:opacity-100 transition-opacity ease-[ease] duration-300">18+</span>

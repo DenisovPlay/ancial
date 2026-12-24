@@ -209,7 +209,7 @@ function FriendRow({
   return (
     <div id={`friend_${friend.id}`} className="group relative flex items-center justify-between hover:bg-zinc-800 transition-[background-color,border-radius,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95 active:rounded-3xl">
       {isSelf && (
-        <div className="pointer-events-none absolute inset-x-0 w-[50%] h-[50%] left-[25%] bottom-[0%] blur-3xl rounded-full bg-gradient-to-t from-lime-500/20 to-transparent z-[-1]"></div>
+        <div className="pointer-events-none absolute inset-x-0 w-[50%] h-[50%] left-[25%] bottom-[0%] friends-self-glow blur-3xl rounded-full bg-gradient-to-t from-lime-500/20 to-transparent z-[-1]"></div>
       )}
       <Link
         href={profileHref(friend)}

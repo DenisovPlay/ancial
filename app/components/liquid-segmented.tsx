@@ -298,8 +298,8 @@ export function LiquidSegmented<T extends string>({
           className={cn(
             'liquid-segmented-thumb glass-panel pointer-events-none absolute top-1 bottom-1 rounded-full border transition-[background-color,border-color,box-shadow] duration-200 ease-out',
             isPressed
-              ? 'z-20 [--glass-tint:var(--color-white)] [--glass-alpha:0.08] [--glass-blur:0.75px] [--glass-sat:3.2] [--glass-hue:18deg] border-zinc-400/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_16px_rgba(0,0,0,0.35)]'
-              : 'z-0 [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.95] [--glass-blur:0px] [--glass-sat:1] [--glass-hue:0deg] border-zinc-600/30',
+              ? 'z-20 [--glass-tint:var(--color-white)] [--glass-alpha:0.08] [--glass-blur:0.75px] [--glass-sat:3.2] [--glass-hue-filter:hue-rotate(18deg)] border-zinc-400/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_16px_rgba(0,0,0,0.35)]'
+              : 'z-0 [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.95] [--glass-blur:0px] [--glass-sat:1] border-zinc-600/30',
           )}
         />
       )}

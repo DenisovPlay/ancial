@@ -1,5 +1,6 @@
 package cc.zypo.app;
 
+import android.view.View;
 import android.webkit.WebView;
 
 import androidx.webkit.WebSettingsCompat;
@@ -25,7 +26,15 @@ public class ZypoWebViewPlugin extends Plugin {
     @Override
     public void load() {
         WebView webView = getBridge().getWebView();
-        if (webView == null || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+        if (webView == null) {
+            return;
+        }
+        // Растяжение WebView на краю прокрутки захватывает и фиксированные панели.
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        if (getBridge().getServerUrl() == null) {
+            getBridge().setWebViewClient(new ZypoWebViewClient(getBridge()));
+        }
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
             return;
         }
         WebSettingsCompat.setWebAuthenticationSupport(

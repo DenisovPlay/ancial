@@ -179,7 +179,7 @@ HTML отдаётся с `Cache-Control: no-store` (правило `headers()` �
   - **Pulse:** `app/pulse/layout.tsx` + `app/pulse/pulse-search-shell.tsx` + `app/pulse/pulse-header.tsx` (`usePulseHeaderSearch`, `usePulseHeaderSlot`).
   - **ZYNT:** `app/apps/layout.tsx` + `app/apps/zynt-header-shell.tsx` (`useZyntHeaderSearch`; `/apps/overlay/*` и `/apps/included/*` вне оболочки).
   - **Кошелёк (`/wallet/*`):** `app/wallet/layout.tsx` + `app/wallet/wallet-header-shell.tsx` (`useWalletHeaderSlot`, `useWalletHeaderTitle`, `useWalletHeaderHidden`; встроенная форма `/wallet/form?embeded=1` вне оболочки, у `/wallet/history` и `/wallet/qr` стрелка назад только на `lg+`).
-  - **Настройки и «О Zypo» (`/settings/*`, `/about/*`):** `app/settings/settings-header-shell.tsx` (`useSettingsHeaderAside`), монтируется в `app/template.tsx` под общим `animationKey = 'settings'`, чтобы хедер не перемонтировался и плавно менял ширину (`max-w-3xl` ↔ `max-w-4xl`) при переходе между настройками, `/about`, `/about/legal`, `/about/guides` и `/about/contacts`.
+  - **Настройки и «О Zypo» (`/settings/*`, `/about/*`):** `app/settings/settings-header-shell.tsx` (`useSettingsHeaderAside`) монтируется в `MainContent` выше `app/template.tsx`. Next перемонтирует шаблон при смене корневого сегмента, поэтому только содержимое страницы находится под шаблоном, а шапка сохраняет DOM и плавно меняет ширину (`max-w-3xl` ↔ `max-w-4xl`).
   - **Creators:** `app/creators/creators-shell.tsx`.
   - **Лента (`/feed/*`):** `app/feed/layout.tsx` + `app/feed/feed-header-shell.tsx` (`useFeedHeaderAside`, `useFeedHeaderBadge`, `useFeedHeaderBack`).
   - **Списки (Друзья/Сообщества):** `app/components/section-list-header.tsx` (`/friends`, `/groups`).

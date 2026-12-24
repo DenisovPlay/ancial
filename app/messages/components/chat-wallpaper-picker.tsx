@@ -237,7 +237,7 @@ export default function ChatWallpaperPicker({
           type="button"
           onClick={() => void handleDone()}
           disabled={busy}
-          className="glass-panel [--glass-tint:var(--color-purple-600)] [--glass-alpha:0.45] [--glass-sat:2] flex shrink-0 cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2 text-sm font-semibold text-white shadow transition-[backdrop-filter,background-color,opacity,scale,transform] ease-[ease] duration-300 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.75] active:scale-95 disabled:opacity-60"
+          className="glass-panel [--glass-tint:var(--color-purple-600)] [--glass-alpha:0.45] [--glass-sat:2] flex shrink-0 cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2 text-sm font-semibold text-white shadow transition-[var(--glass-filter-transition,backdrop-filter),background-color,opacity,scale,transform] ease-[ease] duration-300 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.75] active:scale-95 disabled:opacity-60"
         >
           {busy ? <Icon name="IC-loader" className="h-4 w-4 animate-spin fill-white" /> : null}
           <span>{lang?.done || 'Готово'}</span>

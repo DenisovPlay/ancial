@@ -7,6 +7,14 @@
   --drift: -1;
 }
 
+.snow[data-paused] span {
+  animation-play-state: paused;
+}
+
+:global(:root[data-device-tier='low']) .snow span:nth-child(n + 9) {
+  display: none;
+}
+
 @keyframes fall {
   0% { transform: translate3d(0, 0, 0); }
   30% { transform: translate3d(calc(14px * var(--drift, 1)), 31dvh, 0); }

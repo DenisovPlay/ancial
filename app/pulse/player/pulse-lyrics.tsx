@@ -3,6 +3,8 @@
 import React, { type CSSProperties, useEffect, useRef } from 'react';
 import { normalizeText } from './player-utils';
 import { cn } from '../../lib/cn';
+import { observeVisibleElement } from '../../lib/observe-visible-element';
+import { useAppearanceMotion } from '../../lib/use-appearance';
 import type { LyricsLine, LyricsWord } from '../../lib/lrc';
 
 /**
@@ -178,78 +180,87 @@ function renderLyricWords(text: string, words: LyricsWord[] | undefined, lineTim
 }
 
 /**
- * Собственные часы текста: rAF крутится только пока компонент смонтирован и трек играет.
- * React перерисовывается лишь при смене строки, прогресс внутри строки пишется в CSS-переменную.
+ * В видимой панели: rAF для заливки слов или таймер для смены строк.
+ * React обновляется только при смене активной строки.
  */
 function useActiveLyric<T extends HTMLElement>(
   audioRef: React.RefObject<PulseLyricsClock | null>,
   lines: PulseLyricsLine[],
+  viewportRef: React.RefObject<HTMLElement | null>,
+  leaving: boolean,
   initialIndex = -1,
 ) {
+  const { lyrics } = useAppearanceMotion();
+  const wordFill = lyrics === 'words';
   const [activeIndex, setActiveIndex] = React.useState(initialIndex);
   const activeLineRef = useRef<T | null>(null);
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || lines.length === 0) return undefined;
+    const viewport = viewportRef.current;
+    if (!audio || !viewport || leaving || lines.length === 0) return;
 
-    let loopFrame: number | null = null;
-    let onceFrame: number | null = null;
+    let visible = false;
+    let frame: number | null = null;
+    let timer: number | null = null;
     let lastIndex = Number.NaN;
 
     const sync = () => {
-      const { activeIndex: nextIndex, progress } = getActiveLyricState(lines, audio.currentTime);
+      const currentTime = audio.currentTime;
+      const { activeIndex: nextIndex, progress } = getActiveLyricState(lines, currentTime);
       const changed = nextIndex !== lastIndex;
       if (changed) {
         lastIndex = nextIndex;
         setActiveIndex(nextIndex);
       }
-      activeLineRef.current?.style.setProperty('--lyric-p', progress.toFixed(4));
-      return changed;
+      if (wordFill) activeLineRef.current?.style.setProperty('--lyric-p', progress.toFixed(4));
+      return { changed, untilNextLine: ((lines[nextIndex + 1]?.time ?? Infinity) - currentTime) * 1000 };
     };
 
-    const startLoop = () => {
-      if (loopFrame !== null) return;
-      loopFrame = requestAnimationFrame(function tick() {
-        sync();
-        loopFrame = requestAnimationFrame(tick);
-      });
+    const cancel = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      if (timer !== null) window.clearTimeout(timer);
+      frame = null;
+      timer = null;
     };
 
-    const stopLoop = () => {
-      if (loopFrame === null) return;
-      cancelAnimationFrame(loopFrame);
-      loopFrame = null;
+    const tick = () => {
+      frame = null;
+      timer = null;
+      if (!visible || document.hidden) return;
+      const { changed, untilNextLine } = sync();
+      if (wordFill) {
+        // На паузе нужен ещё кадр, если React только что переставил ref на новую строку.
+        if (!audio.paused || changed) frame = requestAnimationFrame(tick);
+      } else if (!audio.paused) {
+        // Проверяем часы периодически даже вдали от границы (буферизация, другой темп или удалённый плеер).
+        timer = window.setTimeout(tick, clamp(untilNextLine, 16, 200));
+      }
     };
 
-    // На паузе: разовая синхронизация; сменилась строка — ещё кадр, когда ref уже на новой строке.
-    const syncWhilePaused = () => {
-      if (onceFrame !== null) return;
-      onceFrame = requestAnimationFrame(function once() {
-        onceFrame = null;
-        if (sync()) onceFrame = requestAnimationFrame(once);
-      });
+    const refresh = () => {
+      cancel();
+      if (!visible || document.hidden) return;
+      if (wordFill) frame = requestAnimationFrame(tick);
+      else timer = window.setTimeout(tick, 0);
     };
 
-    if (audio.paused) syncWhilePaused();
-    else startLoop();
-
-    audio.addEventListener('play', startLoop);
-    audio.addEventListener('pause', stopLoop);
-    audio.addEventListener('ended', stopLoop);
-    audio.addEventListener('seeked', syncWhilePaused);
+    const stopObserving = observeVisibleElement(viewport, (nextVisible) => {
+      if (nextVisible === visible) return;
+      visible = nextVisible;
+      refresh();
+    });
+    const events = ['play', 'pause', 'ended', 'seeked'] as const;
+    events.forEach((event) => audio.addEventListener(event, refresh));
 
     return () => {
-      stopLoop();
-      if (onceFrame !== null) cancelAnimationFrame(onceFrame);
-      audio.removeEventListener('play', startLoop);
-      audio.removeEventListener('pause', stopLoop);
-      audio.removeEventListener('ended', stopLoop);
-      audio.removeEventListener('seeked', syncWhilePaused);
+      cancel();
+      stopObserving();
+      events.forEach((event) => audio.removeEventListener(event, refresh));
     };
-  }, [audioRef, lines]);
+  }, [audioRef, lines, leaving, viewportRef, wordFill]);
 
-  return { activeIndex, activeLineRef };
+  return { activeIndex, activeLineRef, wordFill };
 }
 
 /** Mobile overlay lyrics displayed on top of artwork. */
@@ -266,12 +277,13 @@ export function PulseLyricsMobile({
   lines: PulseLyricsLine[];
   onExpand: (activeIndex: number) => void;
 }) {
-  const { activeIndex, activeLineRef } = useActiveLyric<HTMLSpanElement>(audioRef, lines);
+  const viewportRef = useRef<HTMLButtonElement>(null);
+  const { activeIndex, activeLineRef, wordFill } = useActiveLyric<HTMLSpanElement>(audioRef, lines, viewportRef, leaving);
   const activeLine = activeIndex >= 0 ? lines[activeIndex] : undefined;
   const lyric = activeLine ? splitLyricText(activeLine.text) : null;
   const mainText = lyric?.mainText || '♪';
   const backText = lyric?.backText || '';
-  const duration = getLyricLineDuration(lines, activeIndex);
+  const duration = wordFill ? getLyricLineDuration(lines, activeIndex) : 0;
   // Слова с метками идут в общий текст, только если у строки нет вокальных скобок: их мы показываем отдельно.
   const timedWords = activeLine?.words && !activeLine.text.includes('(') ? activeLine.words : undefined;
 
@@ -279,8 +291,10 @@ export function PulseLyricsMobile({
   return (
     <button
       type="button"
+      ref={viewportRef}
       onClick={() => onExpand(activeIndex)}
-      title={expandLabel}
+      aria-label={expandLabel}
+      data-tip={expandLabel}
       className={cn(
         'absolute inset-0 flex cursor-pointer flex-col items-center justify-center p-3 text-left',
         leaving ? 'pulse-lyrics-line-out pointer-events-none' : 'pulse-lyrics-line-in',
@@ -292,7 +306,7 @@ export function PulseLyricsMobile({
             ref={activeLineRef}
             className={cn('pulse-lyric-line is-active block text-2xl font-bold leading-tight', timedWords && 'pulse-lyric-timed')}
           >
-            {renderLyricWords(mainText, timedWords, activeLine?.time ?? 0, duration)}
+            {wordFill ? renderLyricWords(mainText, timedWords, activeLine?.time ?? 0, duration) : mainText}
           </span>
           {backText ? (
             <span className="mt-3 block text-sm font-semibold text-white/60">
@@ -317,7 +331,8 @@ const PulseLyricLine = React.memo(
     line: PulseLyricsLine;
     onSeek: (time: number) => void;
     style?: CSSProperties;
-  }>(function PulseLyricLine({ className, duration, isActive, line, onSeek, style }, ref) {
+    wordFill: boolean;
+  }>(function PulseLyricLine({ className, duration, isActive, line, onSeek, style, wordFill }, ref) {
     return (
       <button
         ref={ref}
@@ -336,18 +351,22 @@ const PulseLyricLine = React.memo(
           transformOrigin: 'center',
         }}
       >
-        {renderLyricWords(line.text, line.words, line.time, duration)}
+        {wordFill ? renderLyricWords(line.text, line.words, line.time, duration) : line.text}
       </button>
     );
   }),
   (prevProps, nextProps) => prevProps.isActive === nextProps.isActive
     && prevProps.line === nextProps.line
-    && prevProps.duration === nextProps.duration,
+    && prevProps.duration === nextProps.duration
+    && prevProps.wordFill === nextProps.wordFill,
 );
 
 /** Автопрокрутка к активной строке с паузой, пока пользователь листает сам. */
-function useLyricsAutoScroll(activeIndex: number, activeLineRef: React.RefObject<HTMLElement | null>) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+function useLyricsAutoScroll(
+  activeIndex: number,
+  activeLineRef: React.RefObject<HTMLElement | null>,
+  containerRef: React.RefObject<HTMLDivElement | null>,
+) {
   const userScrollingRef = useRef(false);
   const scrollTimeoutRef = useRef<number | null>(null);
   const hasPositionedRef = useRef(false);
@@ -366,7 +385,7 @@ function useLyricsAutoScroll(activeIndex: number, activeLineRef: React.RefObject
       top: Math.max(0, targetTop),
     });
     hasPositionedRef.current = true;
-  }, [activeIndex, activeLineRef]);
+  }, [activeIndex, activeLineRef, containerRef]);
 
   useEffect(() => {
     return () => {
@@ -389,7 +408,7 @@ function useLyricsAutoScroll(activeIndex: number, activeLineRef: React.RefObject
     }, 3000);
   };
 
-  return { containerRef, handleUserScroll };
+  return handleUserScroll;
 }
 
 const SHEET_STAGGER_RADIUS = 8;
@@ -409,8 +428,9 @@ export function PulseLyricsMobileSheet({
   lines: PulseLyricsLine[];
   onSeek: (time: number) => void;
 }) {
-  const { activeIndex, activeLineRef } = useActiveLyric<HTMLButtonElement>(audioRef, lines, initialIndex);
-  const { containerRef, handleUserScroll } = useLyricsAutoScroll(activeIndex, activeLineRef);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { activeIndex, activeLineRef, wordFill } = useActiveLyric<HTMLButtonElement>(audioRef, lines, containerRef, leaving, initialIndex);
+  const handleUserScroll = useLyricsAutoScroll(activeIndex, activeLineRef, containerRef);
   // Точка, от которой «раскрывается» список, фиксируется при монтировании.
   const [expandOrigin] = React.useState(() => Math.max(initialIndex, 0));
 
@@ -437,10 +457,11 @@ export function PulseLyricsMobileSheet({
             ref={isActive ? activeLineRef : null}
             className={fadesIn ? 'pulse-lyrics-context-in' : undefined}
             style={fadesIn ? ({ '--d': `${distance * SHEET_STAGGER_STEP_MS}ms` } as CSSProperties) : undefined}
-            duration={getLyricLineDuration(lines, lineIndex)}
+            duration={wordFill ? getLyricLineDuration(lines, lineIndex) : 0}
             isActive={isActive}
             line={line}
             onSeek={onSeek}
+            wordFill={wordFill}
           />
         );
       })}
@@ -463,8 +484,9 @@ export function PulseLyricsDesktop({
   /** Ширина панели; предпросмотр в Creators растягивает её на карточку. */
   widthClassName?: string;
 }) {
-  const { activeIndex, activeLineRef } = useActiveLyric<HTMLButtonElement>(audioRef, lines);
-  const { containerRef, handleUserScroll } = useLyricsAutoScroll(activeIndex, activeLineRef);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { activeIndex, activeLineRef, wordFill } = useActiveLyric<HTMLButtonElement>(audioRef, lines, containerRef, leaving);
+  const handleUserScroll = useLyricsAutoScroll(activeIndex, activeLineRef, containerRef);
 
   return (
     <div
@@ -488,10 +510,11 @@ export function PulseLyricsDesktop({
               <PulseLyricLine
                 key={`${line.time}:${lineIndex}`}
                 ref={isActive ? activeLineRef : null}
-                duration={getLyricLineDuration(lines, lineIndex)}
+                duration={wordFill ? getLyricLineDuration(lines, lineIndex) : 0}
                 isActive={isActive}
                 line={line}
                 onSeek={onSeek}
+                wordFill={wordFill}
               />
             );
           })}

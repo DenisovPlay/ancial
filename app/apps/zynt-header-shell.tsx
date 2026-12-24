@@ -225,7 +225,7 @@ export default function ZyntHeaderShell({ children }: { children: ReactNode }) {
                   aria-label={lang?.apps_library || 'Игровой профиль'}
                   data-zynt-touch-chrome
                   className={cn(
-                    'glass-panel [--glass-alpha:0.2] [--glass-sat:2] ml-3 flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 transition-[backdrop-filter,background-color,opacity,scale,transform] ease-[ease] duration-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 motion-reduce:transition-none',
+                    'glass-panel [--glass-alpha:0.2] [--glass-sat:2] ml-3 flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 transition-[var(--glass-filter-transition,backdrop-filter),background-color,opacity,scale,transform] ease-[ease] duration-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 motion-reduce:transition-none',
                     !showProfile && 'pointer-events-none opacity-0',
                   )}
                 >

@@ -45,7 +45,7 @@ export function AppCatalogGrid({ apps, compact = false, onOpen }: {
             {app.cover
               ? <AppImage width={611} height={785} sizes={compact ? '(max-width: 768px) 25vw, 128px' : '(max-width: 768px) 50vw, 256px'} alt="" className={`${posterClass} object-cover`} src={app.cover} />
               : <div className={`${posterClass} flex items-center justify-center bg-zinc-800`}><Icon name="IC-app-gamepad" className={compact ? 'size-8 fill-zinc-400' : 'size-12 fill-zinc-400'} /></div>}
-            <div className={`glass-panel [--glass-blur:0px] group-hover:[--glass-blur:12px] group-focus-visible:[--glass-blur:12px] absolute inset-0 flex scale-0 flex-col rounded-3xl opacity-0 transition-[backdrop-filter,background-color,opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100${compact ? ' items-center justify-center p-2 text-center' : ''}`}>
+            <div className={`glass-panel [--glass-blur:0px] group-hover:[--glass-blur:12px] group-focus-visible:[--glass-blur:12px] absolute inset-0 flex scale-0 flex-col rounded-3xl opacity-0 transition-[var(--glass-filter-transition,backdrop-filter),background-color,opacity,scale,transform] ease-[ease] duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100${compact ? ' items-center justify-center p-2 text-center' : ''}`}>
               {compact ? (
                 <span className="line-clamp-3 break-words text-sm font-bold leading-tight text-white">{app.name}</span>
               ) : (

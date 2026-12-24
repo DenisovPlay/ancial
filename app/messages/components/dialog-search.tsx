@@ -159,7 +159,7 @@ function DialogSearchResults({ dialogId, onSelect }: DialogSearchProps) {
               key={item.id}
               type="button"
               onClick={() => onSelect(item.id)}
-              className="glass-panel flex cursor-pointer flex-col gap-3 rounded-3xl border border-zinc-600/30 p-3 text-left transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
+              className="glass-panel flex cursor-pointer flex-col gap-3 rounded-3xl border border-zinc-600/30 p-3 text-left transition-[var(--glass-filter-transition,backdrop-filter),background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
             >
               <span className="text-xs text-zinc-400">{item.date}</span>
               <span className="line-clamp-3 break-words text-sm text-white">

@@ -56,22 +56,20 @@ function resolveTarget(record: ScrollRecord) {
 
 /** Ставит позиции, до которых страница уже доросла. Возвращает true, если пришлось что-то двигать. */
 function applyRecord(record: ScrollRecord) {
-  let moved = false;
   const target = resolveTarget(record);
   const maxY = document.documentElement.scrollHeight - window.innerHeight;
-  if (target <= maxY + 1 && Math.abs(window.scrollY - target) > 1) {
-    window.scrollTo({ top: target, left: 0, behavior: 'instant' });
-    moved = true;
-  }
+  const movePage = target <= maxY + 1 && Math.abs(window.scrollY - target) > 1;
+  const paneMoves: { pane: HTMLElement; top: number }[] = [];
   for (const [id, top] of Object.entries(record.panes ?? {})) {
     const pane = document.getElementById(id);
     if (!pane) continue;
     if (pane.scrollHeight - pane.clientHeight >= top - 1 && Math.abs(pane.scrollTop - top) > 1) {
-      pane.scrollTop = top;
-      moved = true;
+      paneMoves.push({ pane, top });
     }
   }
-  return moved;
+  if (movePage) window.scrollTo({ top: target, left: 0, behavior: 'instant' });
+  for (const { pane, top } of paneMoves) pane.scrollTop = top;
+  return movePage || paneMoves.length > 0;
 }
 
 function isEmptyRecord(record: ScrollRecord) {

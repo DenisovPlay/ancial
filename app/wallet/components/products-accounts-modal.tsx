@@ -89,7 +89,7 @@ export function ProductsAccountsModal({
                 <button
                   type="button"
                   onClick={() => setProductsView('create')}
-                  className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] shadow border border-zinc-600/30 active:scale-95 shadow relative flex rounded-3xl p-2 flex-grow text-zinc-100 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 cursor-pointer justify-center"
+                  className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] shadow border border-zinc-600/30 active:scale-95 shadow relative flex rounded-3xl p-2 flex-grow text-zinc-100 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] transition-[var(--glass-filter-transition,backdrop-filter),background-color,scale,transform] ease-[ease] duration-300 cursor-pointer justify-center"
                 >
                   <div className="flex flex-col flex-grow text-left">
                     <span className="text-lg lg:text-2xl font-extrabold">{lang?.t_account || 'Товарный счёт'}</span>
@@ -102,7 +102,7 @@ export function ProductsAccountsModal({
                 <button
                   type="button"
                   onClick={() => { onClose(); handleTopage('/wallet/merchant'); }}
-                  className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] shadow border border-zinc-600/30 active:scale-95 shadow relative flex rounded-3xl p-2 flex-grow text-zinc-100 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 cursor-pointer justify-center"
+                  className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] shadow border border-zinc-600/30 active:scale-95 shadow relative flex rounded-3xl p-2 flex-grow text-zinc-100 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] transition-[var(--glass-filter-transition,backdrop-filter),background-color,scale,transform] ease-[ease] duration-300 cursor-pointer justify-center"
                 >
                   <div className="flex flex-col flex-grow text-left">
                     <span className="text-lg lg:text-2xl font-extrabold">{lang?.merchant || 'Мерчант'}</span>

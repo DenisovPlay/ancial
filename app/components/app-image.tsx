@@ -135,7 +135,7 @@ function useImageLoader({
 
   // Класс проявления снимаем после анимации: иначе он перебивал бы собственные animate-* картинки.
   const handleAnimationEnd = (event: AnimationEvent<HTMLImageElement>) => {
-    if (event.animationName === 'img-reveal') {
+    if (event.animationName === 'img-reveal' || event.animationName === 'img-reveal-opacity') {
       setState((prev) => (prev.status === 'revealed' ? { ...prev, status: 'loaded' } : prev));
     }
     onAnimationEnd?.(event);
@@ -244,15 +244,12 @@ export default function AppImage({
     ? { ...loader.props.style, aspectRatio: `${rest.width} / ${rest.height}` }
     : loader.props.style;
 
-  const isAlreadyLoaded = loader.status === 'loaded';
-
   return (
     <NextImage
       key={loader.key}
       {...rest}
       {...loader.props}
-      loading={rest.loading ?? (isAlreadyLoaded ? 'eager' : undefined)}
-      decoding={rest.decoding ?? (isAlreadyLoaded ? 'sync' : undefined)}
+      decoding={rest.decoding ?? 'async'}
       style={errorStyle}
       ref={mergedRef}
       alt={alt}

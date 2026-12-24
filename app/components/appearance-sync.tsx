@@ -13,18 +13,22 @@ export default function AppearanceSync() {
   // (сбой гидратации, HTML от старой сборки), атрибуты и переменные на <html> стираются —
   // и стекло/анимации откатываются к максимуму. Поэтому после монтирования применяем ещё раз.
   useEffect(() => {
-    applyAppearance();
-    window.dispatchEvent(new Event(APPEARANCE_CHANGE_EVENT));
-  }, []);
-
-  useEffect(() => {
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key !== APPEARANCE_STORAGE_KEY) return;
+    const sync = () => {
       applyAppearance();
       window.dispatchEvent(new Event(APPEARANCE_CHANGE_EVENT));
     };
+    sync();
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== APPEARANCE_STORAGE_KEY) return;
+      sync();
+    };
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    reducedMotion?.addEventListener('change', sync);
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    return () => {
+      reducedMotion?.removeEventListener('change', sync);
+      window.removeEventListener('storage', handleStorage);
+    };
   }, []);
 
   return null;

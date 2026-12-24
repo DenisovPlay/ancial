@@ -194,7 +194,7 @@ export function Switch({
         }
         // Обводка — ring (тень), а не border: прозрачный border оставлял по краю полоску стекла цвета дорожки.
         className={cn(
-          'glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.08] [--glass-blur:0.75px] [--glass-sat:3.2] [--glass-hue:18deg] pointer-events-none relative z-10 block h-5 w-[34px] overflow-hidden rounded-full transition-[box-shadow] duration-200 ease-out',
+          'glass-panel [--glass-tint:var(--color-white)] [--glass-alpha:0.08] [--glass-blur:0.75px] [--glass-sat:3.2] [--glass-hue-filter:hue-rotate(18deg)] pointer-events-none relative z-10 block h-5 w-[34px] overflow-hidden rounded-full transition-[box-shadow] duration-200 ease-out',
           isPressed && !disabled
             ? 'ring-1 ring-inset ring-zinc-400/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_16px_rgba(0,0,0,0.35)]'
             : 'shadow'

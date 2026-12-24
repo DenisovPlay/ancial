@@ -181,7 +181,7 @@ export default function GroupCallTile({
             event.stopPropagation();
             onDisconnect();
           }}
-          className="glass-panel [--glass-tint:var(--color-red-600)] [--glass-alpha:0.8] absolute left-3 top-3 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-red-400/30 text-white shadow transition-[backdrop-filter,background-color,outline-color,scale,transform] ease-[ease] duration-300 hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:1] focus-visible:outline-2 focus-visible:outline-red-300 active:scale-95"
+          className="glass-panel [--glass-tint:var(--color-red-600)] [--glass-alpha:0.8] absolute left-3 top-3 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-red-400/30 text-white shadow transition-[var(--glass-filter-transition,backdrop-filter),background-color,outline-color,scale,transform] ease-[ease] duration-300 hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:1] focus-visible:outline-2 focus-visible:outline-red-300 active:scale-95"
         >
           <Icon name="IC-exit" className="h-5 w-5 fill-current" aria-hidden="true" />
         </button>

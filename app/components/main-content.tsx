@@ -13,11 +13,15 @@ import { openLinkGuard, parseRedirectHref } from '../lib/link-guard-store';
 import LinkGuardHost from './link-guard-host';
 import NotificationToaster from './notification-toaster';
 import { installScrollRestore } from '../lib/scroll-restore';
+import { useLivePathname } from '../lib/use-live-pathname';
 import { useScrollHideBars } from '../lib/use-scroll-hide-bars';
+import SettingsHeaderShell from '../settings/settings-header-shell';
 
 export default function MainContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const livePathname = useLivePathname() ?? '';
+  const isSettingsOrAbout = /^\/(settings|about)(\/|$)/.test(livePathname);
   const isPulsePlaylistPage = /^\/pulse\/playlist\/[^/]+\/?$/.test(pathname || '');
   const isCinemaPage = pathname?.startsWith('/cinema');
   const routeKey = pathname.startsWith('/messages') ? '/messages' : gameCatalogViewPath(pathname);
@@ -96,7 +100,7 @@ export default function MainContent({ children }: { children: React.ReactNode })
         !isPulsePlaylistPage && !isCinemaPage && 'pb-20 lg:pb-0',
       )}
     >
-      {children}
+      {isSettingsOrAbout ? <SettingsHeaderShell>{children}</SettingsHeaderShell> : children}
       <LinkGuardHost />
       <NotificationToaster />
     </div>

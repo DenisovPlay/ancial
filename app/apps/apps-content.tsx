@@ -227,7 +227,7 @@ function AppsContentInner() {
             </button>
           </form>
           {!authLoading && isAuthenticated ? <Link
-            className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] ml-3 cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full"
+            className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] ml-3 cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,scale,transform] ease-[ease] duration-300 rounded-full"
             aria-label={lang?.apps_library || 'Игровой профиль'}
             href="/apps/library"
             data-zynt-touch-chrome
@@ -365,14 +365,17 @@ function AppsContentInner() {
 }
 
 export default function AppsContent({ categorySlug }: { categorySlug?: string }) {
+  const { hasSharedHeader } = useZyntHeaderSearch();
   return (
     <Suspense fallback={
-      <div aria-busy="true" className="flex flex-col items-center gap-3 pb-64">
-        <div aria-hidden="true" className="flex w-full max-w-screen-2xl items-center gap-3 px-3 pt-3 lg:px-0">
-          <ZyntLogo />
-          <div className="h-12 flex-1 rounded-full bg-zinc-800 motion-safe:animate-pulse" />
-          <div className="size-12 rounded-full bg-zinc-800 motion-safe:animate-pulse" />
-        </div>
+      <div aria-busy="true" className={cn('flex flex-col items-center gap-3 pb-64', hasSharedHeader && 'pt-3')}>
+        {!hasSharedHeader ? (
+          <div aria-hidden="true" className="flex w-full max-w-screen-2xl items-center gap-3 px-3 pt-3 lg:px-0">
+            <ZyntLogo />
+            <div className="h-12 flex-1 rounded-full bg-zinc-800 motion-safe:animate-pulse" />
+            <div className="size-12 rounded-full bg-zinc-800 motion-safe:animate-pulse" />
+          </div>
+        ) : null}
         {!categorySlug ? <AppsHomeFeaturedSkeleton /> : null}
         <div aria-hidden="true" className="flex w-full max-w-screen-2xl gap-3 overflow-hidden px-3 lg:px-0">
           {APP_CATEGORIES.map(item => <div key={item.key} className="h-24 w-36 shrink-0 rounded-3xl border border-zinc-600/30 bg-zinc-800 motion-safe:animate-pulse" />)}

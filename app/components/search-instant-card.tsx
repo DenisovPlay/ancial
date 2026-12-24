@@ -228,7 +228,7 @@ export function SearchInstantCard({
         onMouseDown={(event) => {
           event.preventDefault();
         }}
-        className="glass-menu [--glass-blur:16px] [--glass-alpha:0.9] flex w-full items-center justify-between gap-3 rounded-3xl border border-zinc-600/30 px-3 py-2 text-white shadow transition-[backdrop-filter,background-color] ease-[ease] duration-300"
+        className="glass-menu [--glass-blur:16px] [--glass-alpha:0.9] flex w-full items-center justify-between gap-3 rounded-3xl border border-zinc-600/30 px-3 py-2 text-white shadow transition-[var(--glass-filter-transition,backdrop-filter),background-color] ease-[ease] duration-300"
       >
         <div className="flex min-w-0 items-baseline gap-3">
           <span className="truncate text-sm text-zinc-400">{item.expression} =</span>

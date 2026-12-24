@@ -114,9 +114,9 @@ export function AppsHomeFeatured({ apps, onOpen }: Props) {
         onTouchCancel={() => { startTouchRef.current = null; }}
         className={`${featuredLayout} touch-pan-y ${multiple ? featuredColumns : 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto]'}`}
       >
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div aria-hidden="true" className="apps-featured-glow pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           {/* Use the same srcset candidate as the poster, not a second high-resolution download. */}
-          {active.cover ? <AppImage key={String(active.id)} src={active.cover} alt="" width={611} height={785} sizes={featuredCoverSizes} skeleton={false} loading="eager" className={`absolute inset-0 h-full w-full scale-125 object-cover object-[center_40%] blur-3xl [&.img-error]:hidden ${fade}`} /> : null}
+          {active.cover ? <AppImage key={String(active.id)} src={active.cover} alt="" width={611} height={785} sizes={featuredCoverSizes} skeleton={false} loading="eager" className={`absolute inset-0 h-full w-full scale-125 object-cover object-[center_40%] apps-featured-cover blur-3xl [&.img-error]:hidden ${fade}`} /> : null}
           <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/70 to-black/20" />
         </div>
         {multiple ? (

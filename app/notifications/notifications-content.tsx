@@ -121,14 +121,14 @@ export default function NotificationsPage() {
         <button
           type="button"
           onClick={() => void feed.clearAll().catch((error: unknown) => console.error('Error clearing notifications:', error))}
-          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] shrink-0 h-10 px-4 py-2 flex items-center active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 cursor-pointer shadow rounded-full text-zinc-100"
+          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] shrink-0 h-10 px-4 py-2 flex items-center active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,scale,transform] ease-[ease] duration-300 cursor-pointer shadow rounded-full text-zinc-100"
         >
           {lang?.clear || 'Очистить'}
         </button>
         <Link
           href="/settings/notifications"
           aria-label={lang?.settings || 'Настройки'}
-          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] cursor-pointer shrink-0 h-10 w-10 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full"
+          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] cursor-pointer shrink-0 h-10 w-10 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,scale,transform] ease-[ease] duration-300 rounded-full"
         >
           <Icon name="IC-settings" className="w-6 h-6 fill-white" />
         </Link>

@@ -693,7 +693,7 @@ export default function GroupInfoModal({
               type="button"
               onClick={handleLeaveGroup}
               disabled={loadingAction}
-              className="glass-panel [--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2.5 text-red-300 transition-[backdrop-filter,background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:opacity-50"
+              className="glass-panel [--glass-tint:var(--color-red-500)] [--glass-alpha:0.25] hover:[--glass-tint:var(--color-red-500)] hover:[--glass-alpha:0.4] flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 px-4 py-2.5 text-red-300 transition-[var(--glass-filter-transition,backdrop-filter),background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 disabled:opacity-50"
             >
               <Icon name="IC-exit" className="h-5 w-5 fill-current" />
               {lang?.leave || 'Покинуть'}

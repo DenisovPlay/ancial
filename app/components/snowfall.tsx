@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 
 import { useAppearanceMotion } from '../lib/use-appearance';
 import styles from './snowfall.module.css';
@@ -29,10 +30,22 @@ const flakes = Array.from({ length: 48 }, (_, i) => {
 export default function Snowfall() {
   const { snow } = useAppearanceMotion();
   const pathname = usePathname();
-  if (!snow || /^\/(cinema|call)(\/|$)/.test(pathname)) return null;
+  const visible = snow && !/^\/(cinema|call)(\/|$)/.test(pathname);
+  const layerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!layer) return;
+    const pauseWhenHidden = () => layer.toggleAttribute('data-paused', document.hidden);
+    pauseWhenHidden();
+    document.addEventListener('visibilitychange', pauseWhenHidden);
+    return () => document.removeEventListener('visibilitychange', pauseWhenHidden);
+  }, [visible]);
+
+  if (!visible) return null;
 
   return (
-    <div aria-hidden="true" className={`${styles.snow} pointer-events-none fixed inset-0 z-10 overflow-hidden select-none`}>
+    <div ref={layerRef} aria-hidden="true" className={`${styles.snow} pointer-events-none fixed inset-0 z-10 overflow-hidden select-none`}>
       {flakes}
     </div>
   );

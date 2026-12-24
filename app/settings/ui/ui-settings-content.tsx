@@ -236,7 +236,7 @@ export default function UiSettingsContent() {
             <span className="text-sm text-white">{lang?.motion_snow}</span>
             <Switch
               label={lang?.motion_snow || ''}
-              checked={settings.motion.snow}
+              checked={resolved?.motion.snow ?? settings.motion.snow !== false}
               onChange={(checked) => update((draft) => { draft.motion.snow = checked; })}
             />
           </div>

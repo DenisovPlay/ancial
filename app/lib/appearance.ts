@@ -36,7 +36,7 @@ export type AppearanceSettings = {
     roles: Record<GlassRole, GlassRoleSetting>;
   };
   motion: {
-    snow: boolean;
+    snow: boolean | 'auto';
     nav: MotionToggle;
     menu: MotionToggle;
     tooltips: TooltipMotion;
@@ -51,7 +51,7 @@ export type AppearanceSettings = {
 };
 
 export type ResolvedAppearance = {
-  /** Пресет, который реально действует («Авто» раскрыт в full/lite). */
+  /** Пресет, который реально действует («Авто» раскрыт в full/off). */
   preset: Exclude<GlassPreset, 'auto'>;
   /** Общие множители, которые сейчас действуют (для ползунков в настройках). */
   global: { blur: number; clarity: number; saturate: number };
@@ -79,7 +79,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
       overlay: { on: true, level: 1 },
     },
   },
-  motion: { snow: true, nav: 'auto', menu: 'auto', tooltips: 'auto', lyrics: 'auto', expand: 'auto', scrollHide: 'off', pulseColor: 'cover' },
+  motion: { snow: 'auto', nav: 'auto', menu: 'auto', tooltips: 'auto', lyrics: 'auto', expand: 'auto', scrollHide: 'off', pulseColor: 'cover' },
 };
 
 type DeviceHints = {
@@ -97,7 +97,9 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
   const ROLES = ['nav', 'menu', 'tooltip', 'input', 'panel', 'overlay'];
   const KEY = 'zypo_appearance';
   const LEGACY_KEY = 'zypo_glass_mode';
-  const hasWindow = typeof window !== 'undefined';
+  // Next подставляет typeof window при серверной сборке. Скрипту из toString()
+  // нужен браузер, в котором он позже запустится, а не окружение сборки.
+  const browser = globalThis.window;
 
   function num(value: unknown, fallback: number): number {
     const n = typeof value === 'number' ? value : NaN;
@@ -110,14 +112,14 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
   let raw: Record<string, unknown> | null = null;
   if (input && typeof input === 'object') {
     raw = input as Record<string, unknown>;
-  } else if (input === undefined && hasWindow) {
+  } else if (input === undefined && browser) {
     try {
-      const stored = window.localStorage.getItem(KEY);
+      const stored = browser.localStorage.getItem(KEY);
       if (stored) {
         raw = JSON.parse(stored);
       } else {
         // Перенос старой настройки «Эффекты стекла» (off / lite / full / auto).
-        const legacy = window.localStorage.getItem(LEGACY_KEY);
+        const legacy = browser.localStorage.getItem(LEGACY_KEY);
         if (legacy) raw = { glass: { preset: legacy } };
       }
     } catch {
@@ -129,23 +131,29 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
   const motionRaw = (raw && typeof raw.motion === 'object' && raw.motion ? raw.motion : {}) as Record<string, unknown>;
   const rolesRaw = (glassRaw.roles && typeof glassRaw.roles === 'object' ? glassRaw.roles : {}) as Record<string, Record<string, unknown>>;
 
-  const nav = hints || (hasWindow ? (navigator as Navigator & { deviceMemory?: number }) : null);
+  const nav = hints || (browser?.navigator as (Navigator & { deviceMemory?: number }) | undefined);
   const userAgent = (nav && nav.userAgent) || '';
   const android = /Android/i.test(userAgent);
   const memory = Number((nav && nav.deviceMemory) || 0);
   const cores = Number((nav && nav.hardwareConcurrency) || 0);
-  const weak = (memory > 0 && memory <= 4) || (cores > 0 && cores <= 4);
+  // WebView может не раскрывать RAM; восемь ядер сами по себе не гарантируют быстрый GPU.
+  const weakAndroid = android && (
+    (memory > 0 && memory <= 4)
+    || (cores > 0 && cores <= 4)
+    || (!memory && cores <= 8)
+  );
+  const weak = weakAndroid || (memory > 0 && memory <= 4) || (cores > 0 && cores <= 4);
   const reducedMotion = hints
     ? Boolean(hints.reducedMotion)
-    : hasWindow && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    : browser?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   const chosen = pick(glassRaw.preset, ['auto', 'full', 'lite', 'off', 'custom'], 'auto');
-  // «Авто»: на Android — облегчённое стекло (Chromium там дорого перерисовывает размытие), иначе полное.
-  const preset = chosen === 'auto' ? (android ? 'lite' : 'full') : chosen;
+  // «Авто»: на Android — плотные подложки без размытия, на остальных платформах — полное стекло.
+  const preset = chosen === 'auto' ? (android ? 'off' : 'full') : chosen;
 
   let global = { blur: 1, clarity: 1, saturate: 1 };
   if (preset === 'lite') {
-    global = android && weak && chosen === 'auto' ? { blur: 0.17, clarity: 1, saturate: 0.05 } : { blur: 0.33, clarity: 1, saturate: 0.2 };
+    global = { blur: 0.33, clarity: 1, saturate: 0.2 };
   } else if (preset === 'off') {
     // «Выкл» — те же роли, но без размытия и с непрозрачными подложками: ползунки «Своего» стартуют отсюда плавно.
     global = { blur: 0, clarity: 0, saturate: 0 };
@@ -174,7 +182,6 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
   };
   const tooltips = pick(motionRaw.tooltips, ['auto', 'smooth', 'instant'], 'auto');
   // Раскрытие и заливка текста по словам — работа на каждый кадр: на слабых Android по умолчанию выключены.
-  const weakAndroid = android && weak;
   const expandMode = pick(motionRaw.expand, ['auto', 'on', 'off'], 'auto');
   const lyricsMode = pick(motionRaw.lyrics, ['auto', 'words', 'lines'], 'auto');
 
@@ -183,7 +190,7 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
     global: global,
     factors: factors,
     motion: {
-      snow: motionRaw.snow !== false,
+      snow: typeof motionRaw.snow === 'boolean' ? motionRaw.snow : !weakAndroid,
       nav: toggle(motionRaw.nav),
       menu: toggle(motionRaw.menu),
       tooltips: tooltips === 'auto' ? (reducedMotion ? 'instant' : 'smooth') : tooltips,
@@ -206,7 +213,8 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
       root.style.setProperty('--glass-' + ROLES[j] + '-clarity-k', String(Math.round(f.clarity * 1000) / 1000));
     }
     root.setAttribute('data-glass', resolved.preset);
-    root.setAttribute('data-motion-snow', resolved.motion.snow ? 'on' : 'off');
+    root.setAttribute('data-device-tier', weakAndroid ? 'low' : 'default');
+    root.setAttribute('data-motion-snow', resolved.motion.snow && !reducedMotion && preset !== 'off' ? 'on' : 'off');
     root.setAttribute('data-motion-nav', resolved.motion.nav ? 'on' : 'off');
     root.setAttribute('data-motion-menu', resolved.motion.menu ? 'on' : 'off');
     root.setAttribute('data-motion-tooltips', resolved.motion.tooltips);

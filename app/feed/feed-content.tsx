@@ -919,7 +919,7 @@ export default function FeedContent() {
             type="button"
             onClick={showNewPosts}
             aria-live="polite"
-            className="glass-panel [--glass-tint:var(--color-purple-600)] [--glass-alpha:0.45] [--glass-sat:2] absolute left-1/2 top-full z-30 flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 px-4 py-2 text-sm font-semibold text-white shadow transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.75] active:scale-95"
+            className="glass-panel [--glass-tint:var(--color-purple-600)] [--glass-alpha:0.45] [--glass-sat:2] absolute left-1/2 top-full z-30 flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-600/30 px-4 py-2 text-sm font-semibold text-white shadow transition-[var(--glass-filter-transition,backdrop-filter),background-color,scale,transform] ease-[ease] duration-300 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.75] active:scale-95"
           >
             <Icon name="IC-chevron-down" className="h-5 w-5 rotate-180 fill-white" />
             {lang?.feed_new_posts || 'Новые посты'} · {formatNewPostsCount(newPostsCount)}

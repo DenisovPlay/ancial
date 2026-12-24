@@ -2,7 +2,6 @@
 
 import { useLivePathname as usePathname } from './lib/use-live-pathname';
 import { gameCatalogViewPath } from './apps/game-details-route';
-import SettingsHeaderShell from './settings/settings-header-shell';
 
 export default function Template({ children }: { children: React.ReactNode }) {
   const pathname = gameCatalogViewPath(usePathname() ?? '');
@@ -27,11 +26,7 @@ export default function Template({ children }: { children: React.ReactNode }) {
 
   return (
     <div key={animationKey} className="flex-1 flex flex-col animate-page-enter">
-      {isSettingsOrAbout ? (
-        <SettingsHeaderShell>{children}</SettingsHeaderShell>
-      ) : (
-        children
-      )}
+      {children}
     </div>
   );
 }
