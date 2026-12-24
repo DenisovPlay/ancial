@@ -1,8 +1,6 @@
 "use client"
 
 import { useAuth } from '../../context/AuthContext';
-import { useRouter } from 'next/navigation';
-import Link from "@/app/components/app-link";
 import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
 
@@ -17,10 +15,6 @@ export default function ContactsPage() {
 
     return (
         <div className="flex flex-col justify-center items-center gap-3 pt-3 pb-24 lg:pb-3">
-            <div className="w-full max-w-4xl flex items-center">
-                <Link href="/about" className="cursor-pointer w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"><Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" /> {lang?.contacts} </Link>
-            </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 w-full max-w-4xl items-cente justify-center gap-3 px-3 lg:px-0 transition-[padding] ease-[ease] duration-300">
 
                 <a target="_blank" rel="noopener noreferrer" href="https://t.me/zypocc" className="border border-zinc-600/30 rounded-full p-1 bg-zinc-900 flex items-center hover:bg-zinc-800 transition-[background-color,box-shadow,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer hover:shadow-lg hover:shadow-blue-400/25 gap-1.5">

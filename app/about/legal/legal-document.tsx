@@ -1,7 +1,6 @@
 import Link from "@/app/components/app-link";
 import type { ReactNode } from 'react';
 
-import Icon from '../../components/svg-icon';
 import type { LegalBlock, LegalDoc } from './documents/types';
 
 const LINK = 'text-blue-400 hover:text-blue-300 transition-colors ease-[ease] duration-300 break-words';
@@ -82,12 +81,6 @@ export default function LegalDocument({ doc }: { doc: LegalDoc }) {
 
   return (
     <div className="flex flex-col items-center gap-3 pt-3 pb-24 lg:pb-3 w-full">
-      <div className="w-full max-w-3xl flex items-center">
-        <Link href="/about/legal" className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer">
-          <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-          {isRu ? 'Документы' : 'Documents'}
-        </Link>
-      </div>
 
       <article className="w-full max-w-3xl px-3 lg:px-0 flex flex-col gap-3" lang={doc.lang}>
         <header className="flex flex-col">

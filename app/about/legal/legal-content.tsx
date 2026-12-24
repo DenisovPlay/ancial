@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "@/app/components/app-link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 
 import Icon from "../../components/svg-icon";
 import { LiquidSegmented } from "../../components/liquid-segmented";
 import { useAuth } from "../../context/AuthContext";
 import { useAppearanceMotion } from "../../lib/use-appearance";
+import { useSettingsHeaderAside } from "../../settings/settings-header-shell";
 import { LEGAL_CATALOG } from "./documents/catalog";
 import type { LegalLang } from "./documents/types";
 
@@ -44,46 +45,48 @@ export default function LegalContent() {
   const smooth = useAppearanceMotion().expand;
   const [filter, setFilter] = useState<LangFilter>("all");
   const docs = LEGAL_CATALOG.filter((doc) => filter === "all" || doc.lang === filter);
+  const langFilterOptions = useMemo(() => [
+    {
+      value: "all" as const,
+      ariaLabel: lang?.legal_filter_all || "Все",
+      className: "aspect-square w-10 p-2 lg:text-lg",
+      label: (
+        <Icon
+          name="IC-globe"
+          className={`w-6 h-6 inline duration-300 ${filter === "all" ? "fill-white" : "fill-zinc-400"}`}
+        />
+      ),
+    },
+    {
+      value: "ru" as const,
+      className: "px-4 lg:text-lg",
+      label: "Русский",
+    },
+    {
+      value: "en" as const,
+      className: "px-4 lg:text-lg",
+      label: "English",
+    },
+  ], [filter, lang?.legal_filter_all]);
+  const headerFilter = useMemo(() => (
+    <LiquidSegmented
+      value={filter}
+      onChange={setFilter}
+      ariaLabel={lang?.legal_lang_filter || "Язык документов"}
+      className="hidden sm:inline-flex"
+      options={langFilterOptions}
+    />
+  ), [filter, lang?.legal_lang_filter, langFilterOptions]);
+  useSettingsHeaderAside(headerFilter);
 
   return (
     <div className="flex flex-col items-center gap-3 pt-3 pb-24 lg:pb-3">
-      <div className="w-full max-w-4xl flex sm:items-center flex-col sm:flex-row">
-        <Link
-          href="/about"
-          className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"
-        >
-          <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-          {lang?.documents || "Документы"}
-        </Link>
-        <div className="flex-grow"></div>
+      <div className="w-full max-w-4xl px-3 sm:hidden">
         <LiquidSegmented
           value={filter}
           onChange={setFilter}
           ariaLabel={lang?.legal_lang_filter || "Язык документов"}
-          className="mx-3 mt-3 sm:mt-0 sm:mx-0 sm:mr-3 lg:mr-0"
-          options={[
-            {
-              value: "all",
-              ariaLabel: lang?.legal_filter_all || "Все",
-              className: "aspect-square w-10 p-2 lg:text-lg",
-              label: (
-                <Icon
-                  name="IC-globe"
-                  className={`w-6 h-6 inline duration-300 ${filter === "all" ? "fill-white" : "fill-zinc-400"}`}
-                />
-              ),
-            },
-            {
-              value: "ru",
-              className: "px-4 lg:text-lg",
-              label: "Русский",
-            },
-            {
-              value: "en",
-              className: "px-4 lg:text-lg",
-              label: "English",
-            },
-          ]}
+          options={langFilterOptions}
         />
       </div>
 

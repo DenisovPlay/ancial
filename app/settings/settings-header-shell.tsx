@@ -15,6 +15,7 @@ import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
 import { useLivePathname } from '../lib/use-live-pathname';
+import { LEGAL_CATALOG } from '../about/legal/documents/catalog';
 
 const EASE_HEADER = 'duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none';
 
@@ -42,40 +43,65 @@ function resolveSettingsMeta(pathname: string, lang: Record<string, string> | nu
   title: string;
   backHref: string | null;
   accentClass: string;
+  maxWidth: 'max-w-3xl' | 'max-w-4xl';
 } {
+  if (pathname.startsWith('/about/legal/') && pathname !== '/about/legal/') {
+    const slug = pathname.slice('/about/legal/'.length);
+    const doc = LEGAL_CATALOG.find((item) => item.slug === slug);
+    const isRu = doc ? doc.lang === 'ru' : true;
+    return {
+      title: isRu ? (lang?.documents || 'Документы') : 'Documents',
+      backHref: '/about/legal',
+      accentClass: '',
+      maxWidth: 'max-w-3xl',
+    };
+  }
+
   switch (pathname) {
     case '/settings':
-      return { title: lang?.settings || 'Настройки', backHref: null, accentClass: 'from-blue-400/25' };
+      return { title: lang?.settings || 'Настройки', backHref: null, accentClass: 'from-blue-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/account':
-      return { title: lang?.account || 'Аккаунт', backHref: '/settings', accentClass: 'from-pink-400/25' };
+      return { title: lang?.account || 'Аккаунт', backHref: '/settings', accentClass: 'from-pink-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/cache':
-      return { title: lang?.cache_settings || 'Память', backHref: '/settings', accentClass: 'from-purple-400/25' };
+      return { title: lang?.cache_settings || 'Память', backHref: '/settings', accentClass: 'from-purple-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/notifications':
-      return { title: lang?.notif || 'Уведомления', backHref: '/settings', accentClass: 'from-amber-400/25' };
+      return { title: lang?.notif || 'Уведомления', backHref: '/settings', accentClass: 'from-amber-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/socials':
-      return { title: lang?.socialnetworks || 'Социальные сети', backHref: '/settings', accentClass: 'from-lime-400/25' };
+      return { title: lang?.socialnetworks || 'Социальные сети', backHref: '/settings', accentClass: 'from-lime-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/ui':
-      return { title: lang?.interface_settings || 'Интерфейс', backHref: '/settings', accentClass: 'from-cyan-400/25' };
+      return { title: lang?.interface_settings || 'Интерфейс', backHref: '/settings', accentClass: 'from-cyan-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/security':
-      return { title: lang?.security || 'Безопасность', backHref: '/settings', accentClass: 'from-blue-400/25' };
+      return { title: lang?.security || 'Безопасность', backHref: '/settings', accentClass: 'from-blue-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/security/2fa':
-      return { title: lang?.twofa_title || 'Двухфакторная защита', backHref: '/settings/security', accentClass: 'from-rose-400/25' };
+      return { title: lang?.twofa_title || 'Двухфакторная защита', backHref: '/settings/security', accentClass: 'from-rose-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/security/contacts':
-      return { title: lang?.phoneandnumber || 'Телефон и почта', backHref: '/settings/security', accentClass: 'from-emerald-400/25' };
+      return { title: lang?.phoneandnumber || 'Телефон и почта', backHref: '/settings/security', accentClass: 'from-emerald-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/security/passkeys':
-      return { title: lang?.passkeys_title || 'Passkeys', backHref: '/settings/security', accentClass: 'from-teal-400/25' };
+      return { title: lang?.passkeys_title || 'Passkeys', backHref: '/settings/security', accentClass: 'from-teal-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/security/password':
-      return { title: lang?.password || 'Пароль', backHref: '/settings/security', accentClass: 'from-amber-400/25' };
+      return { title: lang?.password || 'Пароль', backHref: '/settings/security', accentClass: 'from-amber-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/security/privacy':
-      return { title: lang?.confidentiality || 'Конфиденциальность', backHref: '/settings/security', accentClass: 'from-purple-400/25' };
+      return { title: lang?.confidentiality || 'Конфиденциальность', backHref: '/settings/security', accentClass: 'from-purple-400/25', maxWidth: 'max-w-3xl' };
     case '/settings/security/privacy/blocked':
-      return { title: lang?.blocked_users_title || 'Чёрный список', backHref: '/settings/security/privacy', accentClass: '' };
+      return { title: lang?.blocked_users_title || 'Чёрный список', backHref: '/settings/security/privacy', accentClass: '', maxWidth: 'max-w-3xl' };
     case '/settings/security/services':
-      return { title: lang?.connected_services || 'Подключённые сервисы', backHref: '/settings/security', accentClass: '' };
+      return { title: lang?.connected_services || 'Подключённые сервисы', backHref: '/settings/security', accentClass: '', maxWidth: 'max-w-3xl' };
     case '/settings/security/sessions':
-      return { title: lang?.active_sessions || 'Активные сессии', backHref: '/settings/security', accentClass: 'from-sky-400/25' };
+      return { title: lang?.active_sessions || 'Активные сессии', backHref: '/settings/security', accentClass: 'from-sky-400/25', maxWidth: 'max-w-3xl' };
+    case '/about':
+      return { title: `${lang?.about || 'О'} Zypo`, backHref: '/settings', accentClass: '', maxWidth: 'max-w-3xl' };
+    case '/about/contacts':
+      return { title: lang?.contacts || 'Контакты', backHref: '/about', accentClass: '', maxWidth: 'max-w-4xl' };
+    case '/about/guides':
+      return { title: lang?.guides || 'Гайды', backHref: '/about', accentClass: '', maxWidth: 'max-w-4xl' };
+    case '/about/guides/app':
+      return { title: lang?.guides || 'Гайды', backHref: '/about/guides', accentClass: '', maxWidth: 'max-w-4xl' };
+    case '/about/guides/publish-song':
+      return { title: lang?.guides || 'Гайды', backHref: '/about/guides', accentClass: '', maxWidth: 'max-w-4xl' };
+    case '/about/legal':
+      return { title: lang?.documents || 'Документы', backHref: '/about', accentClass: '', maxWidth: 'max-w-4xl' };
     default:
-      return { title: lang?.settings || 'Настройки', backHref: '/settings', accentClass: 'from-blue-400/25' };
+      return { title: lang?.settings || 'Настройки', backHref: '/settings', accentClass: 'from-blue-400/25', maxWidth: 'max-w-3xl' };
   }
 }
 
@@ -143,7 +169,7 @@ export default function SettingsHeaderShell({ children }: { children: ReactNode 
           className="sticky top-0 flex w-full items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent px-3 pt-3 lg:px-0"
           style={{ zIndex: 99 }}
         >
-          <div className="relative z-10 flex min-h-10 w-full max-w-3xl items-center justify-between gap-3">
+          <div className={cn('relative z-10 flex h-10 w-full items-center justify-between gap-3 transition-[max-width]', EASE_HEADER, meta.maxWidth)}>
             <Link
               href={meta.backHref ?? '/settings'}
               tabIndex={showBack ? undefined : -1}
@@ -180,7 +206,7 @@ export default function SettingsHeaderShell({ children }: { children: ReactNode 
               <div
                 aria-hidden={!asideVisible || undefined}
                 className={cn(
-                  'shrink-0 transition-[opacity,translate,scale,transform]',
+                  'absolute inset-y-0 right-0 flex shrink-0 items-center transition-[opacity,translate,scale,transform]',
                   EASE_HEADER,
                   asideVisible
                     ? 'pointer-events-auto opacity-100 translate-x-0 scale-100'

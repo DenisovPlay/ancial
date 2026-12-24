@@ -224,6 +224,7 @@ for (const native of [false, true]) test(`game details and category history reta
     'next/navigation': nav,
     './lib/use-live-pathname': { useLivePathname: nav.usePathname },
     './apps/game-details-route': routes,
+    './settings/settings-header-shell': { default: ({ children }) => children },
   })[name] ?? requireModule(name));
   const render = () => act(async () => {
     root.render(React.createElement(template.default, null, React.createElement(apps.default)));
