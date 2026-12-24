@@ -69,13 +69,14 @@ export default function LegalContent() {
     },
   ], [filter, lang?.legal_filter_all]);
   const headerFilter = useMemo(() => (
-    <LiquidSegmented
-      value={filter}
-      onChange={setFilter}
-      ariaLabel={lang?.legal_lang_filter || "Язык документов"}
-      className="hidden sm:inline-flex"
-      options={langFilterOptions}
-    />
+    <div className="hidden sm:block">
+      <LiquidSegmented
+        value={filter}
+        onChange={setFilter}
+        ariaLabel={lang?.legal_lang_filter || "Язык документов"}
+        options={langFilterOptions}
+      />
+    </div>
   ), [filter, lang?.legal_lang_filter, langFilterOptions]);
   useSettingsHeaderAside(headerFilter);
 
