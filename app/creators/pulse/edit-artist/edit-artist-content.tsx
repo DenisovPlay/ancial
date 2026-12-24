@@ -19,6 +19,13 @@ interface AutoLinkedTrack {
   external?: boolean;
 }
 
+interface AutoLinkConflict {
+  id: number;
+  name: string;
+  key: string;
+  verified?: boolean;
+}
+
 export default function EditArtistContent() {
   const { lang, isAuthenticated } = useAuth();
   const { showNote } = useNotification();
@@ -41,6 +48,7 @@ export default function EditArtistContent() {
   const [autoUsers, setAutoUsers] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
   const [autoLinks, setAutoLinks] = useState<AutoLinkedTrack[]>([]);
+  const [autoConflicts, setAutoConflicts] = useState<AutoLinkConflict[]>([]);
   const [linkBusy, setLinkBusy] = useState(false);
 
   useEffect(() => {
@@ -111,14 +119,18 @@ export default function EditArtistContent() {
       auto_link_users: autoUsers ? '1' : '0',
     };
 
-    AncialAPI.pulseManagement<{ autolink?: { added?: number } }>('artist', action, data)
+    AncialAPI.pulseManagement<{ autolink?: { added?: number; albums_added?: number } }>('artist', action, data)
       .then((result) => {
         const added = Number(result?.autolink?.added ?? 0);
+        const albumsAdded = Number(result?.autolink?.albums_added ?? 0);
+        const parts: string[] = [];
+        if (added > 0) parts.push(`${lang?.pulse_autolink_added || 'Привязано новых треков:'} ${added}`);
+        if (albumsAdded > 0) parts.push(`${lang?.pulse_autolink_albums_added || 'Привязано альбомов:'} ${albumsAdded}`);
         showNote({
           content: (id > 0
             ? (lang?.creators_artist_updated || 'Профиль артиста обновлён!')
             : (lang?.creators_artist_created || 'Профиль артиста создан!'))
-            + (added > 0 ? ` ${lang?.pulse_autolink_added || 'Привязано новых треков:'} ${added}` : ''),
+            + (parts.length > 0 ? ` ${parts.join(' · ')}` : ''),
           type: 'success',
           time: 3,
         });
@@ -135,15 +147,34 @@ export default function EditArtistContent() {
   };
 
   // Автопривязанные треки: загрузка и действия (отвязать / пересчитать) — только владелец существующей карточки.
-  const runLinkAction = useCallback(async (action: 'links' | 'unlink' | 'unlink_all' | 'relink', songId?: number) => {
+  const runLinkAction = useCallback(async (
+    action: 'links' | 'unlink' | 'unlink_all' | 'relink',
+    songId?: number,
+    relinkParams?: { aliases: string; auto_link_external: string; auto_link_users: string },
+  ) => {
     if (id <= 0) return;
     setLinkBusy(true);
     try {
-      const result = await AncialAPI.pulseManagement<{ links?: AutoLinkedTrack[]; autolink?: { added?: number } | null }>('artist', action, { id: String(id), ...(songId ? { song_id: String(songId) } : {}) });
+      const payload: Record<string, string> = {
+        id: String(id),
+        ...(songId ? { song_id: String(songId) } : {}),
+        ...(action === 'relink' && relinkParams ? relinkParams : {}),
+      };
+      const result = await AncialAPI.pulseManagement<{
+        links?: AutoLinkedTrack[];
+        conflicts?: AutoLinkConflict[];
+        autolink?: { added?: number; albums_added?: number } | null;
+      }>('artist', action, payload);
       setAutoLinks(Array.isArray(result?.links) ? result.links : []);
+      setAutoConflicts(Array.isArray(result?.conflicts) ? result.conflicts : []);
       const added = Number(result?.autolink?.added ?? 0);
+      const albumsAdded = Number(result?.autolink?.albums_added ?? 0);
       if (action === 'relink') {
-        showNote({ content: `${lang?.pulse_autolink_added || 'Привязано новых треков:'} ${added}`, type: 'success', time: 4 });
+        const message = [
+          `${lang?.pulse_autolink_added || 'Привязано новых треков:'} ${added}`,
+          ...(albumsAdded > 0 ? [`${lang?.pulse_autolink_albums_added || 'Привязано альбомов:'} ${albumsAdded}`] : []),
+        ].join(' · ');
+        showNote({ content: message, type: 'success', time: 4 });
       }
     } catch (err) {
       showNote({ content: getApiMessage(err instanceof Error ? err.message : null, lang, lang?.errorhappend || 'Произошла ошибка'), type: 'error', time: 5 });
@@ -262,12 +293,31 @@ export default function EditArtistContent() {
             <RoundCheck checked={autoUsers} disabled={!isVerified} label={lang?.pulse_autolink_users || 'Треки других пользователей'} onChange={setAutoUsers} />
             {!isVerified ? <span className="text-xs text-zinc-500">{lang?.pulse_autolink_verify_required || 'Станет доступно после проверки карточки'}</span> : null}
 
+            {autoConflicts.length > 0 ? (
+              <div className="flex flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-amber-500/10 p-3 text-sm text-amber-200">
+                {autoConflicts.map((conflict) => (
+                  <span key={conflict.id}>
+                    {`${lang?.pulse_autolink_conflict_prefix || 'Автопривязку перехватывает другая карточка'} «${conflict.name}» (#${conflict.id}) ${lang?.pulse_autolink_conflict_hint || 'с таким же названием — треки привязываются к ней, потому что она подтверждена или создана раньше.'}`}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+
             {id > 0 ? (
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="font-medium text-zinc-300">{lang?.pulse_autolink_list || 'Привязаны автоматически'} · {autoLinks.length}</span>
                   <div className="flex gap-3">
-                    <button type="button" disabled={linkBusy} onClick={() => void runLinkAction('relink')} className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50">
+                    <button
+                      type="button"
+                      disabled={linkBusy}
+                      onClick={() => void runLinkAction('relink', undefined, {
+                        aliases: aliases.trim(),
+                        auto_link_external: autoExternal ? '1' : '0',
+                        auto_link_users: autoUsers ? '1' : '0',
+                      })}
+                      className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-3 py-1.5 text-xs text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 disabled:opacity-50"
+                    >
                       {lang?.pulse_autolink_relink || 'Пересчитать'}
                     </button>
                     {autoLinks.length > 0 ? (
