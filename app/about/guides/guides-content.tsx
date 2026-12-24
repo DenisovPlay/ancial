@@ -9,7 +9,7 @@ export default function GuidesPage() {
         <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 px-3 lg:px-0 pb-64">
             <Link href="/about/guides/app" className="bg-zinc-900 hover:bg-zinc-800 rounded-2xl flex flex-col transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer relative group border border-zinc-600/30">
                 <span className="glass-panel [--glass-tint:var(--color-purple-500)] [--glass-alpha:0.9] [--glass-blur:16px] text-sm px-2 py-1 shadow rounded-2xl animate-pulse text-white absolute top-1.5 right-1.5">Новое</span>
-                <AppImage width={1920} height={1080} sizes="(max-width: 768px) 100vw, 768px" src="/img/placeholders/cover.png" className="w-full rounded-2xl" alt="Cover" />
+                <AppImage width={1280} height={720} sizes="(max-width: 768px) 100vw, 768px" src="/img/guides/app/cover.webp" className="w-full rounded-2xl" alt="Как установить приложение" />
                 <span className="w-full text-lg font-bold mt-3 px-3 transition ease-[ease] duration-300">Как установить приложение?</span>
                 <span className="w-full text-sm text-zinc-300 mb-3 px-3 transition ease-[ease] duration-300">Показываем как быстро установить наше приложение.</span>
             </Link>
