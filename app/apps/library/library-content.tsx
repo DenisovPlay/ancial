@@ -59,6 +59,7 @@ export default function GameLibraryContent() {
 
   return (
     <PersonalCollectionLayout
+      hideHeader
       as="main"
       homeHref="/apps"
       backLabel={`${lang?.back || 'Назад'} · ZYNT`}

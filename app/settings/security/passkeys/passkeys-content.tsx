@@ -1,6 +1,5 @@
 'use client';
 
-import Link from "@/app/components/app-link";
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -149,18 +148,7 @@ export default function PasskeysContent() {
   if (!isAuthenticated || !user) return null;
 
   return (
-    <div className="flex flex-col justify-center items-center gap-3 pb-24 lg:pb-3 w-full bg-gradient-to-b from-teal-400/25 md:from-transparent via-transparent to-transparent">
-      <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-40">
-        <div className="w-full max-w-3xl flex items-center gap-3">
-          <Link
-            href="/settings/security"
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
-          >
-            <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-            {lang?.passkeys_title || 'Passkeys'}
-          </Link>
-        </div>
-      </div>
+    <div className="flex flex-col justify-center items-center gap-3 pt-3 pb-24 lg:pb-3 w-full">
 
       <div className="flex flex-col gap-3 w-full max-w-3xl px-3 lg:px-0">
         {supported === false ? (

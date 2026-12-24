@@ -1,18 +1,15 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import Link from "@/app/components/app-link";
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { cache } from '../../lib/cache.ts';
 import { AncialAPI, getApiMessage } from '../../lib/api-v2';
-import Icon from '../../components/svg-icon';
 import { LoadingButton } from '../../components/loading-button';
 import CountrySelect from '../../components/country-select';
 import PillsInput from '../../components/pills-input';
 import DatePicker from '../../components/date-picker';
 import SelectDropdown from '../../components/select-dropdown';
-import { cn } from '../../lib/cn';
 import {
   INTEREST_KEYS,
   LANGUAGE_KEYS,
@@ -152,16 +149,7 @@ export default function AccountSettingsPage() {
   };
 
   return (
-    <div className="flex flex-col justify-center items-center gap-3 pb-24 lg:pb-3 w-full bg-gradient-to-b from-pink-400/25 md:from-transparent via-transparent to-transparent">
-        <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent" style={{ zIndex: 99 }}>
-          <div className="w-full max-w-3xl flex items-center gap-3">
-            <Link href="/settings" className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer">
-                <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" /> 
-                {lang?.account || 'Аккаунт'} 
-            </Link>
-          </div>
-        </div>
-        
+    <div className="flex flex-col justify-center items-center gap-3 pt-3 pb-24 lg:pb-3 w-full">
         <div className="flex flex-col gap-0.5 w-full max-w-3xl px-3 lg:px-0">
             
             <div className="grid grid-cols-2 gap-3 w-full">

@@ -48,6 +48,7 @@ function Profile({ id }: { id: number }) {
 
   return (
     <PersonalCollectionLayout
+      hideHeader
       as="main"
       homeHref="/apps"
       backLabel={`${lang?.back || 'Назад'} · ZYNT`}

@@ -198,7 +198,7 @@ export default function CreatorsShell({ backHref, backLabel, action, tabs, child
           </div>
         </nav>
 
-        <div className="px-3 lg:px-0 w-full flex flex-col gap-3">
+        <div key={pathname} className="px-3 lg:px-0 w-full flex flex-col gap-3 animate-page-enter">
           {children}
         </div>
       </div>

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
@@ -14,6 +13,7 @@ import Modal from '../../components/modal';
 import ConfirmDeleteModal from '../../components/confirm-delete-modal';
 import Icon from '../../components/svg-icon';
 import SettingSelect from '../../components/setting-select';
+import { useSettingsHeaderAside } from '../settings-header-shell';
 
 const SIZE_UNITS = ['B', 'KB', 'MB', 'GB'] as const;
 
@@ -751,23 +751,20 @@ export default function CacheSettingsPage() {
       .filter((s) => s.value > 0);
   }, [cacheData, categoryMeta]);
 
+  const cacheGearButton = useMemo(() => (
+    <button
+      type="button"
+      onClick={() => setIsTtlModalOpen(true)}
+      aria-label={lang?.cache_settings || 'Настройки кэша'}
+      className="w-10 h-10 flex items-center justify-center rounded-full bg-zinc-800/50 hover:bg-zinc-700/50 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer text-zinc-300 border border-zinc-600/30"
+    >
+      <Icon name="IC-gear-material" className="w-6 h-6 fill-current" />
+    </button>
+  ), [lang?.cache_settings]);
+  useSettingsHeaderAside(cacheGearButton);
+
   return (
-    <div className="flex flex-col justify-center items-center gap-3 pb-24 lg:pb-3 w-full bg-gradient-to-b from-purple-400/25 md:from-transparent via-transparent to-transparent">
-      {/* Sticky Header */}
-      <div className="w-full flex items-center justify-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent" style={{ zIndex: 99 }}>
-        <div className="w-full max-w-3xl flex items-center justify-between gap-3">
-          <Link href="/settings" className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[background-color,border-color,color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer">
-            <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-            {lang?.cache_settings || 'Память'}
-          </Link>
-          <button
-            onClick={() => setIsTtlModalOpen(true)}
-            className="w-10 h-10 flex items-center justify-center rounded-full bg-zinc-800/50 hover:bg-zinc-700/50 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 active:scale-95 cursor-pointer text-zinc-300 border border-zinc-600/30"
-          >
-            <Icon name="IC-gear-material" className="w-6 h-6 fill-current" />
-          </button>
-        </div>
-      </div>
+    <div className="flex flex-col justify-center items-center gap-3 pt-3 pb-24 lg:pb-3 w-full">
 
       {authLoading || isLoadingCacheData ? (
         <CacheSkeleton />
