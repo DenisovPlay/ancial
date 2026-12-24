@@ -182,16 +182,37 @@ video {
   }
 }
 
+@keyframes page-enter-ios {
+  from {
+    opacity: 0;
+    top: 8px;
+  }
+
+  to {
+    opacity: 1;
+    top: 0;
+  }
+}
+
 .animate-page-enter {
   /* Важно: не используем forwards, чтобы после завершения анимации все CSS свойства сбрасывались */
   animation: page-enter 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* В iOS WKWebView пара `transform: translateY` → `none` и `overflow-y: clip` на большом flex-блоке
+   вызывает сдвиг содержимого на пару пикселей по горизонтали в момент завершения анимации.
+   Сохраняем тот же вылет снизу на 8px через `position: relative` + `top`, без transform-слоя
+   и без создания containing block для position: fixed. */
+html[data-ios-app] .animate-page-enter {
+  position: relative;
+  animation: page-enter-ios 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* translateY(8px) на входе удлинял страницу на 8px — у страниц высотой в экран мелькал скроллбар.
    clip обрезает этот хвост, но (в отличие от hidden) не делает элемент контейнером прокрутки,
    поэтому sticky-хедеры страниц работают как раньше. Раньше мелькание гасили scrollbar-gutter: stable
    на html, из-за чего на Windows все fixed-элементы у правого края (мини-плеер) отъезжали от него. */
-:has(> .animate-page-enter) {
+html:not([data-ios-app]) :has(> .animate-page-enter) {
   overflow-y: clip;
 }
 

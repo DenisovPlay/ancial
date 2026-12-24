@@ -24,8 +24,18 @@ export default function Template({ children }: { children: React.ReactNode }) {
                   ? 'settings'
                   : pathname;
 
+  // Разделы с постоянным хедером сами анимируют свой контент через animate-page-enter —
+  // не дублируем анимацию на уровне Template, чтобы не было двойного translateY/слоя.
+  const hasOwnShellEnter =
+    animationKey === 'apps' ||
+    animationKey === 'pulse' ||
+    animationKey === 'creators' ||
+    animationKey === 'feed' ||
+    animationKey === 'wallet' ||
+    animationKey === 'settings';
+
   return (
-    <div key={animationKey} className="flex-1 flex flex-col animate-page-enter">
+    <div key={animationKey} className={hasOwnShellEnter ? 'flex-1 flex flex-col' : 'flex-1 flex flex-col animate-page-enter'}>
       {children}
     </div>
   );
