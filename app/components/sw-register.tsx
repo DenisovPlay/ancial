@@ -231,8 +231,8 @@ export default function SWRegister() {
     };
     navigator.serviceWorker.addEventListener('message', onSwMessage);
 
-    // Не блокируем first paint — проверка версии и прогрев чуть позже
-    const checkBuildTimer = window.setTimeout(checkBuildFreshness, 1200);
+    // Проверка версии билда сразу после монтирования, прогрев — чуть позже
+    const checkBuildTimer = window.setTimeout(checkBuildFreshness, 150);
     const warmTimer = window.setTimeout(() => warmOfflineShell(true), 2500);
     const extendedWarmTimer = window.setTimeout(warmExtendedRoutes, 8000);
 

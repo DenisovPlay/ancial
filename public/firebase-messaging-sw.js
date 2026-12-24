@@ -3,7 +3,7 @@
 // заходе сначала показывал страницу прошлого визита (после деплоя мелькала старая версия сайта).
 // v105: синхронизация build-id с сервером (автосброс устаревших HTML/RSC/чанков при деплое),
 // кэширование RSC-переходов с защитой по состоянию роутера, прогрев чанков HTML и честный offline fallback.
-const SW_VERSION = '165';
+const SW_VERSION = '166';
 
 // Нативное приложение (Capacitor) регистрирует SW с ?app=1: там он только кэширует картинки для офлайна.
 // Пуши приложения нативные (FCM через @capacitor/push-notifications), web-push и его скрипты не нужны.
@@ -446,8 +446,12 @@ self.addEventListener('activate', (event) => {
           names.map((n) => (!allowed.includes(n)) ? caches.delete(n) : undefined),
         ),
       )
+      // Сбрасываем сохранённый build_id старого SW, чтобы новая версия не залипала на старом кэше.
+      .then(() => caches.open(CACHE_META).then((c) => c.delete(META_BUILD_KEY)).catch(() => {}))
+      .then(() => { activeBuildId = null; })
       // clients.claim: новый SW сразу контролирует все вкладки
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      .then(() => (IS_NATIVE_APP_SW ? undefined : checkServerBuildOnce())),
   );
 });
 
@@ -684,13 +688,14 @@ function networkFirstRsc(event, cacheName) {
   })());
 }
 
-/** Сколько ждём сеть при HTML-навигации, прежде чем показать кэш (медленная связь). */
-const NAVIGATION_TIMEOUT_MS = 3000;
+/** Сколько ждём сеть при обычной HTML-навигации, прежде чем показать кэш (медленная связь). */
+const NAVIGATION_TIMEOUT_MS = 5000;
 
 /**
  * Network-First для HTML-навигации: онлайн всегда свежий HTML (после деплоя не мелькает прошлая версия
- * страницы и нет ссылок на удалённые чанки). Кэш — только когда сети нет или она отвечает дольше
- * NAVIGATION_TIMEOUT_MS; тогда сеть дозагружает свежий HTML в кэш для следующего захода.
+ * страницы и нет ссылок на удалённые чанки). При явной перезагрузке (Reload/F5) не отдаём кэш по таймауту.
+ * Кэш — только когда сети нет, сервер отдал 5xx или обычная навигация дольше NAVIGATION_TIMEOUT_MS;
+ * при показе кэша фоново проверяем свежий билд на сервере.
  * Нет ни сети, ни кэша — offlineFallback.
  */
 function networkFirstNavigation(event, cacheName, offlineFallback) {
@@ -699,6 +704,7 @@ function networkFirstNavigation(event, cacheName, offlineFallback) {
     const cacheKeyReq = typeof normalizeNavCacheRequest === 'function'
       ? normalizeNavCacheRequest(event.request)
       : event.request;
+    const isReload = Boolean(event.request && typeof event.request === 'object' && event.request.cache === 'reload');
     const network = fetch(event.request).then((res) => {
       if (res && typeof res.status === 'number' && res.status >= 500) {
         throw new Error('Server error ' + res.status);
@@ -712,6 +718,9 @@ function networkFirstNavigation(event, cacheName, offlineFallback) {
       return res;
     });
     try {
+      if (isReload) {
+        return await network;
+      }
       return await Promise.race([
         network,
         new Promise((_, reject) => setTimeout(() => reject(new Error('navigation timeout')), NAVIGATION_TIMEOUT_MS)),
@@ -721,6 +730,9 @@ function networkFirstNavigation(event, cacheName, offlineFallback) {
       if (cached) {
         if (typeof event.waitUntil === 'function') {
           event.waitUntil(network.catch(() => null));
+          if (typeof checkServerBuildOnce === 'function') {
+            event.waitUntil(checkServerBuildOnce());
+          }
         }
         return cached;
       }
