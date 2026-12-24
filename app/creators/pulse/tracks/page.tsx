@@ -347,7 +347,7 @@ export default function PulseCreateTracksPage() {
                     type="button"
                     onClick={() => handleCopyLink(track.id)}
                     aria-label={lang?.creators_copy_link || 'Копировать ссылку'}
-                    title={lang?.creators_copy_link || 'Копировать ссылку'}
+                    data-tip={lang?.creators_copy_link || 'Копировать ссылку'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-link" className="inline w-4 h-4 fill-current" />
@@ -356,7 +356,7 @@ export default function PulseCreateTracksPage() {
                   <Link
                     href={`/pulse/track/${track.id}`}
                     aria-label={lang?.creators_open_in_pulse || 'Открыть в Pulse'}
-                    title={lang?.creators_open_in_pulse || 'Открыть в Pulse'}
+                    data-tip={lang?.creators_open_in_pulse || 'Открыть в Pulse'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-eye" className="inline w-4 h-4 fill-current" />
@@ -365,7 +365,7 @@ export default function PulseCreateTracksPage() {
                   <Link
                     href={`/creators/pulse/lyrics?id=${track.id}`}
                     aria-label={lang?.creators_lyrics || 'Текст песни'}
-                    title={lang?.creators_lyrics || 'Текст песни'}
+                    data-tip={lang?.creators_lyrics || 'Текст песни'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-quote" className="inline w-4 h-4 fill-current" />
@@ -374,7 +374,7 @@ export default function PulseCreateTracksPage() {
                   <Link
                     href={`/creators/pulse/edit-track?id=${track.id}`}
                     aria-label={lang?.edittrack || 'Редактировать трек'}
-                    title={lang?.edittrack || 'Редактировать'}
+                    data-tip={lang?.edittrack || 'Редактировать'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-edit" className="inline w-4 h-4 fill-current" />
@@ -384,7 +384,7 @@ export default function PulseCreateTracksPage() {
                     type="button"
                     onClick={() => handleDelete(track.id)}
                     aria-label={lang?.delete || 'Удалить'}
-                    title={lang?.delete || 'Удалить'}
+                    data-tip={lang?.delete || 'Удалить'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-red-400 hover:text-red-300 hover:bg-red-500/20 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-trash" className="inline w-4 h-4 fill-current" />

@@ -206,7 +206,7 @@ export default function EditArtistContent() {
             <input type="file" id="artistcover" accept="image/*" onChange={handleImageUpload} disabled={saving} className="hidden" />
             <label
               htmlFor="artistcover"
-              className="w-44 h-44 rounded-full bg-zinc-800/70 border border-zinc-600/30 flex flex-col items-center justify-center gap-2 shadow cursor-pointer transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 hover:bg-zinc-700/70 overflow-hidden relative group"
+              className="w-44 h-44 rounded-full bg-zinc-800/70 border border-zinc-600/30 flex flex-col items-center justify-center gap-3 shadow cursor-pointer transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 hover:bg-zinc-700/70 overflow-hidden relative group"
             >
               {cover.url ? (
                 <>
@@ -218,7 +218,7 @@ export default function EditArtistContent() {
                   </div>
                 </>
               ) : (
-                <div className="flex flex-col items-center justify-center gap-2 text-center p-3">
+                <div className="flex flex-col items-center justify-center gap-3 text-center p-3">
                   <div className="p-3 rounded-full bg-zinc-700/60 text-zinc-300">
                     <Icon name="IC-user" className="inline w-8 h-8 fill-current" />
                   </div>

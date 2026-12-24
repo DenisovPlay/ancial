@@ -129,7 +129,7 @@ function Transport({
         type="button"
         onClick={onToggleMute}
         aria-label={silent ? (lang?.creators_lyrics_unmute || 'Включить звук') : (lang?.creators_lyrics_mute || 'Выключить звук')}
-        title={silent ? (lang?.creators_lyrics_unmute || 'Включить звук') : (lang?.creators_lyrics_mute || 'Выключить звук')}
+        data-tip={silent ? (lang?.creators_lyrics_unmute || 'Включить звук') : (lang?.creators_lyrics_mute || 'Выключить звук')}
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-200 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95 cursor-pointer"
       >
         <Icon name={silent ? 'IC-speaker-off' : 'IC-speaker'} className="h-5 w-5 fill-current" />
@@ -148,7 +148,7 @@ function Transport({
         value={rate}
         onChange={(event) => onRate(Number(event.target.value))}
         aria-label={lang?.creators_lyrics_speed || 'Скорость'}
-        title={lang?.creators_lyrics_speed || 'Скорость'}
+        data-tip={lang?.creators_lyrics_speed || 'Скорость'}
         className="h-10 w-14 shrink-0 cursor-pointer appearance-none rounded-full border border-zinc-600/30 bg-zinc-800 text-center text-xs text-zinc-200 focus:outline-0"
       >
         {PLAYBACK_RATES.map((value) => (
@@ -198,7 +198,7 @@ function SyncRow({
         <button
           type="button"
           onClick={timed ? onSeek : onSelect}
-          title={timed ? (lang?.creators_lyrics_seek || 'Перейти к строке') : undefined}
+          data-tip={timed ? (lang?.creators_lyrics_seek || 'Перейти к строке') : undefined}
           className={cn(
             'shrink-0 cursor-pointer rounded-full border border-zinc-600/30 px-3 py-1 font-mono text-xs tabular-nums duration-300',
             timed ? 'bg-zinc-900 text-zinc-200 hover:bg-zinc-700' : 'text-zinc-600',
@@ -710,7 +710,7 @@ export default function LyricsContent() {
                 onClick={undoMark}
                 disabled={timedCount === 0}
                 aria-label={lang?.creators_lyrics_undo || 'Шаг назад'}
-                title={lang?.creators_lyrics_undo || 'Шаг назад'}
+                data-tip={lang?.creators_lyrics_undo || 'Шаг назад'}
                 className={ICON_BUTTON}
               >
                 <Icon name="IC-moveback" className="h-5 w-5 fill-current" />

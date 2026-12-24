@@ -170,7 +170,7 @@ export default function PulseCreateArtistsPage() {
                     href={`/creators/pulse/edit-artist?id=${artist.id}`}
                     className="flex flex-col justify-center min-w-0 flex-1 h-14 cursor-pointer group/title"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-3">
                       <span className="text-base font-semibold text-white truncate group-hover/title:text-zinc-200 transition-colors">
                         {artist.name}
                       </span>
@@ -190,23 +190,23 @@ export default function PulseCreateArtistsPage() {
                     </div>
 
                     {artist.desk ? (
-                      <span className="text-sm text-zinc-400 leading-tight truncate mt-1 group-hover/title:text-zinc-300 transition-colors">
+                      <span className="text-sm text-zinc-400 leading-tight truncate group-hover/title:text-zinc-300 transition-colors">
                         {artist.desk}
                       </span>
                     ) : (
-                      <span className="text-xs text-zinc-500 leading-tight truncate mt-1">
+                      <span className="text-xs text-zinc-500 leading-tight truncate">
                         {lang?.creators_edit_artist || 'Редактировать профиль'}
                       </span>
                     )}
                   </Link>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
                   <button
                     type="button"
                     onClick={() => handleCopyLink(artist.id)}
                     aria-label={lang?.creators_copy_link || 'Копировать ссылку'}
-                    title={lang?.creators_copy_link || 'Копировать ссылку'}
+                    data-tip={lang?.creators_copy_link || 'Копировать ссылку'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-link" className="inline w-4 h-4 fill-current" />
@@ -215,7 +215,7 @@ export default function PulseCreateArtistsPage() {
                   <Link
                     href={`/pulse/artist/${artist.id}`}
                     aria-label={lang?.creators_open_in_pulse || 'Открыть в Pulse'}
-                    title={lang?.creators_open_in_pulse || 'Открыть в Pulse'}
+                    data-tip={lang?.creators_open_in_pulse || 'Открыть в Pulse'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-eye" className="inline w-4 h-4 fill-current" />
@@ -224,7 +224,7 @@ export default function PulseCreateArtistsPage() {
                   <Link
                     href={`/creators/pulse/edit-artist?id=${artist.id}`}
                     aria-label={lang?.edittrack || 'Редактировать артиста'}
-                    title={lang?.edittrack || 'Редактировать'}
+                    data-tip={lang?.edittrack || 'Редактировать'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-edit" className="inline w-4 h-4 fill-current" />
@@ -234,7 +234,7 @@ export default function PulseCreateArtistsPage() {
                     type="button"
                     onClick={() => handleDelete(artist.id)}
                     aria-label={lang?.delete || 'Удалить'}
-                    title={lang?.delete || 'Удалить'}
+                    data-tip={lang?.delete || 'Удалить'}
                     className="w-9 h-9 rounded-full border border-zinc-600/30 bg-zinc-800 text-red-400 hover:text-red-300 hover:bg-red-500/20 active:scale-95 transition-[background-color,color,scale,transform] ease-[ease] duration-300 cursor-pointer flex items-center justify-center shrink-0 aspect-square"
                   >
                     <Icon name="IC-trash" className="inline w-4 h-4 fill-current" />
