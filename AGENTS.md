@@ -178,7 +178,7 @@ HTML отдаётся с `Cache-Control: no-store` (правило `headers()` �
 - `app/template.tsx` стоит *выше* `layout.tsx` разделов. Чтобы шапка не перемонтировалась при переходах внутри раздела, в `app/template.tsx` задаётся общий `animationKey` (`messages`, `cinema`, `apps`, `pulse`, `creators`, `wallet`, `settings`), а `{children}` анимируются уже внутри оболочки раздела:
   - **Pulse:** `app/pulse/layout.tsx` + `app/pulse/pulse-search-shell.tsx` + `app/pulse/pulse-header.tsx` (`usePulseHeaderSearch`, `usePulseHeaderSlot`).
   - **ZYNT:** `app/apps/layout.tsx` + `app/apps/zynt-header-shell.tsx` (`useZyntHeaderSearch`; `/apps/overlay/*` и `/apps/included/*` вне оболочки).
-  - **Кошелёк (`/wallet/*`):** `app/wallet/layout.tsx` + `app/wallet/wallet-header-shell.tsx` (`useWalletHeaderSlot`, `useWalletHeaderTitle`, `useWalletHeaderHidden`; `/wallet/qr` и `/wallet/form?embeded=1` вне оболочки).
+  - **Кошелёк (`/wallet/*`):** `app/wallet/layout.tsx` + `app/wallet/wallet-header-shell.tsx` (`useWalletHeaderSlot`, `useWalletHeaderTitle`, `useWalletHeaderHidden`; встроенная форма `/wallet/form?embeded=1` вне оболочки, у `/wallet/history` и `/wallet/qr` стрелка назад только на `lg+`).
   - **Настройки и «О Zypo» (`/settings/*`, `/about/*`):** `app/settings/settings-header-shell.tsx` (`useSettingsHeaderAside`), монтируется в `app/template.tsx` под общим `animationKey = 'settings'`, чтобы хедер не перемонтировался и плавно менял ширину (`max-w-3xl` ↔ `max-w-4xl`) при переходе между настройками, `/about`, `/about/legal`, `/about/guides` и `/about/contacts`.
   - **Creators:** `app/creators/creators-shell.tsx`.
   - **Лента (`/feed/*`):** `app/feed/layout.tsx` + `app/feed/feed-header-shell.tsx` (`useFeedHeaderAside`, `useFeedHeaderBadge`, `useFeedHeaderBack`).

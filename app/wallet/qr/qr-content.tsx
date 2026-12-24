@@ -615,24 +615,7 @@ export default function QRContent() {
   };
 
   return (
-    <div className="flex flex-col w-full items-center justify-center pb-3 gap-3 bg-black min-h-screen">
-      {/* Header / Title */}
-      <div className="w-full max-w-screen-md flex items-center gap-3 px-3 lg:px-0 pt-3">
-        <span className="w-fit text-3xl font-extralight text-zinc-100 lg:hidden">
-          {strings.qrscanner}
-        </span>
-        <span
-          onClick={() => {
-            stopCamera();
-            router.push('/wallet');
-          }}
-          className="hidden lg:flex w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 items-center gap-1.5 cursor-pointer text-zinc-100"
-        >
-          <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-          {strings.qrscanner}
-        </span>
-      </div>
-
+    <div className="flex flex-col w-full items-center justify-center pt-3 pb-3 gap-3 bg-black min-h-screen">
       {/* Main scanning viewport / results card */}
       <div className="w-full max-w-screen-md flex flex-col gap-3 px-3 lg:px-0 flex-grow lg:items-center">
 
@@ -671,17 +654,22 @@ export default function QRContent() {
               <button
                 onClick={handleToggleFlash}
                 disabled={!flashSupported}
-                className={`flex-1 flex items-center justify-center gap-2 p-3 border rounded-3xl glass-panel [--glass-blur:16px] active:scale-95 duration-300 ${flashEnabled
-                  ? '[--glass-tint:var(--color-purple-700)] [--glass-alpha:1] hover:bg-purple-650 border-purple-650 text-white shadow'
-                  : '[--glass-alpha:0.4] border-zinc-700/30 hover:bg-zinc-800 text-zinc-300'
-                  } ${!flashSupported ? 'opacity-50 cursor-not-allowed' : ''}`}
+                className={`flex-1 flex items-center justify-center gap-3 p-3 border border-zinc-600/30 rounded-3xl glass-panel [--glass-blur:16px] transition-[backdrop-filter,background-color,color,scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] duration-300 ${flashEnabled
+                  ? '[--glass-tint:var(--color-zinc-200)] [--glass-alpha:1] text-zinc-800 shadow'
+                  : '[--glass-alpha:0.4] text-zinc-300'
+                  } ${flashSupported
+                    ? flashEnabled
+                      ? 'cursor-pointer active:scale-95 hover:[--glass-tint:var(--color-white)]'
+                      : 'cursor-pointer active:scale-95 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] hover:text-white'
+                    : 'opacity-50 cursor-not-allowed'
+                  }`}
               >
                 <Icon name="IC-flash" className="w-5 h-5 fill-none stroke-current" />
                 <span className="font-bold">{strings.flash}</span>
               </button>
               <button
                 onClick={handleSwitchCamera}
-                className="glass-panel [--glass-alpha:0.4] [--glass-blur:16px] flex-grow flex items-center justify-center gap-2 p-3 border border-zinc-700/30 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-zinc-350 hover:text-white rounded-3xl active:scale-95 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300"
+                className="glass-panel [--glass-alpha:0.4] [--glass-blur:16px] flex-grow flex items-center justify-center gap-3 p-3 border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-800)] hover:[--glass-alpha:1] text-zinc-300 hover:text-white rounded-3xl cursor-pointer active:scale-95 transition-[backdrop-filter,background-color,color,scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] duration-300"
               >
                 <Icon name="IC-camera-switch" className="w-5 h-5 fill-none stroke-current" />
                 <span className="font-bold">{strings.camera}</span>

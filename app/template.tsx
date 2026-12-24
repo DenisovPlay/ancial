@@ -19,7 +19,7 @@ export default function Template({ children }: { children: React.ReactNode }) {
             ? 'creators'
             : pathname.startsWith('/feed')
               ? 'feed'
-              : pathname.startsWith('/wallet') && !pathname.startsWith('/wallet/qr')
+              : pathname.startsWith('/wallet')
                 ? 'wallet'
                 : isSettingsOrAbout
                   ? 'settings'

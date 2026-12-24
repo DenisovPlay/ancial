@@ -67,24 +67,24 @@ export function useWalletHeaderHidden(hidden: boolean) {
   }, [pathname, hidden, setHidden]);
 }
 
-function isWalletExcluded(pathname: string) {
-  return pathname.startsWith('/wallet/qr');
-}
+type WalletBackMode = 'none' | 'all' | 'desktop';
 
 function resolveWalletMeta(
   pathname: string,
   lang: Record<string, string> | null,
 ): {
   isHome: boolean;
+  backMode: WalletBackMode;
   title: string;
   backHref: string;
-  maxWidth: 'max-w-screen-2xl' | 'max-w-3xl';
+  maxWidth: 'max-w-screen-2xl' | 'max-w-screen-md' | 'max-w-3xl';
   ambientClass: string;
   surfaceClass: string;
 } {
   if (pathname === '/wallet') {
     return {
       isHome: true,
+      backMode: 'none',
       title: '',
       backHref: '/wallet',
       maxWidth: 'max-w-screen-2xl',
@@ -95,6 +95,7 @@ function resolveWalletMeta(
   if (pathname === '/wallet/history') {
     return {
       isHome: false,
+      backMode: 'desktop',
       title: lang?.history || 'История',
       backHref: '/wallet',
       maxWidth: 'max-w-screen-2xl',
@@ -102,9 +103,21 @@ function resolveWalletMeta(
       surfaceClass: 'bg-black',
     };
   }
+  if (pathname.startsWith('/wallet/qr')) {
+    return {
+      isHome: false,
+      backMode: 'desktop',
+      title: lang?.qrscanner || 'QR Сканер',
+      backHref: '/wallet',
+      maxWidth: 'max-w-screen-md',
+      ambientClass: '',
+      surfaceClass: 'bg-black',
+    };
+  }
   if (pathname === '/wallet/merchant') {
     return {
       isHome: false,
+      backMode: 'all',
       title: lang?.merchant || 'Мерчант',
       backHref: '/wallet',
       maxWidth: 'max-w-screen-2xl',
@@ -115,6 +128,7 @@ function resolveWalletMeta(
   if (pathname.startsWith('/wallet/merchant/about')) {
     return {
       isHome: false,
+      backMode: 'all',
       title: lang?.merchant || 'Мерчант',
       backHref: '/wallet/merchant',
       maxWidth: 'max-w-screen-2xl',
@@ -125,6 +139,7 @@ function resolveWalletMeta(
   if (pathname.startsWith('/wallet/account/')) {
     return {
       isHome: false,
+      backMode: 'all',
       title: lang?.bankaccount || 'Банковский счёт',
       backHref: '/wallet',
       maxWidth: 'max-w-screen-2xl',
@@ -135,6 +150,7 @@ function resolveWalletMeta(
   if (pathname.startsWith('/wallet/form')) {
     return {
       isHome: false,
+      backMode: 'all',
       title: lang?.payment_form || 'Платёжная форма',
       backHref: '/wallet',
       maxWidth: 'max-w-3xl',
@@ -144,6 +160,7 @@ function resolveWalletMeta(
   }
   return {
     isHome: false,
+    backMode: 'all',
     title: lang?.wallet || 'Кошелёк',
     backHref: '/wallet',
     maxWidth: 'max-w-screen-2xl',
@@ -155,7 +172,6 @@ function resolveWalletMeta(
 export default function WalletHeaderShell({ children }: { children: ReactNode }) {
   const { lang } = useAuth();
   const pathname = useLivePathname() ?? '/wallet';
-  const excluded = isWalletExcluded(pathname);
 
   const [embededForm, setEmbededForm] = useState(false);
   useEffect(() => {
@@ -244,7 +260,7 @@ export default function WalletHeaderShell({ children }: { children: ReactNode })
     [setAside, setTitleOverride, setHidden],
   );
 
-  if (excluded || embededForm) {
+  if (embededForm) {
     return (
       <WalletHeaderContext.Provider value={contextValue}>
         {children}
@@ -255,7 +271,7 @@ export default function WalletHeaderShell({ children }: { children: ReactNode })
   const meta = resolveWalletMeta(pathname, lang);
   const resolvedTitle = titleOverrides[pathname] ?? meta.title;
   const isHidden = Boolean(hiddenMap[pathname]);
-  const showBack = !meta.isHome;
+  const showBack = meta.backMode !== 'none';
   const asideVisible = Boolean(currentAside);
 
   const headerFade = meta.surfaceClass === 'bg-zinc-950'
@@ -298,11 +314,13 @@ export default function WalletHeaderShell({ children }: { children: ReactNode })
                   if (!showBack) event.preventDefault();
                 }}
                 className={cn(
-                  'relative flex min-w-0 items-center text-2xl font-extralight leading-tight transition-[color,scale,transform] lg:text-3xl',
+                  'relative flex min-w-0 items-center text-3xl font-extralight leading-tight transition-[color,scale,transform]',
                   EASE_HEADER,
-                  showBack
+                  meta.backMode === 'all'
                     ? 'cursor-pointer hover:text-zinc-300 active:scale-95'
-                    : 'pointer-events-none cursor-default',
+                    : meta.backMode === 'desktop'
+                      ? 'pointer-events-none cursor-default lg:pointer-events-auto lg:cursor-pointer lg:hover:text-zinc-300 lg:active:scale-95'
+                      : 'pointer-events-none cursor-default',
                 )}
               >
                 <span
@@ -310,9 +328,11 @@ export default function WalletHeaderShell({ children }: { children: ReactNode })
                   className={cn(
                     'flex h-8 shrink-0 items-center justify-center overflow-hidden transition-[width,margin,opacity,scale,transform]',
                     EASE_HEADER,
-                    showBack
+                    meta.backMode === 'all'
                       ? 'mr-2 w-8 opacity-100 scale-100'
-                      : 'mr-0 w-0 opacity-0 scale-75',
+                      : meta.backMode === 'desktop'
+                        ? 'mr-0 w-0 opacity-0 scale-75 lg:mr-2 lg:w-8 lg:opacity-100 lg:scale-100'
+                        : 'mr-0 w-0 opacity-0 scale-75',
                   )}
                 >
                   <Icon name="IC-chevron-left" className="inline h-8 w-8 shrink-0 fill-white" />

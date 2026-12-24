@@ -207,7 +207,10 @@ export default function FeedHeaderShell({ children }: { children: ReactNode }) {
     <FeedHeaderContext.Provider value={contextValue}>
       <div className="relative flex flex-1 flex-col">
         <header
-          className="sticky top-0 flex w-full items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent px-3 pt-3 md:px-0"
+          className={cn(
+            'sticky top-0 flex w-full items-center justify-center px-3 pt-3 md:px-0',
+            showBack ? 'bg-gradient-to-b from-black via-black/90 to-transparent' : 'bg-black',
+          )}
           style={{ zIndex: 40 }}
         >
           <div className="relative z-10 flex h-10 w-full max-w-3xl items-center">

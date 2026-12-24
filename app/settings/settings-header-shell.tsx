@@ -166,7 +166,10 @@ export default function SettingsHeaderShell({ children }: { children: ReactNode 
         ) : null}
 
         <header
-          className="sticky top-0 flex w-full items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent px-3 pt-3 lg:px-0"
+          className={cn(
+            'sticky top-0 flex w-full items-center justify-center px-3 pt-3 lg:px-0',
+            pathname === '/about' ? 'bg-black' : 'bg-gradient-to-b from-black via-black/90 to-transparent',
+          )}
           style={{ zIndex: 99 }}
         >
           <div className={cn('relative z-10 flex h-10 w-full items-center justify-between gap-3 transition-[max-width]', EASE_HEADER, meta.maxWidth)}>
