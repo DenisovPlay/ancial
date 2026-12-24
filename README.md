@@ -104,8 +104,10 @@ npm run dev        # http://localhost:3000
 | `npm test` | Тесты (`node --test`) |
 | `npm run lint` / `npm run lint:ratchet` | Линтер; ratchet не пропускает ни одной новой ошибки |
 | `npm run android:debug` | Отладочный APK |
+| `npm run android:release` | Релизные APK и AAB |
 | `npm run release:android` / `release:ios` / `release:all` | APK/IPA для релиза → `release/Zypo-<версия>.*` |
 | `npm run ios:device` | Собрать и поставить на подключённый iPhone |
+| `npm run doctor` | Диагностика React/Next (`react-doctor`) |
 
 Перед пул-реквестом должно быть зелёным всё:
 
@@ -115,7 +117,7 @@ npx tsc --noEmit && npm run lint:ratchet && npm test && npm run build
 
 ## Сборка приложений
 
-Версия берётся из `version` в `package.json` (например `3.10.2`) — для Android `versionCode`, для iOS номер сборки.
+Версия берётся из `version` в `package.json` (например `3.10.7`) — для Android `versionCode`, для iOS номер сборки.
 
 ### Android
 
@@ -142,9 +144,9 @@ npm run release:ios        # release/Zypo-<версия>.ipa — без подп
 ### Релиз
 
 1. Поднимите `version` в `package.json`, соберите `npm run release:all`.
-2. Создайте релиз на GitHub с тегом, **равным версии** (`3.10.2` или `v3.10.2`), приложите `.apk` и `.ipa`:
+2. Создайте релиз на GitHub с тегом, **равным версии** (`3.10.7` или `v3.10.7`), приложите `.apk` и `.ipa`:
    ```bash
-   gh release create 3.10.2 release/Zypo-3.10.2.apk release/Zypo-3.10.2.ipa --title 3.10.2
+   gh release create 3.10.7 release/Zypo-3.10.7.apk release/Zypo-3.10.7.ipa --title 3.10.7
    ```
 3. Страница `/app/mobile` и проверка обновлений в приложении используют опубликованный релиз.
 
@@ -154,7 +156,8 @@ npm run release:ios        # release/Zypo-<версия>.ipa — без подп
 ancial/
 ├── app/                  # Сайт и приложение (App Router)
 │   ├── feed/  profile/  group/  friends/  messages/  call/
-│   ├── pulse/            # Музыка: плеер, плейлисты, Вейв, радио, creators
+│   ├── pulse/            # Музыка: плеер, плейлисты, Вейв, радио
+│   ├── creators/         # Центр авторов: музыка, игры, OAuth, поддержка
 │   ├── cinema/  wallet/  apps/  games/  settings/  about/
 │   ├── components/       # Общие компоненты (AppImage, Modal, навигация…)
 │   ├── context/          # Auth, уведомления, плеер Pulse

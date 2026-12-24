@@ -44,6 +44,7 @@ test('guest screens defer Pulse, preserving the page and mounted runtime during 
     }
     const Boundary = load('PulsePlayerBoundary', {
       'next/navigation': { usePathname: () => pathname },
+      '../lib/use-live-pathname': { useLivePathname: () => pathname },
       '../lib/player-routes': { isPlayerDisabledPath },
       '../lib/platform': { IS_NATIVE_APP: false },
       './AuthContext': { useAuth: () => ({ isAuthenticated: false }) },

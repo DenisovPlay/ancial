@@ -12,7 +12,7 @@ assert.match(moderationSource, /triggerIcon="IC-more"/, 'member actions need one
 assert.match(moderationSource, /community_member_actions/, 'the actions trigger needs a localized accessible label');
 assert.doesNotMatch(moderationSource, /className="flex flex-wrap items-center gap-1\.5"/, 'moderation actions must not stay permanently expanded');
 
-assert.match(managementSource, /visibleManagementTabs\(structure\.permissions\)/, 'navigation must show authorized management sections');
+assert.match(managementSource, /visibleManagementTabs\(permissions\)/, 'navigation must show authorized management sections');
 assert.match(managementSource, /const mainMenu = \([\s\S]*?tabs\.map\(\(tab\) => \(\s*<button[\s\S]*?type="button"[\s\S]*?onClick=\{\(\) => selectTab\(tab\)\}/, 'mobile management must use keyboard-reachable menu buttons');
 assert.match(managementSource, /\{showSection \? sectionContent : mainMenu\}/, 'mobile management must open a section from the menu');
 assert.match(managementSource, /onBack=\{handleBack\}/, 'the modal header must offer back navigation within the menu');
@@ -35,7 +35,7 @@ assert.doesNotMatch(channelShellSource, /CommunityChannelView/, 'community pages
 assert.match(channelShellSource, /onSelect=\{openChannel\}/, 'compact channel rows must perform the existing join-and-open flow directly');
 assert.match(managementSource, /width=\{isDesktop \? 'lg' : 'md'\}/, 'desktop management must use a wider shared modal workspace');
 assert.match(managementSource, /import Modal from/, 'community management must use the shared modal shell');
-assert.match(managementSource, /\{isDesktop \? \(\s*<>\s*<aside[\s\S]*?onClick=\{\(\) => selectTab\(tab\)\}/, 'desktop management must keep the navigation rail available');
+assert.match(managementSource, /:\s*isDesktop \? \(\s*<>\s*<aside[\s\S]*?onClick=\{\(\) => selectTab\(tab\)\}/, 'desktop management must keep the navigation rail available');
 assert.match(managementSource, /managementView/, 'management tools must open as internal workspaces');
 assert.match(groupPageSource, /initialTab="community"/, 'edit must open unified management on community tab');
 assert.match(groupPageSource, /<CommunityManageModal/, 'page must own unified management modal');

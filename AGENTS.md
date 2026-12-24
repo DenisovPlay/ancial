@@ -22,7 +22,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 2. Локализация (файлы переводов)
 - **Запрет на инлайн-тернарники:** Категорически запрещено использовать конструкции вида `{lang?.langname === 'en' ? 'English text' : 'Русский текст'}` непосредственно в компонентах.
-- **Добавление переводов:** Все новые текстовые строки добавляются в клиентские файлы локализации: `app/locales/ru.ts` и `app/locales/en.ts`. Затем на клиенте они используются через объект `lang` (например, `lang?.my_new_key`).
+- **Добавление переводов:** Все новые текстовые строки добавляются во все три клиентских файла локализации: `app/locales/ru.ts`, `app/locales/en.ts` и `app/locales/be.ts`. Затем на клиенте они используются через объект `lang` (например, `lang?.my_new_key`).
 
 ## 3. Toast-уведомления (нотификации)
 - **Использование:** Для показа всплывающих уведомлений (Toast) используй хук `useNotification`:
@@ -64,9 +64,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   - **Стекло — ТОЛЬКО наше:** любой полупрозрачный/размытый элемент (кнопка, плашка, панель, меню, шапка) — через роль `glass-nav | glass-menu | glass-tooltip | glass-input | glass-panel | glass-overlay` (`app/globals.css`) + переопределения `[--glass-tint:…] [--glass-alpha:…] [--glass-blur:…] [--glass-sat:…]`, ховер — `hover:[--glass-tint:…] hover:[--glass-alpha:…]`. Тогда элемент слушается настройки «Интерфейс → Стекло». **ЗАПРЕЩЕНО:** `backdrop-blur*`, свой `backdrop-filter` и «стекло» из `bg-black/40`/`bg-zinc-900/90` + blur. Собственный CSS с `backdrop-filter` — только с множителями `--glass-<роль>-blur-k`/`-clarity-k`. Классы стекла пишутся внутрь `class`/`className`, в HTML-строках (парсер постов) — внутри атрибута `class="…"`, не текстом перед тегом.
   - **Подсказки — ТОЛЬКО наши:** всплывающая подсказка у кнопки/иконки/бейджа/стикера — атрибут `data-tip="…"` (единый слой `app/components/tooltip-layer.tsx`, один на весь сайт, работает и в HTML-строках, учитывает настройку «Анимации → Подсказки»). **ЗАПРЕЩЕНО:** нативный `title="…"` как подсказка и свои самодельные тултипы. `title` допустим только как заголовок модалки/секции (пропс компонента), не как подсказка элемента.
   - **Загрузка страницы/блока — `BrandLoader`:** `app/components/brand-loader.tsx` (логотип Zypo, по нему слева направо идёт белая полоса; стили `.brand-loader`). Один на экран (`page`/`screen` — по центру страницы/экрана, `size` sm|md|lg). Страницы со скелетонами (чаты, лента, список друзей и т.п.) оставляют скелетоны — второй индикатор поверх не ставим. **ЗАПРЕЩЕНО:** голый текст «Загрузка…», самодельные крутилки (`animate-spin` + border), пустой `fallback={null}` у Suspense страницы. Исключения: кнопки (мини-крутилка `IC-loader` внутри), загрузка поверх маленького превью/картинки, кино (`FrameBrandLoader` со своим знаком), светлый фон (логотип белый).
-  - **Ошибка загрузки — `ErrorState`:** `app/components/error-state.tsx` (иллюстрация, заголовок, пояснение, «Повторить» `onRetry` и/или ссылка `actionHref`). `variant="page"` — страница целиком (по центру экрана), `block` — карточка в странице, `inline` — компактно (окна, выпадающие панели). Заголовок по умолчанию — `lang.load_failed`. **ЗАПРЕЩЕНО:** свои красные `<span>`/кнопки «ошибка» в разметке страниц. Исключения: ошибки полей форм и статусы операций (под полем/в toast), оверлей карты погоды.
+  - **Ошибка загрузки и пустые/недоступные состояния:**
+    - `ErrorState` (`app/components/error-state.tsx`) — иллюстрация, заголовок, пояснение, «Повторить» `onRetry` и/или ссылка `actionHref`. `variant="page"` — страница целиком (по центру экрана), `block` — карточка в странице, `inline` — компактно (окна, выпадающие панели). Заголовок по умолчанию — `lang.load_failed`. **ЗАПРЕЩЕНО:** свои красные `<span>`/кнопки «ошибка» в разметке страниц. Исключения: ошибки полей форм и статусы операций (под полем/в toast), оверлей карты погоды.
+    - `UnavailablePageState` (именованный экспорт из `app/components/error-state.tsx`) — недоступная/не найденная/заблокированная страница (профиль, сообщество).
+    - `ZippyEmptyState` (`app/components/zippy-empty-state.tsx`) — пустые списки и состояния «ничего не найдено» с фирменным Зиппи.
+    - `LoadingButton` (`app/components/loading-button.tsx`) — кнопки с состояниями загрузки/сохранения/успеха/ошибки.
   - **Интерактивность:** `cursor-pointer`, `active:scale-95`.
-  - **Анимации/переходы:** `duration-300`.
+  - **Анимации/переходы:** `duration-300`. В Tailwind v4 `scale-*` и `translate-*` — отдельные CSS-свойства (не `transform`), поэтому для плавных нажатий и сдвигов указывать `transition-[...,scale,translate,transform]` и не ставить `active:duration-*` (даёт резкий отскок назад).
   - **Концепция дизайна:** Простой, лаконичный, рабочий, строгий и красивый дизайн.
   - **КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО:**
     - Никаких левых шагов отступов в лейауте и сетках (`gap-1`, `gap-2`, `gap-4`, `m-1`, `m-2`, `m-4` и пр.) — ТОЛЬКО шаг `3`.
@@ -77,7 +81,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 6. Офлайн-архитектура и PWA
 
 ### Service Worker
-- **Единый Service Worker:** `public/firebase-messaging-sw.js` — единственный SW в проекте. При изменении SW поднимай только `SW_VERSION` — имена кэшей static/pages выводятся из него автоматически (`ancial-static-v${SW_VERSION}`), и `activate` удалит старые кэши.
+- **Единый Service Worker:** `public/firebase-messaging-sw.js` — единственный SW в проекте. При изменении SW поднимай только `SW_VERSION` — имена кэшей static/pages/rsc выводятся из него автоматически (`ancial-static-v${SW_VERSION}`, `ancial-pages-v${SW_VERSION}`, `ancial-rsc-v${SW_VERSION}`), и `activate` удалит старые кэши. Дополнительно используется `ancial-meta-v1` для синхронизации `build_id` с сервером.
 - **Регистрация:** `app/components/sw-register.tsx` — регистрирует SW с `updateViaCache: 'none'` и вызывает `registration.update()` при каждом запуске для автоматического применения обновлений.
 - **Обход на localhost:** В SW встроен обход кэширования для хостов `localhost` и `127.0.0.1`.
 
@@ -85,13 +89,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | Тип запроса | Стратегия | Кэш |
 |---|---|---|
 | HTML-навигация (`mode: navigate` или `Accept: text/html`) | **Network First** → shell `/` fallback (онлайн всегда свежий HTML без мёртвых чанков) | `ancial-pages-v*` |
-| RSC payloads (`_rsc=...`, заголовок `RSC: 1`, `/_next/data/`) | **Bypass** — напрямую в сеть | — |
+| RSC payloads (`_rsc=...`, заголовок `RSC: 1`, `/_next/data/`) | **Network First** с привязкой к контексту роутера и `504 Offline` fallback; `Next-Router-Prefetch` / `Segment-Prefetch` — напрямую в сеть | `ancial-rsc-v*` |
 | Hashed JS/CSS `/_next/static/` | **Cache First** + 404-eviction + фоновый revalidate (URL = content-hash) | `ancial-static-v*` |
 | Прочий static (`/img/`, `/fonts/`, `/includes/`) | **Network First + 404-eviction** | `ancial-static-v*` |
-| Изображения (PNG, AVIF, WEBP, SVG, ...) | **Stale-While-Revalidate** (сначала кэш, потом сеть) | `ancial-images-v1` |
+| Изображения (PNG, AVIF, WEBP, SVG, ...) | **Cache First** (с проверкой CORS при необходимости) | `ancial-images-v1` |
 | Audio (.mp3) | **Bypass** — IndexedDB плеер | — |
-| `/api/V2/` PHP API (остальное) | **Bypass** — localStorage кэш | — |
-| Firebase/Google | **Bypass** | — |
+| `/api/V2/` PHP API (остальное) | **Bypass** — localStorage кэш (`CACHEABLE_API_PATHS` сейчас пуст) | — |
+| Firebase/Google/Cinema CDN | **Bypass** | — |
 
 ### Авто-обновление без кнопки
 - SW: `skipWaiting()` на install + `clients.claim()` на activate + message `SKIP_WAITING`.
@@ -99,11 +103,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `ChunkLoadError` / failed dynamic import → hard-reload за новым HTML (защита от «страница ссылается на удалённые чанки после деплоя»).
 
 ### Предварительное кэширование (при установке SW)
-SW при установке (`install`) кэширует shell:
-- static: `/manifest.webmanifest`, `/icons.svg`, `/img/branding/pulse.svg`, `/img/zypo/logo-rounded.webp`
-- pages: `/`, `/pulse`, `/pulse/my`, `/pulse/library`, `/settings/cache`
+SW при установке (`install`) кэширует только `PRECACHE_STATIC`:
+- `/manifest.webmanifest` (генерируется `app/manifest.ts`), `/icons.svg`, `/img/branding/pulse.svg`, `/img/zypo/logo-rounded.webp`
 
-Клиент (`sw-register`) дополнительно шлёт `WARM_URLS` после online/focus, чтобы прогреть shell.
+Страницы в `install` не прекэшируются — клиент (`sw-register`) прогревает маршруты и чанки после online/focus через `WARM_URLS`.
 Image-кэш (`ancial-images-v1`) имеет soft-limit ~280 записей (FIFO trim).
 HTML-навигация offline: page cache → preferred shells → minimal offline HTML («Переподключение...»).
 
@@ -128,16 +131,18 @@ HTML отдаётся с `Cache-Control: no-store` (правило `headers()` �
 ### Менеджер кэша (`/settings/cache`)
 Виртуальные ключи для IndexedDB/SW кэшей: `__indexeddb_offline_audio__`, `__sw_pwa_cache__`, `__sw_images_cache__`. Очистка через настройки сбрасывает соответствующие хранилища.
 
-## 6.1. Приложение (Capacitor, Android)
+## 6.1. Приложение (Capacitor, Android и iOS)
 
 Сборка и релизы Android/iOS (APK/IPA на GitHub, версия из package.json, `npm run release:*`) — `docs/capacitor-build.md`; iOS (sideload) — `docs/capacitor-ios.md`. Сайт и приложение собираются из одного кода; всё про приложение — за `IS_NATIVE_APP` (`app/lib/platform.ts`), на сайте эти ветки вырезаются.
-- **Сборки:** `npm run build` — сайт (как раньше), `npm run build:app` — статический экспорт в `out/` для APK. Проверять обе.
+- **Сборки:** `npm run build` — сайт (как раньше), `npm run build:app` — статический экспорт в `out/` для APK/IPA. Проверять обе.
 - **Запросы к бэкенду:** только через `AncialAPI`/`authFetch` или `backendFetch` (`app/lib/auth-fetch.ts`); голый `fetch('/api/…')` в приложении уйдёт на `https://localhost`. Адреса бэкенда для `<img>`/`url()` — через `apiUrl()`, публичные ссылки «поделиться» — через `publicUrl()` (`app/lib/api-url.ts`).
+- **Сравнение маршрутов и подсветка активных пунктов:** в Capacitor (`trailingSlash: true`) `usePathname()` может расходиться с реальным адресом — всегда использовать `useLivePathname()` (`app/lib/use-live-pathname.ts`) и `normalizePathname()` (`app/lib/pathname.ts`).
 - **Новый динамический маршрут:** строка в `APP_DYNAMIC_ROUTES` (`app/lib/app-routes.ts`) + `generateStaticParams = appShellStaticParams(…)` + `AppRouteShell` (серверный `page.tsx` с пропом id) или `useAppParams()` под `AppRouteGate` (клиентские страницы).
 - **Серверное** (`searchParams`, `redirect()`, `headers()`, `force-dynamic`) в экспорте недоступно: в ветке `IS_NATIVE_APP` читать на клиенте. Вместо `export const dynamic = 'force-dynamic'` — `if (!IS_NATIVE_APP) await connection();` (литерал `dynamic` нельзя сделать условным).
 - **`window.open`/внешние ссылки** в приложении открывает системный браузер (`openExternalUrl`, `app/lib/native-browser.ts`).
 - **Код приложения не должен попадать в веб-бандл:** нативные модули (`@capacitor/*`, `native-*.ts`) — только динамическим `import()` внутри ветки `IS_NATIVE_APP`; обвязка монтируется через `AppRuntimeSlot` (ленивый `AppRuntime`). Статический импорт клиентского компонента в серверный `layout` тянет его в общий чанк сайта, даже если он не рендерится.
-- **SW в приложении** регистрируется с `?app=1`: только офлайн-кэш картинок, без web-push и логики обновлений сайта (файлы APK на `https://localhost` он обходит).
+- **SW в приложении** регистрируется с `?app=1`: только офлайн-кэш картинок, без web-push и логики обновлений сайта (файлы APK/IPA на `localhost` он обходит).
+- **Аудио на iOS:** Pulse играет через собственный нативный плагин `ios/App/App/ZypoAudioPlugin.swift` + мост `app/pulse/player/native-ios-audio.ts` (AVPlayer, EQ, `MPNowPlayingInfoCenter`/`MPRemoteCommandCenter`); `native-media-session.ts` ставит shim, который не затирает метаданные пустым `title`. Офлайн-`Blob` передаётся из памяти через `app/pulse/player/offline-blob-registry.ts` (WKWebView может падать на `fetch('blob:...')`). Снимок активной очереди для восстановления после фона хранится в `pulse_native_active_session`.
 - **Пуши:** клиент использует нативную интеграцию на мобильных устройствах и отдельный web push в браузере. Конфигурация окружения поддерживается приватно.
 - **Вход Яндекс/Telegram и привязка:** системный браузер и существующий нативный поток авторизации; не передавать секреты через ссылки возврата.
 - **Passkeys:** WebView с `WEB_AUTHENTICATION_SUPPORT_FOR_APP` (`ZypoWebViewPlugin`), доступность — флаг `window.__ZYPO_WEBAUTHN__`; бэкенд принимает origin `https://localhost`, право на RP ID `zypo.cc` — `get_login_creds` в `assetlinks.json`.
@@ -168,6 +173,17 @@ HTML отдаётся с `Cache-Control: no-store` (правило `headers()` �
 
 - **Выдача живёт на главной** (`app/home-content.tsx` рисует и лендинг, и `app/search/search-content.tsx`, пока задан `?q=`): логотип и строка поиска «переезжают» между ними общими `layoutId` (`home-logo`, `search-bar`) — не выносить выдачу на отдельный маршрут, анимация сломается. Компоненты: `search-parts.tsx`, `search-music.tsx` (треки — `PulseTrackRow`, действия `app/pulse/use-pulse-track-actions.tsx`), строка `SearchBox` (подсказки Google, `use-search-suggestions.ts`), вкладки `?tab=web|images|users|groups|music`, мини-виджеты (люди, сообщества, музыка, приложения type=1) над сайтами, карточка энциклопедии справа на ПК. Строки выдачи без отступов (вровень с шапкой), при наведении — `hover:p-3` с `hover:-my-3` (подложка не выходит за колонку, высота списка не прыгает). Google CSE убран.
 
+## 6.7. Единые постоянные хедеры разделов
+
+- `app/template.tsx` стоит *выше* `layout.tsx` разделов. Чтобы шапка не перемонтировалась при переходах внутри раздела, в `app/template.tsx` задаётся общий `animationKey` (`messages`, `cinema`, `apps`, `pulse`, `creators`, `settings`), а `{children}` анимируются уже внутри оболочки раздела:
+  - **Pulse:** `app/pulse/layout.tsx` + `app/pulse/pulse-search-shell.tsx` + `app/pulse/pulse-header.tsx` (`usePulseHeaderSearch`, `usePulseHeaderSlot`).
+  - **ZYNT:** `app/apps/layout.tsx` + `app/apps/zynt-header-shell.tsx` (`useZyntHeaderSearch`; `/apps/overlay/*` и `/apps/included/*` вне оболочки).
+  - **Настройки:** `app/settings/layout.tsx` + `app/settings/settings-header-shell.tsx` (`useSettingsHeaderAside`).
+  - **Creators:** `app/creators/creators-shell.tsx`.
+- **Постоянные DOM-узлы:** логотипы, стрелки «назад», поиск и кнопки (например `Creators`) не перемонтировать тернарниками при смене подстраницы — скрывать через `opacity`/`translate`/`scale` + `pointer-events-none` (для динамических слотов вроде `aside`/`pageTitle` держать буфер выхода ~300 мс). У логотипов в шапках (`PulseLogo`, `ZyntLogo`, `creators.svg`) ставить `skeleton={false}`.
+- **Верхнее затемнение для статусбара:** на телефонах статусбар чёрный, поэтому у объединённых шапок **всегда** остаётся `bg-gradient-to-b from-black via-black/90 to-transparent` (не прятать его за `scrollY > 0`). Цветные мобильные фоновые градиенты в Настройках живут в оболочке от `top-0` позади `<header>`, а не на дочерней странице ниже шапки.
+- **Заголовок без вылета снизу:** не вешать `animate-page-enter` (с `translateY(8px)`) на заголовки внутри постоянной шапки — для смены текста использовать чистый фейд `animate-opacity-fade-in`.
+
 ## 7. Качество кода (ОБЯЗАТЕЛЬНО к соблюдению)
 
 ### Верификация перед завершением любой задачи
@@ -175,7 +191,7 @@ HTML отдаётся с `Cache-Control: no-store` (правило `headers()` �
 ```bash
 npx tsc --noEmit          # 0 ошибок типов
 npm run lint:ratchet      # в пределах базы lint-ratchet.json (база = 0: ЛЮБАЯ новая eslint-ошибка ломает CI)
-npm test                  # 180+ тестов, 0 падений (папка tests/)
+npm test                  # 400+ тестов, 0 падений (папка tests/)
 npm run build             # сборка успешна
 ```
 Утверждения «должно работать» не принимаются — только вывод команд.

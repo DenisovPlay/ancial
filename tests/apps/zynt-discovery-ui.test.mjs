@@ -319,12 +319,15 @@ test('gaming and Pulse profiles use the same back control, shell, avatar sizing 
     async () => ({ achievements: [], public_achievements: false }),
   );
   await render(React.createElement(Profile));
-  const back = container.querySelector('a[aria-label="Back · ZYNT"]');
-  assert.equal(back.getAttribute('href'), '/apps');
-  assert.equal(back.querySelector('[data-icon="IC-chevron-left"]').parentElement.className, 'hidden lg:block');
-  assert.doesNotMatch(back.innerHTML, /rounded-full|glass-panel/);
-  assert.match(back.querySelector('img[src="/img/logos/zynt.svg"]').className, /w-28/);
-  assert.equal(container.querySelector('a[href="/creators"]').getAttribute('aria-label'), 'Creators');
+  assert.equal(container.querySelector('header'), null, 'shared header lives in ZyntHeaderShell');
+  const librarySource = source('app/apps/library/library-content.tsx');
+  assert.match(librarySource, /<PersonalCollectionLayout\s+hideHeader/);
+  assert.match(librarySource, /homeHref="\/apps"/);
+  assert.match(librarySource, /creatorsHref="\/creators\/games\/overview"/);
+  const shellSource = source('app/apps/zynt-header-shell.tsx');
+  assert.match(shellSource, /href="\/creators\/games\/overview"/);
+  assert.match(shellSource, /aria-label="Creators"/);
+  assert.match(shellSource, /<ZyntLogo className="w-28" \/>/);
   const avatar = container.querySelector('img[src="/pilot.webp"]');
   const name = container.querySelector('h1');
   assert.match(avatar.className, /h-48.*lg:h-64/);
@@ -336,7 +339,7 @@ test('gaming and Pulse profiles use the same back control, shell, avatar sizing 
   assert.equal(container.querySelector('input[type="checkbox"]'), null);
   assert.doesNotMatch(source('app/apps/apps-content.tsx'), /href="\/creators"/);
   assert.match(source('app/apps/apps-content.tsx'), /<ZyntLogo /);
-  assert.match(source('app/pulse/my/my-content.tsx'), /<PersonalCollectionLayout\s+homeHref="\/pulse"/);
+  assert.match(source('app/pulse/my/my-content.tsx'), /<PersonalCollectionLayout\s+hideHeader\s+homeHref="\/pulse"/);
 }));
 
 test('gaming profile reserves inline skeletons during auth and achievements requests, then distinguishes retry, empty and populated', () => withUi(async ({ container, render }) => {

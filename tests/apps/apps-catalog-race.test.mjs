@@ -98,6 +98,7 @@ test('catalog ignores stale search success, errors and completion across navigat
     '../lib/cache.ts': { cache: { get: key => saved.get(key), set: (key, value) => saved.set(key, value) } },
     './apps-home-discovery': { AppsHomeFeatured: Noop, AppsHomeRecent: Noop, AppsHomeFeaturedSkeleton: Noop },
     './zynt-logo': { default: Noop },
+    './zynt-header-shell': { useZyntHeaderSearch: () => ({ hasSharedHeader: false, query: '', setQuery: () => {} }) },
     './game-details-route': routes,
     '../components/app-image': { default: Noop },
     '../components/svg-icon': { default: Noop },
@@ -207,6 +208,7 @@ for (const native of [false, true]) test(`game details and category history reta
     '../lib/cache.ts': { cache: { get: () => undefined, set: () => {} } },
     './apps-home-discovery': { AppsHomeFeatured: Featured, AppsHomeRecent: Noop, AppsHomeFeaturedSkeleton: Noop },
     './zynt-logo': { default: Noop },
+    './zynt-header-shell': { useZyntHeaderSearch: () => ({ hasSharedHeader: false, query: '', setQuery: () => {} }) },
     './game-details-route': routes,
     '../components/app-image': { default: Noop },
     '../components/svg-icon': { default: Noop },
@@ -220,6 +222,7 @@ for (const native of [false, true]) test(`game details and category history reta
   new Function('exports', 'require', implementation)(apps, name => mocks[name] ?? requireModule(name));
   new Function('exports', 'require', templateCode)(template, name => ({
     'next/navigation': nav,
+    './lib/use-live-pathname': { useLivePathname: nav.usePathname },
     './apps/game-details-route': routes,
   })[name] ?? requireModule(name));
   const render = () => act(async () => {

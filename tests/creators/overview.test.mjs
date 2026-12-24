@@ -61,6 +61,8 @@ test('both Creators layouts share the same navigation, dropdowns, action and act
     ...common,
     '../context/AuthContext': { useAuth: () => auth },
     'next/navigation': { usePathname: () => path, useRouter: () => router },
+    '../lib/use-live-pathname': { useLivePathname: () => path },
+    '../lib/pathname': load('lib/pathname.ts'),
     '../hooks/useDragScroll': load('hooks/useDragScroll.ts'),
     '../lib/use-appearance': { useAppearanceMotion: () => ({ menu: true }) },
     './creators-navigation': load('creators/creators-navigation.ts'),

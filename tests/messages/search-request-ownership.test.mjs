@@ -127,6 +127,7 @@ test('Pulse switches queries without stale results and recovers from a failed un
     '../../lib/user-geo': { useUserCountry: () => '' },
     '../pulse-upload-track-modal': { __esModule: true, default: empty, PulseDeleteTrackModal: empty },
     '../pulse-header': { PulseHeader: empty },
+    '../pulse-search-shell': { usePulseHeaderSearch: () => ({ hasSharedHeader: false, query: '', setQuery: noop, submitSearch: noop }) },
     '../pulse-cache': { readPulseJsonCache: key => index.get(key), writePulseJsonCache: (key, value) => index.set(key, value) },
     '../pulse-components': {
       PulseArtistTile: empty, PulsePlaylistTile: empty, PulseScrollSection: empty, PulseSectionHeader: empty,
