@@ -51,6 +51,15 @@ export default function nextConfig(phase: string): NextConfig {
     async headers() {
       return [
         {
+          // Сам Service Worker нельзя кэшировать прокси/CDN (например, expires 12h на *.js):
+          // иначе браузеры пользователей не видят новую версию SW_VERSION даже с updateViaCache: 'none'.
+          source: '/firebase-messaging-sw.js',
+          headers: [
+            { key: 'Cache-Control', value: 'no-store, must-revalidate' },
+            { key: 'Service-Worker-Allowed', value: '/' },
+          ],
+        },
+        {
           // HTML нельзя кэшировать промежуточным прокси (nginx/aapanel):
           // иначе после деплоя отдаётся старая разметка со ссылками на уже
           // несуществующие чанки /_next/static (404 на /settings и др.).
