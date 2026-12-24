@@ -304,6 +304,7 @@ export default function PulseMyContent() {
 
   return (
     <PersonalCollectionLayout
+      hideHeader
       homeHref="/pulse"
       logo={<PulseLogo className="w-32 md:w-48" />}
       creatorsHref="/creators/pulse"

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { goBackOr } from '../../../lib/go-back';
 import { useRouter } from 'next/navigation';
 import { sanitizeUserHtml } from '../../../lib/sanitize-html';
 
@@ -25,7 +24,6 @@ import {
   DEFAULT_TRACK_IMAGE,
   PulseEmptyState,
   PulseLegalFooter,
-  PulsePageHeader,
   PulsePlaylistTile,
   PulsePlaylistTileSkeleton,
   PulseScrollSection,
@@ -238,8 +236,7 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
   );
 
   return (
-    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pb-40 lg:pb-64">
-      <PulsePageHeader onBack={() => goBackOr(router, '/pulse', { internalOnly: true })} />
+    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pt-3 pb-40 lg:pb-64">
 
       {!missing ? (
         <div className="flex w-full max-w-screen-2xl flex-col items-center justify-center gap-6 px-3 lg:flex-row lg:justify-start lg:px-0">

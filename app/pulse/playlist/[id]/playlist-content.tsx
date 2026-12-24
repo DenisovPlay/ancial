@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { goBackOr } from '../../../lib/go-back';
 import { useRouter } from 'next/navigation';
 import Link from "@/app/components/app-link";
 
@@ -28,7 +27,6 @@ import {
   PulseCoverCaption,
   PulseLegalFooter,
   PulseLogo,
-  PulsePageHeader,
   PulseTrackRow,
   TracksPanelSkeleton,
   cn,
@@ -479,13 +477,10 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   // Плейлиста нет (сервер вернул playlist: null) — треки не запрашиваются, tracksLoading не сбросится: показываем «не найден», а не вечную загрузку.
   const isLoading = isMetaLoading || authLoading || (tracksLoading && !isMissing);
 
-  const backHeader = <PulsePageHeader onBack={() => goBackOr(router, '/pulse', { internalOnly: true })} />;
-
   // Плейлиста нет (удалён, чужой приватный): только «назад» и пояснение — без обложки, кнопок и счётчиков.
   if (isMissing) {
     return (
-      <div className="pulse-playlist-page flex flex-col items-center justify-center gap-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
-        {backHeader}
+      <div className="pulse-playlist-page flex flex-col items-center justify-center gap-3 pt-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
         <div className="w-full max-w-screen-2xl px-3 lg:px-0">
           <ErrorState
             title={lang?.pulse_playlist_not_found || 'Плейлист не найден'}
@@ -500,8 +495,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   }
 
   return (
-    <div className="pulse-playlist-page flex flex-col items-center justify-center gap-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
-      {backHeader}
+    <div className="pulse-playlist-page flex flex-col items-center justify-center gap-3 pt-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
 
       <div className="flex w-full flex-col items-center justify-center gap-3">
         <div className="sticky top-14 flex w-full max-w-screen-2xl flex-col items-center justify-center gap-6 sm:top-16 lg:static lg:top-0 lg:flex-row lg:justify-start">

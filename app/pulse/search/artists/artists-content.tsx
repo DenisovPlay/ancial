@@ -1,20 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { useAuth } from '../../../context/AuthContext';
 import { AncialAPI } from '../../../lib/api-v2';
 import { readPulseJsonCache, writePulseJsonCache } from '../../pulse-cache';
+import { usePulseHeaderSlot } from '../../pulse-search-shell';
 import {
   PulseArtistTile,
   PulseArtistTileSkeleton,
   PulseEmptyState,
-  PulseLogo,
   normalizeText,
   type PulseArtistCardData,
 } from '../../pulse-components';
-import Icon from '../../../components/svg-icon';
 
 type PulseArtistsSearchResponse = {
   artists?: PulseArtistCardData[] | null;
@@ -74,28 +73,17 @@ export default function PulseSearchArtistsContent() {
     router.push(`/pulse/search?q=${encodeURIComponent(query)}`);
   }, [router, query]);
 
-  return (
-    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pb-64">
-      {/* Header */}
-      <div className="sticky top-0 z-20 flex w-full items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent pt-3">
-        <div className="flex w-full max-w-screen-2xl items-center gap-3 px-3 lg:px-0">
-          <button
-            type="button"
-            onClick={goBack}
-            className="flex w-fit cursor-pointer items-center gap-3 transition-[opacity,scale,transform] ease-[ease] duration-300 hover:opacity-80 active:scale-95"
-          >
-            <Icon name="IC-chevron-left" className="inline fill-current h-8 w-8" />
-            <PulseLogo className="w-32 md:w-48" />
-          </button>
-          <div className="flex-grow" />
-          {query ? (
-            <span className="truncate text-sm text-zinc-400 max-w-xs">
-              «{query}»
-            </span>
-          ) : null}
-        </div>
-      </div>
+  const queryAside = useMemo(() => (
+    query ? (
+      <span className="truncate text-sm text-zinc-400 max-w-xs">
+        «{query}»
+      </span>
+    ) : null
+  ), [query]);
+  usePulseHeaderSlot({ aside: queryAside, onBack: goBack });
 
+  return (
+    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pt-3 pb-64">
       <div className="relative flex w-full max-w-screen-2xl flex-col gap-3" style={{ zIndex: 19 }}>
         {/* Section title */}
         <span className="cutetext px-3 text-2xl font-black lg:px-0 lg:text-3xl xl:text-4xl">

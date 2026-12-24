@@ -5,17 +5,15 @@ import { pulsePlaylistHref } from './playlist/playlist-model';
 import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { useAuth } from '../context/AuthContext';
 import { usePulsePlayer } from '../context/PulsePlayerContext';
+import { usePulseHeaderSlot } from './pulse-search-shell';
 import {
   normalizeText,
   PulseEmptyState,
-  PulseLogo,
   PulsePlaylistTile,
   PulsePlaylistTileSkeleton,
   type PulsePlaylistCardData,
 } from './pulse-components';
-import Icon from '../components/svg-icon';
 
 const GRID_CLASS = 'grid grid-cols-2 gap-3 px-3 sm:grid-cols-3 lg:grid-cols-4 lg:px-0';
 
@@ -52,7 +50,6 @@ export function PulsePlaylistGridPage({
   title: ReactNode;
 }) {
   const router = useRouter();
-  const { lang } = useAuth();
   const { currentCollectionId, isPlaying, playGenlist, playPlaylist } = usePulsePlayer();
 
   const playCard = (card: PulsePlaylistCardData) => {
@@ -66,24 +63,10 @@ export function PulsePlaylistGridPage({
     router.push(pulsePlaylistHref(card.id));
   };
 
-  return (
-    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pb-64">
-      <div className="sticky top-0 z-20 flex w-full items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent pt-3">
-        <div className="flex w-full max-w-screen-2xl items-center gap-3 px-3 lg:px-0">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={lang?.back || 'Назад'}
-            className="flex w-fit cursor-pointer items-center gap-3 transition-[opacity,scale,transform] ease-[ease] duration-300 hover:opacity-80 active:scale-95"
-          >
-            <Icon name="IC-chevron-left" className="inline fill-current h-8 w-8" />
-            <PulseLogo className="w-32 md:w-48" />
-          </button>
-          <div className="flex-grow" />
-          {aside}
-        </div>
-      </div>
+  usePulseHeaderSlot({ aside, onBack });
 
+  return (
+    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pt-3 pb-64">
       <div className="relative flex w-full max-w-screen-2xl flex-col gap-3" style={{ zIndex: 19 }}>
         <span className="cutetext px-3 text-2xl font-black lg:px-0 lg:text-3xl xl:text-4xl">
           {title}

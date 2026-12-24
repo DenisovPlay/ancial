@@ -208,7 +208,7 @@ export function isTrackAvailable(track: PulseTrack | { status?: string | number 
 
 export function PulseLogo({ className }: { className?: string }) {
   return (
-    <AppImage width={821} height={157} src="/img/branding/pulse.svg" alt="Pulse Logo" className={cn('shrink-0', className)} />
+    <AppImage skeleton={false} width={821} height={157} src="/img/branding/pulse.svg" alt="Pulse Logo" className={cn('shrink-0', className)} />
   );
 }
 

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { goBackOr } from '../../../lib/go-back';
 import { useRouter } from 'next/navigation';
 
 import { Dropdown, DropdownItem } from '../../../components/navigation';
@@ -24,7 +23,6 @@ import {
   PulseEmptyState,
   PulseLegalFooter,
   PulseArtistsModal,
-  PulsePageHeader,
   PulseTrack,
   PulseTrackFooterActions,
   type PulseTrackFooterAction,
@@ -39,7 +37,6 @@ import {
   toNumber,
 } from '../../pulse-components';
 import { usePulseTrackShare } from '../../../hooks/use-pulse-track-share';
-import { PulseHeader } from '../../pulse-header';
 import { useUserCountry } from '../../../lib/user-geo';
 import Icon from '../../../components/svg-icon';
 
@@ -94,7 +91,6 @@ export default function PulseTrackContent({ trackId: rawTrackId }: { trackId: st
   const [loading, setLoading] = useState(true);
   const [track, setTrack] = useState<PulseTrackPageTrack | null>(null);
 
-  const [searchValue, setSearchValue] = useState('');
   const [similarTracks, setSimilarTracks] = useState<PulseTrack[] | null>(() => {
     const cached = cache.get<PulseTrack[]>(`similar_tracks_${trackId}`, { category: 'pulse' });
     return Array.isArray(cached) ? cached : null;
@@ -202,11 +198,6 @@ export default function PulseTrackContent({ trackId: rawTrackId }: { trackId: st
     };
   }, [favoriteIds, trackNumericId]);
 
-  const handleSearchSubmit = useCallback((event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    router.push(`/pulse/search?q=${encodeURIComponent(searchValue)}`);
-  }, [router, searchValue]);
-
   const likeTrack = useCallback(async () => {
     if (!requireAuth(lang?.logintoaddfavorites || 'Войдите, чтобы добавить трек в Избранное')) return;
 
@@ -245,20 +236,7 @@ export default function PulseTrackContent({ trackId: rawTrackId }: { trackId: st
   }, [lang, openAddToPlaylist, requireAuth, trackNumericId]);
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
-      <PulseHeader
-        className="hidden md:flex"
-        isAuthenticated={isAuthenticated}
-        lang={lang}
-        onLogoClick={() => router.push('/pulse')}
-        onOpenMyPulse={() => router.push('/pulse/my')}
-        onSubmitSearch={handleSearchSubmit}
-        searchValue={searchValue}
-        setSearchValue={setSearchValue}
-        hideSearchOnMobile={true}
-        hideProfileOnMobile={true}
-      />
-      <PulsePageHeader className="block md:hidden" onBack={() => goBackOr(router, '/pulse', { internalOnly: true })} />
+    <div className="flex flex-col items-center justify-center gap-3 pt-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
 
       {loading ? (
         <div className="flex w-full max-w-screen-2xl flex-col items-center justify-center gap-6 lg:flex-row lg:justify-start">

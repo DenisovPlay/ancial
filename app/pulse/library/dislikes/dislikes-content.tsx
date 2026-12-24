@@ -1,12 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 
 import { SkeletonRows } from '../../../components/skeletons';
 import ErrorState from '../../../components/error-state';
-import Icon from '../../../components/svg-icon';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { usePulsePlayer } from '../../../context/PulsePlayerContext';
@@ -73,19 +71,7 @@ export default function PulseDislikesContent() {
   }, [lang, showNote]);
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3 pb-64 transition ease-[ease] duration-300">
-      <div className="sticky top-0 z-[101] flex w-full items-center justify-center bg-gradient-to-b from-black via-black/90 to-transparent pt-3">
-        <div className="w-full max-w-screen-2xl px-3 lg:px-0">
-          <Link
-            href="/pulse/library"
-            className="flex w-fit cursor-pointer items-center gap-1.5 text-3xl font-extralight transition-[color,scale,transform] ease-[ease] duration-300 hover:text-zinc-300 active:scale-95"
-          >
-            <Icon name="IC-chevron-left" className="inline h-8 w-8 fill-white" />
-            {lang?.pulse_dislikes_library || 'Не интересно'}
-          </Link>
-        </div>
-      </div>
-
+    <div className="flex flex-col items-center justify-center gap-3 pt-3 pb-64 transition ease-[ease] duration-300">
       <div className="flex w-full max-w-screen-2xl flex-col gap-3 px-3 lg:px-0">
         {failed && tracks === null ? <ErrorState onRetry={() => setReloadToken((token) => token + 1)} variant="block" /> : null}
         {!failed && tracks === null ? <SkeletonRows rows={6} media="square" mediaClassName="h-16 w-16" /> : null}
