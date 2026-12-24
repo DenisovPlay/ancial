@@ -207,36 +207,41 @@ function FriendRow({
 }) {
   const isOnline = isPresenceOnline(presence) || friend.online || friend.isOnline;
   return (
-    <div id={`friend_${friend.id}`} className="group relative flex items-center justify-between gap-3 p-3 hover:bg-zinc-800 transition-[background-color,border-radius,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95 active:rounded-3xl">
+    <div id={`friend_${friend.id}`} className="group relative flex items-center justify-between hover:bg-zinc-800 transition-[background-color,border-radius,scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] duration-300 active:rounded-3xl">
       {isSelf && (
-        <div className="absolute inset-x-0 w-[50%] h-[50%] left-[25%] bottom-[0%] blur-3xl rounded-full bg-gradient-to-t from-lime-500/20 to-transparent z-[-1]"></div>
+        <div className="pointer-events-none absolute inset-x-0 w-[50%] h-[50%] left-[25%] bottom-[0%] blur-3xl rounded-full bg-gradient-to-t from-lime-500/20 to-transparent z-[-1]"></div>
       )}
-      <Link className="flex-shrink-0 relative cursor-pointer" href={profileHref(friend)}>
-        <AppImage
-          width={64}
-          height={64}
-          src={friend.img || '/img/placeholders/user.png'}
-          fallbackSrc="/img/placeholders/user.png"
-          alt=""
-          className={`block shadow w-16 h-16 rounded-full shrink-0 object-cover border ${isOnline ? 'border-lime-500' : 'border-transparent'}`}
-        />
-        <PresenceCoverBadge presence={presence} className="absolute bottom-0 left-0" />
+      <Link
+        href={profileHref(friend)}
+        className="flex min-w-0 flex-grow items-center gap-3 self-stretch p-3 cursor-pointer transition-[scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] duration-300 active:scale-95"
+      >
+        <span className="flex-shrink-0 relative">
+          <AppImage
+            width={64}
+            height={64}
+            src={friend.img || '/img/placeholders/user.png'}
+            fallbackSrc="/img/placeholders/user.png"
+            alt=""
+            className={`block shadow w-16 h-16 rounded-full shrink-0 object-cover border ${isOnline ? 'border-lime-500' : 'border-transparent'}`}
+          />
+          <PresenceCoverBadge presence={presence} className="absolute bottom-0 left-0" />
+        </span>
+        <span className="flex-grow flex flex-col justify-center overflow-hidden min-w-0">
+          <AccountName
+            user={friend}
+            fallback={fallbackName}
+            className="text-zinc-200 lg:text-lg font-medium"
+            nameClassName="text-zinc-200 lg:text-lg font-medium truncate"
+          />
+          {isSelf ? (
+            <div className="flex items-center gap-1 text-sm font-medium text-lime-500">
+              <Icon name="IC-point-avatar" className="h-4 w-4 shrink-0 fill-lime-500" />
+              {selfLabel}
+            </div>
+          ) : subtitle}
+        </span>
       </Link>
-      <Link className="flex-grow flex flex-col justify-center overflow-hidden cursor-pointer" href={profileHref(friend)}>
-        <AccountName
-          user={friend}
-          fallback={fallbackName}
-          className="text-zinc-200 lg:text-lg font-medium cursor-pointer"
-          nameClassName="text-zinc-200 lg:text-lg font-medium truncate"
-        />
-        {isSelf ? (
-          <div className="flex items-center gap-1 text-sm font-medium text-lime-500">
-            <Icon name="IC-point-avatar" className="h-4 w-4 shrink-0 fill-lime-500" />
-            {selfLabel}
-          </div>
-        ) : subtitle}
-      </Link>
-      {actions ? <div className="flex gap-1.5 shrink-0">{actions}</div> : null}
+      {actions ? <div className="relative z-10 flex shrink-0 items-center gap-1.5 pr-3">{actions}</div> : null}
     </div>
   );
 }
