@@ -1,4 +1,5 @@
 import { SITE_URL } from "../config.ts";
+import { normalizePathname } from "../lib/pathname.ts";
 
 export type LegacyAppSummary = {
   cover: string;
@@ -152,8 +153,9 @@ export function rewriteLegacyPlayUrl(link: string | null | undefined) {
       ? /^\/apps\/play\/([1-9][0-9]*)\/?$/.exec(url.pathname) : null;
     if (oldPublished) return `/apps/overlay/${oldPublished[1]}${url.search}${url.hash}`;
 
+    const normalizedPath = normalizePathname(url.pathname);
     const isLegacyOverlay =
-      url.pathname === "/anui/apps/playoverlay" || url.pathname === "/apps/overlay";
+      normalizedPath === "/anui/apps/playoverlay" || normalizedPath === "/apps/overlay";
     const game = url.searchParams.get("gm");
 
     if (isLegacyOverlay && game) {

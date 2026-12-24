@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { useLivePathname as usePathname } from '../lib/use-live-pathname';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { isPlayerDisabledPath } from '../lib/player-routes';

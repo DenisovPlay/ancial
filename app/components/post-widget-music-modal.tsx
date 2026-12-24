@@ -1,32 +1,19 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Modal from './modal';
 import { AncialAPI } from '../lib/api-v2';
+import { listFilterTabClass } from '../lib/list-filter-tab';
 import { useAuth } from '../context/AuthContext';
-import AppImage from './app-image';
+import { usePulsePlayerOptional } from '../context/PulsePlayerContext';
+import { useUserCountry } from '../lib/user-geo';
+import {
+  PulseTrackRow,
+  TracksPanelSkeleton,
+  getTrackArtwork,
+  type PulseTrack,
+} from '../pulse/pulse-components';
 import Icon from './svg-icon';
-
-type TrackSearchResult = {
-  id: number | string;
-  name: string;
-  artist: string;
-  img: string;
-  src: string;
-  genre?: string | null;
-  explicit?: boolean | number | string | null;
-};
-
-// Pulse API response format
-type PulseTrack = {
-  sid: number | string;
-  title: string;
-  artist: string;
-  src: string;
-  genre?: string | null;
-  explicit?: boolean | number | string | null;
-  artwork: { src: string }[];
-};
 
 export type MusicWidgetDraft = {
   type: 'music';
@@ -45,137 +32,276 @@ type PostWidgetMusicModalProps = {
   onAdd: (music: MusicWidgetDraft) => void;
 };
 
+type SourceTab = 'history' | 'favorites';
+
+type RawHistoryEntry = {
+  track?: PulseTrack | null;
+  date?: string | null;
+};
+
+type RawPlaylistMeta = {
+  id?: number | string | null;
+  type?: number | string | null;
+};
+
+function dedupeTracks(tracks: PulseTrack[]): PulseTrack[] {
+  const seen = new Set<string>();
+  const out: PulseTrack[] = [];
+  for (const track of tracks) {
+    const key = String(track.sid ?? '').trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(track);
+  }
+  return out;
+}
+
 export default function PostWidgetMusicModal({ isOpen, onClose, onAdd }: PostWidgetMusicModalProps) {
-  const { lang } = useAuth();
+  const { isAuthenticated, lang, user } = useAuth();
+  const player = usePulsePlayerOptional();
+  const userCountry = useUserCountry();
+  const currentSongId = player?.currentSongId ?? 0;
+
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<TrackSearchResult[]>([]);
+  const [activeTab, setActiveTab] = useState<SourceTab>('history');
+  const [results, setResults] = useState<PulseTrack[]>([]);
   const [searching, setSearching] = useState(false);
 
-  const [favorites, setFavorites] = useState<TrackSearchResult[]>([]);
+  const [historyTracks, setHistoryTracks] = useState<PulseTrack[]>([]);
+  const [favoriteTracks, setFavoriteTracks] = useState<PulseTrack[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [loadingFavorites, setLoadingFavorites] = useState(false);
 
-  const fetchFavorites = useCallback(async () => {
+  const searchSeqRef = useRef(0);
+  const searchTimerRef = useRef<number | null>(null);
+  const loadSeqRef = useRef(0);
+  const noop = useCallback(() => {}, []);
+  const noopAsync = useCallback(async () => {}, []);
+
+  const loadHistory = useCallback(async (seq: number) => {
+    setLoadingHistory(true);
     try {
-      // Directly request Library.php to get full track objects, since pulseGetLibrary returns only IDs for favorites
-      const res = await AncialAPI.request<{ favorites?: PulseTrack[] }>('/pulse/Library.php?type=favorites');
-      if (res?.favorites) {
-        setFavorites(res.favorites.map(t => ({
-          id: t.sid,
-          name: t.title,
-          artist: t.artist,
-          src: t.src,
-          img: t.artwork?.[0]?.src || '/img/noimg.png',
-          genre: t.genre,
-          explicit: t.explicit,
-        })));
-      }
+      const res = await AncialAPI.request<{ history?: RawHistoryEntry[] }>('/pulse/Library.php?type=history');
+      if (seq !== loadSeqRef.current) return;
+      const raw = Array.isArray(res?.history) ? res.history : [];
+      const tracks = dedupeTracks(
+        raw
+          .map((item) => item?.track)
+          .filter((track): track is PulseTrack => Boolean(track && track.sid != null)),
+      );
+      setHistoryTracks(tracks);
     } catch {
-      // ignore
+      if (seq === loadSeqRef.current) setHistoryTracks([]);
+    } finally {
+      if (seq === loadSeqRef.current) setLoadingHistory(false);
+    }
+  }, []);
+
+  const loadFavorites = useCallback(async (seq: number) => {
+    setLoadingFavorites(true);
+    try {
+      // Берём плейлист «Избранное» (type === 3) через GetPlaylist.php — тот же источник и порядок,
+      // что и на странице самого плейлиста (новые добавленные сверху, без обратного DESC из Library.php).
+      const library = await AncialAPI.pulseGetLibrary<{ playlists?: RawPlaylistMeta[] }>('my');
+      if (seq !== loadSeqRef.current) return;
+      const favPlaylist = Array.isArray(library?.playlists)
+        ? library.playlists.find((item) => Number(item?.type) === 3 && item?.id != null)
+        : null;
+      if (!favPlaylist?.id) {
+        setFavoriteTracks([]);
+        return;
+      }
+      const tracks = await AncialAPI.pulseGetPlaylist<PulseTrack[]>({ pid: favPlaylist.id });
+      if (seq !== loadSeqRef.current) return;
+      setFavoriteTracks(Array.isArray(tracks) ? dedupeTracks(tracks) : []);
+    } catch {
+      if (seq === loadSeqRef.current) setFavoriteTracks([]);
+    } finally {
+      if (seq === loadSeqRef.current) setLoadingFavorites(false);
     }
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      // Сброс поиска при открытии модалки — сеттлер здесь источник правды.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setQuery('');
-      setResults([]);
-      setSearching(false);
-      void fetchFavorites();
-    }
-  }, [isOpen, fetchFavorites]);
+    if (!isOpen) return undefined;
+    const seq = ++loadSeqRef.current;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- сброс состояния модалки при открытии
+    setQuery('');
+    setResults([]);
+    setSearching(false);
+    setActiveTab('history');
+    void loadHistory(seq);
+    void loadFavorites(seq);
+    return () => {
+      loadSeqRef.current += 1;
+      searchSeqRef.current += 1;
+      if (searchTimerRef.current !== null) {
+        window.clearTimeout(searchTimerRef.current);
+        searchTimerRef.current = null;
+      }
+    };
+  }, [isOpen, loadFavorites, loadHistory]);
 
-  const handleSearch = useCallback(async (q: string) => {
-    setQuery(q);
-    if (!q.trim()) {
+  const handleSearchChange = useCallback((value: string) => {
+    setQuery(value);
+    if (searchTimerRef.current !== null) {
+      window.clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+    const trimmed = value.trim();
+    if (!trimmed) {
+      searchSeqRef.current += 1;
+      setSearching(false);
       setResults([]);
       return;
     }
+    const seq = ++searchSeqRef.current;
     setSearching(true);
-    try {
-      const res = await AncialAPI.pulseSearch<{ tracks?: PulseTrack[] }>(q);
-      if (res?.tracks) {
-        setResults(res.tracks.map(t => ({
-          id: t.sid,
-          name: t.title,
-          artist: t.artist,
-          src: t.src,
-          img: t.artwork?.[0]?.src || '/img/noimg.png',
-          genre: t.genre,
-          explicit: t.explicit,
-        })));
-      } else {
-        setResults([]);
-      }
-    } catch {
-      setResults([]);
-    } finally {
-      setSearching(false);
-    }
+    searchTimerRef.current = window.setTimeout(() => {
+      searchTimerRef.current = null;
+      void AncialAPI.pulseSearch<{ tracks?: PulseTrack[] }>(trimmed)
+        .then((res) => {
+          if (seq !== searchSeqRef.current) return;
+          setResults(Array.isArray(res?.tracks) ? dedupeTracks(res.tracks) : []);
+        })
+        .catch(() => {
+          if (seq !== searchSeqRef.current) return;
+          setResults([]);
+        })
+        .finally(() => {
+          if (seq === searchSeqRef.current) setSearching(false);
+        });
+    }, 250);
   }, []);
 
-  const handleSelect = (track: TrackSearchResult) => {
+  const handleSelect = useCallback((track: PulseTrack) => {
     onAdd({
       type: 'music',
-      track_id: track.id,
-      track_name: track.name,
-      artist_name: track.artist,
-      track_img: track.img,
-      track_src: track.src,
+      track_id: track.sid ?? '',
+      track_name: track.title ?? '',
+      artist_name: track.artist ?? '',
+      track_img: getTrackArtwork(track),
+      track_src: track.src ?? undefined,
       track_genre: track.genre,
       track_explicit: track.explicit,
     });
     onClose();
-  };
+  }, [onAdd, onClose]);
+
+  const isSearchingMode = query.trim().length > 0;
+  const activeTracks = isSearchingMode
+    ? results
+    : activeTab === 'history'
+      ? historyTracks
+      : favoriteTracks;
+  const isListLoading = isSearchingMode
+    ? searching
+    : activeTab === 'history'
+      ? loadingHistory
+      : loadingFavorites;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={lang?.attach_audio || "Прикрепить аудиозапись"} width="md">
-      <div className="flex flex-col gap-3 relative">
-        <div className="relative sticky top-0 z-[90]">
-          <div className="glass-panel [--glass-blur:8px] [--glass-sat:2] relative border border-zinc-600/30 flex rounded-full w-full p-1 h-12">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              {searching ? (
-                <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-purple-500" />
-              ) : (
-                <Icon name="IC-search" className="w-5 h-5 fill-zinc-500" />
-              )}
-            </div>
+    <Modal isOpen={isOpen} onClose={onClose} title={lang?.attach_audio || 'Прикрепить аудиозапись'} width="md">
+      <div className="relative flex flex-col gap-3">
+        <div className="sticky top-0 z-[90] flex flex-col gap-3">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-x-3 -top-16 -bottom-6 bg-gradient-to-b from-zinc-900 via-zinc-900/85 via-55% to-transparent"
+          />
+          <div className="glass-panel [--glass-blur:8px] [--glass-sat:2] relative z-10 flex h-12 w-full items-center justify-center rounded-full border border-zinc-600/30 p-1">
             <input
               type="text"
               autoComplete="off"
-              placeholder={lang?.search_tracks || "Поиск треков..."}
+              aria-label={lang?.search_tracks || 'Поиск треков'}
+              placeholder={lang?.search_tracks || 'Поиск треков...'}
               value={query}
-              onChange={e => void handleSearch(e.target.value)}
-              className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-10 pr-2 placeholder-zinc-600 text-white text-sm"
+              onChange={(e) => handleSearchChange(e.target.value)}
+              className="w-full border-0 bg-transparent pl-3 text-white placeholder-zinc-500 focus:border-0 focus:outline-0 focus:ring-0"
             />
+            {searching ? (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
+                <Icon name="IC-loader" className="h-5 w-5 animate-spin fill-purple-400" />
+              </span>
+            ) : query ? (
+              <button
+                type="button"
+                onClick={() => handleSearchChange('')}
+                aria-label={lang?.clear || 'Очистить'}
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
+              >
+                <Icon name="IC-times" className="h-5 w-5 fill-zinc-300" />
+              </button>
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
+                <Icon name="IC-search" className="h-7 w-7 fill-zinc-400" />
+              </span>
+            )}
           </div>
+
+          {!isSearchingMode ? (
+            <div className="no-scrollbar relative z-10 -mx-3 flex items-center gap-3 overflow-x-auto px-3">
+              {(
+                [
+                  { id: 'history', label: lang?.pulse_recently_listened || 'Недавно прослушано' },
+                  { id: 'favorites', label: lang?.playlist_favorites || 'Избранное' },
+                ] as const
+              ).map((tabItem) => (
+                <button
+                  key={tabItem.id}
+                  type="button"
+                  aria-pressed={activeTab === tabItem.id}
+                  onClick={() => setActiveTab(tabItem.id)}
+                  className={listFilterTabClass(activeTab === tabItem.id, 'compact')}
+                >
+                  <span>{tabItem.label}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-3">
-          {query.trim().length > 0 && results.length === 0 && !searching && (
-            <div className="w-full flex items-center justify-center py-6 text-sm text-zinc-500">
-              {lang?.nothing_found || "Ничего не найдено"}
+          {isListLoading ? (
+            <TracksPanelSkeleton rows={5} />
+          ) : activeTracks.length === 0 ? (
+            <div className="flex w-full flex-col items-center justify-center gap-3 py-6 text-center text-zinc-400">
+              <Icon name={isSearchingMode ? 'IC-search' : 'IC-music'} className="h-10 w-10 fill-zinc-600" />
+              <span className="text-sm text-zinc-400">
+                {isSearchingMode
+                  ? (lang?.nothing_found || 'Ничего не найдено')
+                  : (lang?.empty || 'Пока пусто')}
+              </span>
             </div>
+          ) : (
+            activeTracks.map((track, index) => (
+              <PulseTrackRow
+                key={`${track.sid ?? index}-${index}`}
+                currentSongId={currentSongId}
+                disableContentVisibility
+                hideMenu
+                isAuthenticated={isAuthenticated}
+                onAddToPlaylist={noop}
+                onCopyTrackLink={noopAsync}
+                onOpenArtist={noop}
+                onPlayTrack={() => handleSelect(track)}
+                onQueueTrackNext={noopAsync}
+                track={track}
+                trackIndex={index}
+                trailing={(
+                  <button
+                    type="button"
+                    aria-label={lang?.attach_audio || 'Прикрепить аудиозапись'}
+                    data-tip={lang?.attach_audio || 'Прикрепить аудиозапись'}
+                    onClick={() => handleSelect(track)}
+                    className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800 text-zinc-300 transition-[background-color,border-color,color,scale,transform] ease-[ease] duration-300 hover:border-purple-500/60 hover:bg-purple-600 hover:text-white active:scale-95"
+                  >
+                    <Icon name="IC-plus" className="h-5 w-5 fill-current" />
+                  </button>
+                )}
+                user={user}
+                userCountry={userCountry}
+              />
+            ))
           )}
-
-          {(query.trim().length === 0 ? favorites : results).map((track) => (
-            <button
-              key={track.id}
-              type="button"
-              onClick={() => handleSelect(track)}
-              className="flex items-center gap-3 rounded-3xl hover:bg-zinc-800/80 cursor-pointer active:scale-95 transition-[background-color,border-color,padding,scale,transform] ease-[ease] duration-300 text-left w-full border border-transparent hover:border-zinc-600/30 group hover:pr-3"
-            >
-              <div className="w-14 h-14 shrink-0 rounded-2xl overflow-hidden bg-zinc-800">
-                <AppImage width={56} height={56} src={track.img} alt={track.name} className="w-full h-full object-cover" />
-              </div>
-              <div className="flex-1 min-w-0 flex flex-col justify-center">
-                <span className="text-sm font-medium text-zinc-100 truncate">{track.name}</span>
-                <span className="text-xs text-zinc-400 truncate">{track.artist}</span>
-              </div>
-              <div className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-zinc-800 text-zinc-400 border border-zinc-600/30 group-hover:bg-purple-600 group-hover:text-white group-hover:border-purple-500 transition-colors duration-300">
-                <Icon name="IC-plus" className="w-4 h-4 fill-current" />
-              </div>
-            </button>
-          ))}
         </div>
       </div>
     </Modal>

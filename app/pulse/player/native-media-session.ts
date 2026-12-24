@@ -85,11 +85,12 @@ export function installNativeMediaSession() {
       },
       set metadata(value: MediaMetadata | null) {
         iosMetadata = value;
-        const art = toNativeArtwork(value?.artwork)[0]?.src ?? '';
+        if (!value || !String(value.title ?? '').trim()) return;
+        const art = toNativeArtwork(value.artwork)[0]?.src ?? '';
         void zypoAudio.setNowPlaying({
-          title: value?.title ?? '',
-          artist: value?.artist ?? '',
-          album: value?.album ?? '',
+          title: value.title ?? '',
+          artist: value.artist ?? '',
+          album: value.album ?? '',
           artwork: art,
         });
       },

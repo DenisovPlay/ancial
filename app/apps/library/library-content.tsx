@@ -63,7 +63,7 @@ export default function GameLibraryContent() {
       homeHref="/apps"
       backLabel={`${lang?.back || 'Назад'} · ZYNT`}
       logo={<ZyntLogo />}
-      creatorsHref="/creators"
+      creatorsHref="/creators/games/overview"
       creatorsLabel="Creators"
       avatar={<PersonalCollectionAvatar src={!isLoading && isAuthenticated ? user?.img : undefined} pending={isLoading} />}
       profile={

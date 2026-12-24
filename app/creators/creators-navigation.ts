@@ -1,3 +1,5 @@
+import { normalizePathname } from '../lib/pathname.ts';
+
 export type CreatorsNavItem = {
   href: string;
   label: string;
@@ -38,11 +40,18 @@ export function getCreatorsNavigation(lang?: Record<string, string> | null): Cre
 }
 
 export function isCreatorsNavItemActive(item: CreatorsNavItem, pathname: string | null): boolean {
-  return pathname === item.href || Boolean(pathname && item.aliases?.includes(pathname));
+  const current = normalizePathname(pathname);
+  if (!current) return false;
+  return current === normalizePathname(item.href)
+    || Boolean(item.aliases?.some((alias) => current === normalizePathname(alias)));
 }
 
 export function isCreatorsNavTabActive(tab: CreatorsNavTab, pathname: string | null): boolean {
-  return 'items' in tab
-    ? pathname === tab.root || Boolean(pathname?.startsWith(`${tab.root}/`))
-    : isCreatorsNavItemActive(tab, pathname);
+  const current = normalizePathname(pathname);
+  if (!current) return false;
+  if ('items' in tab) {
+    const root = normalizePathname(tab.root);
+    return current === root || current.startsWith(`${root}/`);
+  }
+  return isCreatorsNavItemActive(tab, current);
 }

@@ -20,7 +20,7 @@ import {
   type PulseTrack,
 } from './pulse-components';
 import Icon from '../components/svg-icon';
-import BrandLoader from '../components/brand-loader';
+import { LoadingButton } from '../components/loading-button';
 
 type PulseUploadTrackModalProps = {
   isOpen: boolean;
@@ -138,14 +138,49 @@ export default function PulseUploadTrackModal({
   const [isCoverUploading, setIsCoverUploading] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [showSaveSuccess, setShowSaveSuccess] = useState(false);
+  const [saveSuccessText, setSaveSuccessText] = useState('');
   const [trackLang, setTrackLang] = useState('');
   const [name, setName] = useState('');
   const [statusText, setStatusText] = useState('');
   const [trackId, setTrackId] = useState('');
   const metadata = useRef({ genre: '', status: '1' });
+  const successTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const isEditingExistingTrack = Boolean(track);
 
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const clearSuccessTimer = useCallback(() => {
+    if (successTimerRef.current !== null) {
+      window.clearTimeout(successTimerRef.current);
+      successTimerRef.current = null;
+    }
+  }, []);
+
+  const flashSaveSuccess = useCallback((text: string) => {
+    clearSuccessTimer();
+    setSaveSuccessText(text);
+    setShowSaveSuccess(true);
+    successTimerRef.current = window.setTimeout(() => {
+      setShowSaveSuccess(false);
+      successTimerRef.current = null;
+    }, 2500);
+  }, [clearSuccessTimer]);
+
+  useEffect(() => () => {
+    clearSuccessTimer();
+    clearCloseTimer();
+  }, [clearCloseTimer, clearSuccessTimer]);
+
   const reset = useCallback(() => {
+    clearSuccessTimer();
+    clearCloseTimer();
     preview.clear();
     setArtist('');
     setCoverPreview('');
@@ -156,15 +191,20 @@ export default function PulseUploadTrackModal({
     setIsCoverUploading(false);
     setIsSaved(false);
     setIsSaving(false);
+    setShowSaveSuccess(false);
+    setSaveSuccessText('');
     setTrackLang('');
     setName('');
     setStatusText('');
     setTrackId('');
     metadata.current = { genre: '', status: '1' };
-  }, [preview]);
+  }, [clearCloseTimer, clearSuccessTimer, preview]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      clearCloseTimer();
+      return;
+    }
 
     if (!track) {
       // Нет трека — терминальный сброс формы, reset() и есть источник правды.
@@ -174,6 +214,8 @@ export default function PulseUploadTrackModal({
     }
 
     preview.clear();
+    clearSuccessTimer();
+    clearCloseTimer();
 
     const initialState = getPulseTrackEditInitialState(track);
     setArtist(initialState.artist);
@@ -185,17 +227,21 @@ export default function PulseUploadTrackModal({
     setIsCoverUploading(false);
     setIsSaved(true);
     setIsSaving(false);
+    setShowSaveSuccess(false);
+    setSaveSuccessText('');
     setTrackLang(initialState.lang);
     setName(initialState.name);
     setStatusText(lang?.ready || 'Готово');
     setTrackId(initialState.trackId);
     metadata.current = { genre: initialState.genre, status: initialState.status };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- init формы только при открытии: lang?.ready не должен ресетить форму при смене языка
-  }, [isOpen, preview, reset, track]);
+  }, [clearSuccessTimer, isOpen, preview, reset, track]);
 
   const saveTrack = useCallback(async (nextTrackId: string, nextName: string, nextArtist: string, nextCoverUrl: string, nextLang: string, nextExplicit: string) => {
+    clearSuccessTimer();
+    setShowSaveSuccess(false);
     setIsSaving(true);
-    setStatusText(lang?.savingtrack || 'Сохраняю трек...');
+    setStatusText(lang?.savingtofavorites || 'Сохраняем в избранное...');
 
     try {
       const payload = getPulseTrackUploadPayload({
@@ -216,8 +262,8 @@ export default function PulseUploadTrackModal({
       }
 
       setIsSaved(true);
-      setStatusText(lang?.trackaddedtofavorites || 'Трек добавлен в Избранное');
-      showNote(lang?.trackaddedtofavorites || 'Трек добавлен в Избранное!', 'success', 3);
+      setStatusText('');
+      flashSaveSuccess(lang?.savedtofavorites || lang?.trackaddedtofavorites || 'Добавлено в Избранное');
       onUploaded();
     } catch (error) {
       setStatusText('');
@@ -225,12 +271,14 @@ export default function PulseUploadTrackModal({
     } finally {
       setIsSaving(false);
     }
-  }, [lang, onUploaded, showNote]);
+  }, [clearSuccessTimer, flashSaveSuccess, lang, onUploaded, showNote]);
 
   const updateTrack = useCallback(async () => {
     if (!trackId) return;
     const { genre, status } = metadata.current;
 
+    clearSuccessTimer();
+    setShowSaveSuccess(false);
     setIsSaving(true);
     setStatusText(lang?.savingchanges || 'Сохраняю изменения...');
 
@@ -254,26 +302,34 @@ export default function PulseUploadTrackModal({
         throw new Error(result || 'Unknown error');
       }
 
-      setStatusText(lang?.changessaved || 'Изменения сохранены');
-      showNote(lang?.changessaved || 'Изменения сохранены!', 'success', 3);
+      setStatusText('');
+      flashSaveSuccess(lang?.changessaved || 'Изменения сохранены');
       onUploaded();
       if (isEditingExistingTrack) {
-        onClose();
+        clearCloseTimer();
+        closeTimerRef.current = window.setTimeout(() => {
+          closeTimerRef.current = null;
+          onClose();
+        }, 1100);
       }
     } catch (error) {
+      setStatusText('');
       showNote(getApiMessage(error instanceof Error ? error.message : null, lang, lang?.failedtosavechanges || 'Не удалось сохранить изменения'), 'error', 5);
     } finally {
       setIsSaving(false);
     }
-  }, [artist, coverUrl, explicit, isEditingExistingTrack, lang, trackLang, name, onClose, onUploaded, showNote, trackId]);
+  }, [artist, clearCloseTimer, clearSuccessTimer, coverUrl, explicit, flashSaveSuccess, isEditingExistingTrack, lang, trackLang, name, onClose, onUploaded, showNote, trackId]);
 
   const handleAudioChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    clearSuccessTimer();
+    setShowSaveSuccess(false);
     setIsAudioUploading(true);
     setIsSaved(false);
-    setStatusText(lang?.uploadingtrack || 'Загружаю трек...');
+    setName(normalizeText(file.name.replace(/\.[^.]+$/, '')));
+    setStatusText(lang?.uploadingtrack || 'Идёт загрузка трека...');
     setTrackId('');
 
     try {
@@ -308,8 +364,7 @@ export default function PulseUploadTrackModal({
         }
       }
 
-      setStatusText(lang?.audiouploaded || 'Аудио загружено');
-      showNote(lang?.audiouploaded || 'Аудио загружено!', 'success', 3);
+      setStatusText(lang?.savingtofavorites || 'Сохраняем в избранное...');
       await saveTrack(nextTrackId, nextName, nextArtist, nextCoverUrl, trackLang, explicit);
     } catch {
       setStatusText('');
@@ -317,14 +372,17 @@ export default function PulseUploadTrackModal({
     } finally {
       setIsAudioUploading(false);
     }
-  }, [explicit, lang, trackLang, saveTrack, preview, showNote]);
+  }, [clearSuccessTimer, explicit, lang, trackLang, saveTrack, preview, showNote]);
 
   const handleCoverChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     const { genre, status } = metadata.current;
+    clearSuccessTimer();
+    setShowSaveSuccess(false);
     setIsCoverUploading(true);
+    setStatusText(lang?.uploading || 'Загрузка...');
     const objectUrl = preview.replace(file);
     setCoverPreview(objectUrl);
 
@@ -333,7 +391,6 @@ export default function PulseUploadTrackModal({
       if (nextCoverUrl && preview.finish(objectUrl)) {
         setCoverUrl(nextCoverUrl);
         setCoverPreview(nextCoverUrl);
-        showNote(lang?.coveruploaded || 'Обложка загружена', 'success', 3);
 
         if (trackId && isSaved && !isEditingExistingTrack) {
           setIsSaving(true);
@@ -354,34 +411,53 @@ export default function PulseUploadTrackModal({
             const response = await AncialAPI.pulseManagement<{ message?: string }>('track', 'update', payloadObj);
             const result = response.message || 'SUCCESS';
             if (result === 'SUCCESS') {
-              setStatusText(lang?.changessaved || 'Изменения сохранены');
-              showNote(lang?.changessaved || 'Изменения сохранены!', 'success', 3);
+              setStatusText('');
+              flashSaveSuccess(lang?.changessaved || 'Изменения сохранены');
               onUploaded();
             } else {
               throw new Error(result || 'Unknown error');
             }
           } catch (error) {
+            setStatusText('');
             showNote(getApiMessage(error instanceof Error ? error.message : null, lang, lang?.failedtosavechanges || 'Не удалось сохранить изменения'), 'error', 5);
           } finally {
             setIsSaving(false);
           }
+        } else {
+          setStatusText('');
+          flashSaveSuccess(lang?.coveruploaded || 'Обложка загружена');
         }
       }
     } catch {
+      setStatusText('');
       showNote(lang?.failedtouploadcover || 'Не удалось загрузить обложку', 'error', 5);
     } finally {
       setIsCoverUploading(false);
     }
-  }, [artist, explicit, isEditingExistingTrack, isSaved, lang, trackLang, name, onUploaded, preview, showNote, trackId]);
+  }, [artist, clearSuccessTimer, explicit, flashSaveSuccess, isEditingExistingTrack, isSaved, lang, trackLang, name, onUploaded, preview, showNote, trackId]);
 
   const canUpdate = Boolean(trackId) && isSaved && !isSaving && !isAudioUploading && !isCoverUploading;
   const cover = coverPreview || coverUrl;
   const isBusy = isAudioUploading || isCoverUploading || isSaving;
+  const showForm = isEditingExistingTrack || isAudioUploading || Boolean(trackId);
   const showUploadDropzone = getPulseUploadDropzoneVisible({
     isAudioUploading,
     isEditingExistingTrack,
     trackId,
   });
+  const buttonLoadingText = statusText
+    || (isAudioUploading
+      ? (lang?.uploadingtrack || 'Идёт загрузка трека...')
+      : isCoverUploading
+        ? (lang?.uploading || 'Загрузка...')
+        : (lang?.savingtofavorites || 'Сохраняем в избранное...'));
+  const touchField = () => {
+    clearCloseTimer();
+    if (showSaveSuccess) {
+      clearSuccessTimer();
+      setShowSaveSuccess(false);
+    }
+  };
 
   return (
     <PulseModal
@@ -390,7 +466,7 @@ export default function PulseUploadTrackModal({
       title={isEditingExistingTrack ? (lang?.edittrack || 'Редактирование трека') : (lang?.uploadtrack || 'Загрузка трека')}
     >
       {showUploadDropzone ? (
-        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-600 p-4 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800/60 active:scale-95">
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-zinc-600/30 p-6 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800/60 active:scale-95">
           <input
             key={fileInputKey}
             accept=".mp3"
@@ -404,22 +480,15 @@ export default function PulseUploadTrackModal({
         </label>
       ) : null}
 
-      {isAudioUploading ? (
-        <div className="flex flex-col items-center gap-2 py-4 text-sm text-zinc-400">
-          <BrandLoader size="md" />
-          <span>{statusText || (lang?.uploadingtrack || 'Загружаю трек...')}</span>
-        </div>
-      ) : null}
-
-      {trackId ? (
+      {showForm ? (
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-zinc-600/30 bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/80 active:scale-95">
+            <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-zinc-600/30 bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700/80 active:scale-95">
               <input accept="image/*" className="hidden" disabled={isBusy} onChange={handleCoverChange} type="file" />
               {cover ? (
                 <PulseCoverImage
                   alt={lang?.trackcover || 'Обложка трека'}
-                  className="rounded-xl"
+                  className="rounded-2xl"
                   sizes={PULSE_COVER_IMAGE_SIZES.modal}
                   src={cover}
                 />
@@ -430,9 +499,13 @@ export default function PulseUploadTrackModal({
 
             <div className="flex flex-grow flex-col gap-1">
               <span className={cn('text-zinc-500', isEditingExistingTrack ? 'text-sm' : 'text-xs')}>
-                {isEditingExistingTrack ? (lang?.trackcover || 'Обложка трека') : (lang?.trackcoverextracted || 'Обложка извлечена из файла')}
+                {isEditingExistingTrack
+                  ? (lang?.trackcover || 'Обложка трека')
+                  : cover
+                    ? (lang?.trackcoverextracted || 'Обложка извлечена из файла')
+                    : (lang?.trackcover || 'Обложка трека')}
               </span>
-              <label className={cn('cursor-pointer text-purple-400 duration-300 hover:text-purple-300', isEditingExistingTrack ? 'text-sm' : 'text-xs')}>
+              <label className={cn('cursor-pointer text-purple-400 duration-300 hover:text-purple-300', isEditingExistingTrack ? 'text-sm' : 'text-xs', isBusy && 'pointer-events-none opacity-60')}>
                 {isEditingExistingTrack ? (lang?.replacetrackcover || 'Заменить обложку') : (lang?.uploadtrackcover || 'Загрузить свою обложку')}
                 <input accept="image/*" className="hidden" disabled={isBusy} onChange={handleCoverChange} type="file" />
               </label>
@@ -441,23 +514,26 @@ export default function PulseUploadTrackModal({
 
           <PulseModalField
             autoComplete="off"
+            disabled={isAudioUploading}
             label={lang?.albumartist || 'Исполнитель'}
-            onChange={(event) => setArtist(event.target.value)}
+            onChange={(event) => { touchField(); setArtist(event.target.value); }}
             type="text"
             value={artist}
           />
           <PulseModalField
             autoComplete="off"
+            disabled={isAudioUploading}
             label={lang?.trackName || 'Название трека'}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => { touchField(); setName(event.target.value); }}
             type="text"
             value={name}
           />
 
           <div className="grid grid-cols-2 gap-3">
             <PulseModalSelectField
+              disabled={isAudioUploading}
               label={lang?.tracklang || "Язык трека"}
-              onChange={(event) => setTrackLang(event.target.value)}
+              onChange={(event) => { touchField(); setTrackLang(event.target.value); }}
               value={trackLang}
             >
               <option value="" disabled>{lang?.tracklang || 'Выберите язык'}</option>
@@ -467,8 +543,9 @@ export default function PulseUploadTrackModal({
               <option value="" disabled>{lang?.tracklangD || 'Несколько языков - выберите преобладающий. Нет языка - выберите английский.'}</option>
             </PulseModalSelectField>
             <PulseModalSelectField
+              disabled={isAudioUploading}
               label={lang?.trackexp || 'Плохие слова'}
-              onChange={(event) => setExplicit(event.target.value)}
+              onChange={(event) => { touchField(); setExplicit(event.target.value); }}
               value={explicit}
             >
               <option value="" disabled>{lang?.trackexp || 'Возрастное ограничение'}</option>
@@ -478,34 +555,18 @@ export default function PulseUploadTrackModal({
             </PulseModalSelectField>
           </div>
 
-          {isSaving && !isEditingExistingTrack ? (
-            <div className="flex items-center justify-center gap-2 py-1 text-sm text-zinc-400">
-              <Icon name="IC-loader" className="inline h-4 w-4 animate-spin fill-purple-400" />
-              <span>{statusText || (lang?.savingtofavorites || 'Сохраняем в Избранное...')}</span>
-            </div>
-          ) : null}
-
-          {isSaved && !isEditingExistingTrack ? (
-            <div className="flex items-center gap-2 py-1 text-sm text-green-400">
-              <Icon name="IC-check" className="inline h-4 w-4 shrink-0 fill-green-400" />
-              <span>{lang?.savedtofavorites || 'Сохранено в Избранное'}</span>
-            </div>
-          ) : null}
-
-          {isEditingExistingTrack || isSaved ? (
-            <button
-              type="button"
-              disabled={!canUpdate}
-              onClick={() => void updateTrack()}
-              className={cn(
-                'flex items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2.5 font-medium text-zinc-100 duration-300',
-                canUpdate ? 'cursor-pointer hover:bg-purple-600 active:scale-95' : 'cursor-not-allowed opacity-60',
-              )}
-            >
-              <Icon name={isBusy ? 'IC-loader' : 'IC-check'} className={cn('inline fill-current', cn('h-4 w-4', isBusy && 'animate-spin'))} />
-              <span>{lang?.save || 'Сохранить'}</span>
-            </button>
-          ) : null}
+          <LoadingButton
+            disabled={!canUpdate && !isBusy}
+            loading={isBusy}
+            loadingText={buttonLoadingText}
+            onClick={() => void updateTrack()}
+            success={showSaveSuccess}
+            successText={saveSuccessText}
+            className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2.5 font-medium text-zinc-100 shadow transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Icon name="IC-check" className="inline h-4 w-4 fill-current" />
+            <span>{lang?.save || 'Сохранить'}</span>
+          </LoadingButton>
         </div>
       ) : null}
     </PulseModal>

@@ -384,6 +384,7 @@ test('Pulse iOS: офлайн blob-URL читается напрямую из п
       loaded.push(opts.url);
       return { loadID: opts.loadID, step: 0, seekID: 0 };
     },
+    getState: async () => ({ loadID: 0, step: 0, seekID: 0, src: '', paused: true, ended: false }),
     play: async () => ({ loadID: 1, step: 0, seekID: 0, paused: false }),
   };
 
@@ -393,4 +394,52 @@ test('Pulse iOS: офлайн blob-URL читается напрямую из п
   await audio.play();
   assert.deepEqual(written, payload);
   assert.deepEqual(loaded, ['file:///offline-direct.mp3']);
+});
+
+test('Pulse iOS: после перезагрузки WebView плеер восстанавливает играющий нативный трек и метаданные', async () => {
+  const track = { index: 2, sid: '42', url: 'https://example.test/42.mp3', title: 'Song', artist: 'Artist', album: 'Album', artwork: 'https://example.test/42.jpg' };
+  const metadata = { title: 'Song', artist: 'Artist', album: 'Album', artwork: 'https://example.test/42.jpg' };
+  const plugin = {
+    addListener: async () => ({ remove() {} }),
+    getState: async () => ({
+      loadID: 3,
+      step: 1,
+      seekID: 2,
+      revision: 12,
+      src: track.url,
+      track,
+      metadata,
+      currentTime: 74,
+      duration: 180,
+      paused: false,
+      ended: false,
+    }),
+  };
+
+  const audio = new NativeIosAudioElement(Promise.resolve({ plugin }));
+  const events = [];
+  audio.addEventListener('restore', () => events.push('restore'));
+  audio.addEventListener('loadedmetadata', () => events.push('loadedmetadata'));
+  await tick();
+  await tick();
+
+  assert.deepEqual(events, ['restore', 'loadedmetadata']);
+  assert.equal(audio.hasRestored, true);
+  assert.equal(audio.src, track.url);
+  assert.equal(audio.currentTime, 74);
+  assert.equal(audio.duration, 180);
+  assert.equal(audio.paused, false);
+  assert.deepEqual(audio.advancedTrack, track);
+  assert.deepEqual(audio.restoredMetadata, metadata);
+  audio.destroy();
+});
+
+test('Pulse iOS: loadTrack передаёт метаданные трека сразу, чтобы фон не показал Zypo', async () => {
+  const { audio, loads } = player();
+  const meta = { index: 0, sid: '99', url: 'first.mp3', title: 'Track 99', artist: 'Singer', album: 'LP', artwork: 'https://example.test/99.jpg' };
+  audio.setTrackMeta(meta);
+  audio.src = 'first.mp3';
+  audio.load();
+  await tick();
+  assert.deepEqual(loads.at(-1)?.meta, meta);
 });

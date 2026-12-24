@@ -200,6 +200,57 @@ function releaseObjectUrl(objectUrl: string | null | undefined) {
 }
 
 const FULL_PLAYER_UNMOUNT_DELAY_MS = 1000;
+const NATIVE_SESSION_STORAGE_KEY = 'pulse_native_active_session';
+
+type NativeSessionSnapshot = {
+  playlist: PulseTrack[];
+  index: number;
+  isPlaylist: boolean;
+  collectionId: string;
+  collectionKind: PulseCollectionKind | '';
+  collectionRawId: string;
+  isRadioMode: boolean;
+  radioSeedName: string;
+};
+
+function saveNativeSessionSnapshot(snapshot: NativeSessionSnapshot | null) {
+  if (!IS_NATIVE_APP || typeof window === 'undefined') return;
+  try {
+    if (!snapshot || !snapshot.playlist.length) {
+      window.localStorage.removeItem(NATIVE_SESSION_STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(NATIVE_SESSION_STORAGE_KEY, JSON.stringify({
+      ...snapshot,
+      playlist: snapshot.playlist.slice(0, 200),
+      index: Math.max(0, Math.min(snapshot.index, Math.min(snapshot.playlist.length, 200) - 1)),
+    }));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function readNativeSessionSnapshot(): NativeSessionSnapshot | null {
+  if (!IS_NATIVE_APP || typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(NATIVE_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<NativeSessionSnapshot> | null;
+    if (!parsed || !Array.isArray(parsed.playlist) || !parsed.playlist.length) return null;
+    return {
+      playlist: parsed.playlist,
+      index: Number.isFinite(parsed.index) ? Number(parsed.index) : 0,
+      isPlaylist: Boolean(parsed.isPlaylist),
+      collectionId: String(parsed.collectionId ?? '0'),
+      collectionKind: parsed.collectionKind ?? '',
+      collectionRawId: String(parsed.collectionRawId ?? '0'),
+      isRadioMode: Boolean(parsed.isRadioMode),
+      radioSeedName: String(parsed.radioSeedName ?? ''),
+    };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Полный плеер (обложки, текст песни, очередь) — отдельный чанк: до первого раскрытия он не нужен
@@ -1007,6 +1058,8 @@ export function PulsePlayerEngine({ publish }: {
     }
 
     stopProgressLoop();
+    saveNativeSessionSnapshot(null);
+    clearMediaSession();
     setMode('mini');
     setIsPlaying(false);
     setIsVisible(false);
@@ -1231,6 +1284,18 @@ export function PulsePlayerEngine({ publish }: {
 
     if (audio.src !== resolvedSource || audio.ended || (isNewTrack && isNativeIosEqualizer())) {
       preparedRadio.current = null;
+      if (isNativeIosEqualizer()) {
+        const art = apiUrl(getPlayerTrackArtwork(track));
+        (audio as unknown as NativeIosAudioElement).setTrackMeta({
+          index: indexRef.current,
+          sid: String(track.sid ?? ''),
+          url: resolvedSource.startsWith('blob:') ? '' : apiUrl(resolvedSource),
+          title: getTrackDisplayTitle(track, langRef.current),
+          artist: getTrackArtist(track, langRef.current),
+          album: normalizeText(track.album) || 'Zypo',
+          artwork: art.startsWith('/') ? publicUrl(art) : art,
+        });
+      }
       audio.src = resolvedSource;
       audio.load();
     }
@@ -2439,6 +2504,79 @@ export function PulsePlayerEngine({ publish }: {
     };
 
     // В фоне timeupdate сохраняет предзагрузку, историю и Media Session без второго таймера.
+    const handleRestore = () => {
+      if (!nativeAudioReady || isRemotePlayback()) return;
+      const native = audio as unknown as NativeIosAudioElement;
+      const meta = native.advancedTrack ?? native.restoredMetadata;
+      const targetSid = String(native.advancedTrack?.sid ?? '').trim();
+      const targetUrl = String(audio.src ?? '').trim();
+      const saved = readNativeSessionSnapshot();
+      let restoredList: PulseTrack[] = [];
+      let restoredIndex = 0;
+      let restoredIsPlaylist = false;
+      let restoredCollectionId = '0';
+
+      if (saved && saved.playlist.length > 0) {
+        let matched = -1;
+        if (targetSid) {
+          matched = saved.playlist.findIndex((item) => String(item.sid ?? '').trim() === targetSid);
+        }
+        if (matched < 0 && targetUrl) {
+          matched = saved.playlist.findIndex((item) => {
+            const normalized = normalizeTrackSource(item.src);
+            return normalized && (normalized === targetUrl || apiUrl(normalized) === targetUrl);
+          });
+        }
+        if (matched >= 0) {
+          restoredList = saved.playlist;
+          restoredIndex = matched;
+          restoredIsPlaylist = saved.isPlaylist;
+          restoredCollectionId = saved.collectionId;
+          currentCollectionKindRef.current = saved.collectionKind;
+          currentCollectionRawIdRef.current = saved.collectionRawId;
+          isRadioModeRef.current = saved.isRadioMode;
+          setIsRadioMode(saved.isRadioMode);
+          radioSeedNameRef.current = saved.radioSeedName;
+          setRadioSeedName(saved.radioSeedName);
+        }
+      }
+
+      if (!restoredList.length) {
+        const title = normalizeText(meta?.title);
+        const artist = normalizeText(meta?.artist);
+        const artwork = normalizeText(meta?.artwork);
+        if (!targetSid && !title) return;
+        restoredList = [{
+          sid: targetSid || '0',
+          title: title || (langRef.current?.pulse_unknown_track || 'Неизвестный трек'),
+          artist: artist || 'Pulse',
+          album: normalizeText(meta?.album) || undefined,
+          src: targetUrl || undefined,
+          status: '1',
+          artwork: artwork ? [{ src: artwork, sizes: '512x512', type: 'image/png' }] : [],
+        }];
+        restoredIndex = 0;
+      }
+
+      const active = restoredList[restoredIndex] ?? null;
+      if (!active) return;
+      setPlaylistState(restoredList);
+      setPlaylistIndex(restoredIndex);
+      setPlaylistMode(restoredIsPlaylist, restoredCollectionId);
+      currentSongIdRef.current = songIdWith(getResolvedExternalIds(), active.sid);
+      isPlayingMirrorRef.current = !audio.paused;
+      setIsPlaying(!audio.paused);
+      setCurrentTime(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
+      setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+      setStatusAudio(audio.paused ? 'Ready' : 'Ready');
+      setLoading(false);
+      setNativeLoad({ sid: String(active.sid ?? '') });
+      showPlayer();
+      bindMediaSession();
+      syncTrackProgress({ forceProgressUpdate: true });
+      if (isAuthenticated) void ensureLikedSongsLoaded();
+    };
+
     const handleVisibility = () => {
       if (document.hidden) {
         stopProgressLoop();
@@ -2448,6 +2586,7 @@ export function PulsePlayerEngine({ publish }: {
       if (!nativeAudioReady && !audio.paused && !audio.ended) startProgressLoop();
     };
     document.addEventListener('visibilitychange', handleVisibility);
+    audio.addEventListener('restore', handleRestore);
     audio.addEventListener('loadstart', handleLoadStart);
     audio.addEventListener('waiting', handleWaiting);
     audio.addEventListener('playing', handlePlaying);
@@ -2460,6 +2599,9 @@ export function PulsePlayerEngine({ publish }: {
     audio.addEventListener('timeupdate', handleTimeUpdate);
     audio.addEventListener('error', handleError);
     audio.addEventListener('error', handleSettled);
+    if (nativeAudioReady && (audio as unknown as NativeIosAudioElement).hasRestored) {
+      handleRestore();
+    }
 
     return () => {
       window.clearTimeout(loadingEndTimer);
@@ -2467,6 +2609,7 @@ export function PulsePlayerEngine({ publish }: {
       document.documentElement.removeAttribute('data-pulse-loading');
       document.removeEventListener('visibilitychange', handleVisibility);
       stopProgressLoop();
+      audio.removeEventListener('restore', handleRestore);
       audio.removeEventListener('loadstart', handleLoadStart);
       audio.removeEventListener('waiting', handleWaiting);
       audio.removeEventListener('playing', handlePlaying);
@@ -2484,6 +2627,21 @@ export function PulsePlayerEngine({ publish }: {
     // otherwise adding every helper here would re-bind audio listeners on frequent progress updates.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nativeAudioReady]);
+
+  // iOS: сохраняем снимок активной очереди, чтобы мгновенно восстановить UI после выгрузки WKWebView в фоне.
+  useEffect(() => {
+    if (!IS_NATIVE_APP || !nativeAudioReady || !currentTrack) return;
+    saveNativeSessionSnapshot({
+      playlist,
+      index,
+      isPlaylist,
+      collectionId: playlistId,
+      collectionKind: currentCollectionKindRef.current,
+      collectionRawId: currentCollectionRawIdRef.current,
+      isRadioMode,
+      radioSeedName,
+    });
+  }, [nativeAudioReady, playlist, index, isPlaylist, playlistId, currentTrack, isRadioMode, radioSeedName]);
 
   // Приложение: мост к нативной медиасессии ставится после запуска плеера — если трек уже выбран,
   // отдаём его метаданные заново (иначе уведомление остаётся без названия и обложки до смены трека).
@@ -2507,7 +2665,9 @@ export function PulsePlayerEngine({ publish }: {
       // Сброс лирики для пустого трека — терминальное состояние, сеттлер здесь источник правды.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLyricsLines([]);
-      clearMediaSession();
+      // На iOS не затираем системный плеер пустыми метаданными до реального closePlayer():
+      // при перезагрузке WKWebView AVPlayer может продолжать играть в фоне.
+      if (!isNativeIosEqualizer()) clearMediaSession();
       syncWindowState();
       return;
     }

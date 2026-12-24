@@ -2,7 +2,7 @@
 
 import { FavoriteIcon } from '../favorite-icon';
 
-import { usePathname } from 'next/navigation';
+import { useLivePathname as usePathname } from '../../lib/use-live-pathname';
 import { getNavDock, getServerNavDock, subscribeNavDock } from '../../lib/nav-dock';
 
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject, type TouchEventHandler, useSyncExternalStore } from 'react';

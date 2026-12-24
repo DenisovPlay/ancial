@@ -1376,6 +1376,7 @@ export const ru: Record<string, string> = {
     "playlist_top": "Топ",
     "playlist_new": "Новинки",
     "playlist_favorites": "Избранное",
+    "pulse_recently_listened": "Недавно прослушано",
     "playlist_top_desc": "Самые популярные треки Zypo Pulse.",
     "playlist_new_desc": "Новые треки Zypo Pulse.",
     "playlist_favorites_desc": "Ваши избранные треки в Zypo Pulse.",

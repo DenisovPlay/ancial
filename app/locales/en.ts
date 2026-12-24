@@ -339,6 +339,7 @@ export const en: Record<string, string> = {
   "playlist_top": "Top",
   "playlist_new": "New",
   "playlist_favorites": "Favorites",
+  "pulse_recently_listened": "Recently played",
   "playlist_top_desc": "Most popular tracks in Zypo Pulse.",
   "playlist_new_desc": "New tracks in Zypo Pulse.",
   "playlist_favorites_desc": "Your favorite tracks in Zypo Pulse.",

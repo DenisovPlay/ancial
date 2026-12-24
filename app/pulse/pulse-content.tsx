@@ -56,6 +56,7 @@ import { getDownloadedAudioCount } from './player/offline-audio';
 import { getPulseNavigationTarget } from './pulse-navigation';
 import PulseUploadTrackModal, { PulseDeleteTrackModal } from './pulse-upload-track-modal';
 import { PulseHeader } from './pulse-header';
+import { usePulseHeaderSearch } from './pulse-search-shell';
 import { useUserCountry } from '../lib/user-geo';
 import type { UserPresence } from '../lib/presence';
 import AppImage from '../components/app-image';
@@ -415,7 +416,10 @@ export default function PulseContent() {
   const weLikeScrollRef = useDragScroll({ speed: 2 });
   const nowListenScrollRef = useDragScroll({ speed: 2 });
 
-  const [searchValue, setSearchValue] = useState('');
+  const { searchValue: sharedSearchValue, setSearchValue: setSharedSearchValue, hasSharedHeader } = usePulseHeaderSearch();
+  const [localSearchValue, setLocalSearchValue] = useState('');
+  const searchValue = hasSharedHeader ? sharedSearchValue : localSearchValue;
+  const setSearchValue = hasSharedHeader ? setSharedSearchValue : setLocalSearchValue;
   const [trackToDelete, setTrackToDelete] = useState<PulseTrack | null>(null);
   const [trackToEdit, setTrackToEdit] = useState<PulseTrack | null>(null);
   const [tracksReloadToken, setTracksReloadToken] = useState(0);
@@ -453,7 +457,7 @@ export default function PulseContent() {
   useEffect(() => {
     if (!searchValue.trim()) return;
     const timer = window.setTimeout(() => {
-      router.push(`/pulse/search?q=${encodeURIComponent(searchValue)}&focus=1`);
+      router.push(`/pulse/search?q=${encodeURIComponent(searchValue)}`);
     }, 350);
     return () => window.clearTimeout(timer);
   }, [router, searchValue]);
@@ -779,20 +783,22 @@ export default function PulseContent() {
   ), [lang?.your]);
 
   return (
-    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pb-40 lg:pb-28">
-      <PulseHeader
-        isAuthenticated={isAuthenticated}
-        lang={lang}
-        onLogoClick={() => router.push('/pulse')}
-        onOpenMyPulse={() => openPulseSubpage('/pulse/my')}
-        onSubmitSearch={handleSearchSubmit}
-        searchValue={searchValue}
-        setSearchValue={setSearchValue}
-        placeholder={lang?.pulse_search || 'Поиск по Pulse'}
-        hideSearchOnMobile
-        hideProfileOnMobile
-        centerLogoOnMobile
-      />
+    <div className={cn('relative isolate flex flex-col items-center justify-center gap-3 bg-black pb-40 lg:pb-28', hasSharedHeader && 'pt-3')}>
+      {!hasSharedHeader ? (
+        <PulseHeader
+          isAuthenticated={isAuthenticated}
+          lang={lang}
+          onLogoClick={() => router.push('/pulse')}
+          onOpenMyPulse={() => openPulseSubpage('/pulse/my')}
+          onSubmitSearch={handleSearchSubmit}
+          searchValue={searchValue}
+          setSearchValue={setSearchValue}
+          placeholder={lang?.pulse_search || 'Поиск по Pulse'}
+          hideSearchOnMobile
+          hideProfileOnMobile
+          centerLogoOnMobile
+        />
+      ) : null}
 
       {shouldShowRecentListened ? (
         <>

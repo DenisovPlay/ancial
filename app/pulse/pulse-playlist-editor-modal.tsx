@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { uploadImage } from '../lib/upload';
+import { invalidateAddToPlaylistCache } from './player/use-add-to-playlist';
 import { type PulsePlaylistMeta } from './playlist/playlist-model';
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from './pulse-image';
 import { PulseModal, PulseModalField } from './pulse-modal';
@@ -105,6 +106,7 @@ export default function PulsePlaylistEditorModal({
         visibility,
       };
 
+      invalidateAddToPlaylistCache();
       showNote(isEditing ? (lang?.playlistupdated || 'Плейлист обновлён!') : (lang?.playlistcreated || 'Плейлист создан!'), 'success', 3);
       onSaved(nextPlaylist);
       onClose();

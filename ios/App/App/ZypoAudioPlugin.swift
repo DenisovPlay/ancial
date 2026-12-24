@@ -714,6 +714,14 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             "rate": Double(desiredRate),
         ]
         if let track = advancedTrack { state["track"] = track }
+        if !nowPlayingTitle.isEmpty || !nowPlayingArtist.isEmpty || !nowPlayingAlbum.isEmpty || !nowPlayingArtworkUrl.isEmpty {
+            state["metadata"] = [
+                "title": nowPlayingTitle,
+                "artist": nowPlayingArtist,
+                "album": nowPlayingAlbum,
+                "artwork": nowPlayingArtworkUrl,
+            ]
+        }
         return state
     }
 
@@ -740,12 +748,21 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let rawUrl = call.getString("url") ?? ""
         let resumeAt = call.getDouble("resumeAt") ?? 0
         let durationHint = call.getDouble("durationHint") ?? 0
+        let meta = call.getObject("meta")
         DispatchQueue.main.async {
             self.loadID = call.getInt("loadID") ?? 0
             self.step = 0
             self.queue = []
             self.shouldPlayWhenReady = false
-            self.replaceTrack(rawUrl, resumeAt: resumeAt, durationHint: durationHint)
+            if let meta {
+                self.updateMetadata(
+                    title: meta["title"] as? String ?? self.nowPlayingTitle,
+                    artist: meta["artist"] as? String ?? self.nowPlayingArtist,
+                    album: meta["album"] as? String ?? self.nowPlayingAlbum,
+                    artworkUrl: meta["artwork"] as? String ?? self.nowPlayingArtworkUrl
+                )
+            }
+            self.replaceTrack(rawUrl, advance: meta, resumeAt: resumeAt, durationHint: durationHint)
             call.resolve(self.snapshot())
         }
     }
@@ -835,7 +852,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
         observeItem(item)
         avPlayer.replaceCurrentItem(with: item)
-        if advance != nil { emitEvent("advance") }
+        if step > 0 && advance != nil { emitEvent("advance") }
         emitEvent("loadstart")
         syncNowPlayingInfo()
     }
@@ -1066,7 +1083,17 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             self.recoveryPosition = nil
             self.lastKnownPosition = 0
             self.currentSrc = ""
+            self.nowPlayingTitle = ""
+            self.nowPlayingArtist = ""
+            self.nowPlayingAlbum = ""
+            self.nowPlayingArtworkUrl = ""
+            self.artworkTask?.cancel()
+            self.artworkTask = nil
+            self.nowPlayingArtwork = nil
             self.player?.replaceCurrentItem(with: nil)
+            let center = MPNowPlayingInfoCenter.default()
+            center.nowPlayingInfo = nil
+            center.playbackState = .stopped
             call.resolve(self.snapshot())
         }
     }
@@ -1289,6 +1316,14 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let artworkUrl = call.getString("artwork") ?? ""
 
         DispatchQueue.main.async {
+            // Защита от затирания играющих метаданных пустым состоянием после перезагрузки WKWebView
+            // или clearMediaSession(), иначе iOS рисует имя приложения «Zypo» и фолбэк-обложку.
+            if !self.currentSrc.isEmpty && !self.ended
+                && title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && !self.nowPlayingTitle.isEmpty {
+                call.resolve()
+                return
+            }
             self.installRemoteCommandsIfNeeded()
             self.updateMetadata(title: title, artist: artist, album: album, artworkUrl: artworkUrl)
             self.syncNowPlayingInfo()

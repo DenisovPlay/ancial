@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { subscribeEntryChange } from './entry-nav';
+import { normalizePathname } from './pathname';
 import { IS_NATIVE_APP } from './platform';
 
 const EVENTS = ['popstate', 'pageshow', 'focus'] as const;
@@ -20,11 +21,8 @@ function subscribe(onChange: () => void) {
 }
 
 // trailingSlash: true — в приложении адрес окна «/pulse/», а usePathname() отдаёт «/pulse»: приводим к одному виду,
-// иначе точные сравнения (кнопка «домой» в Pulse/Wallet/Кино) не срабатывали.
-const readLocation = () => {
-  const path = window.location.pathname;
-  return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
-};
+// иначе точные сравнения (кнопка «домой» в Pulse/Wallet/Кино, «Обзор» в Creators) не срабатывали.
+const readLocation = () => normalizePathname(window.location.pathname);
 
 /**
  * Путь для навигации. На сайте — `usePathname()`. В приложении после перезапуска/«пробуждения»
@@ -33,7 +31,7 @@ const readLocation = () => {
 export function useLivePathname(): string | null {
   const routerPath = usePathname();
   const live = useSyncExternalStore(IS_NATIVE_APP ? subscribe : subscribeNone, IS_NATIVE_APP ? readLocation : () => null, () => null);
-  return live ?? routerPath;
+  return live ?? (routerPath === null ? null : normalizePathname(routerPath));
 }
 
 const subscribeNone = () => () => {};

@@ -1,6 +1,7 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { useLivePathname as usePathname } from '../lib/use-live-pathname';
+import { normalizePathname } from '../lib/pathname';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Dropdown, DropdownItem } from '../components/navigation';
 import Icon from '../components/svg-icon';
@@ -140,15 +141,15 @@ function CreateMenuPanels({ children }: { children: ReactNode }) {
 
 export default function CreatorsWorkspace({ children }: { children: ReactNode }) {
   const { lang } = useAuth();
-  const pathname = usePathname();
-  const isPulse = pathname === '/creators/pulse' || pathname?.startsWith('/creators/pulse/');
+  const pathname = normalizePathname(usePathname());
+  const isPulse = pathname === '/creators/pulse' || pathname.startsWith('/creators/pulse/');
   // Overview screens without a local create action use the grouped menu.
   const backHref = isPulse ? '/pulse/my'
-    : pathname?.startsWith('/creators/oauth/') ? '/creators/oauth'
-      : pathname?.startsWith('/creators/games/developer/') ? '/creators/games/developer'
+    : pathname.startsWith('/creators/oauth/') ? '/creators/oauth'
+      : pathname.startsWith('/creators/games/developer/') ? '/creators/games/developer'
         : pathname === '/creators/games/achievements/new' ? '/creators/games/achievements'
-          : pathname === '/creators' ? '/apps/library'
-            : pathname?.startsWith('/creators/games/') ? '/creators/games' : '/creators';
+          : pathname === '/creators' || pathname === '/creators/games/overview' ? '/apps/library'
+            : pathname.startsWith('/creators/games/') ? '/creators/games' : '/creators';
 
   return (
     <CreatorsShell

@@ -14,6 +14,7 @@ import { readCachedLocaleDict, writeCachedLocaleDict } from '../locales';
 import { restoreLegacyAuthSessionDetailed, type RestoreSessionStatus } from '../lib/auth-fetch';
 import { AncialAPI, AncialAPIError } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
+import { normalizePathname } from '../lib/pathname';
 import { IS_NATIVE_APP } from '../lib/platform';
 
 // Типизация пользователя на основе данных обоих методов (check.php и info.php)
@@ -229,7 +230,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const storedToken = cache.get<string>('token');
     const cachedUser = cache.get<User>('user_profile', { category: 'profile' });
-    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const pathname = typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '';
     const isAuthScreen = pathname === '/login' || pathname === '/signup';
 
     // Если устройство офлайн — сразу используем локальный кэш профиля (или мгновенно завершаем без сети)
@@ -416,7 +417,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const refreshAuth = (withReconnectRetry = false) => {
       if (isLoggingOutRef.current) return;
       if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-      const onAuthPage = window.location.pathname === '/login' || window.location.pathname === '/signup';
+      const onAuthPath = normalizePathname(window.location.pathname);
+      const onAuthPage = onAuthPath === '/login' || onAuthPath === '/signup';
       const hasToken = Boolean(cache.get<string>('token'));
       if (onAuthPage && !hasToken) {
         return;

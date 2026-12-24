@@ -16,8 +16,16 @@ export type QueueTrack = {
 
 type PlaybackID = { loadID: number; step: number };
 
+export type NowPlayingMeta = {
+  title?: string;
+  artist?: string;
+  album?: string;
+  artwork?: string;
+};
+
 type AudioEventPayload = PlaybackID & {
   track?: QueueTrack;
+  metadata?: NowPlayingMeta;
   revision?: number;
   failed?: boolean;
   recoverable?: boolean;
@@ -35,7 +43,7 @@ type AudioEventPayload = PlaybackID & {
 
 type ZypoAudioPluginInterface = {
   setQueue(options: PlaybackID & { tracks: QueueTrack[] }): Promise<void>;
-  loadTrack(options: { url: string; loadID: number; resumeAt?: number; durationHint?: number }): Promise<AudioEventPayload>;
+  loadTrack(options: { url: string; loadID: number; resumeAt?: number; durationHint?: number; meta?: QueueTrack }): Promise<AudioEventPayload>;
   play(options: PlaybackID & { restartEnded: boolean; userInitiated?: true }): Promise<AudioEventPayload>;
   pause(): Promise<AudioEventPayload>;
   stop(options: { loadID: number }): Promise<AudioEventPayload>;
@@ -109,7 +117,17 @@ export class NativeIosAudioElement {
   private queueSeq = 0;
   private cachedFile: { src: string; url: Promise<string> } | null = null;
   private activeTrack?: QueueTrack;
+  private pendingMeta?: QueueTrack;
+  private _restoredMetadata?: NowPlayingMeta;
+  private _hasRestored = false;
   get advancedTrack() { return this.activeTrack; }
+  get restoredMetadata() { return this._restoredMetadata; }
+  get hasRestored() { return this._hasRestored; }
+
+  setTrackMeta(meta: QueueTrack | undefined) {
+    this.pendingMeta = meta;
+    if (meta) this.activeTrack = meta;
+  }
 
   private readonly bridge: ReturnType<typeof getPlugin>;
   private confirmedSeek = 0;
@@ -123,17 +141,51 @@ export class NativeIosAudioElement {
     void this.bridge.then(async ({ plugin }) => {
       this.listenerHandle = await plugin.addListener('audioEvent', (data) => this.receive(data));
       if (this.pendingEqGains) void plugin.setEqBands({ gains: this.pendingEqGains });
+      // Если WKWebView перезагрузился в фоне, а AVPlayer продолжает играть — сразу поднимаем состояние.
+      this.syncNativeState();
     });
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.refresh);
   }
 
-  private refresh = () => {
-    if (document.hidden || !this._src) return;
+  private adoptRestoredState(state: AudioEventPayload) {
+    if (!state.src || (state.loadID ?? 0) <= 0 || state.ended) return false;
+    this.loadSeq = state.loadID;
+    this.step = state.step ?? 0;
+    this.confirmedSeek = state.seekID ?? 0;
+    this.receivedRevision = state.revision ?? 0;
+    this.queueSeq++;
+    this.seekSeq++;
+    this.recoveryVersion++;
+    this.seeking = false;
+    this._src = state.src;
+    this._currentSrc = state.src;
+    this.activeTrack = state.track;
+    this._restoredMetadata = state.metadata;
+    this._hasRestored = true;
+    this.syncFromPayload(state);
+    this.dispatch('restore');
+    if (this._duration > 0) this.dispatch('loadedmetadata');
+    return true;
+  }
+
+  syncNativeState() {
     void this.bridge.then(({ plugin }) => plugin.getState()).then(state => {
+      if (!state) return;
+      // Нативный плеер пережил выгрузку/перезагрузку WKWebView: у нас пусто, а там идёт трек.
+      if ((!this._src && state.src && !state.ended) || ((state.loadID ?? 0) > this.loadSeq && state.src && !state.ended)) {
+        this.adoptRestoredState(state);
+        return;
+      }
+      if (!this._src) return;
       const wasPaused = this._paused;
       this.receive({ ...state, type: state.ended ? 'ended' : state.failed && (state.step > this.step || !this._error) ? 'error' : 'timeupdate' });
       if (this._paused !== wasPaused && !this._ended) this.dispatch(this._paused ? 'pause' : 'play');
     }).catch((error: unknown) => console.error('Pulse state refresh failed', error));
+  }
+
+  private refresh = () => {
+    if (document.hidden) return;
+    this.syncNativeState();
   };
 
   private receive(data: AudioEventPayload) {
@@ -326,7 +378,9 @@ export class NativeIosAudioElement {
     this.seekSeq++;
     this.queueSeq++;
     this.step = 0;
-    this.activeTrack = undefined;
+    this.activeTrack = this.pendingMeta;
+    this._restoredMetadata = undefined;
+    this._hasRestored = false;
     this.confirmedSeek = 0;
     this.receivedRevision = 0;
     this.seeking = false;
@@ -339,6 +393,8 @@ export class NativeIosAudioElement {
     this.recoverable = false;
     this._readyState = 0;
     const src = this._src;
+    const meta = this.pendingMeta;
+    this.pendingMeta = undefined;
     this.pendingLoad = this.bridge.then(async ({ plugin }) => {
       if (loadID !== this.loadSeq) return;
       if (!src) {
@@ -346,7 +402,15 @@ export class NativeIosAudioElement {
         return;
       }
       const url = await this.fileUrl(src);
-      if (loadID === this.loadSeq) await plugin.loadTrack({ url, loadID, resumeAt, durationHint: resumeAt > 0 ? durationHint : 0 });
+      if (loadID === this.loadSeq) {
+        await plugin.loadTrack({
+          url,
+          loadID,
+          resumeAt,
+          durationHint: resumeAt > 0 ? durationHint : 0,
+          ...(meta ? { meta } : {}),
+        });
+      }
     }).catch((error: unknown) => {
       if (loadID !== this.loadSeq) return;
       this.cachedFile = null;

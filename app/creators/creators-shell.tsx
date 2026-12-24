@@ -2,8 +2,9 @@
 
 import React, { useRef, useEffect } from 'react';
 import Link from "@/app/components/app-link";
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { goBackOr } from '../lib/go-back';
+import { useLivePathname as usePathname } from '../lib/use-live-pathname';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { cn } from '../lib/cn';
 import AppImage from '../components/app-image';

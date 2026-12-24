@@ -3,7 +3,7 @@
 import ZippyEmptyState from '../../components/zippy-empty-state';
 import { pulsePlaylistHref } from '../playlist/playlist-model';
 
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import ErrorState from '../../components/error-state';
@@ -20,6 +20,7 @@ import { buildPulseTrackReportReasons } from '../../lib/report-reasons';
 import { useUserCountry } from '../../lib/user-geo';
 import PulseUploadTrackModal, { PulseDeleteTrackModal } from '../pulse-upload-track-modal';
 import { PulseHeader } from '../pulse-header';
+import { usePulseHeaderSearch } from '../pulse-search-shell';
 import { readPulseJsonCache, writePulseJsonCache } from '../pulse-cache';
 import {
   PulseArtistTile,
@@ -27,6 +28,7 @@ import {
   PulseScrollSection,
   PulseSectionHeader,
   PulseTrackRow,
+  cn,
   normalizeText,
   toNumber,
   type PulseArtistCardData,
@@ -85,7 +87,11 @@ export default function PulseSearchContent() {
   const playlistsScrollRef = useDragScroll({ speed: 2 });
   const [playlists, setPlaylists] = useState<PulsePlaylistCardData[]>([]);
   const [searchReloadToken, setSearchReloadToken] = useState(0);
-  const [searchValue, setSearchValue] = useState(urlSearchValue);
+  const { searchValue: sharedSearchValue, setSearchValue: setSharedSearchValue, hasSharedHeader } = usePulseHeaderSearch();
+  const [localSearchValue, setLocalSearchValue] = useState(urlSearchValue);
+  const searchValue = hasSharedHeader ? sharedSearchValue : localSearchValue;
+  const setSearchValue = hasSharedHeader ? setSharedSearchValue : setLocalSearchValue;
+  const lastUrlSearchRef = useRef(urlSearchValue);
   const [trackToDelete, setTrackToDelete] = useState<PulseTrack | null>(null);
   const [trackToEdit, setTrackToEdit] = useState<PulseTrack | null>(null);
   const [tracks, setTracks] = useState<PulseTrack[]>([]);
@@ -96,11 +102,14 @@ export default function PulseSearchContent() {
   const requireAuth = useRequireAuth(showPulseNote);
 
   useEffect(() => {
-    // Синхронизация при навигации назад и вперёд.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSearchValue(urlSearchValue);
+    if (lastUrlSearchRef.current === urlSearchValue) return;
+    lastUrlSearchRef.current = urlSearchValue;
+    if (!hasSharedHeader) {
+      // Синхронизация при навигации назад и вперёд (при общем хедере этим управляет PulseSearchShell).
+      setSearchValue(urlSearchValue);
+    }
     setQuery(urlQuery);
-  }, [urlQuery, urlSearchValue]);
+  }, [hasSharedHeader, setSearchValue, urlQuery, urlSearchValue]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -230,19 +239,21 @@ export default function PulseSearchContent() {
   );
 
   return (
-    <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pb-64">
-      <PulseHeader
-        autoFocusSearch={searchParams.get('focus') === '1'}
-        isAuthenticated={isAuthenticated}
-        lang={lang}
-        onLogoClick={() => router.push('/pulse')}
-        onOpenMyPulse={() => router.push('/pulse/my')}
-        onSubmitSearch={submitSearch}
-        searchValue={searchValue}
-        setSearchValue={setSearchValue}
-        placeholder={lang?.pulse_search || 'Поиск'}
-        hideProfileOnMobile
-      />
+    <div className={cn('relative isolate flex flex-col items-center justify-center gap-3 bg-black pb-64', hasSharedHeader && 'pt-3')}>
+      {!hasSharedHeader ? (
+        <PulseHeader
+          autoFocusSearch={searchParams.get('focus') === '1'}
+          isAuthenticated={isAuthenticated}
+          lang={lang}
+          onLogoClick={() => router.push('/pulse')}
+          onOpenMyPulse={() => router.push('/pulse/my')}
+          onSubmitSearch={submitSearch}
+          searchValue={searchValue}
+          setSearchValue={setSearchValue}
+          placeholder={lang?.pulse_search || 'Поиск'}
+          hideProfileOnMobile
+        />
+      ) : null}
 
       <div className="relative flex flex-col gap-3 items-center w-full max-w-screen-2xl" style={{ zIndex: 19 }}>
         {loading ? (
