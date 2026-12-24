@@ -60,19 +60,14 @@ export default function nextConfig(phase: string): NextConfig {
           ],
         },
         {
-          // HTML нельзя кэшировать промежуточным прокси (nginx/aapanel):
-          // иначе после деплоя отдаётся старая разметка со ссылками на уже
-          // несуществующие чанки /_next/static (404 на /settings и др.).
-          // Хэшированные ассеты Next при этом остаются immutable — их это правило не трогает.
-          source: '/:path*',
-          has: [{ type: 'header', key: 'accept', value: '.*text/html.*' }],
-          headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
-        },
-        {
-          // То же для RSC-payload'ов клиентской навигации (заголовок RSC: 1) —
-          // иначе прокси закэширует их и SPA-переходы будут тянуть старый билд
-          source: '/:path*',
-          has: [{ type: 'header', key: 'rsc' }],
+          // Любой запрос к странице (включая HEAD, curl, ботов и prefetcher БЕЗ заголовка Accept: text/html,
+          // а также RSC-навигацию) обязан получать no-store, must-revalidate.
+          // Иначе Next отдаёт для пререндер-страниц дефолтный `s-maxage=31536000`, и прокси-кэш
+          // (nginx/aapanel) кэширует HTML старого билда на год по URL без учёта Accept →
+          // браузеры получают старую разметку со ссылками на уже удалённые /_next/static чанки (404).
+          // Хэшированную статику, public-ассеты и проксируемые API/медиа это правило не трогает.
+          source:
+            '/((?!_next/static|_next/image|img/|fonts/|includes/|api/|anui/|apps/included/|engine/|image\\.php|track\\.php|favicon\\.ico|icons\\.svg|manifest\\.webmanifest|robots\\.txt|sitemap).*)',
           headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
         },
       ];
