@@ -17,9 +17,13 @@ export default function Template({ children }: { children: React.ReactNode }) {
           ? 'pulse'
           : pathname.startsWith('/creators')
             ? 'creators'
-            : isSettingsOrAbout
-              ? 'settings'
-              : pathname;
+            : pathname.startsWith('/feed')
+              ? 'feed'
+              : pathname.startsWith('/wallet') && !pathname.startsWith('/wallet/qr')
+                ? 'wallet'
+                : isSettingsOrAbout
+                  ? 'settings'
+                  : pathname;
 
   return (
     <div key={animationKey} className="flex-1 flex flex-col animate-page-enter">

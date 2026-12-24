@@ -1,7 +1,6 @@
 'use client';
 
 import ZippyEmptyState from '../../../components/zippy-empty-state';
-import Link from "@/app/components/app-link";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useAuth } from '../../../context/AuthContext';
@@ -9,10 +8,10 @@ import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI, getApiMessage, type WalletMerchantDetails, type WalletMerchantOrder } from '../../../lib/api-v2';
 import { cache } from '../../../lib/cache.ts';
 import AppImage from '../../../components/app-image';
-import Icon from '../../../components/svg-icon';
 import BrandLoader from '../../../components/brand-loader';
 import ErrorState from '../../../components/error-state';
 import { Switch } from '../../../components/switch';
+import { useWalletHeaderTitle } from '../../wallet-header-shell';
 
 function MerchantField({
   label,
@@ -57,6 +56,7 @@ function AboutContentInner() {
   const [error, setError] = useState<string | null>(null);
 
   const [merchant, setMerchant] = useState<WalletMerchantDetails | null>(null);
+  useWalletHeaderTitle(merchant?.name);
   const [totalPayments, setTotalPayments] = useState(0);
   const [totalEarned, setTotalEarned] = useState(0);
   const [orders, setOrders] = useState<WalletMerchantOrder[]>([]);
@@ -247,10 +247,7 @@ function AboutContentInner() {
 
   if (loading && !merchant) {
     return (
-      <div className="flex flex-col w-full items-center justify-start min-h-screen pb-24 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
-        <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
-          <div className="h-8 w-44 bg-zinc-800/70 rounded-full animate-pulse" />
-        </div>
+      <div className="flex flex-col w-full items-center justify-start min-h-screen pt-3 pb-24 lg:pb-6 gap-3 text-white">
 
         <div className="w-full max-w-screen-2xl px-3 lg:px-0 grid grid-cols-1 lg:grid-cols-3 gap-3">
           {[1, 2, 3].map((i) => (
@@ -280,17 +277,7 @@ function AboutContentInner() {
   const callbackStatus = merchant.c_url ? (lang?.callback_connected || 'Callback подключён') : '';
 
   return (
-    <div className="flex flex-col w-full items-center justify-start min-h-screen pb-24 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
-      {/* Header */}
-      <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
-        <Link
-          href="/wallet/merchant"
-          className="w-fit text-2xl lg:text-3xl font-extralight hover:text-zinc-300 transition-[color,font-size,line-height,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer min-w-0"
-        >
-          <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline shrink-0" />
-          <span className="truncate">{merchant.name}</span>
-        </Link>
-      </div>
+    <div className="flex flex-col w-full items-center justify-start min-h-screen pt-3 pb-24 lg:pb-6 gap-3 text-white">
 
       {/* Stats Widgets */}
       <div className="w-full max-w-screen-2xl px-3 lg:px-0 grid grid-cols-1 lg:grid-cols-3 gap-3">

@@ -175,11 +175,14 @@ HTML отдаётся с `Cache-Control: no-store` (правило `headers()` �
 
 ## 6.7. Единые постоянные хедеры разделов
 
-- `app/template.tsx` стоит *выше* `layout.tsx` разделов. Чтобы шапка не перемонтировалась при переходах внутри раздела, в `app/template.tsx` задаётся общий `animationKey` (`messages`, `cinema`, `apps`, `pulse`, `creators`, `settings`), а `{children}` анимируются уже внутри оболочки раздела:
+- `app/template.tsx` стоит *выше* `layout.tsx` разделов. Чтобы шапка не перемонтировалась при переходах внутри раздела, в `app/template.tsx` задаётся общий `animationKey` (`messages`, `cinema`, `apps`, `pulse`, `creators`, `wallet`, `settings`), а `{children}` анимируются уже внутри оболочки раздела:
   - **Pulse:** `app/pulse/layout.tsx` + `app/pulse/pulse-search-shell.tsx` + `app/pulse/pulse-header.tsx` (`usePulseHeaderSearch`, `usePulseHeaderSlot`).
   - **ZYNT:** `app/apps/layout.tsx` + `app/apps/zynt-header-shell.tsx` (`useZyntHeaderSearch`; `/apps/overlay/*` и `/apps/included/*` вне оболочки).
+  - **Кошелёк (`/wallet/*`):** `app/wallet/layout.tsx` + `app/wallet/wallet-header-shell.tsx` (`useWalletHeaderSlot`, `useWalletHeaderTitle`, `useWalletHeaderHidden`; `/wallet/qr` и `/wallet/form?embeded=1` вне оболочки).
   - **Настройки и «О Zypo» (`/settings/*`, `/about/*`):** `app/settings/settings-header-shell.tsx` (`useSettingsHeaderAside`), монтируется в `app/template.tsx` под общим `animationKey = 'settings'`, чтобы хедер не перемонтировался и плавно менял ширину (`max-w-3xl` ↔ `max-w-4xl`) при переходе между настройками, `/about`, `/about/legal`, `/about/guides` и `/about/contacts`.
   - **Creators:** `app/creators/creators-shell.tsx`.
+  - **Лента (`/feed/*`):** `app/feed/layout.tsx` + `app/feed/feed-header-shell.tsx` (`useFeedHeaderAside`, `useFeedHeaderBadge`, `useFeedHeaderBack`).
+  - **Списки (Друзья/Сообщества):** `app/components/section-list-header.tsx` (`/friends`, `/groups`).
 - **Постоянные DOM-узлы:** логотипы, стрелки «назад», поиск и кнопки (например `Creators`) не перемонтировать тернарниками при смене подстраницы — скрывать через `opacity`/`translate`/`scale` + `pointer-events-none` (для динамических слотов вроде `aside`/`pageTitle` держать буфер выхода ~300 мс). У логотипов в шапках (`PulseLogo`, `ZyntLogo`, `creators.svg`) ставить `skeleton={false}`.
 - **Верхнее затемнение для статусбара:** на телефонах статусбар чёрный, поэтому у объединённых шапок **всегда** остаётся `bg-gradient-to-b from-black via-black/90 to-transparent` (не прятать его за `scrollY > 0`). Цветные мобильные фоновые градиенты в Настройках живут в оболочке от `top-0` позади `<header>`, а не на дочерней странице ниже шапки.
 - **Заголовок без вылета снизу:** не вешать `animate-page-enter` (с `translateY(8px)`) на заголовки внутри постоянной шапки — для смены текста использовать чистый фейд `animate-opacity-fade-in`.

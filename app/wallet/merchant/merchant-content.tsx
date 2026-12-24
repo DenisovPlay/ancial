@@ -9,7 +9,6 @@ import { AncialAPI, getApiMessage, type WalletMerchant, type WalletMerchantStats
 import { cache } from '../../lib/cache.ts';
 import AppImage from '../../components/app-image';
 import ErrorState from '../../components/error-state';
-import Icon from '../../components/svg-icon';
 
 export default function MerchantContent() {
   const router = useRouter();
@@ -66,10 +65,7 @@ export default function MerchantContent() {
 
   if (loading && merchants.length === 0) {
     return (
-      <div className="flex flex-col w-full items-center justify-start min-h-screen pb-24 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
-        <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
-          <div className="h-8 w-40 bg-zinc-800/70 rounded-full animate-pulse" />
-        </div>
+      <div className="flex flex-col w-full items-center justify-start min-h-screen pt-3 pb-24 lg:pb-6 gap-3 text-white">
 
         <div className="w-full max-w-screen-2xl px-3 lg:px-0 flex flex-col gap-3">
           <div className="h-8 w-36 bg-zinc-800/70 rounded-full animate-pulse" />
@@ -118,17 +114,7 @@ export default function MerchantContent() {
   }
 
   return (
-    <div className="flex flex-col w-full items-center justify-start min-h-screen pb-24 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
-      {/* Header */}
-      <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
-        <Link
-          href="/wallet"
-          className="w-fit text-2xl lg:text-3xl font-extralight hover:text-zinc-300 transition-[color,font-size,line-height,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-3 cursor-pointer"
-        >
-          <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-          <span>{lang?.merchant || 'Мерчант'}</span>
-        </Link>
-      </div>
+    <div className="flex flex-col w-full items-center justify-start min-h-screen pt-3 pb-24 lg:pb-6 gap-3 text-white">
 
       {/* Stats */}
       <div className="w-full max-w-screen-2xl px-3 lg:px-0 flex flex-col gap-3">

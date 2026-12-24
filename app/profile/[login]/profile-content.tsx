@@ -995,7 +995,7 @@ export default function UserProfileContent({ login }: { login: string }) {
         <ErrorState variant="page" title={error} actionHref="/" actionLabel={strings.home} />
       ) : userData ? (
         <div className="flex flex-col gap-3 items-center flex-grow w-full max-w-screen-2xl">
-          <span className="text-3xl font-extralight w-full pt-3 pl-3 md:pl-0 truncate z-[30]">
+          <span className="sticky top-0 z-[40] -mb-3 w-full truncate bg-gradient-to-b from-black via-black/90 to-transparent px-3 py-3 text-3xl font-extralight md:static md:mb-0 md:bg-none md:px-0 md:pb-0">
             @{userData.login}
           </span>
 

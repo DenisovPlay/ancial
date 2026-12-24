@@ -75,6 +75,26 @@ type FriendListening = {
 };
 
 const FRIENDS_LISTENING_REFRESH_MS = 60_000;
+const FRIENDS_LISTENING_STALE_MS = 5 * 60_000;
+
+type FriendsListeningCache = {
+  userId: string;
+  listeners: FriendListening[];
+  signature: string;
+  updatedAt: number;
+};
+
+let friendsListeningCache: FriendsListeningCache | null = null;
+
+function friendsListeningSignature(listeners: FriendListening[]): string {
+  return listeners
+    .map((item) => {
+      const meta = item.presence.activity_meta;
+      const coListeners = meta?.listen_listeners?.map((listener) => listener.id).join(',') ?? '';
+      return `${item.user.id}:${meta?.song_id ?? ''}:${meta?.title ?? ''}:${meta?.artist ?? ''}:${meta?.cover ?? ''}:${coListeners}`;
+    })
+    .join('|');
+}
 
 /** Плитка «Друзья слушают»: обложка трека запускает его, аватарка ведёт в профиль друга. */
 /**
@@ -379,28 +399,59 @@ export default function PulseContent() {
   const pageTint = usePulsePageTint(currentTrackObj);
 
   const friendsListeningScrollRef = useDragScroll({ speed: 2 });
-  const [friendsListening, setFriendsListening] = useState<FriendListening[]>([]);
+  const userKey = user?.id != null ? String(user.id) : '';
+  const [friendsListeningState, setFriendsListeningState] = useState<{ userId: string; listeners: FriendListening[] }>(() => (
+    isAuthenticated && userKey && friendsListeningCache?.userId === userKey
+      ? { userId: userKey, listeners: friendsListeningCache.listeners }
+      : { userId: '', listeners: [] }
+  ));
+  const friendsListening = isAuthenticated && userKey && friendsListeningState.userId === userKey
+    ? friendsListeningState.listeners
+    : [];
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !userKey) {
+      friendsListeningCache = null;
+      return;
+    }
     let active = true;
+    const cached = friendsListeningCache?.userId === userKey ? friendsListeningCache : null;
+    const now = Date.now();
+    const isFresh = Boolean(cached && now - cached.updatedAt < FRIENDS_LISTENING_REFRESH_MS);
+    const isExpired = Boolean(cached && now - cached.updatedAt > FRIENDS_LISTENING_STALE_MS);
+
+    let lastLoadedAt = cached && !isExpired ? cached.updatedAt : 0;
+
     const loadFriendsListening = () => AncialAPI.getFriendsListening<{ listeners?: FriendListening[] }>()
       .then((result) => {
-        if (active) setFriendsListening(result?.listeners ?? []);
+        if (!active) return;
+        const nextListeners = result?.listeners ?? [];
+        const nextSignature = friendsListeningSignature(nextListeners);
+        lastLoadedAt = Date.now();
+        friendsListeningCache = {
+          userId: userKey,
+          listeners: nextListeners,
+          signature: nextSignature,
+          updatedAt: lastLoadedAt,
+        };
+        setFriendsListeningState((prev) => (
+          prev.userId === userKey && friendsListeningSignature(prev.listeners) === nextSignature
+            ? prev
+            : { userId: userKey, listeners: nextListeners }
+        ));
       })
       .catch(() => { });
 
-    void loadFriendsListening();
+    if (!isFresh) {
+      void loadFriendsListening();
+    }
     // Скрытая вкладка ничего не показывает — не опрашиваем; вернулись на экран — сразу освежаем.
-    let lastLoadedAt = Date.now();
     const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      lastLoadedAt = Date.now();
+      if (document.hidden || Date.now() - lastLoadedAt < FRIENDS_LISTENING_REFRESH_MS) return;
       void loadFriendsListening();
     }, FRIENDS_LISTENING_REFRESH_MS);
     const handleVisibility = () => {
       if (document.hidden || Date.now() - lastLoadedAt < FRIENDS_LISTENING_REFRESH_MS) return;
-      lastLoadedAt = Date.now();
       void loadFriendsListening();
     };
     document.addEventListener('visibilitychange', handleVisibility);
@@ -409,7 +460,7 @@ export default function PulseContent() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, userKey]);
 
   const fromPulseScrollRef = useDragScroll({ speed: 2 });
   const artistsScrollRef = useDragScroll({ speed: 2 });

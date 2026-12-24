@@ -5,6 +5,7 @@ import { Dropdown } from '../components/navigation';
 import CreatePostPreview from './create/create-post-preview';
 import { getVisibleLength } from '../components/post-parser';
 import { extractImagesFromClipboard } from '../lib/clipboard-image';
+import { useFeedHeaderBack } from './feed-header-shell';
 
 const RichTextEditor = dynamic(() => import('../components/rich-text-editor'), {
     ssr: false,
@@ -153,26 +154,11 @@ export function FeedEditorUI({
         };
     }, [activeTab, onUploadImages]);
 
+    useFeedHeaderBack(onBack);
+
     return (
-        <div className="flex flex-col jusitify-center items-center gap-3 py-3">
+        <div className="flex flex-col jusitify-center items-center gap-3 pt-3 pb-3">
             {children}
-            <div className="w-full max-w-3xl">
-                <button
-                    type="button"
-                    onClick={onBack}
-                    className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"
-                >
-                    <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-                    {mode === 'create' ? (
-                        <span>{strings.newpost}</span>
-                    ) : (
-                        <>
-                            <span>{strings.edit}</span>
-                            <span className="lowercase">{strings.post}</span>
-                        </>
-                    )}
-                </button>
-            </div>
             {loadingOrErrorComponent ? (
                 loadingOrErrorComponent
             ) : (
@@ -182,7 +168,7 @@ export function FeedEditorUI({
                             type="button"
                             onClick={() => setActiveTab('write')}
                             className={cn(
-                                'border border-zinc-600/30 hover:bg-zinc-600 duration-300 active:scale-95 px-3 py-1 shadow rounded-3xl shrink-0 cursor-pointer',
+                                'border border-zinc-600/30 hover:bg-zinc-600 transition-[background-color,scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] duration-300 active:scale-95 px-3 py-1 shadow rounded-3xl shrink-0 cursor-pointer',
                                 activeTab === 'write' && 'bg-zinc-700 hover:bg-zinc-600',
                             )}
                         >
@@ -192,7 +178,7 @@ export function FeedEditorUI({
                             type="button"
                             onClick={() => setActiveTab('preview')}
                             className={cn(
-                                'border border-zinc-600/30 hover:bg-zinc-600 duration-300 active:scale-95 px-3 py-1 shadow rounded-3xl shrink-0 cursor-pointer',
+                                'border border-zinc-600/30 hover:bg-zinc-600 transition-[background-color,scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] duration-300 active:scale-95 px-3 py-1 shadow rounded-3xl shrink-0 cursor-pointer',
                                 activeTab === 'preview' && 'bg-zinc-700 hover:bg-zinc-600',
                             )}
                         >
@@ -443,7 +429,7 @@ export function FeedEditorUI({
                                         position="top"
                                         align="end"
                                         closeOnChildClick={false}
-                                        triggerClassName="h-7 w-7 border border-zinc-600/30 bg-zinc-900 hover:bg-zinc-700 rounded-3xl shadow text-white flex items-center justify-center cursor-pointer active:scale-95 duration-300"
+                                        triggerClassName="h-7 w-7 border border-zinc-600/30 bg-zinc-900 hover:bg-zinc-700 rounded-3xl shadow text-white flex items-center justify-center cursor-pointer transition-[background-color,scale,transform] ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95 duration-300"
                                         menuClassName="w-[18rem] sm:w-[21rem] !rounded-3xl !p-0 shadow-2xl overflow-hidden"
                                         triggerNode={<Icon name="IC-emoji" className="w-5 h-5 fill-white" />}
                                     >

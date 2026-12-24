@@ -23,6 +23,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { useLoadMoreObserver } from '../hooks/use-load-more-observer';
+import { useFeedHeaderAside, useFeedHeaderBadge } from './feed-header-shell';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
 import { getEntryKey, isRestoreNavigation } from '../lib/entry-nav';
@@ -374,6 +375,46 @@ export default function FeedContent() {
 
     router.push(`/feed?topic=${encodeURIComponent(nextTopic)}`);
   };
+
+  const headerBadge = useMemo(() => {
+    if (topic && topic !== 'all' && topic !== 'bookmarked') {
+      return (
+        <span className="rounded-full border border-zinc-600/30 bg-purple-600 px-3 py-1 text-sm font-medium text-white shadow">
+          {topicLabel(topic, lang)}
+        </span>
+      );
+    }
+    if (topic === 'bookmarked') {
+      return (
+        <span className="rounded-full border border-zinc-600/30 bg-purple-600 px-3 py-1 text-sm font-medium text-white shadow">
+          {strings.bookmarks}
+        </span>
+      );
+    }
+    return null;
+  }, [lang, strings.bookmarks, topic]);
+  useFeedHeaderBadge(headerBadge);
+
+  const headerAside = useMemo(() => {
+    if (!isAuthenticated) return null;
+    return (
+      <button
+        type="button"
+        onClick={() => router.push('/feed?topic=bookmarked')}
+        aria-label={strings.bookmarks}
+        className={cn(
+          'group flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95',
+          topic === 'bookmarked'
+            ? 'bg-purple-500 hover:bg-purple-600'
+            : 'hover:bg-zinc-700/50',
+        )}
+      >
+        <Icon name="IC-bookmark" className={cn('h-6 w-6 fill-white transition-[fill] duration-300 group-hover:fill-zinc-300', topic === 'bookmarked' && 'hidden')} />
+        <Icon name="IC-bookmark-filled" className={cn('h-6 w-6 fill-white transition-[fill] duration-300 group-hover:fill-zinc-300', topic !== 'bookmarked' && 'hidden')} />
+      </button>
+    );
+  }, [isAuthenticated, router, strings.bookmarks, topic]);
+  useFeedHeaderAside(headerAside);
 
   const applyVoteState = (post: PostData, direction: 'up' | 'down') => {
     setPosts((currentPosts) =>
@@ -861,44 +902,9 @@ export default function FeedContent() {
 
   return (
     <div className="flex flex-col jusitify-center items-center gap-3">
-      <div className="max-w-3xl w-full items-center gap-1.5 flex pt-3 px-3 md:px-0 -mb-3 z-[30]">
-        <span className="text-3xl font-extralight">{strings.feed}</span>
-
-        {topic && topic !== 'all' && topic !== 'bookmarked' && (
-          <span className="text-sm font-medium bg-purple-600 border border-zinc-600/30 rounded-full px-3 py-1 text-white shadow">
-            {topicLabel(topic, lang)}
-          </span>
-        )}
-
-        {topic === 'bookmarked' && (
-          <span className="text-sm font-medium bg-purple-600 border border-zinc-600/30 rounded-full px-3 py-1 text-white shadow">
-            {strings.bookmarks}
-          </span>
-        )}
-
-        {isAuthenticated && (
-          <>
-            <div className="flex flex-grow"></div>
-            <button
-              type="button"
-              onClick={() => openTopic('bookmarked')}
-              className={cn(
-                'cursor-pointer group flex items-center justify-center w-8 h-8 rounded-full active:scale-95 duration-300',
-                topic === 'bookmarked'
-                  ? 'bg-purple-500 hover:bg-purple-600'
-                  : 'hover:bg-zinc-700/50',
-              )}
-            >
-              <Icon name="IC-bookmark" className={cn('h-6 w-6 fill-white group-hover:fill-zinc-300 duration-300', topic === 'bookmarked' && 'hidden')} />
-              <Icon name="IC-bookmark-filled" className={cn('h-6 w-6 fill-white group-hover:fill-zinc-300 duration-300', topic !== 'bookmarked' && 'hidden')} />
-            </button>
-          </>
-        )}
-      </div>
-
       <div
         ref={topicBarRef}
-        className="relative max-w-3xl w-full flex items-center justify-center sticky top-0 bg-gradient-to-b from-black via-black/90 to-transparent z-[25]"
+        className="relative max-w-3xl w-full flex items-center justify-center sticky top-[52px] bg-gradient-to-b from-black via-black/90 to-transparent z-[25]"
       >
         <div
           ref={leftGradRef}

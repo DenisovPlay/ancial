@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import YandexRtb from '../components/yandex-rtb';
 import Modal from '../components/modal';
+import { SectionListHeader } from '../components/section-list-header';
 import Link from "@/app/components/app-link";
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { cache } from '../lib/cache.ts';
@@ -127,45 +128,26 @@ function GroupsContent() {
 
   return (
     <div className="flex flex-col justify-center items-center py-3">
-      {!qQuery ? (
-        <span className="w-full max-w-3xl text-3xl font-extralight px-3 lg:px-0">
-          <span>{lang?.groups || 'Сообщества'}</span>
-        </span>
-      ) : (
-        <div className="w-full max-w-3xl px-3 lg:px-0">
-          <span
-            onClick={() => {
-              setQuery('');
-              router.push('/groups');
-            }}
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+      <SectionListHeader
+        title={lang?.groups || 'Сообщества'}
+        isSearch={Boolean(qQuery)}
+        onResetSearch={() => {
+          setQuery('');
+          router.push('/groups');
+        }}
+        query={query}
+        onQueryChange={setQuery}
+        onSubmitSearch={handleSearch}
+        placeholder={lang?.groups_search || 'Поиск сообществ...'}
+        trailingActions={
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full"
           >
-            <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-            <span>{lang?.groups || 'Сообщества'}</span>
-          </span>
-        </div>
-      )}
-
-      <div className="flex gap-3 items-center relative w-full max-w-3xl p-3 lg:px-0 sticky top-0 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
-        <form onSubmit={handleSearch} className="glass-input [--glass-sat:2] flex items-center justify-center border border-zinc-600/30 rounded-full w-full p-1 h-12 z-[11]">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
-            placeholder={lang?.groups_search || 'Поиск сообществ...'}
-            autoComplete="off"
-          />
-          <button type="submit" className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700">
-            <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
+            <Icon name="IC-plus" className="inline w-8 h-8 fill-white" />
           </button>
-        </form>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[backdrop-filter,background-color,scale,transform] ease-[ease] duration-300 rounded-full"
-        >
-          <Icon name="IC-plus" className="inline w-8 h-8 fill-white" />
-        </button>
-      </div>
+        }
+      />
 
       <div className="overflow-hidden border border-transparent md:border-zinc-600/30 md:bg-zinc-900 md:rounded-3xl md:shadow w-full max-w-3xl transition-[background-color,border-color,border-radius,box-shadow] ease-[ease] duration-300">
         {isLoading ? (

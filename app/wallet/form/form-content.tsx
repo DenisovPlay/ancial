@@ -8,7 +8,6 @@ import { useNotification } from '../../context/NotificationContext';
 import { AncialAPI, getApiMessage, type WalletAccount, type WalletOverview, type SendMoneyParams } from '../../lib/api-v2';
 import { cache } from '../../lib/cache.ts';
 import AppImage from '../../components/app-image';
-import Icon from '../../components/svg-icon';
 import { openBackendDocument } from '../../lib/open-backend-document';
 import BrandLoader from '../../components/brand-loader';
 
@@ -392,17 +391,7 @@ function FormContentInner() {
   }
 
   return (
-    <div className={`flex flex-col w-full items-center justify-start pb-6 gap-3 bg-zinc-950 min-h-screen text-zinc-100 ${embeded ? 'pt-2' : 'pt-4'}`}>
-
-      {/* Header (hidden if embeded) */}
-      {!embeded && (
-        <div className="w-full max-w-3xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 bg-gradient-to-b from-zinc-950 via-zinc-950/90 to-transparent" style={{ zIndex: 99 }}>
-          <Link href="/wallet" className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 cursor-pointer">
-            <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-            {lang?.payment_form || 'Платёжная форма'}
-          </Link>
-        </div>
-      )}
+    <div className={`flex flex-col w-full items-center justify-start pb-6 gap-3 bg-zinc-950 min-h-screen text-zinc-100 ${embeded ? 'pt-2' : 'pt-3'}`}>
 
       {/* STEP 1: DONATE PRESETS */}
       {step === 'donate' && (

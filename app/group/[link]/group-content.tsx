@@ -926,7 +926,7 @@ export default function GroupProfileContent({ link }: { link: string }) {
         <ErrorState variant="page" title={error} actionHref="/" actionLabel={strings.home} />
       ) : groupData ? (
         <div className="flex flex-col gap-3 items-center flex-grow w-screen md:max-w-screen-2xl">
-          <span className="text-3xl font-extralight w-full pt-3 pl-3 md:pt-0 md:pl-0 truncate">
+          <span className="sticky top-0 z-[40] -mb-3 w-full truncate bg-gradient-to-b from-black via-black/90 to-transparent px-3 py-3 text-3xl font-extralight md:static md:mb-0 md:bg-none md:p-0">
             ${groupData.slnk}
           </span>
 

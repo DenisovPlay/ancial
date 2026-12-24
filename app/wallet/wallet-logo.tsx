@@ -8,6 +8,7 @@ export default function WalletLogo({ className }: WalletLogoProps) {
   return (
     <span className={`relative inline-block aspect-[1294/189] ${className ?? ''}`}>
       <AppImage
+        skeleton={false}
         src="/img/logos/wallet.svg"
         alt="Wallet"
         fill

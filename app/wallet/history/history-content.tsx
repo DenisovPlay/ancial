@@ -1,13 +1,13 @@
 'use client';
 
 import ZippyEmptyState from '../../components/zippy-empty-state';
-import Link from "@/app/components/app-link";
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { AncialAPI, type WalletAccount, type WalletTransaction } from '../../lib/api-v2';
 import { cache } from '../../lib/cache.ts';
 import { TransactionItem, TransactionDetailsModal } from '../components/transaction-item';
+import { useWalletHeaderSlot } from '../wallet-header-shell';
 import Icon from '../../components/svg-icon';
 
 type HistoryFilterId = 'all' | 'deposit' | 'withdraw' | 'transfer' | 'done' | 'onhold' | 'canceled';
@@ -187,43 +187,44 @@ export default function HistoryContent() {
 
 
 
+  const filterStrip = (
+    <div className="flex flex-row flex-nowrap gap-3">
+      {filterButtons.map((filter) => {
+        const isActive = activeFilter === filter.id;
+        return (
+          <button
+            key={filter.id}
+            data-filter-active={isActive ? 'true' : 'false'}
+            onClick={() => setActiveFilter(filter.id)}
+            className={`border border-zinc-600/30 shrink-0 flex items-center gap-3 shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95 glass-panel [--glass-sat:2] ${isActive
+                ? '[--glass-tint:var(--color-zinc-800)] [--glass-alpha:1] text-white'
+                : 'text-zinc-300 [--glass-alpha:0.2] hover:bg-zinc-700 hover:text-white'
+              }`}
+          >
+            {renderFilterIcon(filter.id)}
+            <span>{filter.label}</span>
+            {isActive && isRefreshing ? (
+              <Icon name="IC-loader" className="w-4 h-4 animate-spin fill-zinc-300" />
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const desktopHeaderFilters = useMemo(() => (
+    <div className="hidden overflow-auto viewport lg:flex">
+      {filterStrip}
+    </div>
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- filterStrip зависит от тех же значений
+  ), [activeFilter, filterButtons, isRefreshing]);
+  useWalletHeaderSlot(desktopHeaderFilters);
+
   return (
-    <div className="flex flex-col w-full items-center justify-start pb-24 lg:pb-6 gap-3 bg-gradient-to-b from-black to-black via-black min-h-screen text-white">
-      <div className="w-full max-w-screen-2xl min-h-14 flex flex-col lg:flex-row lg:items-center gap-3 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
-        <span className="shrink-0 px-3 lg:px-0 w-fit text-3xl font-extralight lg:hidden">
-          {strings.history}
-        </span>
-        <Link
-          href="/wallet"
-          className="hidden lg:flex shrink-0 px-3 lg:px-0 w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 items-center gap-1.5 cursor-pointer"
-        >
-          <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-          {strings.history}
-        </Link>
-        <div className="flex-grow hidden lg:flex" />
-        <div ref={filterButtonsRef} className="overflow-auto px-3 md:px-0 py-3 -my-3 flex viewport transition-[padding] ease-[ease] duration-300">
-          <div className="flex flex-row flex-nowrap gap-3">
-            {filterButtons.map((filter) => {
-              const isActive = activeFilter === filter.id;
-              return (
-                <button
-                  key={filter.id}
-                  data-filter-active={isActive ? 'true' : 'false'}
-                  onClick={() => setActiveFilter(filter.id)}
-                  className={`border border-zinc-600/30 shrink-0 flex items-center gap-3 shadow rounded-full cursor-pointer py-1.5 px-3 duration-300 active:scale-95 glass-panel [--glass-sat:2] ${isActive
-                      ? '[--glass-tint:var(--color-zinc-800)] [--glass-alpha:1] text-white'
-                      : 'text-zinc-300 [--glass-alpha:0.2] hover:bg-zinc-700 hover:text-white'
-                    }`}
-                >
-                  {renderFilterIcon(filter.id)}
-                  <span>{filter.label}</span>
-                  {isActive && isRefreshing ? (
-                    <Icon name="IC-loader" className="w-4 h-4 animate-spin fill-zinc-300" />
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
+    <div className="flex flex-col w-full items-center justify-start pt-3 pb-24 lg:pb-6 gap-3 min-h-screen text-white">
+      <div className="w-full max-w-screen-2xl flex lg:hidden">
+        <div ref={filterButtonsRef} className="overflow-auto px-3 py-3 -my-3 flex viewport w-full transition-[padding] ease-[ease] duration-300">
+          {filterStrip}
         </div>
       </div>
 

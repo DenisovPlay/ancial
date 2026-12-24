@@ -15,6 +15,7 @@ import { cn } from '../lib/cn';
 import { listFilterTabClass } from '../lib/list-filter-tab';
 import { INTEREST_KEYS, LANGUAGE_KEYS, interestIcon, interestLabel, languageLabel } from '../lib/profile-fields';
 import Modal from '../components/modal';
+import { SectionListHeader } from '../components/section-list-header';
 import CountrySelect from '../components/country-select';
 import PillsInput from '../components/pills-input';
 import SelectDropdown from '../components/select-dropdown';
@@ -495,43 +496,24 @@ function FriendsContent() {
         }}
       />
 
-      {!isSearch ? (
-        <span className="w-full max-w-3xl text-3xl font-extralight px-3 lg:px-0">
-          <span>{lang?.friends}</span>
-        </span>
-      ) : (
-        <div className="w-full max-w-3xl">
-          <span
-            onClick={() => {
-              setSearchInput('');
-              router.push('/friends');
-            }}
-            className="w-fit text-3xl font-extralight hover:text-zinc-300 transition-[color,padding,scale,transform] ease-[ease] duration-300 active:scale-95 flex items-center gap-1.5 px-3 lg:px-0 cursor-pointer"
-          >
-            <Icon name="IC-chevron-left" className="w-8 h-8 fill-white inline" />
-            <span>{lang?.friends}</span>
-          </span>
-        </div>
-      )}
-
-      <div className="flex gap-3 items-center relative w-full max-w-3xl p-3 lg:px-0 sticky top-0 bg-gradient-to-b from-black via-black/90 to-transparent z-[90]">
-        <form onSubmit={handleSearch} className="glass-input [--glass-sat:2] flex items-center justify-center border border-zinc-600/30 rounded-full w-full p-1 h-12 z-[11]">
-          <input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
-            placeholder={lang?.friends_search || 'Поиск друзей...'}
-            autoComplete="off"
-          />
-          <button type="submit" className="cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 rounded-full hover:bg-zinc-700/50 border border-transparent hover:border-zinc-600/30">
-            <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
-          </button>
+      <SectionListHeader
+        title={lang?.friends || 'Друзья'}
+        isSearch={isSearch}
+        onResetSearch={() => {
+          setSearchInput('');
+          router.push('/friends');
+        }}
+        query={searchInput}
+        onQueryChange={setSearchInput}
+        onSubmitSearch={handleSearch}
+        placeholder={lang?.friends_search || 'Поиск друзей...'}
+        inputActions={
           <button
             type="button"
             aria-label={lang?.filters || 'Фильтры'}
             onClick={() => setFiltersOpen(true)}
             className={cn(
-              'relative cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 duration-300 rounded-full border',
+              'relative cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 rounded-full border',
               activeFilters > 0 ? 'bg-purple-600/40 border-purple-500/60' : 'border-transparent hover:bg-zinc-700/50 hover:border-zinc-600/30',
             )}
           >
@@ -540,8 +522,8 @@ function FriendsContent() {
               <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-purple-500 px-1 text-[10px] font-semibold leading-none text-white">{activeFilters}</span>
             ) : null}
           </button>
-        </form>
-      </div>
+        }
+      />
 
 
       {/* Друзья в сети — над вкладками и на любой вкладке (в поиске не нужны) */}

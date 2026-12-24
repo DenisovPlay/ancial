@@ -22,6 +22,7 @@ interface StfFriend {
 import { cache } from '../lib/cache.ts';
 import Modal from '../components/modal';
 import WalletLogo from './wallet-logo';
+import { useWalletHeaderHidden, useWalletHeaderSlot } from './wallet-header-shell';
 import { TransactionItem, TransactionDetailsModal } from './components/transaction-item';
 import { SendMoneyModal } from './components/send-money-modal';
 import { ProductsAccountsModal } from './components/products-accounts-modal';
@@ -159,6 +160,36 @@ export default function WalletContent() {
 
   const hasAccounts = accounts.length > 0;
   const ownedAccountIds = useMemo(() => new Set(accounts.map((account) => account.id)), [accounts]);
+  const isNoAccountsError = error?.includes('У вас нет активных счетов') || error?.includes(lang?.noactiveaccounts || 'У вас нет активных счетов');
+  const showIntroHeaderless = Boolean(!loading && (!error || isNoAccountsError) && !hasAccounts);
+  useWalletHeaderHidden(showIntroHeaderless);
+
+  const headerActions = useMemo(() => {
+    if (loading && accounts.length === 0) {
+      return (
+        <div className="hidden items-center gap-3 lg:flex">
+          <div className="h-9 w-28 animate-pulse rounded-full border border-zinc-600/30 bg-zinc-800/70" />
+          <div className="h-9 w-28 animate-pulse rounded-full border border-zinc-600/30 bg-zinc-800/70" />
+          <div className="h-9 w-28 animate-pulse rounded-full border border-zinc-600/30 bg-zinc-800/70" />
+        </div>
+      );
+    }
+    if (!hasAccounts || (error && !isNoAccountsError)) return null;
+    return (
+      <div className="hidden flex-nowrap items-center gap-3 lg:flex">
+        <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+          <Icon name="IC-send" className="fill-white w-5 h-5 inline" /> {strings.send}
+        </button>
+        <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+          <Icon name="IC-send" className="fill-white w-5 h-5 inline rotate-180" /> {strings.receive}
+        </button>
+        <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+          <Icon name="IC-topup" className="fill-white w-5 h-5 inline" /> {strings.deposit}
+        </button>
+      </div>
+    );
+  }, [accounts.length, error, hasAccounts, isNoAccountsError, loading, strings.deposit, strings.receive, strings.send]);
+  useWalletHeaderSlot(headerActions);
 
   // General data fetcher
   const fetchWallet = useCallback(async (showLoading = false) => {
@@ -651,16 +682,7 @@ export default function WalletContent() {
 
   if (loading && accounts.length === 0) {
     return (
-      <div key="wallet-skeleton" className="flex flex-col w-full items-center justify-start min-h-screen pb-3 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
-        <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
-          <WalletLogo className="shrink-0 h-6 sm:h-8" />
-          <div className="flex flex-grow" />
-          <div className="hidden lg:flex items-center gap-3">
-            <div className="w-28 h-9 rounded-full bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
-            <div className="w-28 h-9 rounded-full bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
-            <div className="w-28 h-9 rounded-full bg-zinc-800/70 border border-zinc-600/30 animate-pulse" />
-          </div>
-        </div>
+      <div key="wallet-skeleton" className="flex flex-col w-full items-center justify-start min-h-screen pt-3 pb-3 lg:pb-6 gap-3 text-white">
 
         {/* Accounts skeleton */}
         <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl transition-[margin] ease-[ease] duration-300 -mb-3 lg:mb-0">
@@ -740,7 +762,6 @@ export default function WalletContent() {
     );
   }
 
-  const isNoAccountsError = error?.includes('У вас нет активных счетов') || error?.includes(lang?.noactiveaccounts || 'У вас нет активных счетов');
   if (error && !isNoAccountsError) {
     return (
       <ErrorState variant="page" title={error} onRetry={() => window.location.reload()} />
@@ -784,24 +805,7 @@ export default function WalletContent() {
           </div>
         </div>
       ) : (
-        <div key="wallet-loaded" className="flex flex-col w-full items-center justify-start min-h-screen pb-3 lg:pb-6 gap-3 bg-gradient-to-b from-lime-800/50 lg:from-black to-black via-black text-white">
-
-          <div className="w-full max-w-screen-2xl h-14 flex items-center gap-3 px-3 lg:px-0 sticky top-0 pt-3 bg-gradient-to-b from-black via-black/90 to-transparent z-[99]">
-            <WalletLogo className="shrink-0 h-6 sm:h-8 hover:opacity-80 transition-[height,opacity,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95" />
-            <div className="flex flex-grow"></div>
-            <div className="flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0 transition-[padding] ease-[ease] duration-300 hidden lg:flex">
-              {/* QUICK_ACTIONS Desktop */}
-              <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
-                <Icon name="IC-send" className="fill-white w-5 h-5 inline" /> {strings.send}
-              </button>
-              <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
-                <Icon name="IC-send" className="fill-white w-5 h-5 inline rotate-180" /> {strings.receive}
-              </button>
-              <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[backdrop-filter,background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
-                <Icon name="IC-topup" className="fill-white w-5 h-5 inline" /> {strings.deposit}
-              </button>
-            </div>
-          </div>
+        <div key="wallet-loaded" className="flex flex-col w-full items-center justify-start min-h-screen pt-3 pb-3 lg:pb-6 gap-3 text-white">
 
           <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl transition-[margin] ease-[ease] duration-300 -mb-3 lg:mb-0">
             <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3 transition-[margin] ease-[ease] duration-300">
