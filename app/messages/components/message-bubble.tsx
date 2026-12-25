@@ -250,6 +250,8 @@ function MessageBubble({
   key?: React.Key;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuClosing, setMenuClosing] = useState(false);
+  const menuLayerTimerRef = useRef<number | null>(null);
   const [transformY, setTransformY] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const longPressTimerRef = useRef<number | null>(null);
@@ -433,11 +435,34 @@ function MessageBubble({
 
       // Preserves the original inline component behavior after extraction.
       setTransformY(newY);
+      if (menuLayerTimerRef.current !== null) {
+        window.clearTimeout(menuLayerTimerRef.current);
+        menuLayerTimerRef.current = null;
+      }
+      setMenuClosing(true);
     } else {
       // Preserves the original inline component behavior after extraction.
       setTransformY(0);
+      if (menuClosing) {
+        if (menuLayerTimerRef.current !== null) {
+          window.clearTimeout(menuLayerTimerRef.current);
+        }
+        // Держим z-[50] и отключаем cv-auto, пока сообщение долетает назад (duration-300).
+        menuLayerTimerRef.current = window.setTimeout(() => {
+          setMenuClosing(false);
+          menuLayerTimerRef.current = null;
+        }, 320);
+      }
     }
-  }, [menuOpen]);
+  }, [menuOpen, menuClosing]);
+
+  useEffect(() => {
+    return () => {
+      if (menuLayerTimerRef.current !== null) {
+        window.clearTimeout(menuLayerTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -637,8 +662,8 @@ function MessageBubble({
       </AnimatePresence>
       <div
         ref={containerRef}
-        // Пока открыто контекстное меню — без content-visibility, иначе оно обрежется по границе сообщения.
-        className={cn('relative mb-2 transition-transform duration-300 ease-out', menuOpen ? 'z-[50]' : 'cv-auto [--cv-size:var(--chat-row-size,64px)]')}
+        // Пока открыто контекстное меню или сообщение долетает назад — держим z-[50] без content-visibility.
+        className={cn('relative mb-2 transition-transform duration-300 ease-out', (menuOpen || menuClosing) ? 'z-[50]' : 'cv-auto [--cv-size:var(--chat-row-size,64px)]')}
         style={{ transform: `translateY(${transformY}px)` }}
         onContextMenu={(event) => {
           cancelSwipe();
