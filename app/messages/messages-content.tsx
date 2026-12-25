@@ -3,6 +3,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -664,16 +665,29 @@ export default function MessagesContent() {
     }
   }, [authLoading, isAuthenticated, pathname, router]);
 
-  useEffect(() => {
+  const savedMobileListScrollYRef = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
     if (typeof document === 'undefined') return undefined;
 
-    document.documentElement.classList.toggle('messages-dialog-open', Boolean(routeHash));
-    document.body.classList.toggle('messages-dialog-open-body', Boolean(routeHash));
+    const isOpen = Boolean(routeHash);
+    document.documentElement.classList.toggle('messages-dialog-open', isOpen);
+    document.body.classList.toggle('messages-dialog-open-body', isOpen);
+
+    // При закрытии диалога на телефоне возвращаем прокрутку списка чатов, если браузер успел её сдвинуть.
+    if (!isOpen && savedMobileListScrollYRef.current !== null && !isDesktop) {
+      const targetY = savedMobileListScrollYRef.current;
+      savedMobileListScrollYRef.current = null;
+      if (Math.abs((window.scrollY || 0) - targetY) > 1) {
+        window.scrollTo(0, targetY);
+      }
+    }
+
     return () => {
       document.documentElement.classList.remove('messages-dialog-open');
       document.body.classList.remove('messages-dialog-open-body');
     };
-  }, [routeHash]);
+  }, [isDesktop, routeHash]);
 
   const notify = ({
     content,
@@ -1716,6 +1730,9 @@ export default function MessagesContent() {
   const handleDialogOpen = (hash: string) => {
     const normalizedHash = normalizeHash(hash);
     if (!normalizedHash || normalizedHash === routeHash) return;
+    if (!isDesktop && !routeHash && typeof window !== 'undefined') {
+      savedMobileListScrollYRef.current = window.scrollY || document.documentElement.scrollTop || 0;
+    }
     setActiveDialogGlobals(currentDialogIdRef.current || 0, normalizedHash);
     clearDialogUnreadLocally(normalizedHash);
     setRouteHash(normalizedHash);
@@ -2592,12 +2609,7 @@ export default function MessagesContent() {
         }`}
       />
 
-      <div
-        className={cn(
-          'relative z-[1] flex lg:h-[100dvh] w-full items-center justify-center',
-          routeHash && 'h-[100dvh]',
-        )}
-      >
+      <div className="relative z-[1] flex lg:h-[100dvh] w-full items-center justify-center">
         <div
           className={cn(
             'messages-route flex h-full w-full items-center justify-center bg-center bg-cover',
