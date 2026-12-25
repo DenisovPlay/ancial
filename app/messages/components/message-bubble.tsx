@@ -1002,72 +1002,74 @@ function MessageBubble({
                         </div>
                       )}
 
-                      {/* Реакции переносятся целыми кнопками. Время и статус всегда остаются рядом. */}
+                      {/* Реакции всегда слева (вровень с текстом/медиа), время и статус — всегда справа. */}
                       {isLast ? (
-                        <div className={cn("relative mt-1 flex min-w-0 flex-wrap items-end gap-1.5", isOwn ? "justify-end pr-1" : "justify-start pl-1", !isMainTextBubble && "pb-1")}>
-                          <AnimatePresence initial={false} mode="popLayout">
-                            {reactionGroups.map((group) => {
-                              const mine = group.users.includes(String(currentUserId));
-                              const shown = group.users.slice(0, 3);
-                              return (
-                                <m.button
-                                  key={group.emoji}
-                                  layout={smooth ? 'position' : false}
-                                  initial={smooth ? { opacity: 0, scale: 0.65 } : false}
-                                  animate={{ opacity: 1, scale: 1 }}
-                                  exit={smooth ? { opacity: 0, scale: 0.65 } : { opacity: 0 }}
-                                  transition={{ duration: smooth ? 0.2 : 0, ease: [0.22, 1, 0.36, 1] }}
-                                  type="button"
-                                  disabled={!canAddReactions}
-                                  onClick={() => {
-                                    if (!canAddReactions) return;
-                                    // Своя в группе — убрать; чужая — поставить такую же.
-                                    if (mine) onDeleteReaction(messageId, group.emoji);
-                                    else onAddReaction(messageId, group.emoji);
-                                  }}
-                                  className={cn(
-                                    'flex max-w-full shrink-0 items-center rounded-full border shadow transition-[scale,background-color,border-color] duration-300',
-                                    mine ? 'border-purple-400/50 bg-purple-500/40' : 'border-transparent bg-zinc-700/80',
-                                    canAddReactions && 'cursor-pointer hover:scale-105 active:scale-95',
-                                    canAddReactions && (mine ? 'hover:bg-purple-500/55' : 'hover:bg-zinc-600'),
-                                  )}
-                                >
-                                  <span className="flex -space-x-2">
-                                    {shown.map((userId) => (
-                                      <AppImage
-                                        key={userId}
-                                        width={20}
-                                        height={20}
-                                        src={reactionAvatar(userId)}
-                                        alt=""
-                                        className="h-5 w-5 rounded-full object-cover shadow ring-1 ring-zinc-800"
-                                      />
-                                    ))}
-                                  </span>
-                                  <span className="px-1 text-sm text-zinc-200">{group.emoji}</span>
-                                  {group.users.length > 3 ? (
-                                    <span className="pr-1.5 text-xs font-semibold text-zinc-200">{group.users.length}</span>
-                                  ) : null}
-                                </m.button>
-                              );
-                            })}
-                          </AnimatePresence>
+                        <div className={cn("relative mt-1 flex w-full min-w-0 flex-wrap items-end justify-between gap-y-1.5 pr-1", !isMainTextBubble && "pb-1")}>
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <AnimatePresence initial={false} mode="popLayout">
+                                {reactionGroups.map((group) => {
+                                  const mine = group.users.includes(String(currentUserId));
+                                  const shown = group.users.slice(0, 3);
+                                  return (
+                                    <m.button
+                                      key={group.emoji}
+                                      layout={smooth ? 'position' : false}
+                                      initial={smooth ? { opacity: 0, scale: 0.65 } : false}
+                                      animate={{ opacity: 1, scale: 1 }}
+                                      exit={smooth ? { opacity: 0, scale: 0.65 } : { opacity: 0 }}
+                                      transition={{ duration: smooth ? 0.2 : 0, ease: [0.22, 1, 0.36, 1] }}
+                                      type="button"
+                                      disabled={!canAddReactions}
+                                      onClick={() => {
+                                        if (!canAddReactions) return;
+                                        // Своя в группе — убрать; чужая — поставить такую же.
+                                        if (mine) onDeleteReaction(messageId, group.emoji);
+                                        else onAddReaction(messageId, group.emoji);
+                                      }}
+                                      className={cn(
+                                        'flex max-w-full shrink-0 items-center rounded-full border shadow transition-[scale,background-color,border-color] duration-300',
+                                        mine ? 'border-purple-400/50 bg-purple-500/40' : 'border-transparent bg-zinc-700/80',
+                                        canAddReactions && 'cursor-pointer hover:scale-105 active:scale-95',
+                                        canAddReactions && (mine ? 'hover:bg-purple-500/55' : 'hover:bg-zinc-600'),
+                                      )}
+                                    >
+                                      <span className="flex -space-x-2">
+                                        {shown.map((userId) => (
+                                          <AppImage
+                                            key={userId}
+                                            width={20}
+                                            height={20}
+                                            src={reactionAvatar(userId)}
+                                            alt=""
+                                            className="h-5 w-5 rounded-full object-cover shadow ring-1 ring-zinc-800"
+                                          />
+                                        ))}
+                                      </span>
+                                      <span className="px-1 text-sm text-zinc-200">{group.emoji}</span>
+                                      {group.users.length > 3 ? (
+                                        <span className="pr-1.5 text-xs font-semibold text-zinc-200">{group.users.length}</span>
+                                      ) : null}
+                                    </m.button>
+                                  );
+                                })}
+                              </AnimatePresence>
+                            </div>
 
                           {message.sendFailed && onRetrySend ? (
                             <button
                               type="button"
                               onClick={() => onRetrySend(message)}
                               title={lang?.chat_send_unconfirmed || 'Отправка не подтверждена'}
-                              className="flex shrink-0 cursor-pointer items-center text-[10px] text-rose-300 hover:underline"
+                              className={cn("ml-auto flex shrink-0 cursor-pointer items-center text-[10px] text-rose-300 hover:underline", reactionGroups.length > 0 && "pl-1.5")}
                             >
                               {lang?.retry || 'Повторить'}
                             </button>
                           ) : message.isSending ? (
-                            <span className="flex shrink-0 select-none items-center gap-1 whitespace-nowrap text-[10px]">
+                            <span className={cn("ml-auto flex shrink-0 select-none items-center gap-1 whitespace-nowrap text-[10px]", reactionGroups.length > 0 && "pl-1.5")}>
                               <Icon name="IC-loader" className="h-3 w-3 animate-spin fill-zinc-200" />
                             </span>
                           ) : (
-                            <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+                            <span className={cn("ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap", reactionGroups.length > 0 && "pl-1.5")}>
                               {timeLabel ? (
                                 <span
                                   className={cn(
