@@ -30,6 +30,7 @@ import FeedPostSkeleton from '../../feed-post-skeleton';
 import Icon from '../../../components/svg-icon';
 import { SkeletonRows } from '../../../components/skeletons';
 import ErrorState from '../../../components/error-state';
+import { decodeHtmlEntities } from '../../../seo';
 
 type Id = string | number;
 
@@ -47,11 +48,13 @@ interface ReportTarget {
 }
 
 function htmlToPlainText(value: string | null | undefined) {
-  return (value ?? '')
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return decodeHtmlEntities(
+    (value ?? '')
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
 }
 
 function truncateText(value: string, maxLength: number) {

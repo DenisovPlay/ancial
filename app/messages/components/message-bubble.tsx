@@ -13,6 +13,7 @@ import { Dropdown, DropdownItem } from '../../components/navigation';
 import {
   buildSevenTvStickerProxyUrl,
   cn,
+  decodeHtml,
   DialogMessage,
   DialogUser,
   GroupMember,
@@ -282,7 +283,7 @@ function MessageBubble({
 
   const handleCopyText = useCallback(() => {
     const rawText = message.message || '';
-    const cleanText = stripHtml(rawText).trim();
+    const cleanText = decodeHtml(stripHtml(rawText)).trim();
     if (cleanText && typeof navigator !== 'undefined' && navigator.clipboard) {
       void copyToClipboard(cleanText);
       showNote({
@@ -975,7 +976,7 @@ function MessageBubble({
                               ? (lang?.image_sticker || 'Картинка/стикер')
                               : (getSevenTvStickerTokenData(message.reply_msg) || isSingleSticker(message.reply_msg)
                                 ? (lang?.image_sticker || 'Картинка/стикер')
-                                : (message.reply_msg?.replace(/<[^>]*>?/gm, '') || (lang?.message || 'Сообщение')))
+                                : (decodeHtml(stripHtml(message.reply_msg)) || (lang?.message || 'Сообщение')))
                             }
                           </span>
                         </button>

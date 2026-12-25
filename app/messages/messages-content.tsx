@@ -56,6 +56,7 @@ import {
   buildDialogImageSlides,
   buildTimelineItems,
   cn,
+  decodeHtml,
   escapeHtml,
   type DialogByHashResponse,
   type DialogListItem,
@@ -98,6 +99,7 @@ import {
   seedSevenTvStickerCache,
   type SevenTvSticker,
   sortMessages,
+  stripHtml,
   toNumber,
   writeDialogsCache,
   writeMessageCache,
@@ -2360,7 +2362,9 @@ export default function MessagesContent() {
     const entry: QueuedChatSend = {
       payload: {
         di_id: dialogId,
-        message: optimisticMsg.message || '',
+        // Сервер (SendMessage.php) сам прогоняет $_POST['message'] через htmlspecialchars(..., ENT_QUOTES) —
+        // отправляем сырой текст, иначе кавычки/апострофы/амперсанды экранируются дважды (That&#039;s).
+        message: nextValue || '',
         media_ids: mediaIds.length ? mediaIds : undefined,
         ...(currentReplyingTo ? { reply_to: Number(currentReplyingTo.id) } : {}),
         client_token: token,
@@ -3027,7 +3031,7 @@ export default function MessagesContent() {
                     <div className="flex flex-col min-w-0 pr-1 rounded-full border-l-2 border-purple-500 pl-2">
                       <span className="text-xs font-semibold text-purple-400">{lang?.reply_to || 'Ответ'} {replyingTo ? getReplyAuthorLabel(replyingTo.sender_id, true) : ''}</span>
                       <span className="text-sm text-zinc-300 truncate max-w-[200px] sm:max-w-xs md:max-w-md -mt-1">
-                        {replyingTo?.type == 1 ? (lang?.image_sticker || 'Картинка/стикер') : (getSevenTvStickerTokenData(replyingTo?.message) || isSingleSticker(replyingTo?.message) ? (lang?.image_sticker || 'Картинка/стикер') : replyingTo?.message?.replace(/<[^>]*>?/gm, '') || (lang?.message || 'Сообщение'))}
+                        {replyingTo?.type == 1 ? (lang?.image_sticker || 'Картинка/стикер') : (getSevenTvStickerTokenData(replyingTo?.message) || isSingleSticker(replyingTo?.message) ? (lang?.image_sticker || 'Картинка/стикер') : decodeHtml(stripHtml(replyingTo?.message)) || (lang?.message || 'Сообщение'))}
                       </span>
                     </div>
                     <button type="button" onClick={() => setReplyingTo(null)} aria-label={lang?.comment_reply_cancel || 'Отменить ответ'} disabled={!replyingTo} className="shrink-0 p-1 rounded-full hover:bg-zinc-700/50 text-zinc-400 cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300">
