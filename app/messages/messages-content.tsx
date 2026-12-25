@@ -1,6 +1,5 @@
 'use client';
 
-import ZippyEmptyState from '../components/zippy-empty-state';
 import React, {
   useCallback,
   useEffect,
@@ -13,39 +12,30 @@ import { usePathname, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { AnimatePresence, m } from 'framer-motion';
 import { TypingBubble } from './components/typing-bubble';
-import { DesktopChatCreateButton, isChatCreateVisibleAtScroll, MobileChatCreateButton } from './components/chat-create-button';
 import { useIsClient } from '../lib/use-is-client';
 import { useChatWindow } from './lib/use-chat-window';
 import { linkedCommunityPath } from './lib/group-info-actions';
-import { useDialogDraft } from './lib/use-dialog-draft';
+import ChatComposer, { type AttachedChatImage, type ChatComposerHandle } from './components/chat-composer';
+import DialogsSidebar from './components/dialogs-sidebar';
 import { hasUnreadyChatAttachments } from './lib/chat-attachment-state';
 import { quotedMessageAuthorId, resolveReplyAuthorLabel } from './lib/reply-author';
 import { markDialogRead } from './lib/dialog-unread';
 import { allocateChatSendIdentity, confirmedChatSendTokens, readChatOutbox, visibleChatOutbox, writeChatOutbox, type QueuedChatSend } from './lib/chat-outbox';
-import { useDialogDraftPreviews } from './lib/use-dialog-draft-previews';
 
 import Modal from '../components/modal';
-import { Dropdown, DropdownItem } from '../components/navigation';
-import YandexRtb, { YANDEX_RTB_ENABLED } from '../components/yandex-rtb';
 import { useAuth } from '../context/AuthContext';
-import { useDragScroll } from '../hooks/useDragScroll';
 import { useAppearanceMotion } from '../lib/use-appearance';
-import { listFilterTabClass } from '../lib/list-filter-tab';
 import { useNotification } from '../context/NotificationContext';
 import { usePulsePlayer } from '../context/PulsePlayerContext';
 import { setMiniPlayerSlot } from '../pulse/player/mini-player-slot';
-import AccountName from '../components/account-name';
 import MarqueeText from '../components/marquee-text';
-import { PresenceCoverBadge } from '../components/presence-activity';
 import { useUserBlockAction } from '../lib/user-blocks';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { deleteUploadedImage, uploadImage, uploadImageDetailed } from '../lib/upload';
 import { extractImagesFromClipboard, readClipboardImages } from '../lib/clipboard-image';
 import { cache } from '../lib/cache.ts';
 import { globalWS } from '../lib/global-ws';
-import { formatRelativeTime } from '../lib/time';
-import { getPresenceText, isPresenceOnline, usePresence, usePresences } from '../lib/presence';
-import DialogSwipeRow, { MutedBell } from './components/dialog-swipe-row';
+import { getPresenceText, usePresence } from '../lib/presence';
 import type { ChatWallpaperPreview } from './components/chat-wallpaper-picker';
 import {
   ChatWallpaperLayer,
@@ -65,7 +55,6 @@ import {
   buildDialogImageSlides,
   buildTimelineItems,
   cn,
-  decodeText,
   escapeHtml,
   type DialogByHashResponse,
   type DialogListItem,
@@ -77,13 +66,10 @@ import {
   DIALOGS_CACHE_KEY,
   DIALOGS_REFRESH_INTERVAL_MS,
   FALLBACK_AVATAR,
-  EMPTY_DIALOGS_IMAGE,
   FALLBACK_WELCOME_IMAGE,
-  cacheUserInfo,
   getCachedUserInfo,
   getDialogMembersCache,
   writeGroupMembersCache,
-  getDialogPreviewStatusIconName,
   getDialogTitle,
   getDialogsCache,
   getEarliestMessageId,
@@ -94,10 +80,7 @@ import {
   getPayloadMessageId,
   getPayloadMessageText,
   getSevenTvStickerTokenData,
-  formatDialogPreview,
-  hasMeaningfulValue,
   Icon,
-  isOnline,
   isRealMessageId,
   mapDialogListItemToUser,
   mergeDialogUser,
@@ -131,23 +114,11 @@ const CreateGroupModal = dynamic(() => import('./components/create-group-modal')
 const DirectChatInfoModal = dynamic(() => import('./components/direct-chat-info-modal'), { ssr: false });
 const GroupInfoModal = dynamic(() => import('./components/group-info-modal'), { ssr: false });
 const ForwardMessageModal = dynamic(() => import('./components/forward-message-modal'), { ssr: false });
-const StickerPickerDropdownContent = dynamic(() => import('./components/sticker-picker-dropdown-content'), { ssr: false });
-
 /** Обёртка ответа API: сервер может вернуть объект напрямую или в поле data. */
 type ApiEnvelope<T> = T & { data?: T | null };
 
 /** Список диалогов с опциональным агрегированным счётчиком непрочитанных. */
 type DialogsPayload = DialogListResponse & { unread_count?: number };
-
-interface AttachedChatImage {
-  id: string;
-  file: File;
-  previewUrl: string;
-  uploading: boolean;
-  uploadedUrl?: string;
-  uploadedMediaId?: number;
-  error?: boolean;
-}
 
 declare global {
   interface Window {
@@ -179,11 +150,6 @@ const getDesktopMqServer = () => true;
 /** Оценка высоты пузыря для content-visibility: замер из окна рендера, иначе прежние 64px. */
 function chatRowSizeStyle(height: number | undefined): React.CSSProperties | undefined {
   return height === undefined ? undefined : ({ '--chat-row-size': `${height}px` } as React.CSSProperties);
-}
-
-function getDialogCounterpartId(dialog: DialogListItem, myId: number) {
-  const creatorId = toNumber(dialog.creator_id);
-  return creatorId === myId ? toNumber(dialog.recipient_id) : creatorId;
 }
 
 export default function MessagesContent() {
@@ -257,7 +223,6 @@ export default function MessagesContent() {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadingNewer, setLoadingNewer] = useState(false);
   const hasMoreMessagesRef = useRef(true);
-  const [composerText, setComposerText] = useState('');
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [createGroupModalOpen, setCreateGroupModalOpen] = useState(false);
   const [groupInfoModalOpen, setGroupInfoModalOpen] = useState(false);
@@ -286,7 +251,6 @@ export default function MessagesContent() {
   // Тик для перерисовки меток дней в полночь; Date.now() здесь — только начальное значение,
   // реальное обновление приходит из таймера ниже.
   const [dayLabelTick, setDayLabelTick] = useState(() => Date.now());
-  const [stickerDropdownOpen, setStickerDropdownOpen] = useState(false);
 
   // Карта стикеров: code → url — для клиентского рендера :code:
   const { packs: stickerPacks } = useStickers('messages');
@@ -310,10 +274,6 @@ export default function MessagesContent() {
   const [composerHeight, setComposerHeight] = useState(60);
   const activeCallTimeoutRef = useRef<number | null>(null);
 
-  const [dialogSearchQuery, setDialogSearchQuery] = useState('');
-  const [dialogFilter, setDialogFilter] = useState<'all' | 'unread' | 'direct' | 'group'>('all');
-  const filterTabsRef = useDragScroll({ speed: 2 });
-
   // Закреплённые — наверх (свежее закрепление выше), остальные в прежнем порядке. Порядок считаем здесь, а не только на сервере:
   // новые сообщения и обновления по сокету двигают диалоги в состоянии, и закреплённые не должны от этого уезжать вниз.
   const orderedDialogs = useMemo(() => {
@@ -324,59 +284,6 @@ export default function MessagesContent() {
   }, [dialogs]);
 
   const isClient = useIsClient();
-  const unreadDialogsCount = useMemo(
-    () => orderedDialogs.filter((dialog) => Number(dialog.unread_count ?? dialog.unread ?? 0) > 0).length,
-    [orderedDialogs],
-  );
-
-  const filteredDialogs = useMemo(() => {
-    const byTab = orderedDialogs.filter((dialog) => {
-      if (dialogFilter === 'unread') {
-        return Number(dialog.unread_count ?? dialog.unread ?? 0) > 0;
-      }
-      if (dialogFilter === 'direct') {
-        return dialog.type !== 'group';
-      }
-      if (dialogFilter === 'group') {
-        return dialog.type === 'group';
-      }
-      return true;
-    });
-
-    if (!dialogSearchQuery.trim()) return byTab;
-    const q = dialogSearchQuery.toLowerCase().trim();
-    return byTab.filter((dialog) => {
-      const saved = currentUserId > 0 && Number(dialog.creator_id) === currentUserId && Number(dialog.recipient_id) === currentUserId;
-      const dialogName = (saved ? (lang?.saved_messages || 'Избранное') : decodeText(dialog.Uname) || '').toLowerCase();
-      const username = (dialog.username || '').toLowerCase();
-      const title = (dialog.title || '').toLowerCase();
-      const msg = (dialog.Mmessage || '').toLowerCase();
-      return dialogName.includes(q) || username.includes(q) || title.includes(q) || msg.includes(q);
-    });
-  }, [orderedDialogs, dialogFilter, dialogSearchQuery, currentUserId, lang]);
-
-  // Собеседник личного диалога — тот из creator/recipient, кто не текущий пользователь.
-  // Декодирование HTML выполняется только для загруженных диалогов, не на каждый ввод.
-  const previews = useMemo(() => isClient
-    ? filteredDialogs.map(dialog => formatDialogPreview(dialog.Mmessage, lang))
-    : [], [filteredDialogs, isClient, lang]);
-
-  // Ввод сообщения и прокрутка не меняют состав списка собеседников.
-  const counterpartIds = useMemo(() => dialogs
-    .filter(dialog => dialog.type !== 'group')
-    .map(dialog => getDialogCounterpartId(dialog, currentUserId)), [dialogs, currentUserId]);
-  const dialogPresences = usePresences(counterpartIds);
-
-  const [isDesktopPlusVisible, setIsDesktopPlusVisible] = useState(true);
-  const lastDialogsScrollTopRef = useRef(0);
-
-  const handleDialogsScroll = (event: React.UIEvent<HTMLDivElement>) => {
-    if (!isDesktop) return;
-    const top = Math.max(0, event.currentTarget.scrollTop);
-    const before = lastDialogsScrollTopRef.current;
-    lastDialogsScrollTopRef.current = top;
-    setIsDesktopPlusVisible(visible => isChatCreateVisibleAtScroll(top, before, visible));
-  };
 
   const dialogsInFlightRef = useRef(false);
   const dialogsLastFetchAtRef = useRef(0);
@@ -399,9 +306,8 @@ export default function MessagesContent() {
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
-  const messageInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const composerRef = useRef<ChatComposerHandle | null>(null);
   const composerPaneRef = useRef<HTMLDivElement | null>(null);
-  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const wsRefreshTimerRef = useRef<number | null>(null);
   const currentDialogMetaRef = useRef<DialogMeta | null>(null);
   const currentDialogIdRef = useRef(0);
@@ -615,9 +521,7 @@ export default function MessagesContent() {
     ? null
     : (dbWallpaperPreset ?? dialogWallpaperPreset);
   const selectedDialogId = toNumber(selectedDialog?.id);
-  // Черновик сообщения: восстанавливается при возврате в диалог и синхронизируется между устройствами.
-  useDialogDraft(selectedDialogId, composerText, setComposerText, isAuthenticated);
-  const dialogDraftPreviews = useDialogDraftPreviews(isAuthenticated);
+  // Черновик сообщения хранится внутри изолированного ChatComposer, превью черновиков — в DialogsSidebar.
   // Статус собеседника с учётом его настроек приватности: «Слушает…», «В сети», «Был(а) в сети N назад».
   const foreignUserPresence = usePresence(isGroupDialog ? 0 : effectiveForeignUser?.id);
 
@@ -689,16 +593,6 @@ export default function MessagesContent() {
       setActiveDialogImageKey(null);
     }
   }, [activeDialogImageKey, dialogImageSlides]);
-
-  useEffect(() => {
-    if (messageInputRef.current) {
-      messageInputRef.current.style.height = '40px';
-      if (composerText) {
-        const newHeight = Math.max(40, Math.min(messageInputRef.current.scrollHeight, 130));
-        messageInputRef.current.style.height = `${newHeight}px`;
-      }
-    }
-  }, [composerText]);
 
   useEffect(() => {
     if (!composerPaneRef.current) return;
@@ -841,7 +735,7 @@ export default function MessagesContent() {
     setLoadingOlder(false);
     setLoadingNewer(false);
     hasMoreMessagesRef.current = true;
-    setComposerText('');
+    composerRef.current?.clear();
     setSettingsModalOpen(false);
     setGroupInfoModalOpen(false);
     setDialogWallpaperPreset(null);
@@ -1810,7 +1704,7 @@ export default function MessagesContent() {
     if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
 
     const frame = window.requestAnimationFrame(() => {
-      messageInputRef.current?.focus();
+      composerRef.current?.focus();
     });
 
     return () => {
@@ -1972,7 +1866,7 @@ export default function MessagesContent() {
   }, []);
   const handleBubbleReply = useCallback((message: DialogMessage) => {
     setReplyingTo(message);
-    messageInputRef.current?.focus();
+    composerRef.current?.focus();
   }, [setReplyingTo]);
   const handleBubbleForward = useCallback((message: DialogMessage) => {
     setForwardingMessage(message);
@@ -2065,6 +1959,25 @@ export default function MessagesContent() {
       });
     }
   };
+
+  const sidebarHandlersRef = useRef({ handleDialogOpen, updateDialogPref, loadDialogs });
+  useEffect(() => {
+    sidebarHandlersRef.current = { handleDialogOpen, updateDialogPref, loadDialogs };
+  });
+  const handleSidebarOpenDialog = useCallback((dialogHash: string) => {
+    sidebarHandlersRef.current.handleDialogOpen(dialogHash);
+  }, []);
+  const handleSidebarUpdateDialogPref = useCallback((dialog: DialogListItem, action: 'mute' | 'unmute' | 'pin' | 'unpin') => {
+    void sidebarHandlersRef.current.updateDialogPref(dialog, action);
+  }, []);
+  const handleSidebarRetryLoadDialogs = useCallback(() => {
+    setDialogsError('');
+    setDialogsLoading(true);
+    void sidebarHandlersRef.current.loadDialogs({ force: true });
+  }, []);
+  const handleSidebarOpenCreateGroup = useCallback(() => {
+    setCreateGroupModalOpen(true);
+  }, []);
 
   const handleDialogDelete = async () => {
     const dialogId = currentDialogIdRef.current;
@@ -2382,14 +2295,13 @@ export default function MessagesContent() {
     }
   };
 
-  const handleMessageSend = async (event?: React.FormEvent) => {
-    event?.preventDefault();
-    if (!canUseComposer) return;
+  const handleMessageSend = (rawText: string): boolean => {
+    if (!canUseComposer) return false;
 
     const dialogId = currentDialogIdRef.current;
-    const nextValue = composerText.trim();
+    const nextValue = rawText.trim();
 
-    if (!dialogId) return;
+    if (!dialogId) return false;
 
     if (!nextValue && attachedImages.length === 0) {
       notify({
@@ -2397,10 +2309,10 @@ export default function MessagesContent() {
           lang?.empty_message_warning || 'Ну хоть что-нибудь написали. Вот зачем так делать?',
         type: 'info',
       });
-      return;
+      return false;
     }
 
-    if (hasUnreadyAttachments) return;
+    if (hasUnreadyAttachments) return false;
 
     const currentAttached = [...attachedImages];
     const currentReplyingTo = replyingTo;
@@ -2443,10 +2355,10 @@ export default function MessagesContent() {
     // The upload is complete; the outbox can render the uploaded media without retaining local blobs.
     currentAttached.forEach(att => { if (att.previewUrl.startsWith('blob:')) URL.revokeObjectURL(att.previewUrl); });
     setAttachedImages([]);
-    setComposerText('');
     setReplyingTo(null);
     scrollToLatest();
     void transmitChatMessage(entry);
+    return true;
   };
 
   const transmitChatMessage = async (entry: QueuedChatSend) => {
@@ -2540,7 +2452,7 @@ export default function MessagesContent() {
       phase: 'sending',
     };
 
-    setStickerDropdownOpen(false);
+    composerRef.current?.closeStickers();
     setReplyingTo(null);
     scrollToLatest();
     void transmitChatMessage(entry);
@@ -2693,279 +2605,23 @@ export default function MessagesContent() {
           )}
         >
           <div className="flex h-full w-full items-stretch justify-center">
-            <div
-              id="dialogs-pane"
-              className="flex h-full w-full max-w-3xl flex-col transition-[max-width,padding] ease-[ease] duration-300 lg:max-w-sm lg:flex-none lg:py-3"
-            >
-              <div className="flex flex-col h-full w-full lg:glass-panel lg:[--glass-blur:16px] lg:shadow lg:rounded-3xl lg:overflow-hidden lg:border lg:border-zinc-600/30 relative">
-
-                <span className="w-full px-3 pb-0 pt-3 text-3xl font-extralight lg:hidden">
-                  {lang?.chats || 'Чаты'}
-                </span>
-
-                <div
-                  id="dialog-list-container"
-                  onScroll={handleDialogsScroll}
-                  className="flex min-h-0 flex-1 flex-col lg:overflow-y-auto"
-                >
-                  <div className="z-[30] px-3 pt-3 pb-0 md:pb-3 lg:pb-0 sticky top-0 bg-gradient-to-b from-black via-black/90 to-transparent">
-                    <div className="glass-input [--glass-sat:2] flex items-center justify-center border border-zinc-600/30 rounded-full w-full p-1 h-12 z-[11]">
-                      <input
-                        className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-600 text-white"
-                        aria-label={lang?.search_chats_placeholder || 'Поиск диалогов'}
-                        placeholder={lang?.search_chats_placeholder || 'Поиск диалогов...'}
-                        type="text"
-                        value={dialogSearchQuery}
-                        onChange={(e) => setDialogSearchQuery(e.target.value)}
-                      />
-                      <span aria-hidden="true" className="shrink-0 w-10 h-10 flex items-center justify-center">
-                        <Icon name="IC-search" className="inline w-8 h-8 fill-white" />
-                      </span>
-                    </div>
-                    <div
-                      ref={filterTabsRef}
-                      className="drag-scroll no-scrollbar -mx-3 mt-3 flex items-center gap-3 overflow-x-auto px-3"
-                    >
-                      {(
-                        [
-                          { id: 'all', label: lang?.chats_filter_all || 'Все', count: 0 },
-                          { id: 'unread', label: lang?.chats_filter_unread || 'Непрочитанные', count: unreadDialogsCount },
-                          { id: 'direct', label: lang?.chats_filter_direct || 'Личные', count: 0 },
-                          { id: 'group', label: lang?.chats_filter_groups || 'Группы', count: 0 },
-                        ] as const
-                      ).map((tabItem) => {
-                        const isActive = dialogFilter === tabItem.id;
-                        return (
-                          <button
-                            key={tabItem.id}
-                            type="button"
-                            aria-pressed={isActive}
-                            onClick={() => setDialogFilter(tabItem.id)}
-                            className={listFilterTabClass(isActive, 'compact')}
-                          >
-                            <span>{tabItem.label}</span>
-                            {tabItem.count > 0 ? (
-                              <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-purple-500 px-1 text-xs font-medium tabular-nums leading-none text-white">
-                                {tabItem.count}
-                              </span>
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="md:bg-zinc-900 md:rounded-3xl md:border md:border-zinc-600/30 md:overflow-hidden lg:overflow-visible lg:bg-transparent lg:rounded-none lg:border-0 lg:border-transparent relative flex min-h-full flex-col flex-1">
-                    <div className="flex min-h-full flex-col flex-1">
-                      {dialogsLoading && dialogs.length === 0 ? (
-                        <div className="flex flex-col w-full">
-                          {Array.from({ length: 6 }).map((_, i) => (
-                            <div key={i} className="flex items-center gap-3 p-3 w-full animate-pulse">
-                              <div className="h-16 w-16 shrink-0 rounded-full bg-zinc-800 shadow" />
-                              <div className="flex min-w-0 flex-1 flex-col gap-2 justify-center">
-                                <div className="h-4 w-1/2 rounded-full bg-zinc-800" />
-                                <div className="h-3 w-3/4 rounded-full bg-zinc-800" />
-                              </div>
-                              <div className="flex shrink-0 flex-col items-end gap-2 justify-center">
-                                <div className="h-3 w-10 rounded-full bg-zinc-800" />
-                                <div className="h-5 w-5 rounded-full bg-zinc-800" />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : dialogsError && dialogs.length === 0 ? (
-                        <div className="flex h-full flex-col items-center justify-center px-3 py-6 text-center">
-                          <AppImage skeleton={false}
-                            width={160}
-                            height={160}
-                            src="/img/status/sponge.webp"
-                            alt=""
-                            className="mb-3 h-40 w-40 object-contain"
-                          />
-                          <span className="text-lg text-zinc-200">
-                            {lang?.connection_lost || 'Связь потеряна!'}
-                          </span>
-                          <span className="text-zinc-400">
-                            {lang?.refresh_page || 'Попробуйте обновить страницу'}
-                          </span>
-                          <span className="mt-1 text-xs text-zinc-500">{dialogsError}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDialogsError('');
-                              setDialogsLoading(true);
-                              void loadDialogs({ force: true });
-                            }}
-                            className="mt-3 rounded-full border border-zinc-600/30 bg-purple-500 px-4 py-2 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95"
-                          >
-                            {lang?.try_again || 'Попробовать ещё'}
-                          </button>
-                        </div>
-                      ) : dialogs.length === 0 ? (
-                        <ZippyEmptyState
-                          image={EMPTY_DIALOGS_IMAGE}
-                          title={lang?.emptycomments || 'Пока ничего нет'}
-                          description={lang?.emptymessagesdesc || 'Здесь появятся ваши диалоги'}
-                          className="min-h-full"
-                        />
-                      ) : (
-                        <>
-                          {filteredDialogs.length === 0 ? (
-                            <ZippyEmptyState
-                              image={EMPTY_DIALOGS_IMAGE}
-                              title={dialogSearchQuery.trim() ? (lang?.search_not_found || 'Ничего не найдено') : (lang?.chats_filter_empty || 'В этой категории пока пусто')}
-                              description={dialogSearchQuery.trim() ? (lang?.try_another_search || 'Попробуйте изменить поисковый запрос') : undefined}
-                              className="min-h-full"
-                            />
-                          ) : (
-                            filteredDialogs.map((dialog, index) => {
-                              const dialogHash = normalizeHash(dialog.hash);
-                              const active = dialogHash === routeHash;
-                              const preview = previews[index] ?? '';
-                              const isSaved = currentUserId > 0 && Number(dialog.creator_id) === currentUserId && Number(dialog.recipient_id) === currentUserId;
-                              const dialogName = isSaved ? (lang?.saved_messages || 'Избранное') : decodeText(dialog.Uname);
-                              const previewStatusIcon = getDialogPreviewStatusIconName(dialog.Mstatus);
-                              const isMyLastMessage = Boolean(
-                                dialog.Mmessage?.startsWith(lang?.you || 'Вы:') ||
-                                dialog.Mmessage?.startsWith('Вы:') ||
-                                dialog.Mmessage?.startsWith('You:')
-                              );
-                              const unreadCount = Number(dialog.unread_count || 0);
-                              const counterpartPresence = dialog.type === 'group' || isSaved
-                                ? undefined
-                                : dialogPresences[getDialogCounterpartId(dialog, currentUserId)];
-
-                              return (
-                                <React.Fragment key={dialogHash || String(dialog.id)}>
-                                  {YANDEX_RTB_ENABLED && (index + 1) % 6 === 0 && (
-                                    <div className="">
-                                      <YandexRtb className="w-full rounded-3xl" />
-                                    </div>
-                                  )}
-                                  <DialogSwipeRow
-                                    labels={{
-                                      mute: lang?.dialog_mute || 'Без звука',
-                                      pin: lang?.dialog_pin || 'Закрепить',
-                                      unmute: lang?.dialog_unmute || 'Включить звук',
-                                      unpin: lang?.dialog_unpin || 'Открепить',
-                                    }}
-                                    muted={Boolean(dialog.muted)}
-                                    onMute={isSaved ? undefined : () => { void updateDialogPref(dialog, dialog.muted ? 'unmute' : 'mute'); }}
-                                    onPin={() => { void updateDialogPref(dialog, dialog.pinned_at ? 'unpin' : 'pin'); }}
-                                    pinned={Boolean(dialog.pinned_at)}
-                                  >
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDialogOpen(dialogHash)}
-                                    className={cn(
-                                      'w-full cursor-pointer flex items-center gap-3 p-3 text-left duration-300 hover:bg-zinc-800 active:scale-95 active:rounded-3xl',
-                                      active && 'bg-zinc-800/90',
-                                    )}
-                                  >
-                                    <div className="relative shrink-0">
-                                      {isSaved ? (
-                                        <span className="flex h-16 w-16 items-center justify-center rounded-full border border-zinc-600/30 bg-purple-500/20 shadow">
-                                          <Icon name="IC-bookmark-filled" className="h-7 w-7 fill-purple-300" />
-                                        </span>
-                                      ) : (
-                                        <AppImage
-                                          width={64}
-                                          height={64}
-                                          fallbackSrc={FALLBACK_AVATAR}
-                                          className={cn(
-                                            'h-16 w-16 rounded-full object-cover shadow',
-                                            (isPresenceOnline(counterpartPresence) || isOnline(dialog.Ulastonline)) && 'ring-2 ring-lime-500',
-                                          )}
-                                          src={normalizeAssetUrl(dialog.Uimg, FALLBACK_AVATAR)}
-                                          alt={dialogName || 'Dialog avatar'}
-                                        />
-                                      )}
-                                      <PresenceCoverBadge presence={counterpartPresence} className="absolute bottom-0 left-0" />
-                                      {dialog.type === 'group' && dialog.community_img ? (
-                                        <AppImage
-                                          width={24}
-                                          height={24}
-                                          fallbackSrc={FALLBACK_AVATAR}
-                                          className="absolute bottom-0 right-0 h-6 w-6 rounded-full border border-zinc-900 bg-zinc-900 object-cover shadow"
-                                          src={normalizeAssetUrl(dialog.community_img, FALLBACK_AVATAR)}
-                                          alt={dialog.community_name || ''}
-                                        />
-                                      ) : null}
-                                    </div>
-
-                                    <div className="flex min-w-0 flex-1 flex-col">
-                                      <AccountName
-                                        as="span"
-                                        user={{
-                                          name: dialogName,
-                                          verify: isSaved ? 0 : dialog.Uverify,
-                                          badges: isSaved ? undefined : dialog.Ubadges,
-                                        }}
-                                        nameClassName="text-base font-medium text-zinc-100 lg:text-lg"
-                                        className="truncate flex"
-                                      />
-                                      <span className="truncate text-sm text-zinc-300 lg:text-base">
-                                        {dialogDraftPreviews[String(dialog.id)] ? (
-                                          <>
-                                            <span className="text-purple-400">{lang?.draft_label || 'Черновик:'}</span>{' '}
-                                            {dialogDraftPreviews[String(dialog.id)]}
-                                          </>
-                                        ) : (
-                                          preview || (isSaved ? (lang?.saved_messages_empty || 'Сохраните на память') : (lang?.write_message || 'Напишите сообщение'))
-                                        )}
-                                      </span>
-                                    </div>
-
-                                    <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-zinc-400 lg:text-sm">
-                                      <span className="flex items-center gap-1.5">
-                                          {dialog.muted && !isSaved ? <MutedBell className="h-4 w-4" /> : null}
-                                        {dialog.pinned_at ? <Icon name="IC-pin" className="h-4 w-4 fill-zinc-400" /> : null}
-                                        {formatRelativeTime(dialog.Mtime, lang, normalizeText(dialog.Mtime))}
-                                      </span>
-                                      {isMyLastMessage ? (
-                                        <Icon
-                                          name={previewStatusIcon}
-                                          className={cn(
-                                            'h-5 w-5',
-                                            String(dialog.Mstatus ?? '0') === '0'
-                                              ? 'fill-white'
-                                              : 'fill-purple-500',
-                                          )}
-                                        />
-                                      ) : unreadCount > 0 ? (
-                                        <span className={cn('flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white shadow', dialog.muted ? 'bg-zinc-600' : 'bg-purple-500')}>
-                                          {unreadCount > 99 ? '99+' : unreadCount}
-                                        </span>
-                                      ) : null}
-                                    </div>
-                                  </button>
-                                  </DialogSwipeRow>
-                                </React.Fragment>
-                              );
-                            })
-                          )}
-
-                          <div className={cn('lg:pb-20', isPulsePlayerActive ? 'pb-56' : 'pb-36')} />
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <DesktopChatCreateButton
-                  visible={isDesktopPlusVisible}
-                  label={lang?.create_group || 'Создать групповой чат'}
-                  onClick={() => setCreateGroupModalOpen(true)}
-                />
-                {!routeHash && !paramsHash && (
-                  <MobileChatCreateButton
-                    playerActive={isPulsePlayerActive}
-                    label={lang?.create_group || 'Создать групповой чат'}
-                    onClick={() => setCreateGroupModalOpen(true)}
-                  />
-                )}
-              </div>
-            </div>
+            <DialogsSidebar
+              dialogs={orderedDialogs}
+              dialogsLoading={dialogsLoading}
+              dialogsError={dialogsError}
+              routeHash={routeHash}
+              paramsHash={paramsHash}
+              currentUserId={currentUserId}
+              isAuthenticated={isAuthenticated}
+              isClient={isClient}
+              isDesktop={isDesktop}
+              isPulsePlayerActive={isPulsePlayerActive}
+              lang={lang}
+              onOpenDialog={handleSidebarOpenDialog}
+              onUpdateDialogPref={handleSidebarUpdateDialogPref}
+              onRetryLoadDialogs={handleSidebarRetryLoadDialogs}
+              onOpenCreateGroup={handleSidebarOpenCreateGroup}
+            />
 
             <div
               id="dialog-pane"
@@ -3387,137 +3043,26 @@ export default function MessagesContent() {
                       </div>
                     </div>
                   ) : (
-                    <div ref={composerPaneRef} className="absolute bottom-0 inset-x-0 z-20 flex flex-col items-center justify-center pb-3 pt-0">
-                      {attachedImages.length > 0 && (
-                        <div className="flex gap-3 overflow-x-auto w-full pb-23 -mx-3 -mb-20 px-3 bg-gradient-to-b from-transparent via-black/90 to-black lg:via-transparent lg:to-transparent">
-                          {attachedImages.map((att) => (
-                            <div key={att.id} className="relative group shrink-0 w-16 h-16 rounded-3xl overflow-hidden border border-zinc-600/30">
-                              <AppImage width={64} height={64} src={att.previewUrl} alt="Attached" className="w-full h-full object-cover" />
-                              {att.uploading && (
-                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                  <Icon name="IC-loader" className="w-6 h-6 animate-spin fill-purple-400" />
-                                </div>
-                              )}
-                              {att.error && (
-                                <div className="absolute inset-0 bg-red-900/60 flex items-center justify-center text-[10px] text-white font-bold">
-                                  Ошибка
-                                </div>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => removeAttachment(att.id)}
-                                aria-label={lang?.delete || 'Удалить'}
-                                className="cursor-pointer absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-red-500 text-white flex items-center justify-center transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95"
-                              >
-                                <Icon name="IC-times" className="w-3.5 h-3.5 fill-white" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      <div className="px-3 flex w-full">
-                        <form
-                          onSubmit={handleMessageSend}
-                          className="relative flex items-end min-h-[42px] w-full rounded-3xl border border-zinc-600/30 bg-zinc-900/20 p-1 transition duration-150"
-                        >
-                          <div className="glass-panel [--glass-alpha:0] [--glass-sat:2] absolute inset-0 rounded-3xl"></div>
-
-                          <textarea
-                            ref={messageInputRef}
-                            rows={1}
-                            value={composerText}
-                            onChange={(event) => {
-                              setComposerText(event.target.value);
-                              sendTypingSignal();
-                            }}
-                            onPaste={handleChatPaste}
-                            onKeyDown={(event) => {
-                              // На телефоне Enter — перенос строки, отправка кнопкой; на ПК Enter отправляет, Shift+Enter — перенос.
-                              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
-                                event.preventDefault();
-                                if (canSubmitComposer && (composerText.trim() || attachedImages.length > 0)) {
-                                  void handleMessageSend(event);
-                                }
-                              }
-                            }}
-                            aria-label={lang?.message || 'Сообщение'}
-                            placeholder={composerPlaceholder}
-                            disabled={!selectedDialog || !canUseComposer}
-                            className="relative z-[1] w-full h-[40px] max-h-32 min-h-[40px] resize-none bg-transparent py-2 pl-3 pr-1 text-white placeholder-zinc-600/80 focus:border-0 focus:outline-none focus:ring-0 leading-6 scrollbar-none"
-                          />
-
-                          <input
-                            ref={imageInputRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={handleMessageImageSelect}
-                          />
-
-                          <button
-                            type="button"
-                            onClick={() => imageInputRef.current?.click()}
-                            aria-label={lang?.comment_photo_attach || 'Прикрепить фото'}
-                            disabled={!selectedDialog || !canUseComposer}
-                            className="group relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 active:scale-95 mb-[1px]"
-                          >
-                            <Icon name="IC-image" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 transition-[fill,opacity] ease-[ease] duration-300" />
-                          </button>
-
-                          {!selectedDialog || !canUseComposer ? (
-                            <button
-                              type="button"
-                              disabled
-                              aria-label={lang?.stickers || 'Стикеры'}
-                              className="group relative z-[1] flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-full opacity-50 mb-[1px]"
-                            >
-                              <Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 transition-[fill,opacity] ease-[ease] duration-300" />
-                            </button>
-                          ) : (
-                            <Dropdown
-                              closeOnChildClick={false}
-                              open={stickerDropdownOpen}
-                              onOpenChange={setStickerDropdownOpen}
-                              position="top"
-                              align="end"
-                              triggerSize="sm"
-                              width="auto"
-                              menuClassName="w-[17rem] overflow-hidden !p-0 text-zinc-300"
-                              triggerAriaLabel={lang?.stickers || 'Стикеры'}
-                              triggerClassName="group relative z-[1] h-10 w-10 rounded-full hover:bg-zinc-700 mb-[1px]"
-                              triggerNode={<Icon name="IC-emoji" className="h-6 w-6 fill-zinc-400 group-hover:fill-zinc-300 transition-[fill,opacity] ease-[ease] duration-300" />}
-                            >
-                              {stickerDropdownOpen ? (
-                                <StickerPickerDropdownContent
-                                  isOpen={stickerDropdownOpen}
-                                  sendDisabled={!canUseComposer}
-                                  onSendNativeSticker={(stickerName) => {
-                                    void handleStickerSend(stickerName);
-                                  }}
-                                  onSendSevenTvSticker={(sticker) => {
-                                    void handleSevenTvStickerSend(sticker);
-                                  }}
-                                />
-                              ) : null}
-                            </Dropdown>
-                          )}
-
-                          <button
-                            type="submit"
-                            disabled={!canSubmitComposer}
-                            aria-busy={hasUploadingAttachments}
-                            aria-label={lang?.send || 'Отправить'}
-                            className="relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-500 disabled:cursor-not-allowed disabled:bg-zinc-500/50 disabled:opacity-70 active:scale-95 mb-[1px]"
-                          >
-                            {hasUploadingAttachments ? (
-                              <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-white" />
-                            ) : (
-                              <Icon name="IC-send" className="h-8 w-8 fill-white" />
-                            )}
-                          </button>
-                        </form>
-                      </div>
-                    </div>
+                    <ChatComposer
+                      ref={composerRef}
+                      paneRef={composerPaneRef}
+                      selectedDialogId={selectedDialogId}
+                      hasSelectedDialog={Boolean(selectedDialog)}
+                      isAuthenticated={isAuthenticated}
+                      canUseComposer={canUseComposer}
+                      canSubmitComposer={canSubmitComposer}
+                      hasUploadingAttachments={hasUploadingAttachments}
+                      placeholder={composerPlaceholder}
+                      attachedImages={attachedImages}
+                      lang={lang}
+                      onSend={handleMessageSend}
+                      onTyping={sendTypingSignal}
+                      onPaste={handleChatPaste}
+                      onImageSelect={handleMessageImageSelect}
+                      onRemoveAttachment={removeAttachment}
+                      onSendNativeSticker={(stickerName) => { void handleStickerSend(stickerName); }}
+                      onSendSevenTvSticker={(sticker) => { void handleSevenTvStickerSend(sticker); }}
+                    />
                   )}
                   </div>
 

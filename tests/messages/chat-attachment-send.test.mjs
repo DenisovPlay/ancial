@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { hasUnreadyChatAttachments } from '../../app/messages/lib/chat-attachment-state.ts';
 
 const filename = new URL('../../app/messages/messages-content.tsx', import.meta.url);
+const composerFilename = new URL('../../app/messages/components/chat-composer.tsx', import.meta.url);
 
 test('attachment upload must finish successfully and provide a positive media ID', () => {
   assert.equal(hasUnreadyChatAttachments([]), false);
@@ -21,7 +22,7 @@ test('attachment upload must finish successfully and provide a positive media ID
 
 test('pressing Enter or submitting with a failed photo retains the text and all attachments', async () => {
   const code = readFileSync(process.env.ZYPO_MESSAGES_BEFORE ?? filename, 'utf8');
-  const source = code.slice(code.indexOf('  const handleMessageSend = '), code.indexOf('  const handleStickerSend = '));
+  const source = code.slice(code.indexOf('  const handleMessageSend = '), code.indexOf('  const transmitChatMessage = '));
   const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const attachments = [{ uploading: false, error: true }, { uploading: false, uploadedMediaId: 7 }];
   const calls = [];
@@ -48,21 +49,25 @@ test('pressing Enter or submitting with a failed photo retains the text and all 
     setComposerText: () => { calls.push('text changed'); },
     setMessages: noop,
     setReplyingTo: noop,
+    transmitChatMessage: () => { calls.push('request'); },
   };
   // Unchecked older code uses preview URLs and sends only the attachment with a media ID.
   for (const attachment of attachments) attachment.previewUrl = '';
   const submit = new Function(...Object.keys(state), compiled + '\nreturn handleMessageSend;')(...Object.values(state));
-  await submit();
+  const sent = await submit('Text with two photos');
+  assert.equal(sent, false);
   assert.deepEqual(calls, []);
 });
 
 test('desktop Enter queues a ready photo without text through the same send routine as the button', async () => {
   const code = readFileSync(filename, 'utf8');
-  const keyDown = code.slice(code.indexOf('onKeyDown={(event) => {'), code.indexOf('aria-label={lang?.message ||', code.indexOf('onKeyDown={(event) => {'))).trim();
+  const composerCode = readFileSync(composerFilename, 'utf8');
+  const keyDown = composerCode.slice(composerCode.indexOf('onKeyDown={(event) => {'), composerCode.indexOf('aria-label={lang?.message ||', composerCode.indexOf('onKeyDown={(event) => {'))).trim();
   const sendRoutine = code.slice(code.indexOf('  const handleMessageSend = '), code.indexOf('  const transmitChatMessage = '));
   const canSubmit = code.match(/const canSubmitComposer = [^;]+;/)[0];
   const compile = ts.transpileModule(`${canSubmit}
 ${sendRoutine}
+const submitCurrent = (event) => { event?.preventDefault(); if (handleMessageSend(composerText)) setComposerText(''); };
 const onKeyDown = ${keyDown.slice('onKeyDown={'.length, -1)};`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
@@ -112,5 +117,5 @@ const onKeyDown = ${keyDown.slice('onKeyDown={'.length, -1)};`, {
   for (const keepNewline of [{ mobile: true }, { shiftKey: true }, { composing: true }, { key: 'Tab' }]) {
     assert.deepEqual(await press(keepNewline), { requests: [], prevented: false });
   }
-  assert.match(code, /type="submit"\s+disabled=\{!canSubmitComposer\}/);
+  assert.match(composerCode, /type="submit"\s+disabled=\{!canSubmitComposer\}/);
 });

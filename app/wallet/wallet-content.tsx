@@ -2,7 +2,7 @@
 
 import Link from "@/app/components/app-link";
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState, useMemo, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, useMemo, type ReactNode } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 
 import { useAuth } from '../context/AuthContext';
@@ -43,6 +43,212 @@ function trimTrailingSlash(value: string) {
 function buildPayUrl(orderHash: string) {
   return `/pay/${orderHash}`;
 }
+
+interface WalletMainViewProps {
+  accounts: WalletAccount[];
+  gateways: WalletGateway[];
+  topupOrders: WalletTopupOrder[];
+  transactions: WalletTransaction[];
+  ownedAccountIds: Set<number>;
+  strings: {
+    active: string;
+    send: string;
+    receive: string;
+    deposit: string;
+    payments: string;
+    all: string;
+    cancel: string;
+    history: string;
+    system: string;
+  };
+  lang: Record<string, string> | null | undefined;
+  onTopage: (path: string) => void;
+  onOpenProducts: () => void;
+  onOpenSend: () => void;
+  onOpenReceive: () => void;
+  onOpenTopup: () => void;
+  onGatewayClick: (gateway: WalletGateway) => void;
+  onCancelTopup: (orderHash: string) => void;
+  onSelectTransaction: (trans: WalletTransaction) => void;
+}
+
+const WalletMainView = memo(function WalletMainView({
+  accounts,
+  gateways,
+  topupOrders,
+  transactions,
+  ownedAccountIds,
+  strings,
+  lang,
+  onTopage,
+  onOpenProducts,
+  onOpenSend,
+  onOpenReceive,
+  onOpenTopup,
+  onGatewayClick,
+  onCancelTopup,
+  onSelectTransaction,
+}: WalletMainViewProps) {
+  return (
+    <div key="wallet-loaded" className="flex flex-col w-full items-center justify-start min-h-screen pt-3 pb-3 lg:pb-6 gap-3 text-white">
+
+      <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl transition-[margin] ease-[ease] duration-300 -mb-3 lg:mb-0">
+        <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3 transition-[margin] ease-[ease] duration-300">
+
+          {/* Mobile quick actions (hidden on lg) */}
+          <div className="flex flex-col gap-3 h-24 lg:hidden sticky left-0 z-[5]">
+            <button onClick={() => onTopage('/wallet/qr')} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] lg:hidden cursor-pointer border border-zinc-600/30 shrink-0 flex items-center justify-center text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white hover:shadow active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,box-shadow,color,scale,transform] ease-[ease] duration-300 rounded-3xl" style={{ width: 42, height: 42 }}>
+              <Icon name="IC-qr-scanner" className="fill-white w-7 h-7 inline" />
+            </button>
+            <button onClick={() => { }} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] lg:hidden cursor-pointer border border-zinc-600/30 shrink-0 flex items-center justify-center text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white hover:shadow active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,box-shadow,color,scale,transform] ease-[ease] duration-300 rounded-3xl" style={{ width: 42, height: 42 }} aria-label="Blockchain explorer">
+              <Icon name="IC-poll" className="fill-white w-7 h-7 inline" />
+            </button>
+          </div>
+
+          {/* ACCOUNT_ITEMS */}
+          {accounts.map((acc) => (
+            <div key={acc.id} onClick={() => onTopage(`/wallet/account/${acc.id}`)} className="shrink-0 p-3 flex flex-col border border-zinc-600/30 hover:bg-zinc-700 bg-zinc-800/70 rounded-3xl shadow-lg hover:scale-105 active:scale-95 transition-[background-color,height,scale,transform,width] ease-[ease] duration-300 cursor-pointer w-48 lg:w-64 h-24 lg:h-32">
+              <span className="lg:font-black text-white text-xl lg:text-3xl">
+                {acc.balance}{' '}
+                <Icon name="IC-anci" className="w-6 h-6 lg:w-8 lg:h-8 inline fill-purple-500 -mt-1.5" />
+              </span>
+              <span className="text-zinc-200 text-sm lg:text-lg">{acc.name}</span>
+              <div className="flex-grow"></div>
+              <div className="flex items-center gap-2">
+                <span className="px-1.5 py-0.5 text-white bg-zinc-800/80 border border-zinc-600/30 shadow rounded-full text-xs">{acc.id}</span>
+                <div className="flex-grow"></div>
+                <span className="px-1.5 py-0.5 bg-lime-500/25 text-lime-500 border border-zinc-600/30 rounded-full text-xs">{strings.active}</span>
+              </div>
+            </div>
+          ))}
+
+          {/* CREATE_ACCOUNT */}
+          <div onClick={onOpenProducts} className="shrink-0 w-24 lg:w-32 h-24 lg:h-32 flex items-center justify-center cursor-pointer transition-[border-color,color,height,scale,transform,width] ease-[ease] duration-300 active:scale-95 hover:scale-105 border-2 border-dashed border-zinc-500/80 lg:border-zinc-600/80 text-zinc-400/80 lg:text-zinc-500/80 rounded-3xl">
+            <span className="font-black text-4xl">+</span>
+          </div>
+        </div>
+      </div>
+
+      {/* QUICK_ACTIONS Mobile */}
+      <div className="sticky pt-3 flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 w-full max-w-screen-2xl transition ease-[ease] duration-300 lg:hidden shrink-0 z-[99]" style={{ top: '48px' }}>
+        <button onClick={onOpenSend} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+          <Icon name="IC-send" className="fill-white w-5 h-5 inline" /> {strings.send}
+        </button>
+        <button onClick={onOpenReceive} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+          <Icon name="IC-send" className="fill-white w-5 h-5 inline rotate-180" /> {strings.receive}
+        </button>
+        <button onClick={onOpenTopup} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+          <Icon name="IC-topup" className="fill-white w-5 h-5 inline" /> {strings.deposit}
+        </button>
+      </div>
+
+      {/* SERVICES */}
+      <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
+        <div className="flex gap-3 items-center w-full">
+          <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0">{strings.payments}</span>
+          <div className="hidden lg:flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0">
+            <button className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+              <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> {strings.all}
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3 transition-[margin] ease-[ease] duration-300">
+          {/* SERVICES_ITEMS */}
+          {gateways.map((gateway) => {
+            const badgeTone =
+              gateway.name === 'YooMoney' || gateway.name === 'aaio'
+                ? 'bg-purple-500/25 group-hover:shadow-purple-500/25'
+                : gateway.name === 'NicePay' || gateway.name === 'Platima'
+                  ? 'bg-emerald-500/25 group-hover:shadow-emerald-500/25'
+                  : gateway.name === 'CryptoCloud'
+                    ? 'bg-blue-500/25 group-hover:shadow-blue-500/25'
+                    : gateway.name === 'CodeePay'
+                      ? 'bg-cyan-500/25 group-hover:shadow-cyan-500/25'
+                      : 'bg-zinc-500/25 group-hover:shadow-zinc-500/25';
+
+            return (
+              <div key={gateway.id} onClick={() => onGatewayClick(gateway)} className="border border-zinc-600/30 relative group shrink-0 p-1.5 flex items-center gap-1.5 justify-center bg-zinc-800/70 rounded-3xl shadow-lg hover:scale-105 active:scale-95 transition-transform ease-[ease] duration-300 cursor-pointer w-48">
+                <div className={`shadow-2xl group-hover:shadow-2xl h-14 w-14 lg:h-16 lg:w-16 rounded-3xl shrink-0 duration-300 flex items-center justify-center overflow-hidden ${badgeTone}`}>
+                  <AppImage width={64} height={64} alt={gateway.name} src={gateway.image} className="h-full w-full rounded-3xl p-1.5 object-contain" />
+                </div>
+                <div className="flex flex-col justify-center flex-grow min-w-0">
+                  <span className="text-sm lg:text-base text-zinc-100 truncate">{gateway.name}</span>
+                  <span className="text-xs text-zinc-400 truncate">{gateway.withdrawal_description}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Pending topups */}
+      {topupOrders.length > 0 && (
+        <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
+          <div className="flex gap-3 items-center w-full">
+            <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0">{lang?.topups || 'Пополнения'}</span>
+            <div className="hidden lg:flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0">
+              <button className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+                <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> {strings.all}
+              </button>
+            </div>
+          </div>
+          <div className="flex flex-col bg-zinc-800/50 lg:bg-zinc-800/70 border border-zinc-600/30 rounded-3xl transition-colors ease-[ease] duration-300 overflow-hidden">
+            {topupOrders.map((order) => {
+              let statuscolor = ['fill-zinc-300', 'bg-zinc-500/25'];
+              if (order.status === 'created' || order.status === 'pending') statuscolor = ['fill-amber-500', 'bg-amber-500/25'];
+              if (order.status === 'paid' || order.status === 'finished') statuscolor = ['fill-lime-500', 'bg-lime-500/25'];
+              if (order.status === 'canceled') statuscolor = ['fill-red-500', 'bg-red-500/25'];
+
+              return (
+                <div key={order.id} className="hover:bg-zinc-700/50 relative group shrink-0 flex items-center gap-3 justify-between active:rounded-3xl active:scale-95 transition-[background-color,border-radius,scale,transform] ease-[ease] duration-300 w-full">
+                  <Link href={buildPayUrl(order.order_hash)} className="pl-3 py-3 flex items-center gap-3 flex-grow min-w-0 cursor-pointer">
+                    <div className={`border border-zinc-600/30 shadow-2xl h-10 w-10 lg:h-12 lg:w-12 p-1.5 ${statuscolor[1]} rounded-3xl shrink-0 duration-300 flex items-center justify-center`}>
+                      <Icon name="IC-topup" className={`h-6 w-6 lg:w-8 lg:h-8 inline ${statuscolor[0]}`} />
+                    </div>
+                    <div className="flex flex-col justify-center min-w-0">
+                      <span className="text-sm lg:text-base text-zinc-100 truncate">[#{order.id}] {lang?.topup_of_account || 'Пополнение счёта №'}{order.label}</span>
+                      <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onCancelTopup(order.order_hash); }} className="bg-red-500/25 shrink-0 text-sm mt-1.5 w-fit flex items-center gap-1.5 text-red-500 hover:bg-red-700/40 shadow rounded-3xl cursor-pointer py-0.5 px-1 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30">
+                        <span>{strings.cancel}</span>
+                      </button>
+                    </div>
+                  </Link>
+                  <Link href={buildPayUrl(order.order_hash)} className="flex flex-col items-end shrink-0 py-3 pr-3 cursor-pointer">
+                    <span className="font-semibold text-zinc-300">{order.amount}<Icon name="IC-anci" className="w-4 h-4 inline fill-purple-500 -mt-1.5" /></span>
+                    <span className="text-zinc-400 text-xs lg:text-sm max-w-20 md:max-w-64 text-right">{order.created_at}</span>
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* HISTORY */}
+      <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
+        <div className="flex gap-3 items-center w-full">
+          <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0">{strings.history}</span>
+          <div className="flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0">
+            <button onClick={() => onTopage('/wallet/history')} className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
+              <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> <span>{lang?.all || 'Все'}</span>
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-col items-center justify-center w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl overflow-hidden transition-colors ease-[ease] duration-300">
+          {/* HISTORY_ITEMS */}
+          {transactions.map((trans) => (
+            <TransactionItem
+              key={trans.id}
+              trans={trans}
+              ownedIds={ownedAccountIds}
+              systemLabel={strings.system}
+              onClick={onSelectTransaction}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+});
 
 export default function WalletContent() {
   const router = useRouter();
@@ -676,9 +882,28 @@ export default function WalletContent() {
     }
   };
 
-  const handleTopage = (path: string) => {
+  const handleTopage = useCallback((path: string) => {
     router.push(path);
-  };
+  }, [router]);
+
+  const walletMainHandlersRef = useRef({ handleGatewayClick, handleCancelTopup });
+  useEffect(() => {
+    walletMainHandlersRef.current = { handleGatewayClick, handleCancelTopup };
+  });
+  const handleMainOpenProducts = useCallback(() => setIsProductsModalOpen(true), []);
+  const handleMainOpenSend = useCallback(() => setIsSendMoneyModalOpen(true), []);
+  const handleMainOpenReceive = useCallback(() => setIsUserProfModalOpen(true), []);
+  const handleMainOpenTopup = useCallback(() => setIsCreateTopupModalOpen(true), []);
+  const handleMainGatewayClick = useCallback((gateway: WalletGateway) => {
+    void walletMainHandlersRef.current.handleGatewayClick(gateway);
+  }, []);
+  const handleMainCancelTopup = useCallback((orderHash: string) => {
+    void walletMainHandlersRef.current.handleCancelTopup(orderHash);
+  }, []);
+  const handleMainSelectTransaction = useCallback((trans: WalletTransaction) => {
+    setSelectedTransaction(trans);
+    setIsTransactionDetailsModalOpen(true);
+  }, []);
 
   if (loading && accounts.length === 0) {
     return (
@@ -805,163 +1030,23 @@ export default function WalletContent() {
           </div>
         </div>
       ) : (
-        <div key="wallet-loaded" className="flex flex-col w-full items-center justify-start min-h-screen pt-3 pb-3 lg:pb-6 gap-3 text-white">
-
-          <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl transition-[margin] ease-[ease] duration-300 -mb-3 lg:mb-0">
-            <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3 transition-[margin] ease-[ease] duration-300">
-
-              {/* Mobile quick actions (hidden on lg) */}
-              <div className="flex flex-col gap-3 h-24 lg:hidden sticky left-0 z-[5]">
-                <button onClick={() => handleTopage('/wallet/qr')} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] lg:hidden cursor-pointer border border-zinc-600/30 shrink-0 flex items-center justify-center text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white hover:shadow active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,box-shadow,color,scale,transform] ease-[ease] duration-300 rounded-3xl" style={{ width: 42, height: 42 }}>
-                  <Icon name="IC-qr-scanner" className="fill-white w-7 h-7 inline" />
-                </button>
-                <button onClick={() => { }} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] lg:hidden cursor-pointer border border-zinc-600/30 shrink-0 flex items-center justify-center text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white hover:shadow active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,box-shadow,color,scale,transform] ease-[ease] duration-300 rounded-3xl" style={{ width: 42, height: 42 }} aria-label="Blockchain explorer">
-                  <Icon name="IC-poll" className="fill-white w-7 h-7 inline" />
-                </button>
-              </div>
-
-              {/* ACCOUNT_ITEMS */}
-              {accounts.map((acc) => (
-                <div key={acc.id} onClick={() => handleTopage(`/wallet/account/${acc.id}`)} className="shrink-0 p-3 flex flex-col border border-zinc-600/30 hover:bg-zinc-700 bg-zinc-800/70 rounded-3xl shadow-lg hover:scale-105 active:scale-95 transition-[background-color,height,scale,transform,width] ease-[ease] duration-300 cursor-pointer w-48 lg:w-64 h-24 lg:h-32">
-                  <span className="lg:font-black text-white text-xl lg:text-3xl">
-                    {acc.balance}{' '}
-                    <Icon name="IC-anci" className="w-6 h-6 lg:w-8 lg:h-8 inline fill-purple-500 -mt-1.5" />
-                  </span>
-                  <span className="text-zinc-200 text-sm lg:text-lg">{acc.name}</span>
-                  <div className="flex-grow"></div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-1.5 py-0.5 text-white bg-zinc-800/80 border border-zinc-600/30 shadow rounded-full text-xs">{acc.id}</span>
-                    <div className="flex-grow"></div>
-                    <span className="px-1.5 py-0.5 bg-lime-500/25 text-lime-500 border border-zinc-600/30 rounded-full text-xs">{strings.active}</span>
-                  </div>
-                </div>
-              ))}
-
-              {/* CREATE_ACCOUNT */}
-              <div onClick={() => setIsProductsModalOpen(true)} className="shrink-0 w-24 lg:w-32 h-24 lg:h-32 flex items-center justify-center cursor-pointer transition-[border-color,color,height,scale,transform,width] ease-[ease] duration-300 active:scale-95 hover:scale-105 border-2 border-dashed border-zinc-500/80 lg:border-zinc-600/80 text-zinc-400/80 lg:text-zinc-500/80 rounded-3xl">
-                <span className="font-black text-4xl">+</span>
-              </div>
-            </div>
-          </div>
-
-          {/* QUICK_ACTIONS Mobile */}
-          <div className="sticky pt-3 flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 w-full max-w-screen-2xl transition ease-[ease] duration-300 lg:hidden shrink-0 z-[99]" style={{ top: '48px' }}>
-            <button onClick={() => setIsSendMoneyModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
-              <Icon name="IC-send" className="fill-white w-5 h-5 inline" /> {strings.send}
-            </button>
-            <button onClick={() => setIsUserProfModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
-              <Icon name="IC-send" className="fill-white w-5 h-5 inline rotate-180" /> {strings.receive}
-            </button>
-            <button onClick={() => setIsCreateTopupModalOpen(true)} className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] border border-zinc-600/30 shrink-0 flex items-center gap-3 text-zinc-300 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[var(--glass-filter-transition,backdrop-filter),background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
-              <Icon name="IC-topup" className="fill-white w-5 h-5 inline" /> {strings.deposit}
-            </button>
-          </div>
-
-          {/* SERVICES */}
-          <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
-            <div className="flex gap-3 items-center w-full">
-              <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0">{strings.payments}</span>
-              <div className="hidden lg:flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0">
-                <button className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
-                  <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> {strings.all}
-                </button>
-              </div>
-            </div>
-            <div className="flex flex-nowrap gap-3 items-center w-full overflow-x-auto viewport px-3 lg:-mx-3 -my-3 py-3 transition-[margin] ease-[ease] duration-300">
-              {/* SERVICES_ITEMS */}
-              {gateways.map((gateway) => {
-                const badgeTone =
-                  gateway.name === 'YooMoney' || gateway.name === 'aaio'
-                    ? 'bg-purple-500/25 group-hover:shadow-purple-500/25'
-                    : gateway.name === 'NicePay' || gateway.name === 'Platima'
-                      ? 'bg-emerald-500/25 group-hover:shadow-emerald-500/25'
-                      : gateway.name === 'CryptoCloud'
-                        ? 'bg-blue-500/25 group-hover:shadow-blue-500/25'
-                        : gateway.name === 'CodeePay'
-                          ? 'bg-cyan-500/25 group-hover:shadow-cyan-500/25'
-                          : 'bg-zinc-500/25 group-hover:shadow-zinc-500/25';
-
-                return (
-                  <div key={gateway.id} onClick={() => handleGatewayClick(gateway)} className="border border-zinc-600/30 relative group shrink-0 p-1.5 flex items-center gap-1.5 justify-center bg-zinc-800/70 rounded-3xl shadow-lg hover:scale-105 active:scale-95 transition-transform ease-[ease] duration-300 cursor-pointer w-48">
-                    <div className={`shadow-2xl group-hover:shadow-2xl h-14 w-14 lg:h-16 lg:w-16 rounded-3xl shrink-0 duration-300 flex items-center justify-center overflow-hidden ${badgeTone}`}>
-                      <AppImage width={64} height={64} alt={gateway.name} src={gateway.image} className="h-full w-full rounded-3xl p-1.5 object-contain" />
-                    </div>
-                    <div className="flex flex-col justify-center flex-grow min-w-0">
-                      <span className="text-sm lg:text-base text-zinc-100 truncate">{gateway.name}</span>
-                      <span className="text-xs text-zinc-400 truncate">{gateway.withdrawal_description}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Pending topups */}
-          {topupOrders.length > 0 && (
-            <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
-              <div className="flex gap-3 items-center w-full">
-                <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0">{lang?.topups || 'Пополнения'}</span>
-                <div className="hidden lg:flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0">
-                  <button className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
-                    <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> {strings.all}
-                  </button>
-                </div>
-              </div>
-              <div className="flex flex-col bg-zinc-800/50 lg:bg-zinc-800/70 border border-zinc-600/30 rounded-3xl transition-colors ease-[ease] duration-300 overflow-hidden">
-                {topupOrders.map((order) => {
-                  let statuscolor = ['fill-zinc-300', 'bg-zinc-500/25'];
-                  if (order.status === 'created' || order.status === 'pending') statuscolor = ['fill-amber-500', 'bg-amber-500/25'];
-                  if (order.status === 'paid' || order.status === 'finished') statuscolor = ['fill-lime-500', 'bg-lime-500/25'];
-                  if (order.status === 'canceled') statuscolor = ['fill-red-500', 'bg-red-500/25'];
-
-                  return (
-                    <div key={order.id} className="hover:bg-zinc-700/50 relative group shrink-0 flex items-center gap-3 justify-between active:rounded-3xl active:scale-95 transition-[background-color,border-radius,scale,transform] ease-[ease] duration-300 w-full">
-                      <Link href={buildPayUrl(order.order_hash)} className="pl-3 py-3 flex items-center gap-3 flex-grow min-w-0 cursor-pointer">
-                        <div className={`border border-zinc-600/30 shadow-2xl h-10 w-10 lg:h-12 lg:w-12 p-1.5 ${statuscolor[1]} rounded-3xl shrink-0 duration-300 flex items-center justify-center`}>
-                          <Icon name="IC-topup" className={`h-6 w-6 lg:w-8 lg:h-8 inline ${statuscolor[0]}`} />
-                        </div>
-                        <div className="flex flex-col justify-center min-w-0">
-                          <span className="text-sm lg:text-base text-zinc-100 truncate">[#{order.id}] {lang?.topup_of_account || 'Пополнение счёта №'}{order.label}</span>
-                          <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleCancelTopup(order.order_hash); }} className="bg-red-500/25 shrink-0 text-sm mt-1.5 w-fit flex items-center gap-1.5 text-red-500 hover:bg-red-700/40 shadow rounded-3xl cursor-pointer py-0.5 px-1 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 border border-zinc-600/30">
-                            <span>{strings.cancel}</span>
-                          </button>
-                        </div>
-                      </Link>
-                      <Link href={buildPayUrl(order.order_hash)} className="flex flex-col items-end shrink-0 py-3 pr-3 cursor-pointer">
-                        <span className="font-semibold text-zinc-300">{order.amount}<Icon name="IC-anci" className="w-4 h-4 inline fill-purple-500 -mt-1.5" /></span>
-                        <span className="text-zinc-400 text-xs lg:text-sm max-w-20 md:max-w-64 text-right">{order.created_at}</span>
-                      </Link>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* HISTORY */}
-          <div className="flex flex-col justify-center gap-3 w-full max-w-screen-2xl shrink-0">
-            <div className="flex gap-3 items-center w-full">
-              <span className="text-2xl lg:text-3xl font-bold text-white flex-grow shrink-0 px-3 lg:px-0">{strings.history}</span>
-              <div className="flex flex-nowrap items-center gap-3 overflow-x-auto viewport px-3 lg:px-0">
-                <button onClick={() => handleTopage('/wallet/history')} className="shrink-0 flex items-center gap-3 text-zinc-300 bg-zinc-900/20 border border-zinc-600/30 hover:bg-zinc-700 hover:text-white shadow rounded-full cursor-pointer py-1.5 px-3 transition-[background-color,color,scale,transform] ease-[ease] duration-300 active:scale-95">
-                  <Icon name="IC-chevron-right" className="fill-white w-5 h-5 inline" /> <span>{lang?.all || 'Все'}</span>
-                </button>
-              </div>
-            </div>
-            <div className="flex flex-col items-center justify-center w-full border border-zinc-600/30 bg-zinc-800/50 lg:bg-zinc-800/70 rounded-3xl overflow-hidden transition-colors ease-[ease] duration-300">
-              {/* HISTORY_ITEMS */}
-              {transactions.map((trans) => (
-                <TransactionItem
-                  key={trans.id}
-                  trans={trans}
-                  ownedIds={ownedAccountIds}
-                  systemLabel={strings.system}
-                  onClick={(t) => { setSelectedTransaction(t); setIsTransactionDetailsModalOpen(true); }}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
+        <WalletMainView
+          accounts={accounts}
+          gateways={gateways}
+          topupOrders={topupOrders}
+          transactions={transactions}
+          ownedAccountIds={ownedAccountIds}
+          strings={strings}
+          lang={lang}
+          onTopage={handleTopage}
+          onOpenProducts={handleMainOpenProducts}
+          onOpenSend={handleMainOpenSend}
+          onOpenReceive={handleMainOpenReceive}
+          onOpenTopup={handleMainOpenTopup}
+          onGatewayClick={handleMainGatewayClick}
+          onCancelTopup={handleMainCancelTopup}
+          onSelectTransaction={handleMainSelectTransaction}
+        />
       )}
 
       {/* 1. MODAL: Products/Accounts (Мои счета) — состояние в WalletContent */}
