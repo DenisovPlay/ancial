@@ -936,6 +936,45 @@ export function parseReactions(reactions: string | null | undefined): MessageRea
     .filter((entry): entry is MessageReactionEntry => Boolean(entry?.emoji && entry.userId));
 }
 
+export function applyReactionUpdate(
+  rawReactions: string | null | undefined,
+  userId: string | number,
+  reaction: string,
+  action: 'add' | 'delete',
+): { reactions: string; targetAction: 'add' | 'delete' } {
+  const userIdStr = String(userId);
+  const currentReactions = parseReactions(rawReactions);
+  let nextReactions = [...currentReactions];
+  let targetAction: 'add' | 'delete' = action;
+
+  if (action === 'add') {
+    const existingIndex = nextReactions.findIndex((r) => r.userId === userIdStr);
+    if (existingIndex !== -1) {
+      const oldReaction = nextReactions[existingIndex].emoji;
+      nextReactions.splice(existingIndex, 1);
+      if (oldReaction !== reaction) {
+        nextReactions.push({ userId: userIdStr, emoji: reaction });
+        targetAction = 'add';
+      } else {
+        targetAction = 'delete';
+      }
+    } else {
+      nextReactions.push({ userId: userIdStr, emoji: reaction });
+      targetAction = 'add';
+    }
+  } else {
+    nextReactions = nextReactions.filter(
+      (r) => !(r.userId === userIdStr && (r.emoji === reaction || !reaction)),
+    );
+    targetAction = 'delete';
+  }
+
+  return {
+    reactions: nextReactions.map((r) => `${r.userId}:${r.emoji}`).join('|'),
+    targetAction,
+  };
+}
+
 export function getDialogsCache() {
   const parsed = cache.get<{ dialogs?: DialogListItem[]; time?: number }>(DIALOGS_CACHE_KEY, { category: 'chats', subcategory: 'dialogs' });
   if (!parsed || !Array.isArray(parsed.dialogs) || typeof parsed.time !== 'number') {

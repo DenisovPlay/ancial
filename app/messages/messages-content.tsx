@@ -106,6 +106,7 @@ import {
   normalizeAssetUrl,
   normalizeHash,
   normalizeText,
+  applyReactionUpdate,
   parseReactions,
   readMessageCache,
   readMessageCacheByHash,
@@ -409,6 +410,16 @@ export default function MessagesContent() {
   const currentForeignUserIdRef = useRef(0);
   const currentMessageCacheKeyRef = useRef('');
   const cancelledMessageIdsRef = useRef<Set<number>>(new Set());
+  const pendingReactionTimersRef = useRef<Map<number, number>>(new Map());
+  const pendingReactionValuesRef = useRef<Map<number, string>>(new Map());
+  const pendingReactionUntilRef = useRef<Map<number, number>>(new Map());
+  useEffect(() => {
+    const timers = pendingReactionTimersRef.current;
+    return () => {
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+      timers.clear();
+    };
+  }, []);
 
   const confirmedSendTokens = useMemo(
     () => confirmedChatSendTokens(messages, currentUserId, toNumber(selectedDialog?.id)),
@@ -1514,10 +1525,13 @@ export default function MessagesContent() {
           : message,
       );
 
-      persistMessages({
-        keepSide: 'newest',
-        nextMessages,
-      });
+      // Не блокируем кадры анимации реакции синхронной сериализацией кэша в localStorage.
+      window.setTimeout(() => {
+        persistMessages({
+          keepSide: 'newest',
+          nextMessages,
+        });
+      }, 300);
 
       return nextMessages;
     });
@@ -1619,7 +1633,12 @@ export default function MessagesContent() {
     const reactedByStr = String(dataObj?.reacted_by ?? dataObj?.user_id ?? dataObj?.sender_id ?? wsPayload?.user_id ?? wsPayload?.reacted_by ?? 0);
 
     if (msgId && reaction && action) {
+      // Игнорируем WS-эхо собственной реакции, пока локальная анимация ещё идёт (коммит в messages придёт по таймеру).
+      if (reactedByStr === String(currentUserId) && (pendingReactionUntilRef.current.get(msgId) ?? 0) > Date.now()) {
+        return;
+      }
       setMessages((currentMessages) => {
+        let changed = false;
         const nextMessages = currentMessages.map((msg) => {
           if (getMessageId(msg) !== msgId) return msg;
           const currentReactions = parseReactions(msg.reactions);
@@ -1635,16 +1654,23 @@ export default function MessagesContent() {
               (r) => !(r.userId === reactedByStr && (r.emoji === reaction || !reaction)),
             );
           }
+          const nextReactionsStr = nextReactions.map((r) => `${r.userId}:${r.emoji}`).join('|');
+          if (nextReactionsStr === (msg.reactions || '')) return msg;
+          changed = true;
           return {
             ...msg,
-            reactions: nextReactions.map((r) => `${r.userId}:${r.emoji}`).join('|'),
+            reactions: nextReactionsStr,
           };
         });
 
-        persistMessages({
-          keepSide: 'newest',
-          nextMessages,
-        });
+        if (!changed) return currentMessages;
+
+        window.setTimeout(() => {
+          persistMessages({
+            keepSide: 'newest',
+            nextMessages,
+          });
+        }, 300);
 
         return nextMessages;
       });
@@ -1810,52 +1836,48 @@ export default function MessagesContent() {
 
   const sendReaction = async (messageId: number, reaction: string, action: 'add' | 'delete') => {
     if (!communityChatAccess.canAddReactions) return;
-    const currentUserIdStr = String(currentUserId);
-    let targetAction: 'add' | 'delete' = action;
+    const currentMsg = messagesRef.current.find((msg) => getMessageId(msg) === messageId);
+    const baseRaw = pendingReactionValuesRef.current.get(messageId) ?? currentMsg?.reactions ?? '';
+    const { reactions: nextReactionsStr, targetAction } = applyReactionUpdate(baseRaw, currentUserId, reaction, action);
+    pendingReactionValuesRef.current.set(messageId, nextReactionsStr);
+    pendingReactionUntilRef.current.set(messageId, Date.now() + 450);
 
-    setMessages((currentMessages) => {
-      const nextMessages = currentMessages.map((msg) => {
-        if (getMessageId(msg) !== messageId) return msg;
-        const currentReactions = parseReactions(msg.reactions);
-        let nextReactions = [...currentReactions];
-        if (action === 'add') {
-          const existingIndex = nextReactions.findIndex((r) => r.userId === currentUserIdStr);
-          if (existingIndex !== -1) {
-            const oldReaction = nextReactions[existingIndex].emoji;
-            nextReactions.splice(existingIndex, 1);
-            if (oldReaction !== reaction) {
-              nextReactions.push({ userId: currentUserIdStr, emoji: reaction });
-              targetAction = 'add';
-            } else {
-              targetAction = 'delete';
-            }
-          } else {
-            nextReactions.push({ userId: currentUserIdStr, emoji: reaction });
-            targetAction = 'add';
-          }
-        } else {
-          nextReactions = nextReactions.filter(
-            (r) => !(r.userId === currentUserIdStr && (r.emoji === reaction || !reaction)),
-          );
-          targetAction = 'delete';
-        }
-        return {
-          ...msg,
-          reactions: nextReactions.map((r) => `${r.userId}:${r.emoji}`).join('|'),
-        };
-      });
-
-      persistMessages({
-        keepSide: 'newest',
-        nextMessages,
-      });
-
-      return nextMessages;
-    });
+    // Пузырь уже обновился локально и крутит анимацию без ререндера всей страницы;
+    // в общий стейт messages и localStorage коммитим сразу после завершения анимации.
+    const prevTimer = pendingReactionTimersRef.current.get(messageId);
+    if (prevTimer !== undefined) window.clearTimeout(prevTimer);
+    pendingReactionTimersRef.current.set(
+      messageId,
+      window.setTimeout(() => {
+        pendingReactionTimersRef.current.delete(messageId);
+        const committed = pendingReactionValuesRef.current.get(messageId);
+        pendingReactionValuesRef.current.delete(messageId);
+        if (committed === undefined) return;
+        setMessages((currentMessages) => {
+          let changed = false;
+          const nextMessages = currentMessages.map((msg) => {
+            if (getMessageId(msg) !== messageId) return msg;
+            if ((msg.reactions || '') === committed) return msg;
+            changed = true;
+            return { ...msg, reactions: committed };
+          });
+          if (!changed) return currentMessages;
+          persistMessages({ keepSide: 'newest', nextMessages });
+          return nextMessages;
+        });
+      }, 280),
+    );
 
     try {
       await AncialAPI.messageAction('reaction', { msg_id: messageId, reaction, action: targetAction });
     } catch (error) {
+      const pendingTimer = pendingReactionTimersRef.current.get(messageId);
+      if (pendingTimer !== undefined) {
+        window.clearTimeout(pendingTimer);
+        pendingReactionTimersRef.current.delete(messageId);
+      }
+      pendingReactionValuesRef.current.delete(messageId);
+      pendingReactionUntilRef.current.delete(messageId);
       console.error('Failed to update reaction', error);
       notify({
         content: lang?.somethingwrong || 'Произошла ошибка =(',
@@ -2477,6 +2499,13 @@ export default function MessagesContent() {
         entry.payload.di_id !== currentDialogIdRef.current || Number(entry.optimistic.sender_id) !== currentUserId) return;
     void transmitChatMessage(entry);
   };
+  const retryChatSendRef = useRef(retryChatSend);
+  useEffect(() => {
+    retryChatSendRef.current = retryChatSend;
+  });
+  const handleBubbleRetrySend = useCallback((message: DialogMessage) => {
+    retryChatSendRef.current(message);
+  }, []);
 
   const enqueueSticker = (message: string, variant: 'native' | '7tv') => {
     const dialogId = currentDialogIdRef.current;
@@ -3258,7 +3287,7 @@ export default function MessagesContent() {
                                         groupReplySendersByMessageId.get(Number(item.message.reply_to)),
                                       ),
                                     ) : undefined}
-                                    onRetrySend={retryChatSend}
+                                    onRetrySend={handleBubbleRetrySend}
                                   />
                                   )}
                                   </div>

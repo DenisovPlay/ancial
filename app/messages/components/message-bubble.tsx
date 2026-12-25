@@ -31,6 +31,7 @@ import {
   LangMap,
   normalizeAssetUrl,
   parseMessageLinks,
+  applyReactionUpdate,
   parseReactions,
   renderNativeStickersInHtml,
   resolveSevenTvStickerByName,
@@ -48,6 +49,15 @@ import ChatImage from './chat-image';
 import AppImage from '../../components/app-image';
 
 const GamePreview = dynamic(() => import('./game-preview'), { ssr: false });
+
+const REACTION_EASE = [0.22, 1, 0.36, 1] as const;
+const REACTION_LAYOUT_TRANSITION = {
+  layout: { duration: 0.25, ease: REACTION_EASE },
+  opacity: { duration: 0.18, ease: REACTION_EASE },
+  scale: { duration: 0.22, ease: REACTION_EASE },
+};
+const REACTION_EXIT_TRANSITION = { duration: 0.15, ease: REACTION_EASE };
+const REACTION_NO_TRANSITION = { duration: 0 };
 
 function SevenTvStickerMessage({
   stickerId,
@@ -251,6 +261,7 @@ function MessageBubble({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuClosing, setMenuClosing] = useState(false);
+  const [pendingReactions, setPendingReactions] = useState<{ base: string; value: string } | null>(null);
   const menuLayerTimerRef = useRef<number | null>(null);
   const [transformY, setTransformY] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -356,7 +367,17 @@ function MessageBubble({
   const hasMessageText = !sevenTvStickerName && Boolean(messageBodyHtml.trim());
   const canTranslateMessage = !isOwn && isTextMessage && !isStickerOnlyMessage;
   const canEditMessage = isOwn && isTextMessage && !isStickerOnlyMessage;
-  const reactions = useMemo(() => parseReactions(message.reactions), [message.reactions]);
+  const baseReactions = message.reactions || '';
+  const effectiveReactionsRaw = pendingReactions && pendingReactions.base === baseReactions
+    ? pendingReactions.value
+    : baseReactions;
+  const reactions = useMemo(() => parseReactions(effectiveReactionsRaw), [effectiveReactionsRaw]);
+  const triggerReaction = useCallback((emoji: string, action: 'add' | 'delete') => {
+    const { reactions: nextReactions } = applyReactionUpdate(effectiveReactionsRaw, currentUserId, emoji, action);
+    setPendingReactions({ base: baseReactions, value: nextReactions });
+    if (action === 'delete') onDeleteReaction(messageId, emoji);
+    else onAddReaction(messageId, emoji);
+  }, [baseReactions, currentUserId, effectiveReactionsRaw, messageId, onAddReaction, onDeleteReaction]);
   // Одинаковые реакции — одной кнопкой: до 3 аватаров, эмодзи и число, если людей больше.
   const reactionGroups = useMemo(() => {
     const map = new Map<string, string[]>();
@@ -371,6 +392,15 @@ function MessageBubble({
       users: users.includes(String(currentUserId)) ? [String(currentUserId), ...users.filter((id) => id !== String(currentUserId))] : users,
     }));
   }, [reactions, currentUserId]);
+  // Ключ для layoutDependency: Framer Motion запускает GPU FLIP только при изменении реакций.
+  const reactionSignature = useMemo(
+    () => reactionGroups
+      .map((group) => `${group.emoji}:${group.users.slice(0, 3).join(',')}:${group.users.length > 3 ? group.users.length : ''}`)
+      .join('|'),
+    [reactionGroups],
+  );
+  const reactionMotionTransition = smooth ? REACTION_LAYOUT_TRANSITION : REACTION_NO_TRANSITION;
+
   // Аватарки участников — одной картой, а не поиском по списку на каждую реакцию.
   const memberImageById = useMemo(() => {
     const map = new Map<string, string>();
@@ -793,7 +823,7 @@ function MessageBubble({
                         key={emoji}
                         type="button"
                         onClick={() => {
-                          onAddReaction(messageId, emoji);
+                          triggerReaction(emoji, 'add');
                         }}
                         className="cursor-pointer transition-transform ease-[ease] duration-300 hover:scale-125 active:scale-95"
                       >
@@ -884,9 +914,22 @@ function MessageBubble({
 
                   const blockPadding = isMainTextBubble ? 'p-1 rounded-2xl' : 'rounded-3xl';
 
+                  const blockRadiusStyle: React.CSSProperties = isMainTextBubble
+                    ? {
+                        borderTopLeftRadius: 16,
+                        borderTopRightRadius: 16,
+                        borderBottomRightRadius: isTextMessage && isOwn && isLast ? 8 : 16,
+                        borderBottomLeftRadius: isTextMessage && !isOwn && isLast ? 8 : 16,
+                      }
+                    : { borderRadius: 24 };
+
                   return (
-                    <div
+                    <m.div
                       key={`${block.type}-${block.id}`}
+                      layout={isLast && smooth}
+                      layoutDependency={reactionSignature}
+                      transition={reactionMotionTransition}
+                      style={blockRadiusStyle}
                       className={cn(
                         'flex w-fit min-w-0 max-w-full flex-col text-left font-normal [overflow-wrap:anywhere] lg:text-lg',
                         blockPadding,
@@ -951,7 +994,12 @@ function MessageBubble({
                       )}
 
                       {block.type === 'attachments' && (
-                        <div className="flex flex-col">
+                        <m.div
+                          layout={isLast && smooth ? 'position' : false}
+                          layoutDependency={reactionSignature}
+                          transition={reactionMotionTransition}
+                          className="flex flex-col"
+                        >
                           {!isOwn && senderName && !hideName && index === 0 && (
                             <span className="px-1 text-[10px] mb-1 font-bold text-purple-400 select-none">{senderName}</span>
                           )}
@@ -1003,12 +1051,15 @@ function MessageBubble({
                               ))}
                             </div>
                           ) : null}
-                        </div>
+                        </m.div>
                       )}
 
                       {block.type === 'main' && (
-                        <div
+                        <m.div
                           id={`msg-body-${messageId}`}
+                          layout={isLast && smooth ? 'position' : false}
+                          layoutDependency={reactionSignature}
+                          transition={reactionMotionTransition}
                           // На ПК текст выделяется всегда. На телефоне (pointer-coarse) — только когда сообщение уже выбрано
                           // (открыто меню): иначе долгое нажатие, которое открывает меню, выделяет случайный кусок текста.
                           className={cn('flex min-w-0 max-w-full flex-col gap-2 select-text cursor-text', !menuOpen && 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]')}
@@ -1024,7 +1075,7 @@ function MessageBubble({
                           {hasMessageText ? (
                             <MentionSafeHtml html={messageBodyHtml} />
                           ) : null}
-                        </div>
+                        </m.div>
                       )}
 
                       {/* Реакции всегда слева (вровень с текстом/медиа), время и статус — всегда справа. */}
@@ -1032,69 +1083,102 @@ function MessageBubble({
                         <div className={cn("relative mt-1 flex w-full min-w-0 flex-wrap items-end justify-between gap-y-1.5 pr-1", !isMainTextBubble && "pb-1")}>
                           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                             <AnimatePresence initial={false} mode="popLayout">
-                                {reactionGroups.map((group) => {
-                                  const mine = group.users.includes(String(currentUserId));
-                                  const shown = group.users.slice(0, 3);
-                                  return (
-                                    <m.button
-                                      key={group.emoji}
+                              {reactionGroups.map((group) => {
+                                const mine = group.users.includes(String(currentUserId));
+                                const shown = group.users.slice(0, 3);
+                                return (
+                                  <m.button
+                                    key={group.emoji}
+                                    layout={smooth}
+                                    layoutDependency={reactionSignature}
+                                    style={{ borderRadius: 9999 }}
+                                    initial={smooth ? { opacity: 0, scale: 0.65 } : false}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={smooth ? { opacity: 0, scale: 0.65, transition: REACTION_EXIT_TRANSITION } : { opacity: 0 }}
+                                    transition={reactionMotionTransition}
+                                    type="button"
+                                    disabled={!canAddReactions}
+                                    onClick={() => {
+                                      if (!canAddReactions) return;
+                                      // Своя в группе — убрать; чужая — поставить такую же.
+                                      triggerReaction(group.emoji, mine ? 'delete' : 'add');
+                                    }}
+                                    className={cn(
+                                      'flex max-w-full shrink-0 items-center whitespace-nowrap rounded-full border shadow transition-[scale,background-color,border-color] duration-300',
+                                      mine ? 'border-purple-400/50 bg-purple-500/40' : 'border-transparent bg-zinc-700/80',
+                                      canAddReactions && 'cursor-pointer hover:scale-105 active:scale-95',
+                                      canAddReactions && (mine ? 'hover:bg-purple-500/55' : 'hover:bg-zinc-600'),
+                                    )}
+                                  >
+                                    <m.span
                                       layout={smooth ? 'position' : false}
-                                      initial={smooth ? { opacity: 0, scale: 0.65 } : false}
-                                      animate={{ opacity: 1, scale: 1 }}
-                                      exit={smooth ? { opacity: 0, scale: 0.65 } : { opacity: 0 }}
-                                      transition={{ duration: smooth ? 0.2 : 0, ease: [0.22, 1, 0.36, 1] }}
-                                      type="button"
-                                      disabled={!canAddReactions}
-                                      onClick={() => {
-                                        if (!canAddReactions) return;
-                                        // Своя в группе — убрать; чужая — поставить такую же.
-                                        if (mine) onDeleteReaction(messageId, group.emoji);
-                                        else onAddReaction(messageId, group.emoji);
-                                      }}
-                                      className={cn(
-                                        'flex max-w-full shrink-0 items-center rounded-full border shadow transition-[scale,background-color,border-color] duration-300',
-                                        mine ? 'border-purple-400/50 bg-purple-500/40' : 'border-transparent bg-zinc-700/80',
-                                        canAddReactions && 'cursor-pointer hover:scale-105 active:scale-95',
-                                        canAddReactions && (mine ? 'hover:bg-purple-500/55' : 'hover:bg-zinc-600'),
-                                      )}
+                                      layoutDependency={reactionSignature}
+                                      transition={reactionMotionTransition}
+                                      className="flex -space-x-2"
                                     >
-                                      <span className="flex -space-x-2">
-                                        {shown.map((userId) => (
-                                          <AppImage
-                                            key={userId}
-                                            width={20}
-                                            height={20}
-                                            src={reactionAvatar(userId)}
-                                            alt=""
-                                            className="h-5 w-5 rounded-full object-cover shadow ring-1 ring-zinc-800"
-                                          />
-                                        ))}
-                                      </span>
-                                      <span className="px-1 text-sm text-zinc-200">{group.emoji}</span>
-                                      {group.users.length > 3 ? (
-                                        <span className="pr-1.5 text-xs font-semibold text-zinc-200">{group.users.length}</span>
-                                      ) : null}
-                                    </m.button>
-                                  );
-                                })}
-                              </AnimatePresence>
-                            </div>
+                                      {shown.map((userId) => (
+                                        <AppImage
+                                          key={userId}
+                                          width={20}
+                                          height={20}
+                                          src={reactionAvatar(userId)}
+                                          alt=""
+                                          className="h-5 w-5 shrink-0 rounded-full object-cover shadow ring-1 ring-zinc-800"
+                                        />
+                                      ))}
+                                    </m.span>
+                                    <m.span
+                                      layout={smooth ? 'position' : false}
+                                      layoutDependency={reactionSignature}
+                                      transition={reactionMotionTransition}
+                                      className="px-1 text-sm text-zinc-200"
+                                    >
+                                      {group.emoji}
+                                    </m.span>
+                                    {group.users.length > 3 ? (
+                                      <m.span
+                                        layout={smooth ? 'position' : false}
+                                        layoutDependency={reactionSignature}
+                                        transition={reactionMotionTransition}
+                                        className="pr-1.5 text-xs font-semibold text-zinc-200"
+                                      >
+                                        {group.users.length}
+                                      </m.span>
+                                    ) : null}
+                                  </m.button>
+                                );
+                              })}
+                            </AnimatePresence>
+                          </div>
 
                           {message.sendFailed && onRetrySend ? (
-                            <button
+                            <m.button
+                              layout={smooth ? 'position' : false}
+                              layoutDependency={reactionSignature}
+                              transition={reactionMotionTransition}
                               type="button"
                               onClick={() => onRetrySend(message)}
                               title={lang?.chat_send_unconfirmed || 'Отправка не подтверждена'}
-                              className={cn("ml-auto flex shrink-0 cursor-pointer items-center text-[10px] text-rose-300 hover:underline", reactionGroups.length > 0 && "pl-1.5")}
+                              className={cn("relative z-10 ml-auto flex shrink-0 cursor-pointer items-center text-[10px] text-rose-300 hover:underline", reactionGroups.length > 0 && "pl-1.5")}
                             >
                               {lang?.retry || 'Повторить'}
-                            </button>
+                            </m.button>
                           ) : message.isSending ? (
-                            <span className={cn("ml-auto flex shrink-0 select-none items-center gap-1 whitespace-nowrap text-[10px]", reactionGroups.length > 0 && "pl-1.5")}>
+                            <m.span
+                              layout={smooth ? 'position' : false}
+                              layoutDependency={reactionSignature}
+                              transition={reactionMotionTransition}
+                              className={cn("relative z-10 ml-auto flex shrink-0 select-none items-center gap-1 whitespace-nowrap text-[10px]", reactionGroups.length > 0 && "pl-1.5")}
+                            >
                               <Icon name="IC-loader" className="h-3 w-3 animate-spin fill-zinc-200" />
-                            </span>
+                            </m.span>
                           ) : (
-                            <span className={cn("ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap", reactionGroups.length > 0 && "pl-1.5")}>
+                            <m.span
+                              layout={smooth ? 'position' : false}
+                              layoutDependency={reactionSignature}
+                              transition={reactionMotionTransition}
+                              className={cn("relative z-10 ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap", reactionGroups.length > 0 && "pl-1.5")}
+                            >
                               {timeLabel ? (
                                 <span
                                   className={cn(
@@ -1116,11 +1200,11 @@ function MessageBubble({
                                   )}
                                 />
                               ) : null}
-                            </span>
+                            </m.span>
                           )}
                         </div>
                       ) : null}
-                    </div>
+                    </m.div>
                   );
                 })}
               </div>
