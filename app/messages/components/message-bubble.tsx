@@ -581,19 +581,35 @@ function MessageBubble({
     const container = containerRef.current;
     window.clearTimeout(cvResetRef.current);
     if (container) {
-      if (offset || animate === false) container.style.contentVisibility = 'visible';
-      else cvResetRef.current = window.setTimeout(() => { container.style.contentVisibility = ''; }, 320);
+      if (!animate || offset !== 0) {
+        if (container.style.contentVisibility !== 'visible') {
+          container.style.contentVisibility = 'visible';
+        }
+      } else {
+        cvResetRef.current = window.setTimeout(() => {
+          container.style.contentVisibility = '';
+          if (row) {
+            row.style.transform = '';
+            row.style.willChange = '';
+          }
+          if (icon) {
+            icon.style.willChange = '';
+          }
+        }, 320);
+      }
     }
     const progress = Math.min(1, Math.max(0, -offset / 50));
     const transition = animate ? 'transform 300ms cubic-bezier(0.2, 0, 0, 1), opacity 300ms ease-out' : 'none';
     if (row) {
+      row.style.willChange = 'transform';
       row.style.transition = transition;
-      row.style.transform = offset ? `translateX(${offset}px)` : '';
+      row.style.transform = `translate3d(${offset}px, 0, 0)`;
     }
     if (icon) {
+      icon.style.willChange = 'transform, opacity';
       icon.style.transition = transition;
       icon.style.opacity = String(progress);
-      icon.style.transform = `translateX(${20 - 20 * progress}px) scale(${0.5 + 0.5 * progress})`;
+      icon.style.transform = `translate3d(${20 - 20 * progress}px, 0, 0) scale(${0.5 + 0.5 * progress})`;
     }
   };
 
@@ -694,7 +710,7 @@ function MessageBubble({
         ref={containerRef}
         // Пока открыто контекстное меню или сообщение долетает назад — держим z-[50] без content-visibility.
         className={cn('relative mb-2 transition-transform duration-300 ease-out', (menuOpen || menuClosing) ? 'z-[50]' : 'cv-auto [--cv-size:var(--chat-row-size,64px)]')}
-        style={{ transform: `translateY(${transformY}px)` }}
+        style={(menuOpen || menuClosing || transformY) ? { transform: `translateY(${transformY}px)` } : undefined}
         onContextMenu={(event) => {
           cancelSwipe();
           if (isMessageMenuIgnoredTarget(event.target)) return;
@@ -739,7 +755,7 @@ function MessageBubble({
       >
         <div
           ref={replyIconRef}
-          style={{ opacity: 0, transform: 'translateX(20px) scale(0.5)' }}
+          style={{ opacity: 0, transform: 'translate3d(20px, 0, 0) scale(0.5)', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
           className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.7] [--glass-blur:8px] [--glass-sat:2] absolute right-0 top-1/2 z-0 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-600/30 text-zinc-200 pointer-events-none"
         >
           <Icon name="IC-reply" className="h-4 w-4 fill-current" />
@@ -747,7 +763,7 @@ function MessageBubble({
 
         <div
           ref={swipeRowRef}
-          style={{ userSelect: 'none', WebkitUserSelect: 'none', touchAction: 'pan-y' }}
+          style={{ userSelect: 'none', WebkitUserSelect: 'none', touchAction: 'pan-y', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
           className={cn('flex w-full relative z-10', isOwn ? 'justify-end' : 'justify-start')}
           onPointerDown={handleSwipeStart}
           onPointerMove={handleSwipeMove}

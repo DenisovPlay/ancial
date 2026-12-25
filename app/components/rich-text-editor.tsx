@@ -854,21 +854,69 @@ export default function RichTextEditor({ value, onChange, placeholder, className
     if (!url) return;
 
     const text = linkText.trim() || url;
+    const target = resolveLinkTarget(url);
+    const href = target.type === 'mail' ? `mailto:${target.email}` : target.url;
 
-    if (savedRangeRef.current) {
-      const selection = window.getSelection();
-      if (selection) {
-        selection.removeAllRanges();
-        selection.addRange(savedRangeRef.current);
-      }
+    const selection = window.getSelection();
+    if (savedRangeRef.current && selection) {
+      selection.removeAllRanges();
+      selection.addRange(savedRangeRef.current);
     } else {
       editorRef.current?.focus();
     }
 
+    const activeRange = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    const selectedText = activeRange ? activeRange.toString().trim() : '';
+
+    // Если пользователь выделил текст и не менял подпись ссылки — используем createLink,
+    // чтобы браузер обернул выделение в <a> без потери <b>/<i>/<s> внутри.
+    if (activeRange && !activeRange.collapsed && text === selectedText && document.execCommand('createLink', false, href)) {
+      handleInput();
+      updateActiveFormats();
+      return;
+    }
+
+    // Если подпись изменили или вставляют ссылку в курсор — сохраняем активные инлайн-форматы (жирный/курсив/зачёркнутый).
+    const hasInlineFormat = (command: 'bold' | 'italic' | 'strikeThrough', selector: string) => {
+      try {
+        if (document.queryCommandState(command)) return true;
+      } catch { /* ignore */ }
+      if (!activeRange) return false;
+      const startEl = activeRange.startContainer.nodeType === Node.ELEMENT_NODE
+        ? (activeRange.startContainer as Element)
+        : activeRange.startContainer.parentElement;
+      if (startEl?.closest(selector)) return true;
+      if (!activeRange.collapsed) {
+        const frag = activeRange.cloneContents();
+        if (frag.querySelector(selector)) return true;
+      }
+      return false;
+    };
+
+    const isBold = hasInlineFormat('bold', 'b, strong');
+    const isItalic = hasInlineFormat('italic', 'i, em');
+    const isStrike = hasInlineFormat('strikeThrough', 's, strike, del');
+
     const a = document.createElement('a');
-    const target = resolveLinkTarget(url);
-    a.href = target.type === 'mail' ? `mailto:${target.email}` : target.url;
-    a.textContent = text;
+    a.href = href;
+
+    let innerNode: Node = document.createTextNode(text);
+    if (isStrike) {
+      const s = document.createElement('s');
+      s.appendChild(innerNode);
+      innerNode = s;
+    }
+    if (isItalic) {
+      const em = document.createElement('em');
+      em.appendChild(innerNode);
+      innerNode = em;
+    }
+    if (isBold) {
+      const strong = document.createElement('strong');
+      strong.appendChild(innerNode);
+      innerNode = strong;
+    }
+    a.appendChild(innerNode);
 
     document.execCommand('insertHTML', false, a.outerHTML);
     handleInput();

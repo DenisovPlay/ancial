@@ -1582,7 +1582,8 @@ body:has(.apps-overlay-route) #main-content {
   padding-right: 0 !important;
 }
 
-.post-content-container>a {
+.post-content-container>a,
+.post-content-container>button[data-native-html-route]:not([data-user]):not([data-group]) {
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
