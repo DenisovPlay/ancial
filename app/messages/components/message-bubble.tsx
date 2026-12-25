@@ -1004,7 +1004,7 @@ function MessageBubble({
 
                       {/* Реакции переносятся целыми кнопками. Время и статус всегда остаются рядом. */}
                       {isLast ? (
-                        <div className={cn("relative mt-1 flex min-w-0 flex-wrap items-end justify-end gap-1.5 pr-1", !isMainTextBubble && "pb-1")}>
+                        <div className={cn("relative mt-1 flex min-w-0 flex-wrap items-end gap-1.5", isOwn ? "justify-end pr-1" : "justify-start pl-1", !isMainTextBubble && "pb-1")}>
                           <AnimatePresence initial={false} mode="popLayout">
                             {reactionGroups.map((group) => {
                               const mine = group.users.includes(String(currentUserId));

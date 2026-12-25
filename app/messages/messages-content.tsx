@@ -3142,7 +3142,7 @@ export default function MessagesContent() {
                     id="msg-scroll"
                     onScroll={handleMessagesScroll}
                     onContextMenu={handleChatContextMenu}
-                    className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-3 pt-18"
+                    className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-y-contain px-3 pt-18"
                   >
                     {dialogLoading && !selectedDialog ? (
                       <div className="flex h-full min-h-[50vh] flex-col justify-end pb-3"><SkeletonBubbles /></div>

@@ -243,6 +243,21 @@ body.pulse-player-full [data-app-nav="mobile"] {
   display: none !important;
 }
 
+/* На телефоне при открытом диалоге блокируем прокрутку документа и списка чатов под ним,
+   иначе на iOS жест прокрутки проваливается и листает чаты вместо сообщений. */
+@media (max-width: 1023px) {
+  html.messages-dialog-open,
+  body.messages-dialog-open-body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html.messages-dialog-open #dialogs-pane {
+    overflow: hidden;
+    pointer-events: none;
+  }
+}
+
 /* «Прятать панели при прокрутке» (телефон, настройка в Интерфейсе): data-bars-hidden ставит use-scroll-hide-bars.
    Панель навигации улетает вниз и возвращается на место; мини-плеер, стоящий над ней, опускается к краю экрана. */
 @media (max-width: 1023px) {
