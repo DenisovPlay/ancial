@@ -2049,7 +2049,7 @@ html[data-pulse-loading] .pulse-seek-bar {
   content: '';
   position: absolute;
   top: -4px;
-  bottom: 4px;
+  bottom: -4px;
   left: -0.75rem;
   right: -0.75rem;
   pointer-events: none;
