@@ -25,7 +25,9 @@ const secondaryBtn = 'inline-flex cursor-pointer items-center justify-center gap
 const primaryBtn = 'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-[background-color,scale,transform,opacity] ease-[ease] duration-300 hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
 const dangerBtn = 'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-red-500/30 bg-red-500/15 px-4 py-2 text-sm font-medium text-red-300 transition-[background-color,color,scale,transform,opacity] ease-[ease] duration-300 hover:bg-red-500/25 hover:text-red-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
 const iconBtn = 'flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800/70 text-zinc-300 transition-[background-color,color,scale,transform,opacity] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
-const textInput = 'h-10 min-w-0 flex-1 rounded-full border border-zinc-600/30 bg-zinc-800/90 px-3 text-sm text-white placeholder-zinc-500 outline-none focus:border-zinc-500';
+const textInput = 'h-12 min-w-0 flex-1 rounded-full border border-zinc-600/30 bg-zinc-800/90 px-4 text-sm text-white placeholder-zinc-500 outline-none focus:border-zinc-500';
+const bigPrimaryBtn = 'flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-purple-600 px-5 text-base font-medium text-white shadow transition-[background-color,color,scale,transform,opacity] ease-[ease] duration-300 hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
+const bigSecondaryBtn = 'flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-600/30 bg-zinc-800/80 px-5 text-base font-medium text-zinc-100 shadow transition-[background-color,color,scale,transform,opacity] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
 
 export function BookmarkFoldersModal({ postId, onClose, onAssigned, onDeleted }: {
   postId?: string | number;
@@ -194,32 +196,22 @@ export function BookmarkFoldersModal({ postId, onClose, onAssigned, onDeleted }:
                 disabled={!editor.name.trim()}
                 aria-label={lang?.save || 'Сохранить'}
                 data-tip={lang?.save || 'Сохранить'}
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-purple-600 text-white transition-[background-color,scale,transform,opacity] ease-[ease] duration-300 hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-purple-600 text-white transition-[background-color,scale,transform,opacity] ease-[ease] duration-300 hover:bg-purple-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Icon name="IC-check-material" className="h-5 w-5 fill-current" />
+                <Icon name="IC-check-material" className="h-6 w-6 fill-current" />
               </LoadingButton>
               <button
                 type="button"
                 disabled={busy}
                 aria-label={lang?.cancel || 'Отмена'}
                 data-tip={lang?.cancel || 'Отмена'}
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800/80 text-zinc-300 transition-[background-color,color,scale,transform,opacity] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800/80 text-zinc-300 transition-[background-color,color,scale,transform,opacity] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => setEditor(null)}
               >
-                <Icon name="IC-times" className="h-5 w-5 fill-current" />
+                <Icon name="IC-times" className="h-6 w-6 fill-current" />
               </button>
             </form>
-          ) : (
-            <button
-              className={secondaryBtn}
-              type="button"
-              disabled={busy}
-              onClick={() => { setDeleteFolder(null); setEditor({ id: 0, name: '' }); }}
-            >
-              <Icon name="IC-plus" className="h-4 w-4 fill-current" />
-              {lang?.bookmark_folder_add || 'Новая коллекция'}
-            </button>
-          )}
+          ) : null}
 
           {deleteFolder ? (
             <div className="flex flex-col gap-3 rounded-3xl border border-red-500/30 bg-red-500/10 p-3">
@@ -237,16 +229,37 @@ export function BookmarkFoldersModal({ postId, onClose, onAssigned, onDeleted }:
             </div>
           ) : null}
 
-          {postId !== undefined ? (
-            <LoadingButton
+          {!editor && postId !== undefined ? (
+            <div className="flex items-center gap-3">
+              <LoadingButton
+                type="button"
+                loading={busy}
+                className={bigPrimaryBtn}
+                onClick={() => void change({ action: 'assign', post_id: postId, folder_ids: selected, expected_folder_ids: data.selected })}
+              >
+                {lang?.done || 'Готово'}
+              </LoadingButton>
+              <button
+                type="button"
+                disabled={busy}
+                aria-label={lang?.bookmark_folder_add || 'Новая коллекция'}
+                data-tip={lang?.bookmark_folder_add || 'Новая коллекция'}
+                className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-800/80 text-zinc-100 shadow transition-[background-color,color,scale,transform,opacity] ease-[ease] duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => { setDeleteFolder(null); setEditor({ id: 0, name: '' }); }}
+              >
+                <Icon name="IC-plus" className="h-6 w-6 fill-current" />
+              </button>
+            </div>
+          ) : !editor ? (
+            <button
+              className={bigSecondaryBtn}
               type="button"
-              loading={busy}
-              disabled={Boolean(editor)}
-              className={primaryBtn}
-              onClick={() => void change({ action: 'assign', post_id: postId, folder_ids: selected, expected_folder_ids: data.selected })}
+              disabled={busy}
+              onClick={() => { setDeleteFolder(null); setEditor({ id: 0, name: '' }); }}
             >
-              {lang?.done || 'Готово'}
-            </LoadingButton>
+              <Icon name="IC-plus" className="h-5 w-5 fill-current" />
+              {lang?.bookmark_folder_add || 'Новая коллекция'}
+            </button>
           ) : null}
         </div>
       )}

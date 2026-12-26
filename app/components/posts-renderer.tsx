@@ -422,6 +422,8 @@ const PostCardInner = memo(function PostCardInner({
   const [foldersOpen, setFoldersOpen] = useState(false);
   const [seriesOpen, setSeriesOpen] = useState(false);
   const [seriesViewOpen, setSeriesViewOpen] = useState(false);
+  const bookmarkHoldTimerRef = useRef<number | null>(null);
+  const bookmarkHeldRef = useRef(false);
   const seriesPost = useMemo(
     () => ({
       id: Number(post.id),
@@ -971,18 +973,23 @@ const PostCardInner = memo(function PostCardInner({
                 {isPinned ? (authLang?.post_unpin || 'Открепить') : (authLang?.post_pin || 'Закрепить')}
               </DropdownItem>
             ) : null}
-            <DropdownItem
-              onClick={handleBookmark}
-              icon={isBookmarked ? 'IC-bookmark-filled' : 'IC-bookmark'}
-              iconClassName={isBookmarked ? 'fill-amber-500' : undefined}
-            >
-              {isBookmarked ? strings.bookmarked : strings.tobookmarks}
-            </DropdownItem>
             {currentUserId ? (
-              <DropdownItem onClick={() => setFoldersOpen(true)} icon="IC-library">
+              <DropdownItem
+                onClick={() => setFoldersOpen(true)}
+                icon={isBookmarked ? 'IC-bookmark-filled' : 'IC-bookmark'}
+                iconClassName={isBookmarked ? 'fill-amber-500' : undefined}
+              >
                 {authLang?.bookmark_folders || 'Коллекции закладок'}
               </DropdownItem>
-            ) : null}
+            ) : (
+              <DropdownItem
+                onClick={handleBookmark}
+                icon={isBookmarked ? 'IC-bookmark-filled' : 'IC-bookmark'}
+                iconClassName={isBookmarked ? 'fill-amber-500' : undefined}
+              >
+                {isBookmarked ? strings.bookmarked : strings.tobookmarks}
+              </DropdownItem>
+            )}
             <DropdownItem onClick={handleReport} icon="IC-report">
               {strings.report}
             </DropdownItem>
@@ -1196,9 +1203,48 @@ const PostCardInner = memo(function PostCardInner({
 
             <button
               type="button"
-              onClick={handleBookmark}
+              onClick={() => {
+                if (bookmarkHeldRef.current) {
+                  bookmarkHeldRef.current = false;
+                  return;
+                }
+                handleBookmark();
+              }}
+              onContextMenu={(event) => {
+                if (!currentUserId) return;
+                event.preventDefault();
+                setFoldersOpen(true);
+              }}
+              onPointerDown={(event) => {
+                if (!currentUserId || event.pointerType === 'mouse') return;
+                bookmarkHeldRef.current = false;
+                if (bookmarkHoldTimerRef.current) window.clearTimeout(bookmarkHoldTimerRef.current);
+                bookmarkHoldTimerRef.current = window.setTimeout(() => {
+                  bookmarkHeldRef.current = true;
+                  setFoldersOpen(true);
+                }, 450);
+              }}
+              onPointerUp={() => {
+                if (bookmarkHoldTimerRef.current) {
+                  window.clearTimeout(bookmarkHoldTimerRef.current);
+                  bookmarkHoldTimerRef.current = null;
+                }
+              }}
+              onPointerCancel={() => {
+                if (bookmarkHoldTimerRef.current) {
+                  window.clearTimeout(bookmarkHoldTimerRef.current);
+                  bookmarkHoldTimerRef.current = null;
+                }
+              }}
+              onPointerLeave={() => {
+                if (bookmarkHoldTimerRef.current) {
+                  window.clearTimeout(bookmarkHoldTimerRef.current);
+                  bookmarkHoldTimerRef.current = null;
+                }
+              }}
+              data-tip={isBookmarked ? strings.bookmarked : strings.tobookmarks}
               className="ml-3 inline-flex items-center gap-1 active:scale-95 transition-[color,scale,transform] ease-[ease] duration-300 hover:text-white"
-              aria-label="Bookmark post"
+              aria-label={isBookmarked ? strings.bookmarked : strings.tobookmarks}
             >
               <Icon key={isBookmarked ? 'bm-on' : 'bm-off'} name={isBookmarked ? 'IC-bookmark-filled' : 'IC-bookmark'} className={cn(
                   'w-6 h-6 cursor-pointer inline duration-300',
@@ -1206,8 +1252,8 @@ const PostCardInner = memo(function PostCardInner({
                     ? 'fill-amber-500 hover:fill-amber-600 animate-micro-pop'
                     : 'fill-zinc-400 hover:fill-white',
                 )} />
-              {Number(post.bookmarked_amount) > 0 && (
-                <span>{post.bookmarked_amount}</span>
+              {bookmarkedAmount > 0 && (
+                <span>{bookmarkedAmount}</span>
               )}
             </button>
 
