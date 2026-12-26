@@ -311,6 +311,7 @@ export default function MessagesContent() {
   }, []);
   const composerRef = useRef<ChatComposerHandle | null>(null);
   const composerPaneRef = useRef<HTMLDivElement | null>(null);
+  const msgScrollTouchYRef = useRef<number | null>(null);
   const wsRefreshTimerRef = useRef<number | null>(null);
   const currentDialogMetaRef = useRef<DialogMeta | null>(null);
   const currentDialogIdRef = useRef(0);
@@ -2846,6 +2847,24 @@ export default function MessagesContent() {
                     ref={attachMessageScroller}
                     id="msg-scroll"
                     onScroll={handleMessagesScroll}
+                    onTouchStart={(event) => {
+                      msgScrollTouchYRef.current = event.touches[0]?.clientY ?? null;
+                    }}
+                    onTouchMove={(event) => {
+                      const startY = msgScrollTouchYRef.current;
+                      const currentY = event.touches[0]?.clientY;
+                      if (startY === null || currentY === undefined) return;
+                      if (Math.abs(currentY - startY) > 10) {
+                        msgScrollTouchYRef.current = null;
+                        composerRef.current?.blur();
+                      }
+                    }}
+                    onTouchEnd={() => {
+                      msgScrollTouchYRef.current = null;
+                    }}
+                    onTouchCancel={() => {
+                      msgScrollTouchYRef.current = null;
+                    }}
                     onContextMenu={handleChatContextMenu}
                     className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-y-contain px-3 pt-18"
                   >

@@ -21,6 +21,7 @@ export interface AttachedChatImage {
 
 export interface ChatComposerHandle {
   focus: () => void;
+  blur: () => void;
   clear: () => void;
   closeStickers: () => void;
 }
@@ -75,6 +76,7 @@ function ChatComposer({
 
   useImperativeHandle(ref, () => ({
     focus: () => textareaRef.current?.focus(),
+    blur: () => textareaRef.current?.blur(),
     clear: () => setComposerText(''),
     closeStickers: () => setStickerDropdownOpen(false),
   }), []);
@@ -91,8 +93,12 @@ function ChatComposer({
 
   const submitCurrent = (event?: React.FormEvent) => {
     event?.preventDefault();
+    const wasFocused = document.activeElement === textareaRef.current;
     if (onSend(composerText)) {
       setComposerText('');
+      if (wasFocused) {
+        textareaRef.current?.focus({ preventScroll: true });
+      }
     }
   };
 
@@ -213,6 +219,13 @@ function ChatComposer({
             disabled={!canSubmitComposer}
             aria-busy={hasUploadingAttachments}
             aria-label={lang?.send || 'Отправить'}
+            onPointerDown={(event) => {
+              // Не забираем фокус у textarea при тапе по кнопке отправки, чтобы клавиатура на телефоне не закрывалась.
+              event.preventDefault();
+            }}
+            onMouseDown={(event) => {
+              event.preventDefault();
+            }}
             className="relative z-[1] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-500 disabled:cursor-not-allowed disabled:bg-zinc-500/50 disabled:opacity-70 active:scale-95 mb-[1px]"
           >
             {hasUploadingAttachments ? (
