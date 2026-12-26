@@ -149,6 +149,13 @@ final class ZypoExternalDisplayViewController: UIViewController, WKNavigationDel
 final class ZypoExternalDisplayManager {
     static let shared = ZypoExternalDisplayManager()
 
+    static func isExternalRole(_ role: UISceneSession.Role) -> Bool {
+        if #available(iOS 16.0, *) {
+            if role == .windowExternalDisplayNonInteractive { return true }
+        }
+        return role == .windowExternalDisplay
+    }
+
     private var externalWindow: UIWindow?
     private var controller: ZypoExternalDisplayViewController?
     private var isPlayerVisible = false
@@ -193,7 +200,7 @@ final class ZypoExternalDisplayManager {
             if self.externalWindow == nil {
                 for scene in UIApplication.shared.connectedScenes {
                     if let ws = scene as? UIWindowScene,
-                       ws.session.role == .windowExternalDisplayNonInteractive || ws.session.role == .windowExternalDisplay {
+                       Self.isExternalRole(ws.session.role) {
                         self.attach(scene: ws)
                         break
                     }

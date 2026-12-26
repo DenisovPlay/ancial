@@ -51,7 +51,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                      configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let role = connectingSceneSession.role
-        if role == .windowExternalDisplayNonInteractive || role == .windowExternalDisplay {
+        if ZypoExternalDisplayManager.isExternalRole(role) {
             let config = UISceneConfiguration(name: "External Display Configuration",
                                               sessionRole: role)
             config.delegateClass = ExternalDisplaySceneDelegate.self
