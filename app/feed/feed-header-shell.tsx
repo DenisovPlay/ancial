@@ -97,7 +97,7 @@ function resolveFeedMeta(pathname: string, lang: Record<string, string> | null):
 
 export default function FeedHeaderShell({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { lang } = useAuth();
+  const { isAuthenticated, lang } = useAuth();
   const smooth = useAppearanceMotion().expand;
   const pathname = useLivePathname() ?? '/feed';
   const meta = useMemo(() => resolveFeedMeta(pathname, lang), [pathname, lang]);
@@ -178,6 +178,15 @@ export default function FeedHeaderShell({ children }: { children: ReactNode }) {
     goBackOr(router, '/feed');
   }, [pathname, router]);
 
+  const handleTitleClick = useCallback(() => {
+    if (meta.isSubpage) {
+      handleBack();
+      return;
+    }
+    router.push(isAuthenticated ? '/feed' : '/feed?topic=all');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [handleBack, isAuthenticated, meta.isSubpage, router]);
+
   const contextValue = useMemo<FeedHeaderContextValue>(
     () => ({ setAside, setBadge, setBackHandler }),
     [setAside, setBadge, setBackHandler],
@@ -201,15 +210,10 @@ export default function FeedHeaderShell({ children }: { children: ReactNode }) {
           <div className="relative z-10 flex h-10 w-full max-w-3xl items-center">
             <button
               type="button"
-              onClick={handleBack}
-              tabIndex={showBack ? undefined : -1}
-              aria-disabled={!showBack || undefined}
+              onClick={handleTitleClick}
               className={cn(
-                'flex min-w-0 items-center text-3xl font-extralight leading-tight transition-[color,scale,transform]',
+                'flex min-w-0 cursor-pointer items-center text-3xl font-extralight leading-tight transition-[color,scale,transform] hover:text-zinc-300 active:scale-95',
                 EASE_HEADER,
-                showBack
-                  ? 'cursor-pointer hover:text-zinc-300 active:scale-95'
-                  : 'pointer-events-none cursor-default',
               )}
             >
               <span
@@ -229,20 +233,22 @@ export default function FeedHeaderShell({ children }: { children: ReactNode }) {
               </span>
             </button>
 
-            <AnimatePresence mode="popLayout" initial={false}>
-              {currentBadge ? (
-                <m.div
-                  key={badgeKey}
-                  initial={smooth ? { opacity: 0, scale: 0.85, x: -6 } : false}
-                  animate={{ opacity: 1, scale: 1, x: 0 }}
-                  exit={smooth ? { opacity: 0, scale: 0.85, x: -6 } : { opacity: 0 }}
-                  transition={smooth ? { duration: 0.25, ease: BADGE_EASE } : { duration: 0 }}
-                  className="ml-3 shrink-0"
-                >
-                  {currentBadge}
-                </m.div>
-              ) : null}
-            </AnimatePresence>
+            <div className="relative ml-3 flex h-8 flex-1 items-center">
+              <AnimatePresence initial={false}>
+                {currentBadge ? (
+                  <m.div
+                    key={badgeKey}
+                    initial={smooth ? { opacity: 0, scale: 0.92, x: -4 } : false}
+                    animate={{ opacity: 1, scale: 1, x: 0 }}
+                    exit={smooth ? { opacity: 0, scale: 0.92, x: -4 } : { opacity: 0 }}
+                    transition={smooth ? { duration: 0.2, ease: BADGE_EASE } : { duration: 0 }}
+                    className="absolute left-0 flex items-center whitespace-nowrap origin-left"
+                  >
+                    {currentBadge}
+                  </m.div>
+                ) : null}
+              </AnimatePresence>
+            </div>
 
             {renderedAside ? (
               <div

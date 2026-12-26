@@ -65,6 +65,7 @@ function isTrue(value: boolean | number | string | null | undefined) {
 /** Сколько строк показываем, пока длинный комментарий свёрнут. */
 const COLLAPSED_LINES = 6;
 const REPLIES_PAGE_SIZE = 20;
+const REPLIES_REQUEST_LIMIT = 200;
 
 type DeleteResult = boolean | void | Promise<boolean | void>;
 
@@ -138,6 +139,7 @@ export default function CommentCard<T extends CommentCardData>({
   const [repliesHasMore, setRepliesHasMore] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const repliesCountRef = useRef(0);
+  const repliesRequestRef = useRef(0);
   const pendingFocusRef = useRef<string | null>(null);
   useEffect(() => {
     repliesCountRef.current = replies.length;
@@ -155,22 +157,36 @@ export default function CommentCard<T extends CommentCardData>({
 
   /** Загрузка ветки: заново (столько же, сколько уже показано) или следующая страница. */
   const loadReplies = useCallback(async (more = false) => {
+    const requestId = ++repliesRequestRef.current;
     setRepliesLoading(true);
     try {
-      const offset = more ? repliesCountRef.current : 0;
-      const limit = more ? REPLIES_PAGE_SIZE : Math.max(REPLIES_PAGE_SIZE, repliesCountRef.current);
-      const list = await AncialAPI.getComments<T[]>(0, limit, 'old', offset, comment.id);
-      const items = Array.isArray(list) ? list : [];
+      const loaded = repliesCountRef.current;
+      const offset = more ? loaded : 0;
+      const minimum = more ? REPLIES_PAGE_SIZE : Math.max(REPLIES_PAGE_SIZE, loaded);
+      const focusId = !more ? pendingFocusRef.current : null;
+      const items: T[] = [];
+      let found = !focusId;
+      let hasMore: boolean;
+      // Ссылки из уведомлений могут вести к ответам далеко за первой страницей ветки.
+      do {
+        const limit = Math.min(REPLIES_REQUEST_LIMIT, Math.max(REPLIES_PAGE_SIZE, minimum - items.length));
+        const result = await AncialAPI.getComments<T[]>(0, limit, 'old', offset + items.length, comment.id);
+        if (requestId !== repliesRequestRef.current) return;
+        const page = Array.isArray(result) ? result : [];
+        items.push(...page);
+        hasMore = page.length === limit;
+        if (!found) found = page.some((item) => String(item.id) === focusId);
+      } while (hasMore && (items.length < minimum || !found));
       setReplies((current) => {
         if (!more) return items;
         const seen = new Set(current.map((item) => String(item.id)));
         return [...current, ...items.filter((item) => !seen.has(String(item.id)))];
       });
-      setRepliesHasMore(items.length >= limit);
+      setRepliesHasMore(hasMore);
     } catch (error) {
       console.error('Failed to load replies', error);
     } finally {
-      setRepliesLoading(false);
+      if (requestId === repliesRequestRef.current) setRepliesLoading(false);
     }
   }, [comment.id]);
 
@@ -578,11 +594,10 @@ export default function CommentCard<T extends CommentCardData>({
         {repliesOpen ? (
           <m.div
             key="replies-branch"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+            initial={{ height: 0, opacity: 0, overflow: 'hidden' }}
+            animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
+            exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
           >
             <div id={`comment-replies-${c.id}`} className="relative ml-3 flex min-w-0 flex-col gap-1.5 pl-3.5 pt-1.5">
               {/* Clip the part behind the translucent parent, including its rounded border. */}

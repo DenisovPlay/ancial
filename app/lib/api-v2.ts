@@ -721,14 +721,38 @@ export class AncialAPI {
 
   // --- POSTS ---
 
-  static async getFeed<T = unknown>(topic?: string, lastId?: string | number, authorId?: string | number, authorType?: 1 | 2, options?: RequestInit): Promise<T> {
+  static async getFeed<T = unknown>(topic?: string, lastId?: string | number, authorId?: string | number, authorType?: 1 | 2, options?: RequestInit, bookmarkFolder?: number): Promise<T> {
     const query = new URLSearchParams();
     if (topic) query.set('topic', topic);
     if (lastId) query.set('last_id', String(lastId));
     if (authorId) query.set('author', String(authorId));
     if (authorType) query.set('type', String(authorType));
+    if (bookmarkFolder) query.set('folder_id', String(bookmarkFolder));
     
     return this.request<T>(`/posts/Feed.php?${query.toString()}`, options);
+  }
+
+  static async bookmarkFolders<T>(postId?: string | number): Promise<T> {
+    const query = new URLSearchParams();
+    if (postId !== undefined) query.set('post_id', String(postId));
+    return this.request<T>(`/posts/BookmarkFolders.php?${query}`);
+  }
+
+  static async changeBookmarkFolders<T>(body: object): Promise<T> {
+    return this.request<T>('/posts/BookmarkFolders.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+  }
+
+  static async postSeries<T>(params: Record<string, string | number>, options?: RequestInit): Promise<T> {
+    const query = new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]));
+    return this.request<T>(`/posts/PostSeries.php?${query}`, options);
+  }
+
+  static async changePostSeries<T>(body: object): Promise<T> {
+    return this.request<T>('/posts/PostSeries.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
   }
 
   /** Id верхних постов ленты (до 20) — проверка, появились ли новые; тема `bookmarked` не поддерживается. */

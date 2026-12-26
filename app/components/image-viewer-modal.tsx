@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   type WheelEvent as ReactWheelEvent,
 } from 'react';
 
@@ -33,6 +34,7 @@ export interface ImageViewerModalProps {
   onClose: () => void;
   onNext: () => void;
   onPrev: () => void;
+  renderImageAction?: (index: number) => ReactNode;
 }
 
 const MIN_IMAGE_SCALE = 1;
@@ -61,6 +63,7 @@ export default function ImageViewerModal({
   onClose,
   onNext,
   onPrev,
+  renderImageAction,
 }: ImageViewerModalProps) {
   const { lang } = useAuth();
   const [scale, setScale] = useState(MIN_IMAGE_SCALE);
@@ -572,6 +575,15 @@ export default function ImageViewerModal({
           >
             <Icon name="IC-download" className="w-5 h-5 fill-white" />
           </a>
+
+          {renderImageAction ? (
+            <div
+              className="absolute left-3 top-3 z-20"
+              style={{ marginTop: 'env(safe-area-inset-top)', marginLeft: 'env(safe-area-inset-left)' }}
+            >
+              {renderImageAction(activeIdx)}
+            </div>
+          ) : null}
 
           {imagesLength > 1 && (
             <div className="pointer-events-none absolute bottom-6 w-full text-center text-sm text-zinc-300 z-10 font-medium">

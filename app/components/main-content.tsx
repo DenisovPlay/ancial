@@ -9,7 +9,8 @@ import { ensureHtmlImageLoading } from '../lib/image-loading';
 import { isRestoreNavigation } from '../lib/entry-nav';
 import { toInternalPath } from '../lib/internal-link';
 import { isUnmodifiedPrimaryClick, nativeHtmlRouteHref } from '../lib/html-route-actions';
-import { openLinkGuard, parseRedirectHref } from '../lib/link-guard-store';
+import { getTrustedExternalUrl, openLinkGuard, parseRedirectHref } from '../lib/link-guard-store';
+import { IS_NATIVE_APP } from '../lib/platform';
 import LinkGuardHost from './link-guard-host';
 import NotificationToaster from './notification-toaster';
 import { installScrollRestore } from '../lib/scroll-restore';
@@ -77,8 +78,20 @@ export default function MainContent({ children }: { children: React.ReactNode })
       if (!link) return;
       event.preventDefault();
       const internalPath = toInternalPath(link);
-      if (internalPath) router.push(internalPath);
-      else openLinkGuard(link);
+      if (internalPath) {
+        router.push(internalPath);
+        return;
+      }
+      const trustedUrl = getTrustedExternalUrl(link);
+      if (trustedUrl) {
+        if (IS_NATIVE_APP) {
+          void import('../lib/native-browser').then(({ openExternalUrl }) => openExternalUrl(trustedUrl));
+        } else {
+          window.open(trustedUrl, '_blank', 'noopener,noreferrer');
+        }
+        return;
+      }
+      openLinkGuard(link);
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);

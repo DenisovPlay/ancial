@@ -119,6 +119,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   const [tracks, setTracks] = useState<PulseTrack[]>(cachedTracks);
   const { replaceFavoriteIds } = usePulseFavoriteIds();
   const [metaLoading, setMetaLoading] = useState(!cachedPlaylist && !isBuiltinPlaylist);
+  const [metaFailed, setMetaFailed] = useState(false);
   const [tracksLoading, setTracksLoading] = useState(!cachedTracks.length);
   const [error, setError] = useState('');
   const [isPlaylistEditorOpen, setIsPlaylistEditorOpen] = useState(false);
@@ -127,6 +128,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   const [trackToDelete, setTrackToDelete] = useState<PulseTrack | null>(null);
   const [trackToEdit, setTrackToEdit] = useState<PulseTrack | null>(null);
   const [tracksReloadToken, setTracksReloadToken] = useState(0);
+  const [metaReloadToken, setMetaReloadToken] = useState(0);
 
   const userCountry = useUserCountry();
 
@@ -189,6 +191,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
       .then((result) => {
         if (cancelled) return;
 
+        setMetaFailed(false);
         if (dailyKey) setDaily({ key: dailyKey, cover: result.daily_cover ?? null });
         const nextPlaylist = result.playlist ?? builtinPlaylist;
         setPlaylist(nextPlaylist);
@@ -215,7 +218,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
             setPlaylist(builtinPlaylist);
           } else {
             setPlaylist(null);
-            setError(lang?.somethingwrong || 'Произошла ошибка =(');
+            setMetaFailed(true);
           }
         }
       })
@@ -228,7 +231,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
     return () => {
       cancelled = true;
     };
-  }, [authLoading, builtinPlaylist, cachedPlaylist, dailyKey, isAuthenticated, isBuiltinPlaylist, lang?.somethingwrong, playlistId, router]);
+  }, [authLoading, builtinPlaylist, cachedPlaylist, dailyKey, isAuthenticated, isBuiltinPlaylist, metaReloadToken, playlistId, router]);
 
   useEffect(() => {
     let cancelled = false;
@@ -245,6 +248,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
       .then((result) => {
         if (!cancelled) {
           const nextTracks = Array.isArray(result) ? result : [];
+          setError('');
           setTracks(nextTracks);
           writePulseJsonCache(tracksCacheKey, nextTracks);
         }
@@ -484,12 +488,19 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
     return (
       <div className="pulse-playlist-page flex flex-col items-center justify-center gap-3 pt-3 pb-0 transition-[padding] ease-[ease] duration-300 lg:pb-64">
         <div className="w-full max-w-screen-2xl px-3 lg:px-0">
-          <ErrorState
-            title={lang?.pulse_playlist_not_found || 'Плейлист не найден'}
-            description={lang?.pulse_playlist_not_found_desc || 'Возможно, он удалён или доступен только владельцу'}
-            actionHref="/pulse"
-            actionLabel={lang?.pulse_to_home || 'На главную Pulse'}
-          />
+          {metaFailed ? (
+            <ErrorState onRetry={() => {
+              setMetaLoading(true);
+              setMetaReloadToken((token) => token + 1);
+            }} />
+          ) : (
+            <ErrorState
+              title={lang?.pulse_playlist_not_found || 'Плейлист не найден'}
+              description={lang?.pulse_playlist_not_found_desc || 'Возможно, он удалён или доступен только владельцу'}
+              actionHref="/pulse"
+              actionLabel={lang?.pulse_to_home || 'На главную Pulse'}
+            />
+          )}
         </div>
         <PulseLegalFooter className="pb-80 lg:pb-0" />
       </div>

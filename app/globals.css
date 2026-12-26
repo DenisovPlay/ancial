@@ -909,6 +909,10 @@ html[data-motion-lyrics='lines'] .pulse-lyric-line.is-active .pulse-lyric-word {
  * оставляем только то, что анимируют намеренно; явный transition-* в разметке это перекрывает (слой base).
  */
 @layer base {
+  :where(*) {
+    touch-action: pan-x pan-y;
+  }
+
   :where([data-native-route-button]) {
     text-align: inherit;
     -webkit-touch-callout: none;
@@ -983,6 +987,20 @@ html[data-motion-lyrics='lines'] .pulse-lyric-line.is-active .pulse-lyric-word {
   :where(input, textarea, [contenteditable='true'], [contenteditable='']) {
     -webkit-user-select: text;
     user-select: text;
+  }
+}
+
+/* Safari и установленная PWA на iOS увеличивают страницу при фокусе на мелком поле. */
+@supports (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    :where(
+      input:not([type]),
+      input:is([type='text'], [type='search'], [type='email'], [type='password'], [type='tel'], [type='url'], [type='number']),
+      textarea,
+      select
+    ) {
+      font-size: max(16px, 1em);
+    }
   }
 }
 

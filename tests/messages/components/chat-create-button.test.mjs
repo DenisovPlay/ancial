@@ -73,8 +73,10 @@ test('mobile add button is visible on first chat-list entry, then follows user s
 });
 
 test('the mobile action is mounted outside the dialogs-loading branch and only on the list', () => {
-  const src = readFileSync(new URL('../../../app/messages/messages-content.tsx', import.meta.url), 'utf8');
-  assert.match(src, /if \(authLoading \|\| !isAuthenticated\) \{[\s\S]*?<BrandLoader/);
+  const page = readFileSync(new URL('../../../app/messages/messages-content.tsx', import.meta.url), 'utf8');
+  assert.match(page, /if \(authLoading \|\| !isAuthenticated\) \{[\s\S]*?<BrandLoader/);
+  assert.match(page, /<DialogsSidebar\b/);
+  const src = readFileSync(new URL('../../../app/messages/components/dialogs-sidebar.tsx', import.meta.url), 'utf8');
   assert.match(src, /\{dialogsLoading && dialogs\.length === 0 \? \([\s\S]*?\)\}\s*<\/div>\s*<\/div>\s*<\/div>\s*<DesktopChatCreateButton/);
   assert.match(src, /\{!routeHash && !paramsHash && \(\s*<MobileChatCreateButton/);
 });

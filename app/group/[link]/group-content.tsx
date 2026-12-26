@@ -42,7 +42,9 @@ import {
 import { uploadImage } from '../../lib/upload';
 import FeedPostSkeleton from '../../feed/feed-post-skeleton';
 import CommunityChannelShell from './components/community-channel-shell';
+import CommunityAboutChips from './components/community-about-chips';
 import CommunityManageModal from './components/community-manage-modal';
+import type { SocialLink } from '../../lib/social-links';
 import { useCommunityStructure } from './hooks/use-community-structure';
 import { visibleManagementTabs } from './lib/community-types';
 import Icon from '../../components/svg-icon';
@@ -60,6 +62,7 @@ interface OfficialGroupPreview {
 
 interface GroupPageData {
   cover?: string | null;
+  created_at?: string | null;
   creator?: Id | null;
   description?: string | null;
   id: Id;
@@ -70,6 +73,7 @@ interface GroupPageData {
   name?: string | null;
   official_groups?: OfficialGroupPreview[] | null;
   slnk?: string | null;
+  socials?: SocialLink[] | null;
   status?: boolean | number | string | null;
   subscribers?: UserPreview[] | null;
   verify?: boolean | number | string | null;
@@ -950,8 +954,8 @@ export default function GroupProfileContent({ link }: { link: string }) {
             </div>
 
             <div className="p-3 flex flex-col md:flex-row gap-3">
-              <div className="flex gap-3 items-center md:-mt-12 md:items-end flex-grow">
-                <div className="group relative shrink-0">
+              <div className="flex gap-3 items-center md:items-start flex-grow min-w-0">
+                <div className="group relative shrink-0 md:-mt-12">
                   {flag(groupData.is_creator) ? (
                     <ProfileMediaButton
                       loading={isUploadingPhoto}
@@ -969,9 +973,9 @@ export default function GroupProfileContent({ link }: { link: string }) {
                   />
                 </div>
 
-                <div className="flex flex-col">
+                <div className="flex min-w-0 flex-1 flex-col md:pt-0.5">
                   <span className="text-xl font-bold text-zinc-100 flex items-center gap-1.5">
-                    <span>{groupData.name}</span>
+                    <span className="truncate">{groupData.name}</span>
                     {flag(groupData.verify) ? (
                       <span
                         data-tip={lang?.badge_verify_group || 'Подтверждённое сообщество'}
@@ -983,11 +987,18 @@ export default function GroupProfileContent({ link }: { link: string }) {
                       </span>
                     ) : null}
                   </span>
-                  {groupData.description?.trim() ? (
-                    <span className="text-xs md:text-sm text-zinc-300 lg:truncate lg:w-96">
-                      {groupData.description}
-                    </span>
-                  ) : null}
+                  <div className="flex min-w-0 flex-col gap-1 md:flex-row md:flex-wrap md:items-center md:gap-x-3">
+                    {groupData.description?.trim() ? (
+                      <span className="whitespace-pre-line break-words text-xs text-zinc-300 md:text-sm">
+                        {groupData.description}
+                      </span>
+                    ) : null}
+                    <CommunityAboutChips
+                      createdAt={groupData.created_at}
+                      description={groupData.description}
+                      socials={groupData.socials}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1180,11 +1191,12 @@ export default function GroupProfileContent({ link }: { link: string }) {
 
       {groupData && isAuthenticated && (flag(groupData.is_creator) || communityStructure || openCommunityManageKey === communityManageKey) ? (
         <CommunityManageModal
-          key={`${communityManageKey}:${groupData.slnk}:${groupData.name}:${groupData.description}`}
+          key={communityManageKey}
           communityDescription={groupData.description || ''}
           communityId={toNumber(groupData.id)}
           communityLink={String(groupData.slnk || link)}
           communityName={groupData.name || ''}
+          communitySocials={groupData.socials ?? []}
           initialTab="community"
           isOpen={openCommunityManageKey === communityManageKey}
           onClose={() => setOpenCommunityManageKey(null)}

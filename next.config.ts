@@ -11,6 +11,14 @@ import pkg from './package.json';
  */
 const IS_APP_BUILD = process.env.NEXT_PUBLIC_BUILD_TARGET === 'app';
 
+const NON_INDEXABLE_PATHS = [
+  '/amc/:path*', '/apps/library/:path*', '/apps/overlay/:path*', '/apps/search', '/call/:path*',
+  '/creators/:path*', '/emailverif', '/feed/create', '/feed/edit', '/friends', '/groups', '/login',
+  '/messages/:path*', '/notifications', '/oauth/:path*', '/pay/:path*', '/pulse/library/:path*',
+  '/pulse/my', '/pulse/search/:path*', '/redirect', '/settings/:path*', '/signup', '/wallet/:path*',
+];
+const NO_INDEX_HEADERS = [{ key: 'X-Robots-Tag', value: 'noindex' }];
+
 export default function nextConfig(phase: string): NextConfig {
   const buildId =
     process.env.NEXT_PUBLIC_BUILD_ID ||
@@ -50,6 +58,9 @@ export default function nextConfig(phase: string): NextConfig {
     },
     async headers() {
       return [
+        ...NON_INDEXABLE_PATHS.map((source) => ({ source, headers: NO_INDEX_HEADERS })),
+        { source: '/', has: [{ type: 'query' as const, key: 'q', value: '.*\\S.*' }], headers: NO_INDEX_HEADERS },
+        { source: '/feed', has: [{ type: 'query' as const, key: 'topic', value: 'bookmarked' }], headers: NO_INDEX_HEADERS },
         {
           // Сам Service Worker нельзя кэшировать прокси/CDN (например, expires 12h на *.js):
           // иначе браузеры пользователей не видят новую версию SW_VERSION даже с updateViaCache: 'none'.
@@ -77,8 +88,9 @@ export default function nextConfig(phase: string): NextConfig {
         {
           source: '/legal',
           destination: '/about/legal',
-          permanent: true, // or false if it's temporary
+          permanent: true,
         },
+        { source: '/about.php', destination: '/about', permanent: true },
       ];
     },
     async rewrites() {

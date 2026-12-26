@@ -43,6 +43,10 @@ function readCachedFeed(): FeedState | null {
   return { error: false, filter: 'all', hasMore: Boolean(cached.hasMore), highlight: new Set(), items: cached.items, nextBefore: cached.nextBefore ?? null };
 }
 
+function emptyFeed(filter: NotificationFilter, error = false): FeedState {
+  return { error, filter, hasMore: false, highlight: new Set(), items: [], nextBefore: null };
+}
+
 /**
  * Лента уведомлений: первая страница под фильтр, догрузка по before_id, живое обновление по WS.
  * Страница открыта — значит прочитано (как и раньше), но то, что было новым, подсвечивается в этом визите.
@@ -52,11 +56,14 @@ export function useNotificationFeed(filter: NotificationFilter, enabled: boolean
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const busyRef = useRef(false);
+  const generationRef = useRef(0);
   const markedRef = useRef(false);
   const stateRef = useRef<FeedState | null>(state);
+  const filterRef = useRef(filter);
 
   useEffect(() => {
     stateRef.current = state;
+    filterRef.current = filter;
   });
 
   const markAllRead = useCallback(() => {
@@ -64,14 +71,21 @@ export function useNotificationFeed(filter: NotificationFilter, enabled: boolean
     window.dispatchEvent(new CustomEvent('ancial:unread_update', { detail: { type: 'clear_notifications' } }));
   }, []);
 
+  const resetFeed = useCallback(() => {
+    generationRef.current += 1;
+    setState(emptyFeed(filterRef.current));
+    cache.remove(CACHE_KEY, { category: 'notifications', subcategory: 'list' });
+  }, []);
+
   // Первая страница под текущий фильтр.
   useEffect(() => {
     if (!enabled) return undefined;
     let cancelled = false;
+    const generation = ++generationRef.current;
     void (async () => {
       try {
         const page = await AncialAPI.getNotificationsPage({ filter, limit: PAGE_SIZE });
-        if (cancelled) return;
+        if (cancelled || generation !== generationRef.current) return;
         setState({
           error: false,
           filter,
@@ -85,13 +99,13 @@ export function useNotificationFeed(filter: NotificationFilter, enabled: boolean
           markAllRead();
         }
       } catch (error) {
-        if (cancelled) return;
+        if (cancelled || generation !== generationRef.current) return;
         console.error('Failed to load notifications', error);
         const existing = stateRef.current;
         if (existing && existing.filter === filter && !existing.error) {
           return;
         }
-        setState({ error: true, filter, hasMore: false, highlight: new Set(), items: [], nextBefore: null });
+        setState(emptyFeed(filter, true));
       }
     })();
     return () => {
@@ -120,7 +134,7 @@ export function useNotificationFeed(filter: NotificationFilter, enabled: boolean
     const onRead = (payload?: unknown) => {
       const data = readEnvelope(payload);
       if (data.cleared === true) {
-        setState((current) => (current ? { ...current, hasMore: false, items: [] } : current));
+        resetFeed();
         return;
       }
       if (data.deleted === true && typeof data.id === 'number') {
@@ -134,12 +148,17 @@ export function useNotificationFeed(filter: NotificationFilter, enabled: boolean
       globalWS.removeDialogListener('notification:new', onNew);
       globalWS.removeDialogListener('notification:read', onRead);
     };
-  }, [enabled, filter]);
+  }, [enabled, filter, resetFeed]);
 
   // Кэш первой страницы общего списка — для мгновенного показа при следующем открытии.
   useEffect(() => {
     if (!state || state.filter !== 'all' || state.error) return;
-    cache.set(CACHE_KEY, { hasMore: state.hasMore, items: state.items.slice(0, PAGE_SIZE), nextBefore: state.nextBefore } satisfies CachedFeed, {
+    const cachedItems = state.items.slice(0, PAGE_SIZE);
+    cache.set(CACHE_KEY, {
+      hasMore: state.hasMore || state.items.length > PAGE_SIZE,
+      items: cachedItems,
+      nextBefore: cachedItems[cachedItems.length - 1]?.id ?? null,
+    } satisfies CachedFeed, {
       category: 'notifications',
       subcategory: 'list',
     });
@@ -148,10 +167,12 @@ export function useNotificationFeed(filter: NotificationFilter, enabled: boolean
   const loadMore = useCallback(async () => {
     const current = stateRef.current;
     if (!current || busyRef.current || !current.hasMore || current.nextBefore === null || current.filter !== filter) return;
+    const generation = generationRef.current;
     busyRef.current = true;
     setLoadingMore(true);
     try {
       const page = await AncialAPI.getNotificationsPage({ beforeId: current.nextBefore, filter, limit: PAGE_SIZE });
+      if (generation !== generationRef.current) return;
       setState((latest) => {
         if (!latest || latest.filter !== filter) return latest;
         const known = new Set(latest.items.map((item) => item.id));
@@ -178,9 +199,8 @@ export function useNotificationFeed(filter: NotificationFilter, enabled: boolean
 
   const clearAll = useCallback(async () => {
     await AncialAPI.clearNotifications();
-    setState((current) => (current ? { ...current, hasMore: false, items: [] } : current));
-    cache.remove(CACHE_KEY, { category: 'notifications', subcategory: 'list' });
-  }, []);
+    resetFeed();
+  }, [resetFeed]);
 
   /** «Повторить» после ошибки первой загрузки. */
   const retry = useCallback(() => {

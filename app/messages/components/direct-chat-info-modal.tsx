@@ -83,6 +83,11 @@ export default function DirectChatInfoModal({
     onClose();
   };
 
+  const openMessage = (id: number) => {
+    close();
+    onSearchSelect(id);
+  };
+
   const sectionTitle = view === 'background' ? backgroundLabel : view === 'search' ? (lang?.chat_search_messages || 'Поиск по сообщениям') : mediaSections.find((section) => section.key === view)?.label ?? '';
 
   return (
@@ -162,7 +167,7 @@ export default function DirectChatInfoModal({
           ) : null}
         </div>
       ) : view === 'search' ? (
-        <DialogSearch dialogId={dialogId} onSelect={(id) => { close(); onSearchSelect(id); }} />
+        <DialogSearch dialogId={dialogId} onSelect={openMessage} />
       ) : view === 'background' ? (
         <ChatWallpaperPicker
           currentPresetId={background.presetId}
@@ -175,7 +180,7 @@ export default function DirectChatInfoModal({
           onPreviewChange={background.onPreviewChange}
         />
       ) : (
-        <DialogMediaPane isOpen={isOpen} kind={view} media={media} />
+        <DialogMediaPane isOpen={isOpen} kind={view} media={media} onOpenMessage={openMessage} />
       )}
     </ChatInfoSubpage>
   );

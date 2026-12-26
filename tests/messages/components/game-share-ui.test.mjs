@@ -59,7 +59,7 @@ test('game preview is one Details link and reports when the original URL can be 
   const link = el.querySelector('a');
   assert.equal(el.querySelectorAll('a,button').length, 1);
   assert.equal(link.getAttribute('href'), '/apps/game/42');
-  assert.equal(link.textContent, 'KartRaceПодробнее');
+  assert.equal(link.textContent, 'KartRace');
   assert.deepEqual(available, [false, true]);
 }));
 

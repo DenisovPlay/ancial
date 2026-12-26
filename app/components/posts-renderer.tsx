@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useCopyToClipboard } from '../hooks/use-copy-to-clipboard';
 import { cn } from '../lib/cn';
+import { cache } from '../lib/cache';
 import { useMentionNavigation } from '../hooks/use-mention-navigation';
 import { useSanitizedHtml } from '../lib/use-sanitized-html';
 import { getOriginalImageSrc } from '../lib/optimized-image-src';
@@ -28,6 +29,18 @@ import { parsePostContentToHtml } from './post-parser';
 const ImageViewerModal = dynamic(() => import('./image-viewer-modal'), { ssr: false });
 const DonateModal = dynamic(() => import('../wallet/components/donate-modal').then((mod) => mod.DonateModal), { ssr: false });
 const ShareModal = dynamic(() => import('./share-modal'), { ssr: false });
+const BookmarkFoldersModal = dynamic(
+  () => import('./bookmark-folders').then((mod) => mod.BookmarkFoldersModal),
+  { ssr: false },
+);
+const PostSeriesEditorModal = dynamic(
+  () => import('../feed/post/[id]/post-series').then((mod) => mod.PostSeriesEditorModal),
+  { ssr: false },
+);
+const PostSeriesModal = dynamic(
+  () => import('../feed/post/[id]/post-series').then((mod) => mod.PostSeriesModal),
+  { ssr: false },
+);
 import { SITE_URL } from '../config';
 import { formatRelativeTime } from '../lib/time';
 import { detectTextLanguage, htmlToPlainText, translatePostText, translateToLang } from '../lib/translate';
@@ -61,6 +74,14 @@ export type PostWidget =
   | QuoteWidgetData
   | { type: 'music'; track_id: number | string };
 
+export interface PostSeriesSummary {
+  id: number;
+  title: string;
+  description?: string | null;
+  position: number;
+  total: number;
+}
+
 export interface PostData {
   author: PostAuthor;
   bookmarked_amount?: number | string | null;
@@ -76,6 +97,7 @@ export interface PostData {
   is_long_content?: boolean | number | string | null;
   rating?: number | string | null;
   date?: string | null;
+  series?: PostSeriesSummary | null;
   tags?: string | null;
   time_elapsed?: string | null;
   title?: string | null;
@@ -109,6 +131,7 @@ export interface PostCardProps {
   onDelete?: (post: PostData) => void;
   onDonate?: (post: PostData) => void;
   onEdit?: (post: PostData) => void;
+  onManageSeries?: (post: PostData) => void;
   onNavigate?: (href: string, post: PostData) => void;
   onPin?: (post: PostData, nextValue: boolean) => void;
   onReport?: (post: PostData) => void;
@@ -329,6 +352,7 @@ export function PostCard({
   onDelete,
   onDonate,
   onEdit,
+  onManageSeries,
   onNavigate,
   onPin,
   onReport,
@@ -348,6 +372,7 @@ export function PostCard({
       onDelete={onDelete}
       onDonate={onDonate}
       onEdit={onEdit}
+      onManageSeries={onManageSeries}
       onNavigate={onNavigate}
       onPin={onPin}
       onReport={onReport}
@@ -368,6 +393,7 @@ const PostCardInner = memo(function PostCardInner({
   onDelete,
   onDonate,
   onEdit,
+  onManageSeries,
   onNavigate,
   onPin,
   onReport,
@@ -393,6 +419,20 @@ const PostCardInner = memo(function PostCardInner({
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const [bookmarkedAmount, setBookmarkedAmount] = useState(() => toNumber(post.bookmarked_amount));
   const [isBookmarked, setIsBookmarked] = useState(initialBookmarked);
+  const [foldersOpen, setFoldersOpen] = useState(false);
+  const [seriesOpen, setSeriesOpen] = useState(false);
+  const [seriesViewOpen, setSeriesViewOpen] = useState(false);
+  const seriesPost = useMemo(
+    () => ({
+      id: Number(post.id),
+      title: post.title ?? null,
+      excerpt: post.content ? htmlToPlainText(post.content).slice(0, 120) : null,
+      image: post.images?.[0]?.url ?? null,
+      image_blur: Boolean(post.images?.[0]?.blur),
+      images_count: post.images?.length ?? 0,
+    }),
+    [post.id, post.title, post.content, post.images],
+  );
   const [rating, setRating] = useState(() => toNumber(post.rating));
   const [userVote, setUserVote] = useState<UserVoteState>(() => getInitialVote(post));
   const [closingImageIndex, setClosingImageIndex] = useState<number | null>(null);
@@ -888,7 +928,7 @@ const PostCardInner = memo(function PostCardInner({
             triggerAriaLabel="Post actions"
             position="bottom"
             align="end"
-            menuClassName="min-w-48 !mt-0 z-[90]"
+            menuClassName="!w-56 !mt-0 z-[90]"
           >
             {canEdit && (
               <div className="grid w-full grid-cols-2 gap-1.5">
@@ -912,6 +952,20 @@ const PostCardInner = memo(function PostCardInner({
                 </button>
               </div>
             )}
+            {canEdit ? (
+              <DropdownItem
+                onClick={() => {
+                  if (onManageSeries) {
+                    onManageSeries(post);
+                  } else {
+                    setSeriesOpen(true);
+                  }
+                }}
+                icon="IC-list-ol"
+              >
+                {authLang?.series_manage || 'Управление серией'}
+              </DropdownItem>
+            ) : null}
             {canPin ? (
               <DropdownItem onClick={handlePin} icon="IC-pin">
                 {isPinned ? (authLang?.post_unpin || 'Открепить') : (authLang?.post_pin || 'Закрепить')}
@@ -924,6 +978,11 @@ const PostCardInner = memo(function PostCardInner({
             >
               {isBookmarked ? strings.bookmarked : strings.tobookmarks}
             </DropdownItem>
+            {currentUserId ? (
+              <DropdownItem onClick={() => setFoldersOpen(true)} icon="IC-library">
+                {authLang?.bookmark_folders || 'Коллекции закладок'}
+              </DropdownItem>
+            ) : null}
             <DropdownItem onClick={handleReport} icon="IC-report">
               {strings.report}
             </DropdownItem>
@@ -949,6 +1008,13 @@ const PostCardInner = memo(function PostCardInner({
           <Link
             id={`titleblock${post.id}`}
             href={postHref}
+            onClick={() => {
+              cache.set(`single_post_v1:${String(post.id)}`, post, {
+                category: 'feed',
+                subcategory: 'posts',
+                ttl: 10 * 60 * 1000,
+              });
+            }}
             className="block text-lg lg:text-xl text-zinc-100 font-bold hover:text-zinc-300 transition-[color,font-size,line-height] ease-[ease] duration-300 cursor-pointer"
             dangerouslySetInnerHTML={{ __html: displayTitle ?? '' }}
           />
@@ -1032,9 +1098,9 @@ const PostCardInner = memo(function PostCardInner({
           />
         )}
 
-        {post.widgets && post.widgets.length > 0 && (
+        {((post.widgets && post.widgets.length > 0) || post.series) && (
           <div className="flex flex-col gap-3 w-full">
-            {post.widgets.map((widget, i) => {
+            {post.widgets?.map((widget, i) => {
               if (widget.type === 'music') {
                 return <TrackPreview key={`w-music-${i}`} trackId={widget.track_id} className="w-full !max-w-none bg-zinc-800/40 border-zinc-600/30" />;
               }
@@ -1064,6 +1130,23 @@ const PostCardInner = memo(function PostCardInner({
               }
               return null;
             })}
+
+            {post.series ? (
+              <button
+                type="button"
+                onClick={() => setSeriesViewOpen(true)}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/50 px-3 py-2 text-left transition-[background-color,scale,transform] duration-300 hover:bg-zinc-800 active:scale-[0.99]"
+              >
+                <Icon name="IC-library" className="h-5 w-5 shrink-0 fill-purple-400" />
+                <div className="flex min-w-0 flex-1 items-baseline gap-3 overflow-hidden">
+                  <span className="max-w-[45%] shrink-0 truncate text-sm font-semibold text-white">{post.series.title}</span>
+                  <span className="min-w-0 flex-1 truncate text-xs text-zinc-400">
+                    {post.series.description || `${post.series.position} / ${post.series.total}`}
+                  </span>
+                </div>
+                <Icon name="IC-chevron-right" className="h-4 w-4 shrink-0 fill-zinc-400" />
+              </button>
+            ) : null}
           </div>
         )}
 
@@ -1159,6 +1242,39 @@ const PostCardInner = memo(function PostCardInner({
         />
       )}
 
+      {foldersOpen ? (
+        <BookmarkFoldersModal postId={post.id} onClose={() => setFoldersOpen(false)} onAssigned={(result) => {
+          setIsBookmarked(result.bookmarked);
+          setBookmarkedAmount(result.bookmarked_amount);
+        }} />
+      ) : null}
+
+      {seriesViewOpen && post.series ? (
+        <PostSeriesModal
+          postId={Number(post.id)}
+          seriesId={post.series.id}
+          initialTitle={post.series.title}
+          canEdit={canEdit}
+          onClose={() => setSeriesViewOpen(false)}
+          onEdit={() => {
+            setSeriesViewOpen(false);
+            if (onManageSeries) {
+              onManageSeries(post);
+            } else {
+              setSeriesOpen(true);
+            }
+          }}
+        />
+      ) : null}
+
+      {seriesOpen ? (
+        <PostSeriesEditorModal
+          post={seriesPost}
+          onClose={() => setSeriesOpen(false)}
+          onSaved={() => setSeriesOpen(false)}
+        />
+      ) : null}
+
       {shareMounted ? (
         <ShareModal
           isOpen={isShareOpen}
@@ -1189,6 +1305,7 @@ function PostsRenderer({
   onDelete,
   onDonate,
   onEdit,
+  onManageSeries,
   onNavigate,
   onPin,
   onReport,
@@ -1221,6 +1338,7 @@ function PostsRenderer({
             onDelete={onDelete}
             onDonate={handleDonatePost}
             onEdit={onEdit}
+            onManageSeries={onManageSeries}
             onNavigate={onNavigate}
             onPin={onPin}
             onReport={onReport}

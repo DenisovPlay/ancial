@@ -19,6 +19,7 @@ import { useAppearanceMotion } from '../../lib/use-appearance';
 import { normalizeAssetUrl } from '../lib/messages-shared';
 import type { DialogMediaKind, useDialogMedia } from '../lib/use-dialog-media';
 import ChatTrackList from './chat-track-list';
+import ChatSourceButton from './chat-source-button';
 
 /** Общие куски «Подстраницы информации о чате» (личный диалог и беседа): оболочка, плитки действий, список разделов, экран содержимого. */
 
@@ -179,7 +180,12 @@ export function useMediaSections(): Array<InfoSection<DialogMediaKind>> {
 }
 
 /** Экран «Медиа» / «Ссылки» / «Треки»: список, догрузка страницами, состояния загрузки, ошибки и пустоты. */
-export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind: DialogMediaKind; media: ReturnType<typeof useDialogMedia> }) {
+export function DialogMediaPane({ isOpen, kind, media, onOpenMessage }: {
+  isOpen: boolean;
+  kind: DialogMediaKind;
+  media: ReturnType<typeof useDialogMedia>;
+  onOpenMessage: (id: number) => void;
+}) {
   const { lang } = useAuth();
   const { loadMore, state } = media;
   const current = state[kind];
@@ -214,40 +220,43 @@ export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind
               <button
                 key={`${item.message_id}-${index}`}
                 type="button"
+                aria-label={lang?.chat_open_photo || 'Открыть фото'}
                 onClick={() => setViewerIndex(index)}
                 className="relative aspect-square cursor-pointer overflow-hidden rounded-3xl bg-zinc-800 transition-[opacity,scale,transform] ease-[ease] duration-300 hover:opacity-80 active:scale-95"
               >
-                <AppImage fill sizes="(max-width: 640px) 30vw, (max-width: 1280px) 22vw, 260px" src={apiUrl(normalizeAssetUrl(item.url, ''))} alt="" className="object-cover" />
+                <AppImage fill sizes="(max-width: 640px) 30vw, (max-width: 1280px) 22vw, 260px" src={slides[index].url} alt="" className="object-cover" />
               </button>
             ))}
           </div>
         ) : kind === 'links' ? (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-3">
             {state.links.items.map((item, index) => {
               const url = item.url ?? '';
               const internal = toInternalPath(url);
               const ItemLink = internal ? AppLink : 'a';
               return (
-                <ItemLink
-                  key={`${item.message_id}-${index}`}
-                  href={internal ?? `/redirect?link=${encodeURIComponent(url)}`}
-                  {...(internal ? {} : { rel: 'noopener noreferrer', target: '_blank' })}
-                  className="flex cursor-pointer items-center gap-3 rounded-3xl p-1.5 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95"
-                >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-zinc-700">
-                    <Icon name="IC-link" className="h-6 w-6 fill-zinc-200" />
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-medium text-white">{item.host || url}</span>
-                    <span className="truncate text-sm text-purple-300">{url}</span>
-                  </span>
-                  <span className="shrink-0 text-xs text-zinc-500">{formatRelativeTime(item.date, lang, '')}</span>
-                </ItemLink>
+                <div key={`${item.message_id}-${index}`} className="flex min-w-0 items-center gap-3">
+                  <ItemLink
+                    href={internal ?? `/redirect?link=${encodeURIComponent(url)}`}
+                    {...(internal ? {} : { rel: 'noopener noreferrer', target: '_blank' })}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-3xl p-3 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95"
+                  >
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-zinc-700">
+                      <Icon name="IC-link" className="h-6 w-6 fill-zinc-200" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-medium text-white">{item.host || url}</span>
+                      <span className="truncate text-sm text-purple-300">{url}</span>
+                      <span className="text-xs text-zinc-400">{formatRelativeTime(item.date, lang, '')}</span>
+                    </span>
+                  </ItemLink>
+                  <ChatSourceButton messageId={item.message_id} onOpenMessage={onOpenMessage} />
+                </div>
               );
             })}
           </div>
         ) : (
-          <ChatTrackList trackIds={state.tracks.items.map((item) => item.track_id ?? 0).filter(Boolean)} />
+          <ChatTrackList items={state.tracks.items} onOpenMessage={onOpenMessage} />
         )
       ) : null}
 
@@ -272,8 +281,15 @@ export function DialogMediaPane({ isOpen, kind, media }: { isOpen: boolean; kind
       <ImageViewerModal
         activeImageIndex={viewerIndex}
         images={slides}
-        isOpen={viewerIndex !== null}
+        isOpen={kind === 'media' && viewerIndex !== null}
         onClose={() => setViewerIndex(null)}
+        renderImageAction={(index) => {
+          const item = state.media.items[index];
+          return item ? <ChatSourceButton messageId={item.message_id} onOpenMessage={(id) => {
+            setViewerIndex(null);
+            onOpenMessage(id);
+          }} /> : null;
+        }}
         onNext={() => {
           // Дошли до конца загруженных — подгружаем следующую страницу фото.
           if (viewerIndex !== null && viewerIndex >= slides.length - 2) loadMore('media');

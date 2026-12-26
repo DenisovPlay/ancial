@@ -67,10 +67,13 @@ export default function CommentComposer({
   const { lang } = useAuth();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const uploadSeqRef = useRef(0);
+  const submitSeqRef = useRef(0);
+  const sendingRef = useRef(false);
   const isControlled = value !== undefined;
   const [localValue, setLocalValue] = useState('');
   const currentValue = isControlled ? value : localValue;
   const setCurrentValue = (next: string) => {
+    submitSeqRef.current += 1;
     if (!isControlled) setLocalValue(next);
     onChange?.(next);
   };
@@ -81,6 +84,8 @@ export default function CommentComposer({
 
   useEffect(() => {
     if (isControlled || resetKey === undefined) return;
+    submitSeqRef.current += 1;
+    uploadSeqRef.current += 1;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- сброс черновика при смене поста/открытии модалки
     setLocalValue('');
     setPhoto(null);
@@ -103,8 +108,11 @@ export default function CommentComposer({
   const canSend = !disabled && !submitDisabled && !sending && !photo?.uploading && (currentValue.trim().length > 0 || photoReady);
 
   const submit = async () => {
-    if (!canSend) return;
+    if (!canSend || sendingRef.current) return;
+    sendingRef.current = true;
     const rawText = currentValue;
+    const submittedPhoto = photo;
+    const sequence = ++submitSeqRef.current;
     const trimmedText = rawText.trim();
     if (!isControlled) setLocalValue('');
     setSending(true);
@@ -114,18 +122,19 @@ export default function CommentComposer({
         ...(photoReady && photo ? { mediaId: photo.mediaId || undefined, mediaUrl: photo.url } : {}),
       });
       if (result === false) {
-        if (!isControlled) setLocalValue(rawText);
-      } else {
-        setPhoto(null);
+        if (!isControlled && sequence === submitSeqRef.current) setLocalValue(rawText);
+      } else if (submittedPhoto) {
+        setPhoto((current) => (current === submittedPhoto ? null : current));
       }
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
 
   const handleFile = async (file: File | undefined) => {
     if (fileRef.current) fileRef.current.value = '';
-    if (!file) return;
+    if (!file || sendingRef.current) return;
     setPhotoError(null);
     if (!file.type.startsWith('image/')) {
       setPhotoError(lang?.comment_photo_invalid || 'Выберите изображение');
@@ -152,6 +161,7 @@ export default function CommentComposer({
   };
 
   const removePhoto = () => {
+    if (sendingRef.current) return;
     uploadSeqRef.current += 1;
     if (photo?.mediaId) void deleteUploadedImage({ media_id: photo.mediaId });
     setPhoto(null);
@@ -209,11 +219,10 @@ export default function CommentComposer({
         {replyToName ? (
           <m.div
             key="reply-bar"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+            initial={{ height: 0, opacity: 0, overflow: 'hidden' }}
+            animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
+            exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
           >
             <ReplyBar name={replyToName} onCancel={() => onCancelReply?.()} />
           </m.div>
@@ -224,11 +233,10 @@ export default function CommentComposer({
         {photo || photoError ? (
           <m.div
             key="photo-preview"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+            initial={{ height: 0, opacity: 0, overflow: 'hidden' }}
+            animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
+            exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
           >
             <div className="mb-2 flex items-center gap-2 px-1">
               {photo ? (
@@ -243,6 +251,7 @@ export default function CommentComposer({
                   <button
                     type="button"
                     aria-label={lang?.comment_photo_remove || 'Убрать фото'}
+                    disabled={sending}
                     onClick={removePhoto}
                     className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500 active:scale-95"
                   >
@@ -297,6 +306,7 @@ export default function CommentComposer({
             <button
               type="button"
               aria-label={lang?.comment_photo_attach || 'Прикрепить фото'}
+              disabled={sending}
               onClick={() => fileRef.current?.click()}
               className="group relative z-[1] mb-[1px] flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
             >

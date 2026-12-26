@@ -47,6 +47,7 @@ interface Bundle {
   groups: SearchGroup[];
   hasMore: boolean;
   images: SearchImageResult[];
+  loadMoreFailed?: boolean;
   infobox: SearchInfobox | null;
   key: string;
   page: number;
@@ -61,7 +62,14 @@ const emptyBundle = (key: string): Bundle => ({ apps: [], failed: false, groups:
 
 function mergeBy<T>(current: T[], incoming: T[], keyOf: (item: T) => string): T[] {
   const known = new Set(current.map(keyOf));
-  return [...current, ...incoming.filter((item) => !known.has(keyOf(item)))];
+  const merged = [...current];
+  for (const item of incoming) {
+    const key = keyOf(item);
+    if (known.has(key)) continue;
+    known.add(key);
+    merged.push(item);
+  }
+  return merged;
 }
 
 export default function SearchContent() {
@@ -75,7 +83,7 @@ export default function SearchContent() {
   const instant = tab === 'web' && query ? evaluateSearchInstant(query, currencies, langCode || 'ru') : null;
 
   const [bundle, setBundle] = useState<Bundle | null>(null);
-  const [music, setMusic] = useState<(MusicBundle & { query: string }) | null>(null);
+  const [music, setMusic] = useState<(MusicBundle & { failed?: boolean; query: string }) | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
@@ -125,7 +133,7 @@ export default function SearchContent() {
         if (!cancelled) setMusic({ artists: res.artists ?? [], playlists: res.playlists ?? [], query, tracks: res.tracks ?? [] });
       } catch (error) {
         console.error('Music search failed', error);
-        if (!cancelled) setMusic({ artists: [], playlists: [], query, tracks: [] });
+        if (!cancelled) setMusic({ artists: [], failed: true, playlists: [], query, tracks: [] });
       }
     })();
     return () => {
@@ -143,25 +151,28 @@ export default function SearchContent() {
     setLoadingMore(true);
     try {
       const res = await AncialAPI.search({ lang: langCode || 'ru', page: current.page + 1, q: query, type: tab });
+      const unavailable = res.web?.unavailable || res.images?.unavailable;
       setBundle((latest) => {
-        if (!latest || latest.key !== key) return latest;
+        if (latest !== current) return latest;
+        if (unavailable) return { ...latest, loadMoreFailed: true };
         const web = mergeBy(latest.web, res.web?.results ?? [], (item) => item.url);
         const images = mergeBy(latest.images, res.images?.results ?? [], (item) => item.img);
         const users = mergeBy(latest.users, res.users ?? [], (item) => String(item.id));
         const groups = mergeBy(latest.groups, res.groups ?? [], (item) => String(item.id));
-        const grew = web.length + images.length + users.length + groups.length > latest.web.length + latest.images.length + latest.users.length + latest.groups.length;
-        return { ...latest, groups, hasMore: grew && Boolean(res.has_more), images, page: latest.page + 1, users, web };
+        return { ...latest, groups, hasMore: Boolean(res.has_more), images, loadMoreFailed: false, page: latest.page + 1, users, web };
       });
     } catch (error) {
       console.error('Search load more failed', error);
-      setBundle((latest) => (latest && latest.key === key ? { ...latest, hasMore: false } : latest));
+      setBundle((latest) => (latest === current ? { ...latest, loadMoreFailed: true } : latest));
     } finally {
       busyRef.current = false;
       setLoadingMore(false);
     }
-  }, [current, key, langCode, query, tab]);
+  }, [current, langCode, query, tab]);
 
-  useLoadMoreObserver(sentinelRef, () => void loadMore(), [loadMore, current?.hasMore, current?.web.length, current?.images.length]);
+  useLoadMoreObserver(sentinelRef, () => {
+    if (!current?.loadMoreFailed) void loadMore();
+  }, [loadMore, current?.loadMoreFailed]);
 
   const onSearch = (input: string) => {
     const parsed = classifySearchInput(input);
@@ -175,6 +186,7 @@ export default function SearchContent() {
 
   const tabLabel = (value: SearchTab) => lang?.[`search_tab_${value}`] || { web: 'Интернет', images: 'Картинки', users: 'Люди', groups: 'Сообщества', music: 'Музыка' }[value];
   const goTab = (value: SearchTab) => router.replace(searchHref(query, value));
+  const hasMusic = Boolean(musicReady && (musicReady.tracks.length || musicReady.artists.length || musicReady.playlists.length));
 
   const widgets = tab === 'web' && current ? (
     <>
@@ -188,7 +200,7 @@ export default function SearchContent() {
           <SearchRail>{current.groups.map((group) => <GroupTile key={group.id} group={group} />)}</SearchRail>
         </SearchSection>
       ) : null}
-      {musicReady && (musicReady.tracks.length > 0 || musicReady.artists.length > 0) ? <SearchMusic compact data={musicReady} lang={lang} onMore={() => goTab('music')} /> : null}
+      {musicReady && hasMusic ? <SearchMusic compact data={musicReady} lang={lang} onMore={() => goTab('music')} /> : null}
       {current.apps.length > 0 ? (
         <SearchSection title={lang?.search_widget_apps || 'Приложения'} lang={lang}>
           <SearchRail>{current.apps.map((app) => <AppTile key={app.id} app={app} />)}</SearchRail>
@@ -221,13 +233,15 @@ export default function SearchContent() {
       </div>
     );
   } else if (tab === 'music') {
-    body = !musicReady ? <TracksSkeleton /> : musicReady.tracks.length + musicReady.artists.length + musicReady.playlists.length === 0 ? nothing : <SearchMusic compact={false} data={musicReady} lang={lang} />;
+    if (!musicReady) body = <TracksSkeleton />;
+    else if (musicReady.failed) body = <ErrorState variant="block" onRetry={() => setRetry((value) => value + 1)} />;
+    else body = hasMusic ? <SearchMusic compact={false} data={musicReady} lang={lang} /> : nothing;
   } else if (!current) {
     body = tab === 'web' ? <WebSkeleton /> : tab === 'images' ? <ImageGridSkeleton /> : <PeopleSkeleton />;
   } else if (current.failed) {
     body = <ErrorState variant="block" onRetry={() => setRetry((value) => value + 1)} />;
   } else if (tab === 'web') {
-    const hasAnything = Boolean(instant) || current.web.length > 0 || current.users.length > 0 || current.groups.length > 0 || current.apps.length > 0 || (musicReady?.tracks.length ?? 0) > 0;
+    const hasAnything = Boolean(instant) || current.web.length > 0 || current.users.length > 0 || current.groups.length > 0 || current.apps.length > 0 || hasMusic;
     body = (
       <>
         {instant ? <SearchInstantCard key={query} item={instant} lang={lang} langCode={langCode || 'ru'} variant="card" /> : null}
@@ -301,6 +315,7 @@ export default function SearchContent() {
           {tab === 'web' && isWeatherQuery(query) ? <SearchWeather lang={lang} /> : null}
           {body}
           <div ref={sentinelRef} className="h-px w-full" />
+          {current?.loadMoreFailed && !loadingMore ? <ErrorState variant="inline" onRetry={() => void loadMore()} /> : null}
           {loadingMore ? (
             <div className="flex w-full justify-center p-3">
               <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-zinc-300" />

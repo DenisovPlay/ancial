@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 
-import { createPageMetadata, decodeHtmlEntities } from '../../../seo';
+import { createPageMetadata, decodeHtmlEntities, NO_INDEX, resolveShareImage } from '../../../seo';
 import {
   getPulseBuiltinPlaylistDescription,
   getPulseBuiltinPlaylistTitle,
+  isPulsePersonalPlaylist,
   normalizePulsePlaylistId,
+  type PulsePlaylistMeta,
 } from '../playlist-model';
 import PulsePlaylistContent from './playlist-content';
 import { httpsGetJson } from '../../../lib/https-get';
@@ -30,54 +32,38 @@ export async function generateMetadata({ params }: PulsePlaylistPageProps): Prom
   if (IS_NATIVE_APP) return {};
   const { id } = await params;
 
-  // Genlist-идентификаторы системных плейлистов (URL вида /pulse/playlist/Your)
-  const GENLIST_TITLES: Record<string, string> = {
-    Your: 'Твой',
-    Top: 'Топ',
-    New: 'Новинки',
-  };
-  const GENLIST_DESCRIPTIONS: Record<string, string> = {
-    Your: 'Персональный плейлист Zypo Pulse.',
-    Top: 'Самые популярные треки Zypo Pulse.',
-    New: 'Новые треки Zypo Pulse.',
-  };
-
-  if (GENLIST_TITLES[id]) {
-    return createPageMetadata({
-      canonical: `/pulse/playlist/${encodeURIComponent(id)}`,
-      description: GENLIST_DESCRIPTIONS[id] || FALLBACK_DESCRIPTION,
-      title: GENLIST_TITLES[id],
-    });
-  }
-
   const playlistId = normalizePulsePlaylistId(id);
 
   let title = getPulseBuiltinPlaylistTitle(playlistId);
   let description = getPulseBuiltinPlaylistDescription(playlistId);
   let ogImage: string | undefined = undefined;
+  let noIndex = playlistId === '0' || isPulsePersonalPlaylist(playlistId);
 
   // If not a built-in playlist, fetch its meta from the DB
-  if (!title) {
+  if (!title && playlistId !== '0') {
     try {
       /** Ответ GetPlaylist.php для SEO-метаданных. */
       interface PlaylistSeoResponse {
         success?: boolean;
         data?: {
-          playlist?: { name?: string; desk?: string; img?: string };
+          playlist?: PulsePlaylistMeta | null;
         };
       }
-      const data = await httpsGetJson<PlaylistSeoResponse>(`${API_BASE}/api/V2/pulse/GetPlaylist.php?pid=${playlistId}`);
-      if (data?.success && data?.data?.playlist) {
-        const playlist = data.data.playlist;
+      const url = new URL('/api/V2/pulse/GetPlaylist.php', API_BASE);
+      url.searchParams.set('pid', playlistId);
+      const data = await httpsGetJson<PlaylistSeoResponse>(url);
+      const playlist = data?.data?.playlist;
+      if (data?.success) {
+        noIndex = !playlist || Number(playlist.type) === 3 || playlist.genlist === 'Your'
+          || playlist.visibility === 'private' || playlist.visibility === 'link';
+      }
+      if (data?.success && playlist) {
         const pTitle = decodeHtmlEntities(playlist.name) || FALLBACK_TITLE;
 
         title = pTitle;
         description = decodeHtmlEntities(playlist.desk) || `Слушайте плейлист «${pTitle}» в Zypo Pulse. Бесплатно и без рекламы.`;
 
-        const src = playlist.img;
-        if (src && typeof src === 'string') {
-          ogImage = src.startsWith('http') ? src : `${API_BASE}${src}`;
-        }
+        ogImage = resolveShareImage(playlist.img, API_BASE);
       }
     } catch (e) {
       console.error('Pulse SEO Playlist generateMetadata fetch error:', e);
@@ -85,9 +71,10 @@ export async function generateMetadata({ params }: PulsePlaylistPageProps): Prom
   }
 
   return createPageMetadata({
-    canonical: `/pulse/playlist/${encodeURIComponent(playlistId)}`,
+    canonical: playlistId === '0' ? undefined : `/pulse/playlist/${encodeURIComponent(playlistId)}`,
     description: description || FALLBACK_DESCRIPTION,
     title: title || FALLBACK_TITLE,
+    robots: noIndex ? NO_INDEX : undefined,
     ...(ogImage ? {
       openGraph: {
         images: [{ url: ogImage }],

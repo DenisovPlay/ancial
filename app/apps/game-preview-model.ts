@@ -1,5 +1,5 @@
-import { API_BASE, SITE_URL } from '../config.ts';
 import { gameDetailsShareUrl, parseGameDetailsId } from './game-details-route.ts';
+export { safePublicMediaUrl as safeGamePreviewCover } from '../lib/public-media-url.ts';
 
 const PREVIEW_LIMIT = 2;
 
@@ -17,28 +17,6 @@ export function getMessageGameIds(body: string): number[] {
     if (ids.size >= PREVIEW_LIMIT) break;
   }
   return [...ids];
-}
-
-const ownOrigins = new Set([new URL(SITE_URL).origin, new URL(API_BASE).origin]);
-
-/** No automatic chat-image loads from an arbitrary third-party game origin. */
-export function safeGamePreviewCover(raw: string | null | undefined): string | null {
-  if (!raw || typeof raw !== 'string' || raw.trim() !== raw || /[\\\u0000-\u0020\u007f]/.test(raw)) return null;
-  const relative = raw.startsWith('/') && !raw.startsWith('//');
-  if (raw.startsWith('//')) return null;
-  try {
-    const url = new URL(raw, SITE_URL);
-    if (!ownOrigins.has(url.origin) || url.username || url.password) return null;
-    // Allow first-party media, not general first-party endpoints that may redirect.
-    if (!/^\/(?:img|images|includes\/img|media|uploads|storage)\//.test(url.pathname)
-        && url.pathname !== '/image.php'
-        && !/\.(?:avif|gif|jpe?g|png|webp)$/i.test(url.pathname)) {
-      return null;
-    }
-    return relative ? `${url.pathname}${url.search}` : url.href;
-  } catch {
-    return null;
-  }
 }
 
 /** Remove only bare links whose replacement card is available; keep custom labels and other URLs. */

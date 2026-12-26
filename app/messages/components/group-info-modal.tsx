@@ -549,6 +549,11 @@ export default function GroupInfoModal({
     return `${count} ${lang?.group_members_5 || 'участников'}`;
   };
 
+  const openMessage = (id: number) => {
+    onClose();
+    onSearchSelect(id);
+  };
+
   return (
     <ChatInfoSubpage
       isOpen={isOpen}
@@ -775,9 +780,9 @@ export default function GroupInfoModal({
         )}
 
         {(view === 'media' || view === 'links' || view === 'tracks') && (
-          <DialogMediaPane isOpen={isOpen} kind={view} media={media} />
+          <DialogMediaPane isOpen={isOpen} kind={view} media={media} onOpenMessage={openMessage} />
         )}
-        {view === 'search' && isOpen && <DialogSearch dialogId={dialogId} onSelect={(id) => { onClose(); onSearchSelect(id); }} />}
+        {view === 'search' && isOpen && <DialogSearch dialogId={dialogId} onSelect={openMessage} />}
 
         {/* --- VIEW 2: ИЗМЕНЕНИЕ НАЗВАНИЯ --- */}
         {view === 'edit_title' && (

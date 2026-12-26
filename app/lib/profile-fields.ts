@@ -45,6 +45,7 @@ export interface ProfileInfo {
   work?: string;
   languages?: string[];
   interests?: string[];
+  registered_at?: string;
 }
 
 export const MAX_INTERESTS = 10;
@@ -94,6 +95,25 @@ const birthdayFormats = {
   be: new Intl.DateTimeFormat('be', birthdayOptions),
   en: new Intl.DateTimeFormat('en', birthdayOptions),
 };
+
+const fullDateOptions = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+const fullDateFormats = {
+  ru: new Intl.DateTimeFormat('ru', fullDateOptions),
+  be: new Intl.DateTimeFormat('be', fullDateOptions),
+  en: new Intl.DateTimeFormat('en', fullDateOptions),
+};
+
+/** Форматирует ISO-дату YYYY-MM-DD в локализованную дату (например «12 мая 2024 г.»). */
+export function formatCalendarDate(isoDate: string | null | undefined, lang: Record<string, string> | null | undefined): string {
+  if (!isoDate) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim());
+  if (!match) return '';
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (!year || month < 1 || month > 12 || day < 1 || day > 31) return '';
+  return fullDateFormats[uiLocale(lang)].format(new Date(year, month - 1, day));
+}
 
 function uiLocale(lang: Record<string, string> | null | undefined): 'ru' | 'en' | 'be' {
   const code = (lang?.langname || 'ru').toLowerCase();

@@ -203,10 +203,10 @@ export function parsePostContentToHtml(content: string | null | undefined, isPre
 
     // ─── ИНЛАЙН-ФОРМАТИРОВАНИЕ ───────────────────────────────────────────────
 
-    // 1. Форматирование текста (BBCode)
-    html = html.replace(/\[b\]([\s\S]*?)\[\/b\]/gi, '<strong>$1</strong>');
-    html = html.replace(/\[i\]([\s\S]*?)\[\/i\]/gi, '<em>$1</em>');
-    html = html.replace(/\[s\]([\s\S]*?)\[\/s\]/gi, '<s>$1</s>');
+    // 1. Форматирование текста (BBCode) — игнорируем пустые теги
+    html = html.replace(/\[b\]([\s\S]*?)\[\/b\]/gi, (_, body) => body.trim() ? `<strong>${body}</strong>` : body);
+    html = html.replace(/\[i\]([\s\S]*?)\[\/i\]/gi, (_, body) => body.trim() ? `<em>${body}</em>` : body);
+    html = html.replace(/\[s\]([\s\S]*?)\[\/s\]/gi, (_, body) => body.trim() ? `<s>${body}</s>` : body);
 
     // 2. Ссылки — кастомные [url|text] и сырые URL
     const linkRegex = /(<[^>]+>)|\[([^\]|]+)\|([^\]]+)\]|((?:https?:\/\/)?(?:[a-zA-Z0-9\-а-яА-ЯёЁ]+\.)+[a-zA-Zа-яА-ЯёЁ]{2,20}(?:\/(?:[^\s<]*[^<.,:;"')\]\s])?)?)/giu;
@@ -247,11 +247,15 @@ export function parsePostContentToHtml(content: string | null | undefined, isPre
     html = html.replace(/\r\n/g, '<br>');
     html = html.replace(/\n/g, '<br>');
 
-    // 4. Очистка лишних <br> вокруг блочных элементов
+    // 4. Очистка лишних <br> вокруг блочных элементов и схлопывание дыр из 3+ <br>
     // Блочные элементы (h2-h4, списки, цитаты, таблицы, спойлеры) сами по себе переносят строку.
     // Избыточные <br> перед ними или после них создают огромные пустые дыры в тексте.
     html = html.replace(/(?:<br\s*\/?>\s*)+(<\/?(?:h2|h3|h4|blockquote|ul|ol|details|table|div)\b)/gi, '$1');
     html = html.replace(/(<\/?(?:h2|h3|h4|blockquote|ul|ol|details|table|div)\b[^>]*>)\s*(?:<br\s*\/?>\s*)*/gi, '$1');
+    html = html.replace(/(?:<br\s*\/?>\s*){3,}/gi, '<br><br>');
+    if (!isPreview) {
+        html = html.replace(/^(?:<br\s*\/?>\s*)+|(?:<br\s*\/?>\s*)+$/gi, '');
+    }
 
     // 5. Форматирование упоминаний пользователей (@user) и групп ($group)
     html = formatMentions(html);

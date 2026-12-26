@@ -116,11 +116,18 @@ function htmlToBBCode(html: string): string {
     }
 
     // ── Блочные: заголовки ────────────────────────────────────────────────
-    if (tagName === 'h1' || tagName === 'h2') return `[h1]${inner.trim()}[/h1]\n`;
-    if (tagName === 'h3') return `[h2]${inner.trim()}[/h2]\n`;
-    if (tagName === 'h4') return `[h3]${inner.trim()}[/h3]\n`;
-    if (tagName === 'h5') return `[h3]${inner.trim()}[/h3]\n`;
-    if (tagName === 'h6') return `[h3]${inner.trim()}[/h3]\n`;
+    if (tagName === 'h1' || tagName === 'h2') {
+      const clean = inner.replace(/\u200B/g, '').trim();
+      return clean ? `[h1]${clean}[/h1]\n` : '';
+    }
+    if (tagName === 'h3') {
+      const clean = inner.replace(/\u200B/g, '').trim();
+      return clean ? `[h2]${clean}[/h2]\n` : '';
+    }
+    if (tagName === 'h4' || tagName === 'h5' || tagName === 'h6') {
+      const clean = inner.replace(/\u200B/g, '').trim();
+      return clean ? `[h3]${clean}[/h3]\n` : '';
+    }
 
     // ── Блочные: списки — правильно рекурсируем в li ──────────────────────
     if (tagName === 'ul') {
@@ -132,10 +139,11 @@ function htmlToBBCode(html: string): string {
           for (let i = 0; i < child.childNodes.length; i++) {
             liContent += processNode(child.childNodes[i]);
           }
-          items += `[li]${liContent.trim()}[/li]\n`;
+          const cleanLi = liContent.replace(/\u200B/g, '').trim();
+          if (cleanLi) items += `[li]${cleanLi}[/li]\n`;
         }
       });
-      return `[ul]\n${items}[/ul]\n`;
+      return items ? `[ul]\n${items}[/ul]\n` : '';
     }
     if (tagName === 'ol') {
       let items = '';
@@ -146,10 +154,11 @@ function htmlToBBCode(html: string): string {
           for (let i = 0; i < child.childNodes.length; i++) {
             liContent += processNode(child.childNodes[i]);
           }
-          items += `[li]${liContent.trim()}[/li]\n`;
+          const cleanLi = liContent.replace(/\u200B/g, '').trim();
+          if (cleanLi) items += `[li]${cleanLi}[/li]\n`;
         }
       });
-      return `[ol]\n${items}[/ol]\n`;
+      return items ? `[ol]\n${items}[/ol]\n` : '';
     }
     if (tagName === 'li') {
       // Обрабатывается выше, но если попался orphan — возвращаем inner
@@ -172,7 +181,8 @@ function htmlToBBCode(html: string): string {
 
     // ── Инлайн: спойлер (новый формат) ─────────────────────────────────────
     if (tagName === 'span' && el.classList.contains('ancial-spoiler-editor')) {
-      return `[spoiler]${inner}[/spoiler]`;
+      const clean = inner.replace(/\u200B/g, '');
+      return clean.trim() ? `[spoiler]${clean}[/spoiler]` : '';
     }
 
     // ── Блочные: спойлер / details (обратная совместимость старых постов) ────
@@ -200,9 +210,18 @@ function htmlToBBCode(html: string): string {
     }
 
     // ── Инлайн: форматирование ────────────────────────────────────────────
-    if (tagName === 'b' || tagName === 'strong') return `[b]${inner}[/b]`;
-    if (tagName === 'i' || tagName === 'em') return `[i]${inner}[/i]`;
-    if (tagName === 's' || tagName === 'strike' || tagName === 'del') return `[s]${inner}[/s]`;
+    if (tagName === 'b' || tagName === 'strong') {
+      const clean = inner.replace(/\u200B/g, '');
+      return clean.trim() ? `[b]${clean}[/b]` : clean;
+    }
+    if (tagName === 'i' || tagName === 'em') {
+      const clean = inner.replace(/\u200B/g, '');
+      return clean.trim() ? `[i]${clean}[/i]` : clean;
+    }
+    if (tagName === 's' || tagName === 'strike' || tagName === 'del') {
+      const clean = inner.replace(/\u200B/g, '');
+      return clean.trim() ? `[s]${clean}[/s]` : clean;
+    }
     // Упоминание — обратно в «@ник» / «$группа»: при выводе оно снова станет пилюлей (formatMentions).
     // Раньше уходило ссылкой [/@ник|@ник] и ломало упоминание при каждом сохранении.
     if (tagName === 'a' && (el.hasAttribute('data-user') || el.hasAttribute('data-group'))) {
@@ -239,8 +258,12 @@ function htmlToBBCode(html: string): string {
     result += processNode(doc.body.childNodes[i]);
   }
 
-  // Убираем leading/trailing пустые строки
-  return result.replace(/^[\n\r]+|[\n\r]+$/g, '');
+  // Убираем невидимые пробелы, хвостовые пробелы строк, 3+ пустых строк подряд и крайние переносы
+  return result
+    .replace(/\u200B/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^[\n\r]+|[\n\r]+$/g, '');
 }
 
 export { getVisibleLength, VISIBLE_CHAR_LIMIT };
@@ -608,9 +631,33 @@ export default function RichTextEditor({ value, onChange, placeholder, className
     isUpdatingRef.current = true;
     const html = editorRef.current.innerHTML;
     const bbcode = htmlToBBCode(html);
-    onChange(bbcode);
-    setIsEmpty(checkEditorEmpty(editorRef.current, bbcode));
-    updateActiveFormats();
+    const empty = checkEditorEmpty(editorRef.current, bbcode);
+    if (empty) {
+      // Полное стирание текста: убираем остаточные пустые теги (<b><br></b> и т.п.)
+      // и сбрасываем залипшие инлайн-форматы браузера (bold/italic/strikeThrough).
+      if (editorRef.current.innerHTML !== '') {
+        editorRef.current.innerHTML = '';
+      }
+      for (const cmd of ['bold', 'italic', 'strikeThrough'] as const) {
+        try {
+          if (document.queryCommandState(cmd)) {
+            document.execCommand(cmd, false);
+          }
+        } catch {
+          // ignore
+        }
+      }
+      onChange('');
+      setIsEmpty(true);
+      setActiveFormats({
+        bold: false, italic: false, strikeThrough: false, link: false,
+        h1: false, h2: false, h3: false, ul: false, ol: false, quote: false, spoiler: false, fn: false,
+      });
+    } else {
+      onChange(bbcode);
+      setIsEmpty(false);
+      updateActiveFormats();
+    }
 
     setTimeout(() => {
       isUpdatingRef.current = false;

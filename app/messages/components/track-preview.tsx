@@ -98,7 +98,7 @@ export default function TrackPreview({ trackId, onLoadSuccess, className }: Trac
 
   if (loading) {
     return (
-      <div className={cn("w-[300px] max-w-full rounded-3xl bg-zinc-900/40 border border-zinc-700/30 hover:bg-zinc-800/40 duration-300 flex items-center gap-3 shadow", className)}>
+      <div className={cn("w-[300px] max-w-full rounded-3xl bg-zinc-900 border border-zinc-600/30 hover:bg-zinc-800 duration-300 flex items-center gap-3 shadow", className)}>
         <div className="w-12 h-12 rounded-3xl bg-zinc-800 shrink-0" />
         <div className="flex flex-col gap-1 w-full">
           <div className="w-24 h-4 rounded bg-zinc-800" />
@@ -112,7 +112,7 @@ export default function TrackPreview({ trackId, onLoadSuccess, className }: Trac
   if (!track) return null;
 
   return (
-    <div className={cn("relative w-[300px] max-w-full rounded-3xl bg-zinc-900/40 border border-zinc-700/30 hover:bg-zinc-800/40 duration-300 flex items-center gap-1.5 shadow", className)}>
+    <div className={cn("relative w-[300px] max-w-full rounded-3xl bg-zinc-900 border border-zinc-600/30 hover:bg-zinc-800 duration-300 flex items-center gap-1.5 shadow", className)}>
       <Link
         href={`/pulse/track/${track.sid}`}
         className="flex flex-1 min-w-0 items-center gap-1.5 after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:outline-purple-400"

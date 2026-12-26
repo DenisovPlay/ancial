@@ -15,6 +15,7 @@ const source = path => readFileSync(new URL(`../../app/components/${path}.tsx`, 
 
 test('comments and replies use post vote spacing without losing their reply action', async () => {
   const dom = new JSDOM('<div id="root"></div>');
+  dom.window.requestAnimationFrame = () => 0;
   const previous = {
     window: globalThis.window, document: globalThis.document,
     IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT, ResizeObserver: globalThis.ResizeObserver,
@@ -26,6 +27,7 @@ test('comments and replies use post vote spacing without losing their reply acti
   const root = createRoot(container);
   const sent = [];
   const replies = [];
+  const availableReplies = 260;
   const noop = () => null;
   const mocks = {
     'next/navigation': { useRouter: () => ({}) },
@@ -34,7 +36,7 @@ test('comments and replies use post vote spacing without losing their reply acti
     '../lib/api-v2': { AncialAPI: { likeComment: async (id, value) => {
       sent.push([id, value]);
       return { liked: false, likes_count: 0, rating: -1, my_vote: value };
-    } } },
+    }, getComments: async (_post, limit, _sort, offset) => Array.from({ length: Math.min(limit, 200, availableReplies - offset) }, (_, index) => ({ ...base, id: index + offset + 2 })) } },
     '../lib/user-blocks': { useIsUserHidden: () => false, useUserBlockAction: () => noop },
     '../lib/cn': { cn: (...classes) => classes.filter(Boolean).join(' ') },
     '../lib/comment-rating': rating,
@@ -58,17 +60,19 @@ test('comments and replies use post vote spacing without losing their reply acti
   new Function('exports', 'require', code)(exports, name => mocks[name] ?? runtime(name));
   const CommentCard = exports.default;
   const props = { deleteLabel: 'Delete', reportLabel: 'Report', replyLabel: 'Reply', onReport: noop, onDelete: noop, onNavigateToUser: noop, onReply: item => replies.push(item.id) };
-  const render = (comment, nested) => act(() => root.render(React.createElement(CommentCard, { ...props, comment, nested })));
+  const render = (comment, nested, reveal) => act(() => root.render(React.createElement(CommentCard, { ...props, comment, nested, reveal })));
   const base = { id: 1, content: '', date: '', likes_count: 0, my_vote: 0, rating: 0, user: { id: 2, name: 'Author', username: 'author', img: '' } };
   try {
-    assert.match(source('posts-renderer'), /className=\{VOTE_SCORE\} id=/);
+    assert.match(source('posts-renderer'), /className=\{cn\(VOTE_SCORE, 'inline-block animate-micro-pop'\)\} id=/);
     for (const nested of [false, true]) {
       await render({ ...base, id: nested ? 2 : 1 }, nested);
       const up = container.querySelector('[aria-label="Повысить рейтинг"]');
       const down = container.querySelector('[aria-label="Понизить рейтинг"]');
       const score = up.nextElementSibling;
       const reply = container.querySelector('[aria-label="Reply"]');
-      assert.equal(score.className, voteLayout.VOTE_SCORE);
+      assert.ok(score.classList.contains('inline-block'));
+      assert.ok(score.classList.contains('animate-micro-pop'));
+      assert.ok(score.classList.contains(voteLayout.VOTE_SCORE));
       assert.equal(score.nextElementSibling, down);
       assert.equal(score.textContent, '0');
       assert.equal(up.parentElement.nextElementSibling, reply);
@@ -82,7 +86,7 @@ test('comments and replies use post vote spacing without losing their reply acti
       }
       await act(() => reply.click());
       await act(async () => down.click());
-      assert.equal(score.textContent, '-1');
+      assert.equal(up.nextElementSibling.textContent, '-1');
     }
     assert.deepEqual(replies, [1, 2]);
     assert.deepEqual(sent, [[1, -1], [2, -1]]);
@@ -91,6 +95,20 @@ test('comments and replies use post vote spacing without losing their reply acti
     assert.equal(unavailable.getAttribute('aria-disabled'), 'true');
     await act(() => unavailable.click());
     assert.equal(sent.length, 2);
+
+    const parent = { ...base, replies_count: availableReplies };
+    await render(parent, false, { rootId: 1, focusId: 35 });
+    const branch = container.querySelector('#comment-replies-1');
+    await render(parent, false, { rootId: 1, focusId: 45 });
+    assert.equal(branch.querySelectorAll('[id^="comment"]').length, 60);
+    const more = () => branch.querySelector('button:has(span.h-px)');
+    assert.ok(more());
+    await render(parent, false, { rootId: 1, focusId: 220 });
+    assert.ok(branch.querySelector('#comment220'));
+    assert.ok(more());
+    await render({ ...parent, replies_count: availableReplies + 1 }, false);
+    assert.ok(branch.querySelector('#comment220'));
+    assert.ok(more());
   } finally {
     await act(() => root.unmount());
     dom.window.close();

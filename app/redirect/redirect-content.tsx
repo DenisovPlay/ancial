@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import { toInternalPath } from '../lib/internal-link';
+import { getTrustedExternalUrl } from '../lib/link-guard-store';
 import AppImage from '../components/app-image';
 import LinkGuardBody from '../components/link-guard-body';
 import BrandLoader from '../components/brand-loader';
@@ -13,14 +14,19 @@ function RedirectContentInner() {
   const searchParams = useSearchParams();
   const rawLink = searchParams.get('link') || searchParams.get('url') || '';
   const { lang } = useAuth();
-  // Ссылка на наш же сайт: проверять нечего — сразу переходим, без этой страницы в истории.
+  // Ссылка на наш же сайт или известный доверенный домен: сразу переходим без экрана проверки.
   const internalPath = toInternalPath(rawLink);
+  const trustedUrl = internalPath ? null : getTrustedExternalUrl(rawLink);
 
   useEffect(() => {
-    if (internalPath) router.replace(internalPath);
-  }, [internalPath, router]);
+    if (internalPath) {
+      router.replace(internalPath);
+    } else if (trustedUrl) {
+      window.location.replace(trustedUrl);
+    }
+  }, [internalPath, router, trustedUrl]);
 
-  if (internalPath) {
+  if (internalPath || trustedUrl) {
     return (
       <div className="flex min-h-[calc(100vh-80px)] w-full items-center justify-center">
         <BrandLoader size="md" />

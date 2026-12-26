@@ -265,14 +265,30 @@ function CreatePostForm() {
     widgets,
   });
   const syncedRef = useRef({ author: selectedAuthorId, payload: initialDraft ? '' : draftPayload });
-  const payloadRef = useRef(draftPayload);
+  const latestDraftRef = useRef({ author: selectedAuthorId, payload: draftPayload, isAuthenticated });
   useEffect(() => {
-    payloadRef.current = draftPayload;
-  });
+    latestDraftRef.current = { author: selectedAuthorId, payload: draftPayload, isAuthenticated };
+  }, [draftPayload, isAuthenticated, selectedAuthorId]);
+
+  const persistDraft = useCallback(() => {
+    const { author, payload, isAuthenticated } = latestDraftRef.current;
+    if (!isAuthenticated || submittedRef.current) return;
+    const synced = syncedRef.current;
+    const authorChanged = synced.author !== author;
+    if (!authorChanged && synced.payload === payload) return;
+    if (authorChanged && synced.payload !== '') saveDraft('post', synced.author, '');
+    // Пустая форма под другим автором не должна стереть его серверный черновик.
+    if (payload !== '' || !authorChanged) saveDraft('post', author, payload);
+    syncedRef.current = { author, payload };
+  }, []);
+
+  // SPA-переход размонтирует редактор раньше отложенного сохранения; сбрасываем последнюю правку.
+  useEffect(() => persistDraft, [persistDraft]);
 
   const applyRemoteDraft = useCallback((authorId: string, payload: string) => {
     const remote = parsePostDraftPayload(payload);
     syncedRef.current = { author: authorId, payload };
+    latestDraftRef.current = { ...latestDraftRef.current, author: authorId, payload };
     setTitle(remote?.title ?? '');
     setContent(remote?.content ?? '');
     setSelectedTopic(topicKey(remote?.topic) ?? '');
@@ -282,12 +298,12 @@ function CreatePostForm() {
 
   // Форма пуста (нет ни записи истории, ни набранного) — подставляем черновик этого автора с сервера.
   useEffect(() => {
-    if (!isAuthenticated || payloadRef.current !== '') return;
+    if (!isAuthenticated || latestDraftRef.current.payload !== '') return;
     let cancelled = false;
     loadDraft('post', selectedAuthorId)
       .then((remote) => {
         // Пока грузили, пользователь мог начать печатать — его текст важнее.
-        if (cancelled || !remote || payloadRef.current !== '') return;
+        if (cancelled || !remote || latestDraftRef.current.payload !== '') return;
         applyRemoteDraft(selectedAuthorId, remote.payload);
       })
       .catch(() => undefined);
@@ -301,24 +317,17 @@ function CreatePostForm() {
     return subscribeDraft('post', selectedAuthorId, (remote) => {
       if (submittedRef.current) return;
       // Есть несинхронизированные правки здесь — они новее по замыслу и уйдут на сервер сами.
-      if (syncedRef.current.author !== selectedAuthorId || payloadRef.current !== syncedRef.current.payload) return;
+      if (syncedRef.current.author !== selectedAuthorId || latestDraftRef.current.payload !== syncedRef.current.payload) return;
       applyRemoteDraft(selectedAuthorId, remote?.payload ?? '');
     });
   }, [applyRemoteDraft, isAuthenticated, selectedAuthorId]);
 
   useEffect(() => {
     if (!isAuthenticated || submittedRef.current) return;
-    const synced = syncedRef.current;
-    const authorChanged = synced.author !== selectedAuthorId;
-    if (!authorChanged && synced.payload === draftPayload) return;
-    const timer = window.setTimeout(() => {
-      if (authorChanged && synced.payload !== '') saveDraft('post', synced.author, '');
-      // Пустую форму под другого автора не сохраняем: это стёрло бы его серверный черновик.
-      if (draftPayload !== '' || (!authorChanged && synced.payload !== '')) saveDraft('post', selectedAuthorId, draftPayload);
-      syncedRef.current = { author: selectedAuthorId, payload: draftPayload };
-    }, 500);
+    if (syncedRef.current.author === selectedAuthorId && syncedRef.current.payload === draftPayload) return;
+    const timer = window.setTimeout(persistDraft, 500);
     return () => window.clearTimeout(timer);
-  }, [draftPayload, isAuthenticated, selectedAuthorId]);
+  }, [draftPayload, isAuthenticated, persistDraft, selectedAuthorId]);
 
   useEffect(() => {
     return () => {

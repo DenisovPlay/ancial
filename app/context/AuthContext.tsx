@@ -397,6 +397,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [publishLangState]);
 
+  useLayoutEffect(() => {
+    document.documentElement.lang = langCode;
+  }, [langCode]);
+
   // Проверяем авторизацию при первой загрузке приложения
   useEffect(() => {
     // Сеттлеры лоадера внутри checkAuth синхронны по отношению к эффекту — источник правды там,

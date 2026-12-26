@@ -22,7 +22,7 @@ import PulsePlayerBoundary from './context/PulsePlayerBoundary';
 import { APPEARANCE_BOOT_SCRIPT } from './lib/appearance';
 import { APP_ROUTE_BOOT_SCRIPT } from './lib/app-route-boot';
 import { IS_NATIVE_APP } from './lib/platform';
-import { DEFAULT_SEO, SITE_CONFIG } from './seo';
+import { DEFAULT_SEO } from './seo';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -30,23 +30,7 @@ const geistSans = Geist({
 });
 
 
-export const metadata: Metadata = {
-  ...DEFAULT_SEO,
-  title: {
-    default: SITE_CONFIG.title,
-    template: `%s | ${SITE_CONFIG.title}`,
-  },
-  openGraph: {
-    ...DEFAULT_SEO.openGraph,
-    title: {
-      default: SITE_CONFIG.title,
-      template: `%s | ${SITE_CONFIG.title}`,
-    },
-  },
-  other: {
-    'google-adsense-account': 'ca-pub-9947484450577422',
-  },
-};
+export const metadata: Metadata = DEFAULT_SEO;
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -79,6 +63,8 @@ export default function RootLayout({
         {IS_NATIVE_APP ? <BootScript code="try{if(/iPhone|iPad/.test(navigator.userAgent)){var d=document.documentElement;d.setAttribute('data-ios-app','');d.style.setProperty('--native-top-inset',Math.max(0,screen.height-innerHeight)+'px')}}catch(e){}" /> : null}
         {/* Своё, без внешних данных: применяет сохранённые на устройстве настройки внешнего вида до первой отрисовки. */}
         <BootScript code={APPEARANCE_BOOT_SCRIPT} />
+        {/* Safari может игнорировать ограничения viewport для жестов. */}
+        <BootScript code="for(const type of ['gesturestart','gesturechange'])document.addEventListener(type,e=>e.preventDefault(),{passive:false});" />
       </head>
       <body className="min-h-full flex flex-col bg-black text-white">
         <AppearanceSync />

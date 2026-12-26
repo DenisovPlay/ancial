@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { useAuth } from '../context/AuthContext';
 import { getCountryName } from '../lib/countries';
-import { formatBirthday, interestIcon, interestLabel, languageLabel, type ProfileInfo } from '../lib/profile-fields';
+import { formatBirthday, formatCalendarDate, interestIcon, interestLabel, languageLabel, type ProfileInfo } from '../lib/profile-fields';
 import { cn } from '../lib/cn';
 import Modal from './modal';
 import Icon from './svg-icon';
@@ -28,21 +28,23 @@ export default function ProfileInfoChips({ info, className }: { info?: ProfileIn
   const languages = (info.languages ?? []).map((code) => languageLabel(code, lang)).join(', ');
   const interests = info.interests ?? [];
   const birthday = info.birthday ? formatBirthday(info.birthday, lang) : '';
+  const registeredAt = formatCalendarDate(info.registered_at, lang);
   const hasMain = Boolean(birthday || location || info.work);
-  const hasMore = Boolean(languages || interests.length);
+  const hasMore = Boolean(languages || interests.length || registeredAt);
   if (!hasMain && !hasMore) return null;
 
-  const rows: Array<{ icon: string; label: string; value: string; accent?: boolean }> = [
+  const rows: Array<{ icon: string; label: string; value: string; accent?: boolean; modalOnly?: boolean }> = [
     birthday ? { icon: 'IC-cake', label: lang?.birthday || 'День рождения', value: birthday, accent: info.birthday?.is_today } : null,
     location ? { icon: 'IC-location', label: lang?.profile_location || 'Город и страна', value: location } : null,
     info.work ? { icon: 'IC-briefcase', label: lang?.work_study || 'Работа / учёба', value: info.work } : null,
-    languages ? { icon: 'IC-globe', label: lang?.languages || 'Языки', value: languages } : null,
-  ].filter((row): row is { icon: string; label: string; value: string; accent?: boolean } => row !== null);
+    languages ? { icon: 'IC-globe', label: lang?.languages || 'Языки', value: languages, modalOnly: true } : null,
+    registeredAt ? { icon: 'IC-clock', label: lang?.profile_registered_at || 'Дата регистрации', value: registeredAt, modalOnly: true } : null,
+  ].filter((row) => row !== null);
 
   return (
     <>
       <div className={cn('flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-zinc-400 md:text-sm', className)}>
-        {rows.filter((row) => row.icon !== 'IC-globe').map((row) => (
+        {rows.filter((row) => !row.modalOnly).map((row) => (
           <span key={row.icon} className={cn('flex min-w-0 items-center gap-1 whitespace-nowrap', row.accent && 'text-purple-300')}>
             <Icon name={row.icon} className={cn('h-4 w-4 shrink-0', row.accent ? 'fill-purple-300' : 'fill-zinc-500')} />
             <span className="truncate">{row.value}</span>

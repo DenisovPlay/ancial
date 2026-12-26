@@ -1,7 +1,7 @@
 "use client";
 
 import ZippyEmptyState from '../components/zippy-empty-state';
-import React, { memo, useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import React, { memo, useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
@@ -19,6 +19,7 @@ import { SectionListHeader } from '../components/section-list-header';
 import CountrySelect from '../components/country-select';
 import PillsInput from '../components/pills-input';
 import SelectDropdown from '../components/select-dropdown';
+import ErrorState from '../components/error-state';
 
 /** Фильтры поиска людей — живут в URL (/friends?gender=female&age_from=18…). */
 const FILTER_KEYS = ['interest', 'gender', 'age_from', 'age_to', 'country', 'city', 'lang'] as const;
@@ -382,11 +383,13 @@ function FriendsContent() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [suggestions, setSuggestions] = useState<Friend[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+  const [friendsError, setFriendsError] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const friendsRequestRef = useRef(0);
+  const searchQuery = searchParams.get('q') || '';
   // Фильтр «люди с интересом» (из URL: /friends?interest=music) — работает и вместе с поиском по имени.
-  const filtersKey = FILTER_KEYS.map((key) => searchParams.get(key) || '').join('|');
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const filters = useMemo(() => readFilters(new URLSearchParams(searchParams.toString())), [filtersKey]);
+  const filtersKey = new URLSearchParams(FILTER_KEYS.map((key) => [key, searchParams.get(key) || ''])).toString();
+  const filters = useMemo(() => readFilters(new URLSearchParams(filtersKey)), [filtersKey]);
   const activeFilters = FILTER_KEYS.filter((key) => filters[key]).length;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const isSearch = Boolean(searchQuery || activeFilters > 0);
@@ -419,7 +422,6 @@ function FriendsContent() {
   // Обновляем query в роутере при сабмите
   const handleSearch = useCallback((nextQuery: string) => {
     router.push(friendsUrl(nextQuery, filters));
-    setSearchQuery(nextQuery);
   }, [router, filters]);
 
   const handleResetSearch = useCallback(() => {
@@ -430,51 +432,39 @@ function FriendsContent() {
     setFiltersOpen(true);
   }, []);
 
-  // Синхронизируем стейт если сменился URL
-  useEffect(() => {
-    const q = searchParams.get('q') || '';
-    // URL → стейт: источник правды здесь, синхронного сеттлера без каскада нет.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSearchQuery(q);
-  }, [searchParams]);
-
   const fetchFriends = useCallback(async () => {
+    const requestId = ++friendsRequestRef.current;
+    const cached = isSearch ? null : cache.get<Friend[]>('friends_cache', { category: 'friends', subcategory: 'list' });
+    setFriendsError(false);
+    setIsLoading(!cached);
+    if (cached) setFriends(cached);
     try {
-      if (!isSearch) {
-        const parsed = cache.get<Friend[]>('friends_cache', { category: 'friends', subcategory: 'list' });
-        if (parsed) {
-          setFriends(parsed);
-          setIsLoading(false);
-        } else {
-          setIsLoading(true);
-        }
-      } else {
-        setIsLoading(true);
-      }
-
       const response = await AncialAPI.socialAction<Friend[] | { friends?: Friend[]; data?: Friend[] }>('friends', searchQuery, filters);
+      if (requestId !== friendsRequestRef.current) return;
       const fetchedFriends = Array.isArray(response) ? response : (response?.friends || response?.data || []);
 
       setFriends(fetchedFriends);
 
-      if (!isSearch && fetchedFriends.length > 0) {
+      if (!isSearch) {
         cache.set('friends_cache', fetchedFriends, { category: 'friends', subcategory: 'list' });
       }
 
     } catch (error) {
-      console.error('Error fetching friends:', error);
+      if (requestId === friendsRequestRef.current) {
+        console.error('Error fetching friends:', error);
+        if (!cached) setFriendsError(true);
+      }
     } finally {
-      setIsLoading(false);
+      if (requestId === friendsRequestRef.current) setIsLoading(false);
     }
   }, [searchQuery, filters, isSearch]);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      // Легаси mount-загрузка друзей: сеттлеры внутри после await.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      fetchFriends();
-    }
-  }, [isAuthenticated, fetchFriends]);
+    if (!isAuthenticated) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- загрузка по URL или после изменения списка
+    void fetchFriends();
+    return () => { friendsRequestRef.current += 1; };
+  }, [isAuthenticated, fetchFriends, refresh]);
 
   // «Возможно, знакомы» грузим при первом открытии вкладки.
   useEffect(() => {
@@ -511,7 +501,7 @@ function FriendsContent() {
   const handleAction = async (action: 'add' | 'delete', id: string) => {
     try {
       await AncialAPI.friendAction<{ message?: string }>(action, id);
-      void fetchFriends();
+      setRefresh((value) => value + 1);
     } catch (e) {
       console.error(e);
     }
@@ -522,7 +512,7 @@ function FriendsContent() {
       const response = await AncialAPI.friendAction<{ message?: string }>('add', String(friend.id));
       setSuggestions((current) => (current ?? []).filter((item) => item.id !== friend.id));
       showNote({ content: getApiMessage(response?.message, lang, lang?.friends_request_sent || 'Заявка отправлена'), type: 'success', time: 3 });
-      void fetchFriends();
+      setRefresh((value) => value + 1);
     } catch (e) {
       console.error(e);
       showNote({ content: getApiMessage(e instanceof Error ? e.message : null, lang, lang?.errorhappend || 'Произошла ошибка'), type: 'error', time: 5 });
@@ -585,7 +575,7 @@ function FriendsContent() {
 
 
       {/* Друзья в сети — над вкладками и на любой вкладке (в поиске не нужны) */}
-      {!isSearch && !isLoading && onlineFriends.length > 0 ? (
+      {!isSearch && !isLoading && !friendsError && onlineFriends.length > 0 ? (
         <div className="w-full max-w-3xl pb-3">
           <OnlineNow friends={onlineFriends} presences={presences} />
         </div>
@@ -615,7 +605,9 @@ function FriendsContent() {
 
       <div className="flex w-full max-w-3xl flex-col gap-3">
         <div className="flex flex-col overflow-hidden border border-transparent md:border-zinc-600/30 md:bg-zinc-900 md:rounded-3xl md:shadow w-full transition-[background-color,border-color,border-radius,box-shadow] ease-[ease] duration-300">
-          {isSearch ? (
+          {friendsError && (isSearch || tab !== 'suggestions') ? (
+            <ErrorState variant="inline" onRetry={() => void fetchFriends()} />
+          ) : isSearch ? (
             isLoading ? <ListSkeleton /> : friends.length === 0 ? (
               <EmptyBlock title={lang?.nofriends} description={lang?.nosfriendsdesc} />
             ) : renderPeople(friends, (friend) => (

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { createPageMetadata, decodeHtmlEntities } from '../../../seo';
+import { createPageMetadata, decodeHtmlEntities, resolveShareImage } from '../../../seo';
 import PulseTrackContent from './track-content';
 import { httpsGetJson } from '../../../lib/https-get';
 import { API_BASE } from '../../../config';
@@ -40,7 +40,9 @@ export async function generateMetadata({ params }: PulseTrackPageProps): Promise
         };
       };
     }
-    const data = await httpsGetJson<TrackSeoResponse>(`${API_BASE}/api/V2/pulse/GetTrack.php?id=${id}`);
+    const url = new URL('/api/V2/pulse/GetTrack.php', API_BASE);
+    url.searchParams.set('id', id);
+    const data = await httpsGetJson<TrackSeoResponse>(url);
     if (data?.success && data?.data?.track) {
       const track = data.data.track;
       const trackTitle = decodeHtmlEntities(track.name) || 'Неизвестный трек';
@@ -51,11 +53,7 @@ export async function generateMetadata({ params }: PulseTrackPageProps): Promise
 
       const artworkArray = Array.isArray(track.artwork) ? track.artwork : [];
       const cover = artworkArray.find((item) => item?.src);
-      const src = cover?.src || track.img;
-
-      if (src && typeof src === 'string') {
-        ogImage = src.startsWith('http') ? src : `${API_BASE}${src}`;
-      }
+      ogImage = resolveShareImage(cover?.src, API_BASE) ?? resolveShareImage(track.img, API_BASE);
     }
   } catch (e) {
     console.error('Pulse SEO Track generateMetadata fetch error:', e);

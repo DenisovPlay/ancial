@@ -49,3 +49,10 @@ test('formatRelativeTime formats relative time with localized keys', () => {
   assert.equal(formatRelativeTime(threeDaysAgo, mockRuLang), '3 дн назад');
   assert.equal(formatRelativeTime(threeDaysAgo, mockEnLang), '3 d ago');
 });
+
+test('formatRelativeTime switches to years after 365 days', () => {
+  const now = Date.now();
+  const at = days => new Date(now - days * 86_400_000);
+  assert.equal(formatRelativeTime(at(362)), '12 мес назад');
+  assert.equal(formatRelativeTime(at(365)), '1 г назад');
+});

@@ -77,7 +77,7 @@ export function formatRelativeTime(
   }
 
   const diffMonths = Math.floor(diffDays / 30);
-  if (diffMonths < 12) {
+  if (diffDays < 365) {
     const unit = lang?.m_short || lang?.m || 'мес';
     const ago = lang?.ago || 'назад';
     return `${diffMonths} ${unit} ${ago}`.trim();

@@ -227,14 +227,14 @@ function parseMathTokens(tokens: Token[]): number | null {
   }
 
   function parseTerm(): number | null {
-    let left = parsePower();
+    let left = parseUnary();
     if (left === null) return null;
 
     while (true) {
       const tok = peek();
       if (!tok || tok.type !== 'op' || (tok.value !== '*' && tok.value !== '/')) break;
       consume();
-      const right = parsePower();
+      const right = parseUnary();
       if (right === null) return null;
       if (tok.value === '/') {
         if (right === 0) return null;
@@ -247,12 +247,12 @@ function parseMathTokens(tokens: Token[]): number | null {
   }
 
   function parsePower(): number | null {
-    const base = parseUnary();
+    const base = parsePostfix();
     if (base === null) return null;
     const tok = peek();
     if (tok && tok.type === 'op' && tok.value === '^') {
       consume();
-      const exp = parsePower();
+      const exp = parseUnary();
       if (exp === null) return null;
       return Math.pow(base, exp);
     }
@@ -267,7 +267,7 @@ function parseMathTokens(tokens: Token[]): number | null {
       if (inner === null) return null;
       return tok.value === '-' ? -inner : inner;
     }
-    return parsePostfix();
+    return parsePower();
   }
 
   function parsePostfix(): number | null {

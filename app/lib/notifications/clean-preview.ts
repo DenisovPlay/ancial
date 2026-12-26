@@ -1,4 +1,4 @@
-import { decodeHtmlEntities } from '../../seo';
+import { decodeHtmlEntities } from '../../seo.ts';
 
 /**
  * Превью поста/комментария в уведомлении — только текст. Зеркало notify_clean_preview() на бэкенде:

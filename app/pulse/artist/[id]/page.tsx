@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { createPageMetadata, decodeHtmlEntities } from '../../../seo';
+import { createPageMetadata, decodeHtmlEntities, resolveShareImage } from '../../../seo';
 import PulseArtistContent from './artist-content';
 import { httpsGetJson } from '../../../lib/https-get';
 import { API_BASE } from '../../../config';
@@ -35,7 +35,9 @@ export async function generateMetadata({ params }: PulseArtistPageProps): Promis
         artist?: { name?: string; desk?: string; img?: string };
       };
     }
-    const data = await httpsGetJson<ArtistSeoResponse>(`${API_BASE}/api/V2/pulse/GetArtist.php?id=${id}`);
+    const url = new URL('/api/V2/pulse/GetArtist.php', API_BASE);
+    url.searchParams.set('id', id);
+    const data = await httpsGetJson<ArtistSeoResponse>(url);
     if (data?.success && data?.data?.artist) {
       const artist = data.data.artist;
       const artistName = decodeHtmlEntities(artist.name) || 'Артист Pulse';
@@ -43,10 +45,7 @@ export async function generateMetadata({ params }: PulseArtistPageProps): Promis
       title = artistName;
       description = decodeHtmlEntities(artist.desk) || `Слушайте треки и плейлисты исполнителя ${artistName} в Zypo Pulse.`;
 
-      const src = artist.img;
-      if (src && typeof src === 'string') {
-        ogImage = src.startsWith('http') ? src : `${API_BASE}${src}`;
-      }
+      ogImage = resolveShareImage(artist.img, API_BASE);
     }
   } catch (e) {
     console.error('Pulse SEO Artist generateMetadata fetch error:', e);

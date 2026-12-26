@@ -1142,7 +1142,11 @@ export default function MessagesContent() {
   const seekToMessage = async (replyToId: string | number) => {
     if (scrollToLoadedMessage(replyToId)) return;
 
-    if (!currentDialogIdRef.current || loadingOlder) return;
+    if (!currentDialogIdRef.current) return;
+    if (loadingOlder) {
+      showNote({ content: lang?.chat_source_message_wait || 'История чата загружается. Повторите переход через несколько секунд', type: 'info', time: 5 });
+      return;
+    }
 
     setLoadingOlder(true);
     let found = false;
@@ -1182,6 +1186,7 @@ export default function MessagesContent() {
         found = true;
         break;
       }
+      if (currentEarliestId <= Number(replyToId)) break;
     }
 
     if (currentMessages.length > messages.length) {
@@ -1212,6 +1217,8 @@ export default function MessagesContent() {
       setTimeout(() => {
         if (session === dialogSessionRef.current) scrollToLoadedMessage(replyToId);
       }, 100);
+    } else if (session === dialogSessionRef.current) {
+      showNote({ content: lang?.chat_source_message_not_found || 'Не удалось найти сообщение в истории чата', type: 'info', time: 5 });
     }
     } catch (error) {
       if (session !== dialogSessionRef.current) return;

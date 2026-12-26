@@ -24,6 +24,7 @@ import { useNotification } from '../../../context/NotificationContext';
 import { useCopyToClipboard } from '../../../hooks/use-copy-to-clipboard';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
+import { cache } from '../../../lib/cache';
 import { applyBookmarkResult } from '../../../lib/post-bookmark';
 import { applyVoteResult } from '../../../lib/post-vote';
 import FeedPostSkeleton from '../../feed-post-skeleton';
@@ -77,6 +78,9 @@ function getPostDocumentTitle(post: PostData | null, lang: Record<string, string
 // Removed local api helpers
 
 
+const SINGLE_POST_CACHE_TTL = 10 * 60 * 1000;
+const singlePostCacheKey = (id: Id) => `single_post_v1:${String(id)}`;
+
 export default function SinglePostContent({ postId }: { postId: string }) {
   const router = useRouter();
   const { lang, isAuthenticated, user } = useAuth();
@@ -85,18 +89,22 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   const commentInputRef = useRef<HTMLTextAreaElement | null>(null);
   const commentsSectionRef = useRef<HTMLDivElement | null>(null);
 
-  const [post, setPost] = useState<PostData | null>(null);
+  const [post, setPost] = useState<PostData | null>(
+    () => cache.get<PostData>(singlePostCacheKey(postId), { category: 'feed', subcategory: 'posts', allowStale: true }),
+  );
   // Живой рейтинг и число комментариев (как в ленте): пост — список из одного элемента.
   const realtimePosts = useMemo(() => (post ? [post] : []), [post]);
   const setRealtimePosts = useCallback((action: SetStateAction<PostData[]>) => {
     setPost((current) => {
       if (!current) return current;
       const next = typeof action === 'function' ? action([current]) : action;
-      return next[0] ?? current;
+      const updated = next[0] ?? current;
+      cache.set(singlePostCacheKey(updated.id), updated, { category: 'feed', subcategory: 'posts', ttl: SINGLE_POST_CACHE_TTL });
+      return updated;
     });
   }, []);
   usePostsRealtime(realtimePosts, setRealtimePosts);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => post === null);
   const [error, setError] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [shareUrl, setShareUrl] = useState('');
@@ -209,11 +217,22 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    const key = singlePostCacheKey(postId);
+    const cached = cache.get<PostData>(key, { category: 'feed', subcategory: 'posts', allowStale: true });
+
+    // Комментарии грузим параллельно с постом — без последовательного waterfall.
+    void loadComments(postId);
 
     void Promise.resolve()
       .then(() => {
         if (signal.aborted) return;
-        setLoading(true);
+        if (cached) {
+          setPost(cached);
+          setLoading(false);
+        } else {
+          setPost(null);
+          setLoading(true);
+        }
         setError(null);
         return AncialAPI.getPost<PostData>(postId, { signal });
       })
@@ -222,14 +241,20 @@ export default function SinglePostContent({ postId }: { postId: string }) {
 
         if (data) {
           setPost(data);
-          return loadComments(data.id);
+          cache.set(key, data, { category: 'feed', subcategory: 'posts', ttl: SINGLE_POST_CACHE_TTL });
+          return;
         }
+        cache.remove(key, { category: 'feed', subcategory: 'posts' });
+        setPost(null);
         setError(strings.postnotfound);
       })
       .catch((nextError: unknown) => {
         if (signal.aborted) return;
         console.error('Error loading post:', nextError);
-        setError(strings.somethingwrong);
+        // Офлайн или временный сбой: если пост уже показан из кэша — не затираем его экраном ошибки.
+        if (!cached) {
+          setError(strings.somethingwrong);
+        }
       })
       .finally(() => {
         if (!signal.aborted) setLoading(false);
@@ -238,7 +263,12 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   }, [loadComments, postId, strings.postnotfound, strings.somethingwrong]);
 
   const updatePost = (updater: (currentPost: PostData) => PostData) => {
-    setPost((currentPost) => (currentPost ? updater(currentPost) : currentPost));
+    setPost((currentPost) => {
+      if (!currentPost) return currentPost;
+      const next = updater(currentPost);
+      cache.set(singlePostCacheKey(next.id), next, { category: 'feed', subcategory: 'posts', ttl: SINGLE_POST_CACHE_TTL });
+      return next;
+    });
   };
 
   const handleBookmark = async (targetPost: PostData, nextValue: boolean) => {
@@ -461,6 +491,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
         time: 5,
       });
 
+      cache.remove(singlePostCacheKey(currentTarget.id), { category: 'feed', subcategory: 'posts' });
       clearFeedSnapshots();
       router.push('/feed');
     } catch (nextError) {

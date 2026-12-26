@@ -1,7 +1,7 @@
 'use client';
 
 import ZippyEmptyState from '../components/zippy-empty-state';
-import React, { memo, useState, useEffect, useCallback, Suspense } from 'react';
+import React, { memo, useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -78,16 +78,20 @@ const GroupsSearchHeader = memo(function GroupsSearchHeader({
 
 const CreateGroupModal = memo(function CreateGroupModal({
   createLabel,
+  descExample,
   descPlaceholder,
   isOpen,
+  nameExample,
   namePlaceholder,
   onClose,
   onSubmit,
   title,
 }: {
   createLabel: string;
+  descExample: string;
   descPlaceholder: string;
   isOpen: boolean;
+  nameExample: string;
   namePlaceholder: string;
   onClose: () => void;
   onSubmit: (grTitle: string, grDesc: string) => Promise<boolean>;
@@ -114,29 +118,48 @@ const CreateGroupModal = memo(function CreateGroupModal({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <input
-          value={grTitle}
-          onChange={(e) => setGrTitle(e.target.value)}
-          type="text"
-          disabled={submitting}
-          placeholder={namePlaceholder}
-          className="bg-zinc-800 px-3 text-zinc-100 placeholder-zinc-500 rounded-full h-12 outline-none border border-zinc-600/30 focus:border-zinc-500 transition-colors disabled:opacity-60"
-          required
-        />
-        <input
-          value={grDesc}
-          onChange={(e) => setGrDesc(e.target.value)}
-          type="text"
-          disabled={submitting}
-          placeholder={descPlaceholder}
-          className="bg-zinc-800 px-3 text-zinc-100 placeholder-zinc-500 rounded-full h-12 outline-none border border-zinc-600/30 focus:border-zinc-500 transition-colors disabled:opacity-60"
-          required
-        />
+      <form onSubmit={handleSubmit} className="-mt-2 flex flex-col gap-0.5">
+        <div className="flex w-full flex-col">
+          <label htmlFor="create-group-title" className="relative z-20 pl-4 text-zinc-400">
+            {namePlaceholder}
+          </label>
+          <div className="relative z-10 -mt-3 flex h-12 w-full rounded-full border border-zinc-600/30 bg-zinc-800/90 p-1">
+            <input
+              id="create-group-title"
+              value={grTitle}
+              onChange={(e) => setGrTitle(e.target.value)}
+              type="text"
+              maxLength={80}
+              disabled={submitting}
+              autoComplete="off"
+              placeholder={nameExample}
+              className="w-full bg-transparent px-3 text-white placeholder-zinc-500 focus:border-0 focus:outline-0 focus:ring-0 disabled:opacity-60"
+              required
+            />
+          </div>
+        </div>
+        <div className="flex w-full flex-col">
+          <label htmlFor="create-group-desc" className="relative z-20 pl-4 text-zinc-400">
+            {descPlaceholder}
+          </label>
+          <div className="relative z-10 -mt-3 flex w-full rounded-3xl border border-zinc-600/30 bg-zinc-800/90 p-1">
+            <textarea
+              id="create-group-desc"
+              value={grDesc}
+              onChange={(e) => setGrDesc(e.target.value)}
+              rows={3}
+              maxLength={1000}
+              disabled={submitting}
+              placeholder={descExample}
+              className="w-full resize-none bg-transparent px-3 py-2 text-white placeholder-zinc-500 focus:border-0 focus:outline-0 focus:ring-0 disabled:opacity-60"
+              required
+            />
+          </div>
+        </div>
         <button
           type="submit"
           disabled={submitting}
-          className="cursor-pointer w-full rounded-full flex items-center justify-center gap-2 bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform,opacity] ease-[ease] duration-300 active:scale-95 px-4 py-2 text-white font-medium h-12 border border-zinc-600/30 disabled:opacity-60 disabled:cursor-not-allowed"
+          className="mt-3 cursor-pointer w-full rounded-full flex items-center justify-center gap-2 bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform,opacity] ease-[ease] duration-300 active:scale-95 px-4 py-2 text-white font-medium h-12 border border-zinc-600/30 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {submitting ? <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-white" /> : createLabel}
         </button>
@@ -178,8 +201,10 @@ function GroupsContent() {
 
   const [groups, setGroups] = useState<Group[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const groupsRequestRef = useRef(0);
   const [isSearch, setIsSearch] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [refresh, setRefresh] = useState(0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -189,7 +214,8 @@ function GroupsContent() {
     }
   }, [authLoading, isAuthenticated, router]);
 
-  const loadGroups = async (searchQuery: string) => {
+  const loadGroups = useCallback(async (searchQuery: string) => {
+    const requestId = ++groupsRequestRef.current;
     let hasCached = false;
     try {
       if (!searchQuery) {
@@ -209,32 +235,31 @@ function GroupsContent() {
       setErrorMsg('');
 
       const response = await AncialAPI.socialAction<Group[] | { groups?: Group[]; isSearch?: boolean }>('groups', searchQuery);
+      if (requestId !== groupsRequestRef.current) return;
       const fetchedGroups = Array.isArray(response) ? response : (response?.groups || []);
 
       setGroups(fetchedGroups);
       setIsSearch(Array.isArray(response) ? !!searchQuery : (response?.isSearch ?? !!searchQuery));
 
-      if (!searchQuery && fetchedGroups.length > 0) {
+      if (!searchQuery) {
         cache.set('groups_cache', fetchedGroups, { category: 'groups', subcategory: 'list' });
       }
     } catch (error) {
-      console.error('Ошибка при загрузке сообществ:', error);
-      if (!hasCached) {
-        setErrorMsg(lang?.loading_error || 'Ошибка загрузки');
+      if (requestId === groupsRequestRef.current) {
+        console.error('Ошибка при загрузке сообществ:', error);
+        if (!hasCached) setErrorMsg(lang?.loading_error || 'Ошибка загрузки');
       }
     } finally {
-      setIsLoading(false);
+      if (requestId === groupsRequestRef.current) setIsLoading(false);
     }
-  };
+  }, [lang?.loading_error]);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      // Легаси mount-загрузка: сеттлеры внутри loadGroups после await.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      loadGroups(qQuery);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-загрузка: повторный запуск при пересоздании loadGroups недопустим
-  }, [qQuery, isAuthenticated]);
+    if (!isAuthenticated) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- загрузка по URL или после создания сообщества
+    void loadGroups(qQuery);
+    return () => { groupsRequestRef.current += 1; };
+  }, [isAuthenticated, loadGroups, qQuery, refresh]);
 
   const handleSearch = useCallback((nextQuery: string) => {
     router.push(`?q=${encodeURIComponent(nextQuery)}`);
@@ -260,7 +285,7 @@ function GroupsContent() {
       showNote({ content: msg, type: 'success', time: 5 });
 
       setIsModalOpen(false);
-      void loadGroups(qQuery);
+      setRefresh((value) => value + 1);
       return true;
     } catch (error) {
       console.error('Ошибка создания сообщества:', error);
@@ -268,8 +293,7 @@ function GroupsContent() {
       showNote({ content: getApiMessage(rawMsg, lang, lang?.errorhappend || 'Произошла ошибка'), type: 'error', time: 5 });
       return false;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- loadGroups пересоздаётся на рендере
-  }, [lang, qQuery, showNote]);
+  }, [lang, showNote]);
 
   if (authLoading || (!isAuthenticated && !authLoading)) {
     // Загрузка авторизации: индикатор по центру страницы.
@@ -324,7 +348,9 @@ function GroupsContent() {
         onSubmit={handleCreateGroup}
         title={lang?.new_group || 'Новое сообщество'}
         namePlaceholder={lang?.group_name || 'Название сообщества'}
+        nameExample={lang?.group_name_example || 'Например, Любители кофе'}
         descPlaceholder={lang?.description || 'Описание'}
+        descExample={lang?.group_desc_example || 'Расскажите, о чём ваше сообщество...'}
         createLabel={lang?.create || 'Создать'}
       />
     </div>

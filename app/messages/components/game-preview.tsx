@@ -62,20 +62,26 @@ export default function GamePreview({ gameId, onAvailabilityChange }: {
         href={href}
         prefetch={false}
         aria-label={`${detailsLabel}: ${preview.name}`}
-        className="group flex w-72 max-w-full cursor-pointer flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-zinc-200 transition-[background-color,outline-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95 focus-visible:outline-2 focus-visible:outline-purple-400"
+        className="group flex w-72 max-w-full cursor-pointer items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3 text-zinc-200 transition-[background-color,outline-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95 focus-visible:outline-2 focus-visible:outline-purple-400"
       >
-        <div className="flex min-w-0 items-center gap-3">
-          {cover ? (
-            <AppImage src={cover} alt="" width={48} height={48} loading="lazy" className="h-12 w-12 shrink-0 rounded-3xl object-cover" />
-          ) : <Icon name="IC-app-gamepad" className="h-8 w-8 shrink-0 fill-current" />}
-          <div className="flex min-w-0 flex-col">
-            <span className="line-clamp-2 text-sm font-semibold">{preview.name}</span>
-            {preview.desk ? <span className="line-clamp-2 text-xs text-zinc-400">{preview.desk}</span> : null}
-          </div>
+        {cover ? (
+          <AppImage
+            src={cover}
+            alt=""
+            width={64}
+            height={82}
+            loading="lazy"
+            className="aspect-[611/785] w-16 shrink-0 rounded-2xl border border-zinc-600/30 bg-zinc-800 object-cover"
+          />
+        ) : (
+          <span className="flex aspect-[611/785] w-16 shrink-0 items-center justify-center rounded-2xl border border-zinc-600/30 bg-zinc-800 text-zinc-400">
+            <Icon name="IC-app-gamepad" className="h-7 w-7 fill-current" />
+          </span>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="line-clamp-2 text-base font-semibold leading-snug text-white">{preview.name}</span>
+          {preview.desk ? <span className="line-clamp-3 text-xs leading-relaxed text-zinc-400">{preview.desk}</span> : null}
         </div>
-        <span className="inline-flex w-fit items-center justify-center rounded-full border border-zinc-600/30 bg-purple-600 px-4 py-2 text-sm font-semibold text-white transition-[background-color,opacity] ease-[ease] duration-300 group-hover:bg-purple-500">
-          {detailsLabel}
-        </span>
       </Link>
     </div>
   );

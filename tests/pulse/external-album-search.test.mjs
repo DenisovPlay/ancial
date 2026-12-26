@@ -5,12 +5,17 @@ import ts from 'typescript';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 
-test('virtual Yandex albums use the ordinary playlist route and collection ID', () => {
+function loadPlaylistModel() {
   const { outputText } = ts.transpileModule(read('app/pulse/playlist/playlist-model.ts'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext },
   });
   const model = {};
-  new Function('exports', 'require', outputText)(model, () => ({}));
+  new Function('exports', 'require', outputText)(model, () => ({ decodeHtmlEntities: x => x }));
+  return model;
+}
+
+test('virtual Yandex albums use the ordinary playlist route and collection ID', () => {
+  const model = loadPlaylistModel();
   const id = 'ext_album_yandex_123';
   assert.equal(model.normalizePulsePlaylistId(id), id);
   assert.deepEqual(model.getPulsePlaylistTrackParams(id, { type: 1 }), { pid: id });
@@ -23,12 +28,16 @@ test('virtual Yandex albums use the ordinary playlist route and collection ID', 
   assert.equal(model.normalizePulsePlaylistId(42), '42');
 });
 
+test('legacy generated playlists resolve to their canonical built-in IDs', () => {
+  const model = loadPlaylistModel();
+  assert.equal(model.normalizePulsePlaylistId('Top'), '-1');
+  assert.equal(model.normalizePulsePlaylistId('New'), '-2');
+  assert.equal(model.normalizePulsePlaylistId('Your'), '-5');
+  assert.equal(model.isPulsePersonalPlaylist('Your'), true);
+});
+
 test('album captions prefer real descriptions and otherwise use the artist, not generic Pulse', () => {
-  const { outputText } = ts.transpileModule(read('app/pulse/playlist/playlist-model.ts'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ESNext },
-  });
-  const model = {};
-  new Function('exports', 'require', outputText)(model, () => ({ decodeHtmlEntities: x => x }));
+  const model = loadPlaylistModel();
   const caption = model.resolvePulsePlaylistDescription;
   assert.equal(caption({ id: 21, type: 1, desk: '', artist: 'Daft Punk' }), 'Daft Punk');
   assert.equal(caption({ id: 21, type: 1, desk: 'Original soundtrack', artist: 'Daft Punk' }), 'Original soundtrack');

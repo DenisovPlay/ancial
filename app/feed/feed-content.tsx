@@ -36,6 +36,7 @@ import { cn } from '../lib/cn';
 import FeedPostSkeleton from './feed-post-skeleton';
 import Icon from '../components/svg-icon';
 import ErrorState from '../components/error-state';
+import { BookmarkFolderBar, BOOKMARK_FOLDERS_CHANGED } from '../components/bookmark-folders';
 
 const CommentsModal = dynamic(() => import('../components/comments-modal').then((module) => module.CommentsModal), { ssr: false });
 const DeletePostModal = dynamic(() => import('../components/delete-post-modal'), { ssr: false });
@@ -168,6 +169,9 @@ export default function FeedContent() {
   const rawTopic = searchParams.get('topic');
   const showGuestDefault = !authLoading && !isAuthenticated && !rawTopic;
   const topic = rawTopic ? (topicKey(rawTopic) ?? rawTopic) : showGuestDefault ? 'all' : null;
+  const folderParam = topic === 'bookmarked' ? Number(searchParams.get('folder')) : 0;
+  const bookmarkFolder = Number.isSafeInteger(folderParam) && folderParam > 0 ? folderParam : 0;
+  const feedScope = bookmarkFolder ? `bookmarked:${bookmarkFolder}` : topic;
 
   useEffect(() => {
     if (!showGuestDefault) return;
@@ -196,7 +200,7 @@ export default function FeedContent() {
   const currentLastIdRef = useRef<Id>(0);
   const hasMorePagesRef = useRef(true);
   const isBusyRef = useRef(false);
-  const activeTopicRef = useRef<string | null>(topic);
+  const activeTopicRef = useRef<string | null>(feedScope);
 
   const [posts, setPosts] = useState<PostData[]>([]);
   usePostsRealtime(posts, setPosts);
@@ -229,8 +233,8 @@ export default function FeedContent() {
   }, [isInitialLoading, isLoadingMore]);
 
   useEffect(() => {
-    activeTopicRef.current = topic;
-  }, [topic]);
+    activeTopicRef.current = feedScope;
+  }, [feedScope]);
 
   useEffect(() => {
     return () => {
@@ -394,22 +398,38 @@ export default function FeedContent() {
   }, [lang, strings.bookmarks, topic]);
   useFeedHeaderBadge(headerBadge);
 
+  const lastNonBookmarkTopicRef = useRef<string | null>(topic && topic !== 'bookmarked' ? topic : null);
+  useEffect(() => {
+    if (topic !== 'bookmarked') {
+      lastNonBookmarkTopicRef.current = topic;
+    }
+  }, [topic]);
+
   const headerAside = useMemo(() => {
     if (!isAuthenticated) return null;
+    const isBookmarked = topic === 'bookmarked';
     return (
       <button
         type="button"
-        onClick={() => router.push('/feed?topic=bookmarked')}
+        aria-pressed={isBookmarked}
+        onClick={() => {
+          if (isBookmarked) {
+            const prev = lastNonBookmarkTopicRef.current;
+            router.push(prev ? `/feed?topic=${encodeURIComponent(prev)}` : '/feed');
+          } else {
+            router.push('/feed?topic=bookmarked');
+          }
+        }}
         aria-label={strings.bookmarks}
         className={cn(
           'group flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 transition-[background-color,border-color,scale,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95',
-          topic === 'bookmarked'
+          isBookmarked
             ? 'bg-purple-500 hover:bg-purple-600'
             : 'hover:bg-zinc-700/50',
         )}
       >
-        <Icon name="IC-bookmark" className={cn('h-6 w-6 fill-white transition-[fill] duration-300 group-hover:fill-zinc-300', topic === 'bookmarked' && 'hidden')} />
-        <Icon name="IC-bookmark-filled" className={cn('h-6 w-6 fill-white transition-[fill] duration-300 group-hover:fill-zinc-300', topic !== 'bookmarked' && 'hidden')} />
+        <Icon name="IC-bookmark" className={cn('h-6 w-6 fill-white transition-[fill] duration-300 group-hover:fill-zinc-300', isBookmarked && 'hidden')} />
+        <Icon name="IC-bookmark-filled" className={cn('h-6 w-6 fill-white transition-[fill] duration-300 group-hover:fill-zinc-300', !isBookmarked && 'hidden')} />
       </button>
     );
   }, [isAuthenticated, router, strings.bookmarks, topic]);
@@ -464,8 +484,8 @@ export default function FeedContent() {
     const controller = new AbortController();
     abortRef.current = controller;
 
-    const requestedTopic = topic;
-    const cacheKey = getFeedCacheKey(requestedTopic, user?.id, isAuthenticated);
+    const requestedScope = feedScope;
+    const cacheKey = getFeedCacheKey(requestedScope, user?.id, isAuthenticated);
 
     const preserveExisting = !append && Boolean(options?.preserveExisting);
     setErrorMessage('');
@@ -485,14 +505,15 @@ export default function FeedContent() {
 
     try {
       const response = await AncialAPI.getFeed<FeedResponse>(
-        requestedTopic ?? undefined,
+        topic ?? undefined,
         lastId,
         undefined,
         undefined,
-        { signal: controller.signal }
+        { signal: controller.signal },
+        bookmarkFolder || undefined,
       );
 
-      if (controller.signal.aborted || requestedTopic !== activeTopicRef.current) {
+      if (controller.signal.aborted || requestedScope !== activeTopicRef.current) {
         return;
       }
 
@@ -543,7 +564,7 @@ export default function FeedContent() {
         setErrorMessage(strings.somethingwrong);
       }
     } finally {
-      if (!controller.signal.aborted && requestedTopic === activeTopicRef.current) {
+      if (!controller.signal.aborted && requestedScope === activeTopicRef.current) {
         setIsInitialLoading(false);
         setIsLoadingMore(false);
       }
@@ -566,17 +587,17 @@ export default function FeedContent() {
   useEffect(() => {
     if (posts.length === 0) return;
     saveFeedSnapshot(getEntryKey(), {
-      cacheKey: getFeedCacheKey(topic, user?.id, isAuthenticated),
+      cacheKey: getFeedCacheKey(feedScope, user?.id, isAuthenticated),
       currentLastId,
       hasMorePages,
       posts,
     });
-  }, [posts, currentLastId, hasMorePages, topic, user?.id, isAuthenticated]);
+  }, [posts, currentLastId, hasMorePages, feedScope, user?.id, isAuthenticated]);
 
   useEffect(() => {
     if (authLoading) return;
 
-    const cacheKey = getFeedCacheKey(topic, user?.id, isAuthenticated);
+    const cacheKey = getFeedCacheKey(feedScope, user?.id, isAuthenticated);
 
     // «Назад/Вперёд»: лента поднимается из снимка со всеми подгруженными постами, без запроса
     // и без прокрутки вверх — позицию возвращает scroll-restore.
@@ -614,7 +635,14 @@ export default function FeedContent() {
     }
 
     void loadPostsRef.current(0);
-  }, [authLoading, isAuthenticated, topic, user?.id]);
+  }, [authLoading, isAuthenticated, feedScope, user?.id]);
+
+  useEffect(() => {
+    if (topic !== 'bookmarked' || !isAuthenticated) return;
+    const refresh = () => { void loadPostsRef.current(0, false, { preserveExisting: true }); };
+    window.addEventListener(BOOKMARK_FOLDERS_CHANGED, refresh);
+    return () => window.removeEventListener(BOOKMARK_FOLDERS_CHANGED, refresh);
+  }, [isAuthenticated, topic]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -716,7 +744,7 @@ export default function FeedContent() {
   useLoadMoreObserver(loadMoreRef, () => {
     if (!hasMorePagesRef.current || isBusyRef.current) return;
     void loadPostsRef.current(currentLastIdRef.current, true);
-  }, [posts.length, topic]);
+  }, [posts.length, feedScope]);
 
   const handleBookmark = async (post: PostData, nextValue: boolean) => {
     try {
@@ -729,7 +757,10 @@ export default function FeedContent() {
         time: 5,
       });
 
-      setPosts((currentPosts) =>
+      if (topic === 'bookmarked' && response.action === 'removed') {
+        setPosts((current) => current.filter((item) => String(item.id) !== String(post.id)));
+        window.dispatchEvent(new Event(BOOKMARK_FOLDERS_CHANGED));
+      } else setPosts((currentPosts) =>
         currentPosts.map((currentPost) =>
           String(currentPost.id) === String(post.id)
             ? applyBookmarkResult(currentPost, response.action, nextValue)
@@ -926,17 +957,28 @@ export default function FeedContent() {
           className="drag-scroll overflow-x-auto p-3 md:px-0 flex flex-nowrap viewport rounded-b-xl transition-[padding] ease-[ease] duration-300 w-full"
         >
           <div className="flex flex-row flex-nowrap gap-3 flex-shrink-0">
-            {isAuthenticated && (
-              <Link
-                href="/feed/create"
-                className="w-max flex-none lg:flex-grow rounded-full block"
-              >
-                <div className="w-full relative flex rounded-full p-2 shadow border border-purple-500 bg-zinc-900 text-white fill-white hover:bg-zinc-200 hover:text-zinc-800 hover:fill-zinc-800 transition-[background-color,color,fill,scale,transform] ease-[ease] duration-300 cursor-pointer jusitfy-center items-center gap-1.5 active:scale-95">
-                  <Icon name="IC-plus" className="w-8 h-8" />
-                  <span className="text-lg font-bold">{strings.post}</span>
-                </div>
-              </Link>
-            )}
+            {topic === 'bookmarked' && isAuthenticated ? (
+              <BookmarkFolderBar
+                activeId={bookmarkFolder}
+                onSelect={(id) => {
+                  const params = new URLSearchParams({ topic: 'bookmarked' });
+                  if (id) params.set('folder', String(id));
+                  router.push(`/feed?${params}`);
+                }}
+              />
+            ) : (
+              <>
+                {isAuthenticated && (
+                  <Link
+                    href="/feed/create"
+                    className="w-max flex-none lg:flex-grow rounded-full block"
+                  >
+                    <div className="w-full relative flex rounded-full px-3 py-2 shadow border border-purple-500 bg-zinc-900 text-white fill-white hover:bg-purple-600 hover:text-white hover:fill-white transition-[background-color,color,fill,scale,transform] ease-[ease] duration-300 cursor-pointer justify-center items-center gap-1.5 active:scale-95">
+                      <Icon name="IC-plus" className="w-8 h-8" />
+                      <span className="text-lg font-bold">{strings.post}</span>
+                    </div>
+                  </Link>
+                )}
 
             {isAuthenticated && (
               <TopicButton
@@ -1057,6 +1099,8 @@ export default function FeedContent() {
                 <span className="text-lg font-bold">{strings.more}</span>
               </div>
             </div>
+              </>
+            )}
           </div>
         </div>
       </div>

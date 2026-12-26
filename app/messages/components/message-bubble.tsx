@@ -962,8 +962,8 @@ function MessageBubble({
                             onReplyClick(message.reply_to!);
                           }}
                           className={cn(
-                            'flex flex-col text-left cursor-pointer border-l-2 border-purple-400 bg-zinc-900/40 rounded-3xl p-1 px-1.5 text-sm hover:bg-zinc-800/50 max-w-full shadow active:scale-95 duration-300',
-                            !isOwn && isTextMessage && !isStickerOnlyMessage && 'bg-zinc-800/50 hover:bg-zinc-700/50',
+                            'flex flex-col text-left cursor-pointer border-l-2 border-purple-400 bg-zinc-900 rounded-3xl p-1 px-1.5 text-sm hover:bg-zinc-800 max-w-full shadow active:scale-95 duration-300',
+                            !isOwn && isTextMessage && !isStickerOnlyMessage && 'bg-zinc-800 hover:bg-zinc-700',
                           )}
                         >
                           <span className="font-semibold text-purple-300 text-xs">

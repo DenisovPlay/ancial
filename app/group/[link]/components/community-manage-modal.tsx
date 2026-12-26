@@ -28,12 +28,14 @@ import {
 } from '../lib/community-types';
 import { communityErrorText } from '../lib/community-error';
 import { communityAuditActionLabel, formatCommunityAuditDate } from '../lib/community-presentation';
+import type { SocialLink } from '../../../lib/social-links';
 
 type Props = {
   communityId: number;
   communityDescription: string;
   communityLink: string;
   communityName: string;
+  communitySocials?: SocialLink[];
   initialTab?: CommunityManagementTab;
   isOpen: boolean;
   onClose: () => void;
@@ -63,7 +65,7 @@ const VIEW_TITLE_KEYS: Record<Exclude<ManagementView, 'overview'>, string> = {
   edit_role: 'community_edit_role',
 };
 
-export default function CommunityManageModal({ communityDescription, communityId, communityLink, communityName, initialTab = 'community', isOpen, onClose, onCommunitySaved, onStructureChanged, structure, structureFailed }: Props) {
+export default function CommunityManageModal({ communityDescription, communityId, communityLink, communityName, communitySocials = [], initialTab = 'community', isOpen, onClose, onCommunitySaved, onStructureChanged, structure, structureFailed }: Props) {
   const { lang } = useAuth();
   const { showNote } = useNotification();
   const isDesktop = useIsDesktop();
@@ -190,7 +192,15 @@ export default function CommunityManageModal({ communityDescription, communityId
         </div>
       ) : null}
       {resolvedActiveTab === 'community' ? (
-        <CommunitySettingsEditor communityId={communityId} description={communityDescription} link={communityLink} name={communityName} onSaved={onCommunitySaved} />
+        <CommunitySettingsEditor
+          key={`${communityId}:${communityLink}:${communityName}:${communityDescription}:${JSON.stringify(communitySocials)}`}
+          communityId={communityId}
+          description={communityDescription}
+          link={communityLink}
+          name={communityName}
+          socials={communitySocials}
+          onSaved={onCommunitySaved}
+        />
       ) : null}
       {!loading && resolvedActiveTab === 'channels' && structure ? (
         <CommunityChannelEditor communityId={communityId} onChanged={refreshAll} onOpenView={openView} roles={roles?.roles ?? []} structure={structure} view={managementView} />

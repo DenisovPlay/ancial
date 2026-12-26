@@ -1,3 +1,5 @@
 User-agent: *
 Disallow: /cinema/
 Disallow: /cinema
+
+Sitemap: https://zypo.cc/sitemap.xml

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SITE_URL } from './config';
+import { SITE_URL } from './config.ts';
 
 export const SITE_CONFIG = {
   title: 'Zypo',
@@ -9,6 +9,16 @@ export const SITE_CONFIG = {
   locale: 'ru_RU',
   twitter: '@zypo_cc',
 };
+
+export const NO_INDEX: Metadata['robots'] = { index: false, follow: false };
+
+export function resolveShareImage(source: string | null | undefined, base: string): string | undefined {
+  if (!source?.trim()) return undefined;
+  const url = URL.parse(source, base);
+  return url?.protocol === 'https:' || url?.protocol === 'http:' ? url.href : undefined;
+}
+
+const DEFAULT_SHARE_IMAGE = { url: '/img/zypo/logo.webp', width: 1024, height: 1024, alt: SITE_CONFIG.title };
 
 export const DEFAULT_SEO: Metadata = {
   metadataBase: new URL(SITE_CONFIG.url),
@@ -33,21 +43,13 @@ export const DEFAULT_SEO: Metadata = {
   openGraph: {
     type: 'website',
     locale: SITE_CONFIG.locale,
-    url: SITE_CONFIG.url,
     siteName: SITE_CONFIG.title,
     title: {
       default: SITE_CONFIG.title,
       template: `%s | ${SITE_CONFIG.title}`,
     },
     description: SITE_CONFIG.description,
-    images: [
-      {
-        url: '/img/zypo/logo.webp',
-        width: 1024,
-        height: 1024,
-        alt: SITE_CONFIG.title,
-      },
-    ],
+    images: [DEFAULT_SHARE_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
@@ -57,13 +59,10 @@ export const DEFAULT_SEO: Metadata = {
     },
     description: SITE_CONFIG.description,
     creator: SITE_CONFIG.twitter,
+    images: [DEFAULT_SHARE_IMAGE],
   },
   robots: {
-    index: true,
-    follow: true,
     googleBot: {
-      index: true,
-      follow: true,
       'max-video-preview': -1,
       'max-image-preview': 'large',
       'max-snippet': -1,
@@ -90,25 +89,28 @@ export function createPageMetadata(options: {
   twitter?: Metadata['twitter'];
 }): Metadata {
   const { title, description, keywords, canonical, robots, openGraph, twitter } = options;
+  const canonicalUrl = canonical ? new URL(canonical, SITE_CONFIG.url).href : undefined;
 
   return {
     title,
     description: description || SITE_CONFIG.description,
     keywords: keywords || DEFAULT_SEO.keywords,
-    robots: robots || DEFAULT_SEO.robots,
+    ...(robots === undefined ? {} : { robots }),
     openGraph: {
       ...DEFAULT_SEO.openGraph,
+      url: canonicalUrl,
       ...openGraph,
       title,
       description: description || SITE_CONFIG.description,
     },
     twitter: {
       ...DEFAULT_SEO.twitter,
+      images: openGraph?.images ?? DEFAULT_SEO.twitter?.images,
       ...twitter,
       title,
       description: description || SITE_CONFIG.description,
     },
-    alternates: canonical ? { canonical: `${SITE_CONFIG.url}${canonical}` } : undefined,
+    alternates: canonicalUrl ? { canonical: canonicalUrl } : undefined,
   };
 }
 

@@ -7,7 +7,7 @@ import { IS_NATIVE_APP } from './lib/platform';
 import BrandLoader from './components/brand-loader';
 
 export const metadata: Metadata = createPageMetadata({
-  title: 'Zypo - Социальная сеть для общения и развлечений',
+  title: 'Социальная сеть для общения и развлечений',
   description: 'Добро пожаловать в Zypo — социальную сеть с лентой новостей, сообщениями, звонками, музыкой, играми и кошельком.',
   keywords: ['главная', 'лента', 'социальная сеть', 'Ancial'],
   canonical: '/',
