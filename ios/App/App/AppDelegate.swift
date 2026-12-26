@@ -52,6 +52,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                      configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let role = connectingSceneSession.role
+        NSLog("[ZypoTV] configurationForConnecting role=%@", role.rawValue)
         if ZypoExternalDisplayManager.isExternalRole(role) {
             let config = UISceneConfiguration(name: "External Display Configuration",
                                               sessionRole: role)

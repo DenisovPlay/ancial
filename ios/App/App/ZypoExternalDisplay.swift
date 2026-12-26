@@ -182,15 +182,16 @@ final class ZypoExternalDisplayManager {
     @discardableResult
     func attach(scene: UIWindowScene) -> UIWindow {
         if let existing = externalWindow, existing.windowScene === scene {
-            existing.isHidden = false
+            existing.makeKeyAndVisible()
             return existing
         }
+        NSLog("[ZypoTV] attach external scene role=%@ bounds=%@", scene.session.role.rawValue, NSCoder.string(for: scene.screen.bounds))
         let window = UIWindow(windowScene: scene)
         window.frame = scene.screen.bounds
         let vc = ZypoExternalDisplayViewController()
         window.rootViewController = vc
         window.backgroundColor = .black
-        window.isHidden = false
+        window.makeKeyAndVisible()
         self.externalWindow = window
         self.controller = vc
         if let json = lastStateJson {
@@ -251,7 +252,8 @@ final class ZypoExternalDisplayManager {
     }
 }
 
-/// SceneDelegate для внешнего экрана (UIWindowSceneSessionRoleExternalDisplayNonInteractive / ExternalDisplay).
+/// SceneDelegate для внешнего экрана (UIWindowSceneSessionRoleExternalDisplayNonInteractive).
+@objc(ExternalDisplaySceneDelegate)
 class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
