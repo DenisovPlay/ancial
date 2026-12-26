@@ -15,7 +15,7 @@ export default function ProfileQrButton({ login }: { login: string }) {
   const { lang } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [result, setResult] = useState<QrResult | null>(null);
-  const profileUrl = `${SITE_URL}/profile/${encodeURIComponent(login)}`;
+  const profileUrl = `${SITE_URL}/@${encodeURIComponent(login.replace(/^@+/, ''))}`;
   const qr = result?.target === profileUrl ? result : null;
   const label = lang?.profile_qr_title || 'QR-код профиля';
 

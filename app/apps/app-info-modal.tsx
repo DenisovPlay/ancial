@@ -235,7 +235,10 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
         </button>
 
         {/* Драг-индикатор (стандартный хеддер/полоска) для мобильных устройств */}
-        <div className="w-full flex justify-center pt-2 pb-2 sm:hidden cursor-grab active:cursor-grabbing shrink-0">
+        <div
+          data-modal-drag-handle=""
+          className="w-full flex justify-center pt-2 pb-2 sm:hidden cursor-grab active:cursor-grabbing shrink-0 touch-none"
+        >
           <div className="w-12 h-1.5 bg-zinc-700/80 rounded-full" />
         </div>
 
