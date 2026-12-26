@@ -178,13 +178,14 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
       onClose={() => { if (!busy) onClose(); }}
       title={lang?.series_manage || 'Управление серией'}
       closeLabel={lang?.close}
-      bodyClassName="p-3 pt-14 pb-0"
+      headerInFlow
+      bodyClassName="pb-0"
     >
       {failed ? <ErrorState variant="inline" onRetry={() => { setFailed(false); setAttempt((value) => value + 1); }} /> : !editor || !draft ? (
         <div className="flex justify-center py-6"><BrandLoader size="sm" /></div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-0.5 -mt-2">
+          <div className="flex flex-col gap-3">
             {editor.choices.length > 0 ? (
               <SelectDropdown
                 allowEmpty={false}
@@ -315,7 +316,7 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
             </ol>
           ) : null}
 
-          <div className="sticky top-14 z-[20] -mx-3 px-3 pb-2 bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent">
+          <div className="sticky top-0 z-20 -mx-3 bg-zinc-900 px-3 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-gradient-to-b after:from-zinc-900 after:to-transparent">
             <div className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.9] [--glass-sat:2] flex items-center border border-zinc-600/30 rounded-full w-full p-1 h-12 z-[11]">
               <input
                 className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-500 text-sm text-white"
@@ -346,7 +347,7 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
           {candidateFailed ? <ErrorState variant="inline" onRetry={() => { setCandidateFailed(false); setCandidateAttempt((value) => value + 1); }} /> : !candidates ? (
             <div className="flex justify-center py-6"><BrandLoader size="sm" /></div>
           ) : (
-            <div className="flex flex-col gap-3 -mt-3">
+            <div className="flex flex-col gap-3">
               {candidates.posts.filter((candidate) => !draft.chapters.some((chapter) => chapter.id === candidate.id)).map((candidate) => {
                 const { title: postTitle, excerpt: postExcerpt } = cleanChapterParts(candidate);
                 return (

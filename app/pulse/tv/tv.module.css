@@ -60,6 +60,8 @@
 .lyrics :global(.pulse-lyrics-fade) {
   font-size: clamp(2rem, min(4.6vw, 8.2vh), 5.5rem);
   overflow-wrap: anywhere;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
 }
 
 .lyrics :global(.pulse-lyrics-fade) > span:empty {

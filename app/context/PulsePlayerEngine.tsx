@@ -512,7 +512,7 @@ export function PulsePlayerEngine({ publish }: {
     if (!IS_NATIVE_APP || !isFullPlayerActive) return '';
     if (isRadioMode) {
       if (infiniteKind !== 'wave' || !lang?.pulse_wave) return '';
-      const wave = lang.pulse_wave.toLowerCase();
+      const wave = lang.pulse_wave;
       return radioSeedName ? `${wave} · ${radioSeedName}` : wave;
     }
     if (!isPlaylist || playlistId === '0') return '';

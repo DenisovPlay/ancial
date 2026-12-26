@@ -219,11 +219,11 @@ export default function PulseTvContent() {
         <div className={styles.shade} style={{ backgroundColor: tint ? `color-mix(in srgb, ${tint} 24%, transparent)` : 'transparent' }} />
       </div>
 
-      <div className="absolute top-6 left-12 z-20 flex max-w-[42vw] items-center gap-3 lg:left-18">
+      <div className="absolute top-6 left-12 z-20 flex max-w-[36vw] items-center gap-3 lg:left-18">
         <PulseLogo className="h-auto w-[clamp(5rem,9vw,12rem)]" />
         <span
           key={state.sourceLabel}
-          className="motion-safe:animate-opacity-fade-in truncate text-[clamp(1rem,1.8vw,2.25rem)] leading-tight font-semibold tracking-tight text-white/85"
+          className="motion-safe:animate-opacity-fade-in truncate text-[clamp(0.875rem,1.35vw,1.75rem)] leading-none font-medium text-white/85"
         >
           {state.sourceLabel}
         </span>
@@ -232,7 +232,7 @@ export default function PulseTvContent() {
       <AnimatePresence initial={false}>
         <m.div
           key={trackKey}
-          className="absolute inset-x-0 top-12 bottom-0 z-10 flex items-center justify-center gap-12 px-12 py-6 lg:px-18"
+          className="absolute inset-0 z-10 flex items-center justify-center gap-12 px-12 lg:px-18"
           initial={animate ? { opacity: 0, scale: 0.975 } : false}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: animate ? 1.015 : 1, transition: { duration: animate ? 0.3 : 0 } }}
@@ -242,7 +242,7 @@ export default function PulseTvContent() {
             layout={animate}
             layoutDependency={hasLyrics}
             transition={{ layout: { duration: 0.54, ease: [0.32, 0.72, 0, 1] } }}
-            className={cn(styles.album, 'flex shrink-0 flex-col items-center', !hasLyrics && 'text-center')}
+            className={cn(styles.album, 'mt-12 flex shrink-0 flex-col items-center', !hasLyrics && 'text-center')}
             data-lyrics={hasLyrics}
           >
             <div
@@ -260,11 +260,11 @@ export default function PulseTvContent() {
             </div>
 
             <div className={cn('mt-6 flex w-full flex-col', hasLyrics ? 'items-start' : 'items-center')}>
-              <h1 className="w-full truncate text-[clamp(1.5rem,3vw,3.75rem)] leading-tight font-bold tracking-tight text-white">
+              <h1 className="w-full truncate text-[clamp(1.25rem,2vw,2.5rem)] leading-tight font-bold tracking-tight text-white">
                 {state.title || 'Zypo Pulse'}
               </h1>
               {state.artist ? (
-                <p className="w-full truncate text-[clamp(1.25rem,2vw,2.5rem)] leading-tight font-medium text-white/65">
+                <p className="w-full truncate text-[clamp(1rem,1.4vw,1.75rem)] leading-tight font-medium text-white/65">
                   {state.artist}
                 </p>
               ) : null}

@@ -21,6 +21,8 @@ interface ModalProps {
   overlayClassName?: string;
   panelClassName?: string;
   showHeader?: boolean;
+  /** Прокрутка начинается под шапкой, чтобы sticky-элементы могли использовать top-0. */
+  headerInFlow?: boolean;
   unstyled?: boolean;
   closeLabel?: string;
   /** Показывает кружок-шеврон слева от заголовка (для вложенных шагов/табов внутри модалки). */
@@ -72,6 +74,7 @@ export default function Modal({
   overlayClassName,
   panelClassName,
   showHeader = true,
+  headerInFlow = false,
   unstyled = false,
   closeLabel = 'Close',
   onBack,
@@ -383,6 +386,7 @@ export default function Modal({
 
   const hasRenderedTitle = showHeader && Boolean(title);
   const hasRichHeader = titleIcon != null || titleDetails != null;
+  const reserveHeader = headerInFlow || hasRichHeader;
 
   const modalContent = (
     <div 
@@ -436,7 +440,7 @@ export default function Modal({
             className={cn(
               'flex flex-col items-center bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent z-[999]',
               swipeable && 'touch-none',
-              hasRichHeader ? 'relative shrink-0' : 'absolute inset-x-0 top-0',
+              reserveHeader ? 'relative shrink-0' : 'absolute inset-x-0 top-0',
             )}
           >
               {swipeable && (
@@ -489,7 +493,7 @@ export default function Modal({
         <div
           className={cn(
             'overflow-y-auto overflow-x-hidden overscroll-contain',
-            showHeader ? (hasRichHeader ? 'p-3 pt-0' : 'p-3 pt-[64px]') : 'p-0',
+            showHeader ? (reserveHeader ? 'p-3 pt-0' : 'p-3 pt-[64px]') : 'p-0',
             bodyClassName,
           )}
           style={animateHeight && bodyHeight !== null ? {
