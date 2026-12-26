@@ -49,7 +49,6 @@ export interface GlobalWSClient {
   removeDialogListener: (eventName: string, listener: DialogListener) => void;
   clearDialogListeners: () => void;
   reconnect: () => void;
-  isConnected: () => boolean;
   getNetStatus: () => NetStatusState;
   subscribeNetStatus: (listener: NetStatusListener) => () => void;
 }
@@ -683,10 +682,6 @@ export const globalWS: GlobalWSClient = {
 
   reconnect() {
     closeSocket();
-  },
-
-  isConnected() {
-    return Boolean(ws && ws.readyState === WebSocket.OPEN && isAuthed);
   },
 
   getNetStatus() {
