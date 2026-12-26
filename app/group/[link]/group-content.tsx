@@ -1210,7 +1210,6 @@ export default function GroupProfileContent({ link }: { link: string }) {
         comments={comments}
         isLoading={isCommentsLoading}
         isAuthenticated={isAuthenticated}
-        resetKey={activeCommentsPostRef.current?.id}
         replyTo={replyTo}
         onReply={setReplyTo}
         onCancelReply={() => setReplyTo(null)}
