@@ -44,19 +44,21 @@ export default function SearchContent() {
     return searchResults.length === 0;
   });
 
-  // Update URL silently when query changes (debounced, only when q actually differs)
+  // Update URL silently when query changes (без router.replace, чтобы не дёргать рендер и не мешать вводу)
   const syncUrlWithQuery = (newQuery: string) => {
+    if (typeof window === 'undefined') return;
     const trimmed = newQuery.trim();
-    const current = (searchParams.get('q') || '').trim();
-    if (trimmed === current) return;
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     if (trimmed) {
       params.set('q', trimmed);
     } else {
       params.delete('q');
     }
     const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    const nextUrl = qs ? `${pathname}?${qs}` : pathname;
+    if (nextUrl !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(window.history.state, '', nextUrl);
+    }
   };
 
   const handleQueryChange = (newQuery: string) => {
@@ -122,25 +124,34 @@ export default function SearchContent() {
       setIsLoading(true);
     }
 
-    // 2. Background revalidate network fetch + debounced URL sync (no router.replace per keystroke)
+    // 2. Background revalidate network fetch + debounced URL sync + отмена прошлых запросов
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       syncUrlWithQuery(trimmedQuery);
       try {
-        const results = await fetchCinemaSearch(trimmedQuery, undefined, 1, { skipCache: true });
+        const results = await fetchCinemaSearch(trimmedQuery, undefined, 1, {
+          skipCache: true,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
         const cleanResults = deduplicateCinemaList(results);
-        if (cleanResults && cleanResults.length > 0) {
-          setSearchResults(cleanResults);
+        setSearchResults(cleanResults);
+        if (cleanResults.length > 0) {
           setCinemaCache('search', trimmedQuery, cleanResults);
           cacheCinemaSearchResults(trimmedQuery, cleanResults);
         }
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.error('Search fetch error:', err);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     }, 250);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- syncUrlWithQuery зависит от searchParams/router, триггерить запрос нужно только на query
   }, [query]);
 

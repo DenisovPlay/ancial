@@ -1003,10 +1003,15 @@ export class AncialAPI {
     return this.request<T>(`/messages/DialogMedia.php?${query.toString()}`);
   }
 
-  static async searchDialog<T = unknown>(dialogId: number, queryText: string, beforeId = 0): Promise<T> {
+  static async searchDialog<T = unknown>(
+    dialogId: number,
+    queryText: string,
+    beforeId = 0,
+    options?: { signal?: AbortSignal },
+  ): Promise<T> {
     const query = new URLSearchParams({ di_id: String(dialogId), q: queryText });
     if (beforeId > 0) query.set('before_id', String(beforeId));
-    return this.request<T>(`/messages/SearchMessages.php?${query}`);
+    return this.request<T>(`/messages/SearchMessages.php?${query}`, { signal: options?.signal });
   }
 
   static async createDialog<T = unknown>(userId: string | number): Promise<T> {
@@ -1445,10 +1450,13 @@ export class AncialAPI {
 
 
   /** Единый поиск: веб и картинки (SearXNG), люди, сообщества, приложения. Музыку ищет pulseSearch. */
-  static async search(params: { lang?: string; page?: number; q: string; type: SearchRequestType }): Promise<SearchResponse> {
+  static async search(
+    params: { lang?: string; page?: number; q: string; type: SearchRequestType },
+    options?: { signal?: AbortSignal },
+  ): Promise<SearchResponse> {
     const query = new URLSearchParams({ q: params.q, type: params.type, page: String(params.page ?? 1) });
     if (params.lang) query.set('lang', params.lang);
-    return this.request<SearchResponse>(`/search/Search.php?${query.toString()}`);
+    return this.request<SearchResponse>(`/search/Search.php?${query.toString()}`, { signal: options?.signal });
   }
 
   static async pulseSearch<T = unknown>(

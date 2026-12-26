@@ -94,12 +94,13 @@ export default function SearchContent() {
   // Первая страница выдачи. «Интернет» берёт и виджеты сайта (люди, сообщества, приложения) одним запросом.
   useEffect(() => {
     if (!query || tab === 'music') return undefined;
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     void (async () => {
       try {
         const type = tab === 'web' ? 'all' : tab;
-        const res = await AncialAPI.search({ lang: langCode || 'ru', q: query, type });
-        if (cancelled) return;
+        const res = await AncialAPI.search({ lang: langCode || 'ru', q: query, type }, { signal });
+        if (signal.aborted) return;
         setBundle({
           apps: res.apps ?? [],
           failed: false,
@@ -114,30 +115,33 @@ export default function SearchContent() {
           webDown: Boolean(res.web?.unavailable || res.images?.unavailable),
         });
       } catch (error) {
+        if (signal.aborted) return;
         console.error('Search failed', error);
-        if (!cancelled) setBundle({ ...emptyBundle(key), failed: true });
+        setBundle({ ...emptyBundle(key), failed: true });
       }
     })();
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [key, langCode, query, retry, tab]);
 
   // Музыка ищется отдельно (транслитерация, раскладка, сторонние сервисы — это медленнее сайтов) и появляется по готовности.
   useEffect(() => {
     if (!query || (tab !== 'web' && tab !== 'music')) return undefined;
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     void (async () => {
       try {
-        const res = await AncialAPI.pulseSearch<Partial<MusicBundle>>(query);
-        if (!cancelled) setMusic({ artists: res.artists ?? [], playlists: res.playlists ?? [], query, tracks: res.tracks ?? [] });
+        const res = await AncialAPI.pulseSearch<Partial<MusicBundle>>(query, undefined, { signal });
+        if (!signal.aborted) setMusic({ artists: res.artists ?? [], playlists: res.playlists ?? [], query, tracks: res.tracks ?? [] });
       } catch (error) {
+        if (signal.aborted) return;
         console.error('Music search failed', error);
-        if (!cancelled) setMusic({ artists: [], failed: true, playlists: [], query, tracks: [] });
+        setMusic({ artists: [], failed: true, playlists: [], query, tracks: [] });
       }
     })();
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [query, retry, tab]);
 

@@ -65,8 +65,10 @@ function DialogSearchResults({ dialogId, onSelect }: DialogSearchProps) {
   useEffect(() => {
     const text = query.trim();
     if (!text) return;
+    const controller = new AbortController();
+    const { signal } = controller;
     const requestGeneration = generation.current;
-    const isCurrent = () => requestGeneration === generation.current;
+    const isCurrent = () => !signal.aborted && requestGeneration === generation.current;
     const timer = window.setTimeout(async () => {
       setLoading(true);
       setFailed(false);
@@ -76,7 +78,7 @@ function DialogSearchResults({ dialogId, onSelect }: DialogSearchProps) {
         let result: SearchPage;
         let batches = 0;
         do {
-          result = await AncialAPI.searchDialog<SearchPage>(dialogId, text, before);
+          result = await AncialAPI.searchDialog<SearchPage>(dialogId, text, before, { signal });
           if (!isCurrent()) return;
           before = result.next_before_id;
           batches += 1;
@@ -91,7 +93,11 @@ function DialogSearchResults({ dialogId, onSelect }: DialogSearchProps) {
         if (isCurrent()) setLoading(false);
       }
     }, 300);
-    return () => { generation.current += 1; window.clearTimeout(timer); };
+    return () => {
+      generation.current += 1;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [dialogId, query, attempt]);
 
   const loadMore = async () => {

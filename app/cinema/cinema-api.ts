@@ -354,7 +354,7 @@ export async function fetchCinemaSearch(
   query: string,
   type?: string,
   page: number = 1,
-  options?: { years?: string; orderby?: string; orderby_direction?: string; limit?: number; skipCache?: boolean }
+  options?: { years?: string; orderby?: string; orderby_direction?: string; limit?: number; skipCache?: boolean; signal?: AbortSignal }
 ): Promise<Movie[]> {
   if (query.trim()) {
     return fetchCinemaVideos({
@@ -364,6 +364,7 @@ export async function fetchCinemaSearch(
       'filter[title]': query.trim(),
       ...(type ? { type } : {}),
       skipCache: options?.skipCache,
+      signal: options?.signal,
     });
   }
 
@@ -389,7 +390,7 @@ export async function fetchCinemaSearch(
     url.searchParams.set('offset', String((page - 1) * limit));
     url.searchParams.set('limit', String(limit));
 
-    const res = await backendFetch(url.toString());
+    const res = await backendFetch(url.toString(), { signal: options?.signal });
     if (!res.ok) return [];
     const data = await res.json();
     const items = data?.result || data?.items || [];
@@ -400,6 +401,7 @@ export async function fetchCinemaSearch(
     }
     return movies;
   } catch (err) {
+    if (options?.signal?.aborted) return [];
     console.error('fetchCinemaSearch error:', err);
     return [];
   }
@@ -461,9 +463,10 @@ export async function fetchCinemaVideos(params: {
   year_to?: number | string;
   type?: string;
   skipCache?: boolean;
+  signal?: AbortSignal;
   'filter[title]'?: string;
 }): Promise<Movie[]> {
-  const { skipCache, ...cleanParams } = params;
+  const { skipCache, signal, ...cleanParams } = params;
   const queryStr = new URLSearchParams(cleanParams as Record<string, string>).toString();
   const cacheKey = `cinema_v2_videos_${queryStr}`;
   if (!skipCache) {
@@ -473,7 +476,7 @@ export async function fetchCinemaVideos(params: {
 
   try {
     const url = new URL(`${API_BASE}/videos.php?${queryStr}`, window.location.origin);
-    const res = await backendFetch(url.toString());
+    const res = await backendFetch(url.toString(), { signal });
     if (!res.ok) return [];
     const data = await res.json();
     const items = data?.data || data?.result || data?.items || [];
