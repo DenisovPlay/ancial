@@ -2611,12 +2611,6 @@ export default function MessagesContent() {
           routeHash && isChatInfoOpen && !wallpaperPreview ? 'opacity-100' : 'opacity-0'
         }`}
       />
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-0 hidden bg-black/50 transition-opacity duration-300 lg:block ${
-          routeHash && isChatInfoOpen && !wallpaperPreview ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
 
       <div className="relative z-[1] flex lg:h-[100dvh] w-full items-center justify-center">
         <div
