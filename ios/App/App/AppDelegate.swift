@@ -53,7 +53,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let role = connectingSceneSession.role
         NSLog("[ZypoTV] configurationForConnecting role=%@", role.rawValue)
-        if ZypoExternalDisplayManager.isExternalRole(role) {
+        if #unavailable(iOS 27.0), ZypoExternalDisplayManager.isExternalRole(role) {
             let config = UISceneConfiguration(name: "External Display Configuration",
                                               sessionRole: role)
             config.delegateClass = ExternalDisplaySceneDelegate.self
@@ -163,6 +163,7 @@ class MainViewController: CAPBridgeViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        ZypoExternalDisplayManager.shared.registerDisplay(on: self)
         guard let web = webView else { return }
         // viewDidLayoutSubviews часто отрабатывает до коммита первого документа, а после загрузки y уже не меняется —
         // из-за этого evaluateJavaScript уходил в пустой документ, а userScript не успевал к первому старту.

@@ -131,7 +131,15 @@ final class ZypoExternalDisplayViewController: UIViewController, WKNavigationDel
             pendingPayload = json
             return
         }
-        webView.evaluateJavaScript("window.__ZYPO_TV_UPDATE__ && window.__ZYPO_TV_UPDATE__(\(json));", completionHandler: nil)
+        // didFinish может опередить useEffect страницы /pulse/tv/.
+        webView.evaluateJavaScript("""
+            if (window.__ZYPO_TV_UPDATE__) {
+                window.__ZYPO_TV_UPDATE__(\(json));
+            } else {
+                window.__ZYPO_TV_PENDING__ = \(json);
+            }
+            void 0;
+            """, completionHandler: nil)
     }
 
     func pushTick(time: Double, isPlaying: Bool, duration: Double, rate: Double) {
@@ -161,7 +169,24 @@ final class ZypoExternalDisplayManager {
     private var isPlayerVisible = false
     private var lastStateJson: String?
 
+    private var setDisplayEnabled: ((Bool) -> Void)?
+
+    func registerDisplay(on host: UIViewController) {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+            // Начиная с iOS 27 UIKit создаёт сцену только по регистрации основного контроллера.
+            let configuration = UISceneConfiguration()
+            configuration.delegateClass = ExternalDisplaySceneDelegate.self
+            let accessory = UISceneAccessory.externalNonInteractive(sceneConfiguration: configuration)
+            let registration = host.registerSceneAccessory(accessory)
+            registration.isEnabled = isPlayerVisible
+            setDisplayEnabled = { registration.isEnabled = $0 }
+        }
+        #endif
+    }
+
     private init() {
+        if #available(iOS 27.0, *) { return }
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleScreenDidConnect(_:)),
@@ -235,6 +260,11 @@ final class ZypoExternalDisplayManager {
             guard let self else { return }
             self.isPlayerVisible = visible
             self.lastStateJson = stateJson
+            if let setDisplayEnabled = self.setDisplayEnabled {
+                setDisplayEnabled(visible)
+                if visible { self.controller?.pushStateJson(stateJson) }
+                return
+            }
             if self.externalWindow == nil {
                 _ = self.attachConnectedExternalScene()
             }
@@ -253,7 +283,6 @@ final class ZypoExternalDisplayManager {
 }
 
 /// SceneDelegate для внешнего экрана (UIWindowSceneSessionRoleExternalDisplayNonInteractive).
-@objc(ExternalDisplaySceneDelegate)
 class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 

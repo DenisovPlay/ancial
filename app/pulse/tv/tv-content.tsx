@@ -85,6 +85,7 @@ function createTvClock(): TvClock {
 
 declare global {
   interface Window {
+    __ZYPO_TV_PENDING__?: PulseTvState;
     __ZYPO_TV_UPDATE__?: (payload: PulseTvState) => void;
     __ZYPO_TV_TICK__?: (time: number, isPlaying: boolean, duration: number, rate?: number) => void;
   }
@@ -129,6 +130,11 @@ export default function PulseTvContent() {
         return next;
       });
     };
+
+    if (window.__ZYPO_TV_PENDING__) {
+      window.__ZYPO_TV_UPDATE__(window.__ZYPO_TV_PENDING__);
+      delete window.__ZYPO_TV_PENDING__;
+    }
 
     window.__ZYPO_TV_TICK__ = (time: number, isPlaying: boolean, duration: number, rate = 1) => {
       clockRef.current?.sync(time, isPlaying, rate);
