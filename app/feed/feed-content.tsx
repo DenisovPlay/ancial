@@ -212,7 +212,6 @@ export default function FeedContent() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
-  const [commentInput, setCommentInput] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [activeCommentsPost, setActiveCommentsPost] = useState<PostData | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PostData | null>(null);
@@ -779,7 +778,6 @@ export default function FeedContent() {
   const openCommentsModal = (post: PostData) => {
     setActiveCommentsPost(post);
     commentsList.reset();
-    setCommentInput('');
     setReplyTo(null);
     setIsCommentsModalOpen(true);
     void loadComments(post.id);
@@ -799,12 +797,10 @@ export default function FeedContent() {
 
   const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
     if (!activeCommentsPost) return false;
-    const text = commentInput.trim();
+    const text = (options?.text ?? '').trim();
     if (!text && !options?.mediaUrl) return false;
     const postId = activeCommentsPost.id;
     const reply = replyTo;
-    // Сразу очищаем поле: комментарий появится в списке до ответа сервера.
-    setCommentInput('');
     setReplyTo(null);
     try {
       await commentsList.create(postId, text, reply, options);
@@ -812,7 +808,6 @@ export default function FeedContent() {
       return true;
     } catch (nextError) {
       console.error('Create comment failed', nextError);
-      setCommentInput(text);
       setReplyTo(reply);
       showNote({
         content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
@@ -1147,8 +1142,7 @@ export default function FeedContent() {
           comments={comments}
           isLoading={isCommentsLoading}
           isAuthenticated={isAuthenticated}
-          commentInput={commentInput}
-          onCommentInputChange={setCommentInput}
+          resetKey={activeCommentsPost.id}
           replyTo={replyTo}
           onReply={setReplyTo}
           onCancelReply={() => setReplyTo(null)}

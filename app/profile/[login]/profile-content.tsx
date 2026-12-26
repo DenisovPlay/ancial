@@ -207,7 +207,6 @@ export default function UserProfileContent({ login }: { login: string }) {
   const [postsLoading, setPostsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMorePages, setHasMorePages] = useState(true);
-  const [commentInput, setCommentInput] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const activeCommentsPostRef = useRef<PostData | null>(null);
   const [isCommentsModalOpen, setIsCommentsModalOpen] = useState(false);
@@ -723,7 +722,6 @@ export default function UserProfileContent({ login }: { login: string }) {
   const openCommentsModal = (post: PostData) => {
     activeCommentsPostRef.current = post;
     commentsList.reset();
-    setCommentInput('');
     setReplyTo(null);
     setIsCommentsModalOpen(true);
     void loadComments(post.id);
@@ -738,12 +736,10 @@ export default function UserProfileContent({ login }: { login: string }) {
 
   const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
     if (!activeCommentsPostRef.current) return false;
-    const text = commentInput.trim();
+    const text = (options?.text ?? '').trim();
     if (!text && !options?.mediaUrl) return false;
     const postId = activeCommentsPostRef.current.id;
     const reply = replyTo;
-    // Сразу очищаем поле: комментарий появится в списке до ответа сервера.
-    setCommentInput('');
     setReplyTo(null);
     try {
       await commentsList.create(postId, text, reply, options);
@@ -751,7 +747,6 @@ export default function UserProfileContent({ login }: { login: string }) {
       return true;
     } catch (nextError) {
       console.error('Create comment failed', nextError);
-      setCommentInput(text);
       setReplyTo(reply);
       showNote({
         content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
@@ -1438,8 +1433,7 @@ export default function UserProfileContent({ login }: { login: string }) {
         comments={comments}
         isLoading={isCommentsLoading}
         isAuthenticated={isAuthenticated}
-        commentInput={commentInput}
-        onCommentInputChange={setCommentInput}
+        resetKey={activeCommentsPostRef.current?.id}
         replyTo={replyTo}
         onReply={setReplyTo}
         onCancelReply={() => setReplyTo(null)}

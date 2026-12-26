@@ -43,20 +43,23 @@ export default function SearchContent() {
     return searchResults.length === 0;
   });
 
-  // Update URL silently when query changes
-  const updateUrlWithQuery = (newQuery: string) => {
+  // Update URL silently when query changes (debounced, only when q actually differs)
+  const syncUrlWithQuery = (newQuery: string) => {
+    const trimmed = newQuery.trim();
+    const current = (searchParams.get('q') || '').trim();
+    if (trimmed === current) return;
     const params = new URLSearchParams(searchParams.toString());
-    if (newQuery.trim()) {
-      params.set('q', newQuery.trim());
+    if (trimmed) {
+      params.set('q', trimmed);
     } else {
       params.delete('q');
     }
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
   const handleQueryChange = (newQuery: string) => {
     setQuery(newQuery);
-    updateUrlWithQuery(newQuery);
   };
 
   const handleMovieClick = (movie: Movie) => {
@@ -101,6 +104,7 @@ export default function SearchContent() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setSearchResults([]);
       setIsLoading(false);
+      syncUrlWithQuery('');
       return;
     }
 
@@ -117,8 +121,9 @@ export default function SearchContent() {
       setIsLoading(true);
     }
 
-    // 2. Background revalidate network fetch
+    // 2. Background revalidate network fetch + debounced URL sync (no router.replace per keystroke)
     const timer = setTimeout(async () => {
+      syncUrlWithQuery(trimmedQuery);
       try {
         const results = await fetchCinemaSearch(trimmedQuery, undefined, 1, { skipCache: true });
         const cleanResults = deduplicateCinemaList(results);
@@ -135,6 +140,7 @@ export default function SearchContent() {
     }, 250);
 
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- syncUrlWithQuery зависит от searchParams/router, триггерить запрос нужно только на query
   }, [query]);
 
   const handleClear = () => {

@@ -98,7 +98,6 @@ export default function SinglePostContent({ postId }: { postId: string }) {
   usePostsRealtime(realtimePosts, setRealtimePosts);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [commentInput, setCommentInput] = useState('');
   const [replyTo, setReplyTo] = useState<FeedComment | null>(null);
   const [shareUrl, setShareUrl] = useState('');
   const reportTargetRef = useRef<ReportTarget | null>(null);
@@ -377,12 +376,10 @@ export default function SinglePostContent({ postId }: { postId: string }) {
 
   const handleCreateComment = async (options?: CommentSubmitOptions): Promise<boolean> => {
     if (!post) return false;
-    const text = commentInput.trim();
+    const text = (options?.text ?? '').trim();
     if (!text && !options?.mediaUrl) return false;
     const postId = post.id;
     const reply = replyTo;
-    // Сразу очищаем поле: комментарий появится в списке до ответа сервера.
-    setCommentInput('');
     setReplyTo(null);
     try {
       await commentsList.create(postId, text, reply, options);
@@ -390,7 +387,6 @@ export default function SinglePostContent({ postId }: { postId: string }) {
       return true;
     } catch (nextError) {
       console.error('Create comment failed', nextError);
-      setCommentInput(text);
       setReplyTo(reply);
       showNote({
         content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
@@ -548,8 +544,7 @@ export default function SinglePostContent({ postId }: { postId: string }) {
                   <CommentComposer
                     variant="solid"
                     inputRef={commentInputRef}
-                    value={commentInput}
-                    onChange={setCommentInput}
+                    resetKey={post.id}
                     onSubmit={handleCreateComment}
                     placeholder={strings.writecomment}
                     replyToName={replyTo?.user.name}

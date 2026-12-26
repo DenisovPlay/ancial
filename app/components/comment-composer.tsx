@@ -10,6 +10,7 @@ import CommentStickerButton, { insertAtCursor } from './comment-sticker-button';
 import Icon from './svg-icon';
 
 export interface CommentSubmitOptions {
+  text?: string;
   mediaId?: number;
   mediaUrl?: string;
 }
@@ -36,6 +37,7 @@ export default function CommentComposer({
   onSubmit,
   placeholder,
   replyToName,
+  resetKey,
   value,
   variant = 'glass',
   textOnly = false,
@@ -47,11 +49,12 @@ export default function CommentComposer({
 }: {
   inputRef: RefObject<HTMLTextAreaElement | null>;
   onCancelReply?: () => void;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   onSubmit: (options: CommentSubmitOptions) => Promise<boolean | void> | boolean | void;
   placeholder: string;
   replyToName?: string | null;
-  value: string;
+  resetKey?: string | number;
+  value?: string;
   variant?: 'glass' | 'solid';
   textOnly?: boolean;
   disabled?: boolean;
@@ -63,17 +66,32 @@ export default function CommentComposer({
   const { lang } = useAuth();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const uploadSeqRef = useRef(0);
+  const isControlled = value !== undefined;
+  const [localValue, setLocalValue] = useState('');
+  const currentValue = isControlled ? value : localValue;
+  const setCurrentValue = (next: string) => {
+    if (!isControlled) setLocalValue(next);
+    onChange?.(next);
+  };
   const [photo, setPhoto] = useState<ComposerPhoto | null>(null);
   const [sending, setSending] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
+  useEffect(() => {
+    if (isControlled || resetKey === undefined) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- сброс черновика при смене поста/открытии модалки
+    setLocalValue('');
+    setPhoto(null);
+    setPhotoError(null);
+  }, [isControlled, resetKey]);
+
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = `${MIN_TEXTAREA_PX}px`;
-    if (value) el.style.height = `${Math.max(MIN_TEXTAREA_PX, Math.min(el.scrollHeight, MAX_TEXTAREA_PX))}px`;
-  }, [value, inputRef]);
+    if (currentValue) el.style.height = `${Math.max(MIN_TEXTAREA_PX, Math.min(el.scrollHeight, MAX_TEXTAREA_PX))}px`;
+  }, [currentValue, inputRef]);
 
   const previewUrl = photo?.preview;
   useEffect(() => () => {
@@ -81,14 +99,24 @@ export default function CommentComposer({
   }, [previewUrl]);
 
   const photoReady = photo !== null && !photo.uploading && photo.url !== '';
-  const canSend = !disabled && !submitDisabled && !sending && !photo?.uploading && (value.trim().length > 0 || photoReady);
+  const canSend = !disabled && !submitDisabled && !sending && !photo?.uploading && (currentValue.trim().length > 0 || photoReady);
 
   const submit = async () => {
     if (!canSend) return;
+    const rawText = currentValue;
+    const trimmedText = rawText.trim();
+    if (!isControlled) setLocalValue('');
     setSending(true);
     try {
-      const result = await onSubmit(photoReady && photo ? { mediaId: photo.mediaId || undefined, mediaUrl: photo.url } : {});
-      if (result !== false) setPhoto(null);
+      const result = await onSubmit({
+        text: trimmedText,
+        ...(photoReady && photo ? { mediaId: photo.mediaId || undefined, mediaUrl: photo.url } : {}),
+      });
+      if (result === false) {
+        if (!isControlled) setLocalValue(rawText);
+      } else {
+        setPhoto(null);
+      }
     } finally {
       setSending(false);
     }
@@ -219,8 +247,8 @@ export default function CommentComposer({
           aria-label={placeholder}
           disabled={disabled}
           maxLength={maxLength}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
+          value={currentValue}
+          onChange={(event) => setCurrentValue(event.target.value)}
           onPaste={!textOnly ? handlePaste : undefined}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
@@ -250,7 +278,7 @@ export default function CommentComposer({
               <Icon name="IC-image" className="h-6 w-6 fill-zinc-400 transition-[fill,opacity] ease-[ease] duration-300 group-hover:fill-zinc-300" />
             </button>
 
-            <CommentStickerButton onSelect={(shortcode) => insertAtCursor(inputRef.current, value, shortcode, onChange)} />
+            <CommentStickerButton onSelect={(shortcode) => insertAtCursor(inputRef.current, currentValue, shortcode, setCurrentValue)} />
           </>
         ) : null}
 

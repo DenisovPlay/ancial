@@ -21,8 +21,7 @@ export interface CommentsModalProps {
   comments: FeedComment[];
   isLoading: boolean;
   isAuthenticated: boolean;
-  commentInput: string;
-  onCommentInputChange: (value: string) => void;
+  resetKey?: string | number;
   /** Вернуть false при ошибке — текст и фото останутся в форме. */
   onSubmit: (options: CommentSubmitOptions) => Promise<boolean | void> | boolean | void;
   sort: CommentSort;
@@ -54,8 +53,7 @@ export function CommentsModal({
   comments,
   isLoading,
   isAuthenticated,
-  commentInput,
-  onCommentInputChange,
+  resetKey,
   onSubmit,
   onDelete,
   onReport,
@@ -104,8 +102,7 @@ export function CommentsModal({
           <div className="sticky top-0 z-40">
             <CommentComposer
               inputRef={inputRef}
-              value={commentInput}
-              onChange={onCommentInputChange}
+              resetKey={resetKey ?? (isOpen ? 1 : 0)}
               onSubmit={onSubmit}
               placeholder={writeCommentPlaceholder}
               replyToName={replyTo?.user.name}
