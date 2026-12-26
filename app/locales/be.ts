@@ -620,7 +620,7 @@ export const be: Record<string, string> = {
     "publicpost": "Запосціць",
     "preview": "Прэв'ю",
     "postcomments": "Каментарыі да запісу",
-    "writecomment": "Напішыце свой каментарый...",
+    "writecomment": "Каментарый...",
     "deletepost": "Выдаліць запіс?",
     "realywantdeletepost": "Вы сапраўды хочаце выдаліць запіс?",
     "yes": "Так",

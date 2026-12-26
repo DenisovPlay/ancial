@@ -27,7 +27,6 @@ import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { applyBookmarkResult } from '../../../lib/post-bookmark';
 import { applyVoteResult } from '../../../lib/post-vote';
 import FeedPostSkeleton from '../../feed-post-skeleton';
-import Icon from '../../../components/svg-icon';
 import { SkeletonRows } from '../../../components/skeletons';
 import ErrorState from '../../../components/error-state';
 import { decodeHtmlEntities } from '../../../seo';
@@ -536,10 +535,11 @@ export default function SinglePostContent({ postId }: { postId: string }) {
                 className="bg-zinc-900 rounded-3xl border border-zinc-600/30 p-3 text-zinc-100"
               >
                 <div className="flex items-center gap-3 mb-3">
-                  <Icon name="IC-comments" className="w-6 h-6 fill-white" />
-                  <span className="text-xl font-bold">{lang?.comments_title || 'Комментарии'}</span>
-                  <span className="text-zinc-400">{`(${toNumber(post.comments_count)})`}</span>
-                  <div className="ml-auto">
+                  <span className="min-w-0 truncate text-xl font-bold">
+                    {lang?.comments_title || 'Комментарии'}{' '}
+                    <span className="font-normal text-base text-zinc-400">{`(${toNumber(post.comments_count)})`}</span>
+                  </span>
+                  <div className="ml-auto shrink-0">
                     <CommentSortSelect value={commentsList.sort} onChange={commentsList.changeSort} />
                   </div>
                 </div>

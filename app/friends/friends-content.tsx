@@ -512,19 +512,21 @@ function FriendsContent() {
         onQueryChange={setSearchInput}
         onSubmitSearch={handleSearch}
         placeholder={lang?.friends_search || 'Поиск друзей...'}
-        inputActions={
+        trailingActions={
           <button
             type="button"
             aria-label={lang?.filters || 'Фильтры'}
             onClick={() => setFiltersOpen(true)}
             className={cn(
-              'relative cursor-pointer shrink-0 w-10 h-10 flex items-center justify-center active:scale-95 transition-[background-color,border-color,scale,transform] ease-[ease] duration-300 rounded-full border',
-              activeFilters > 0 ? 'bg-purple-600/40 border-purple-500/60' : 'border-transparent hover:bg-zinc-700/50 hover:border-zinc-600/30',
+              'glass-panel [--glass-sat:2] relative cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,border-color,scale,transform] ease-[ease] duration-300 rounded-full',
+              activeFilters > 0
+                ? '[--glass-tint:var(--color-purple-600)] [--glass-alpha:0.4] border-purple-500/60 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.6]'
+                : '[--glass-alpha:0.2] hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1]',
             )}
           >
             <Icon name="IC-filter" className="inline w-7 h-7 fill-white" />
             {activeFilters > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-purple-500 px-1 text-[10px] font-semibold leading-none text-white">{activeFilters}</span>
+              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-purple-500 px-1 text-[11px] font-semibold leading-none text-white shadow">{activeFilters}</span>
             ) : null}
           </button>
         }

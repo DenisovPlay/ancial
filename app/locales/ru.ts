@@ -620,7 +620,7 @@ export const ru: Record<string, string> = {
     "publicpost": "Запостить",
     "preview": "Превью",
     "postcomments": "Комментарии к записи",
-    "writecomment": "Напишите свой комментарий...",
+    "writecomment": "Комментарий...",
     "deletepost": "Удалить запись?",
     "realywantdeletepost": "Вы действительно хотите удалить запись?",
     "yes": "Да",

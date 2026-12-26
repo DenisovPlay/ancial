@@ -592,7 +592,7 @@ export const en: Record<string, string> = {
   "publicpost": "Publish",
   "preview": "Preview",
   "postcomments": "Comments on the post",
-  "writecomment": "Write your comment...",
+  "writecomment": "Comment...",
   "deletepost": "Delete this post?",
   "realywantdeletepost": "Do you really want to delete this post?",
   "yes": "Yeah",

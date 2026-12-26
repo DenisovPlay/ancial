@@ -228,7 +228,7 @@ export default function CommentComposer({
               void submit();
             }
           }}
-          className="relative z-[1] h-[40px] max-h-32 min-h-[40px] w-full min-w-0 resize-none bg-transparent py-2 pl-3 pr-1 leading-6 text-white placeholder-zinc-600/80 scrollbar-none focus:border-0 focus:outline-none focus:ring-0"
+          className="relative z-[1] h-[40px] max-h-32 min-h-[40px] w-full min-w-0 resize-none bg-transparent py-2 pl-3 pr-1 leading-6 text-white placeholder-zinc-600/80 placeholder:truncate scrollbar-none focus:border-0 focus:outline-none focus:ring-0"
         />
 
         {!textOnly ? (
