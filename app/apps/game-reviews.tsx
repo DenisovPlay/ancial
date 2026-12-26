@@ -354,7 +354,7 @@ function GameReviewsContent({
                 </button>
               ))}
               {editing ? (
-                <button type="button" aria-label={copy.cancel} title={copy.cancel}
+                <button type="button" aria-label={copy.cancel} data-tip={copy.cancel}
                   className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors duration-300 hover:bg-zinc-700 hover:text-white active:scale-95 disabled:cursor-not-allowed"
                   disabled={Boolean(saving)} onClick={cancelEditing}>
                   <Icon name="IC-times" className="size-5 fill-current" />

@@ -13,6 +13,7 @@ import { goToMovieInfo } from '../cinema-navigation';
 import { getCinemaCache, setCinemaCache } from '../cinema-cache';
 import { CacheManager } from '../../lib/cache';
 import Icon from '../../components/svg-icon';
+import ZippyEmptyState from '../../components/zippy-empty-state';
 
 export default function SearchContent() {
   useTvNavigation();
@@ -191,11 +192,11 @@ export default function SearchContent() {
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
               {query.trim()
                 ? `${lang?.frame_search_results || 'Результаты'}: «${query}»`
-                : 'Рекомендуем посмотреть'}
+                : (lang?.frame_search_recommended || 'Рекомендуем посмотреть')}
             </h2>
             {query.trim() && searchResults.length > 0 && (
               <span className="text-zinc-500 font-bold text-sm">
-                Найдено: {searchResults.length}
+                {lang?.frame_search_found || 'Найдено'}: {searchResults.length}
               </span>
             )}
           </div>
@@ -209,10 +210,12 @@ export default function SearchContent() {
                 ))}
               </div>
             ) : query.trim() && searchResults.length === 0 ? (
-              <div className="py-16 text-center text-zinc-500 space-y-3 bg-zinc-950/50 border border-zinc-900 rounded-3xl">
-                <Icon name="IC-search-material" className="w-12 h-12 fill-zinc-600 mx-auto" />
-                <p className="text-lg font-bold text-zinc-400">Ничего не найдено</p>
-                <p className="text-sm text-zinc-600">Проверьте название фильма или сериала</p>
+              <div className="bg-zinc-950/50 border border-zinc-600/30 rounded-3xl">
+                <ZippyEmptyState
+                  image="/img/zippy/zippy-noposts.webp"
+                  title={lang?.nothing_found || 'Ничего не найдено'}
+                  description={lang?.frame_search_check_title || 'Проверьте название фильма или сериала'}
+                />
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">

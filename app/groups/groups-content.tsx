@@ -95,13 +95,20 @@ const CreateGroupModal = memo(function CreateGroupModal({
 }) {
   const [grTitle, setGrTitle] = useState('');
   const [grDesc, setGrDesc] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await onSubmit(grTitle, grDesc);
-    if (ok) {
-      setGrTitle('');
-      setGrDesc('');
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const ok = await onSubmit(grTitle, grDesc);
+      if (ok) {
+        setGrTitle('');
+        setGrDesc('');
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -112,23 +119,26 @@ const CreateGroupModal = memo(function CreateGroupModal({
           value={grTitle}
           onChange={(e) => setGrTitle(e.target.value)}
           type="text"
+          disabled={submitting}
           placeholder={namePlaceholder}
-          className="bg-zinc-800 p-2 text-zinc-100 placeholder-zinc-500 rounded-3xl h-12 outline-none border border-transparent focus:border-zinc-600 transition-colors border-zinc-600/30"
+          className="bg-zinc-800 px-3 text-zinc-100 placeholder-zinc-500 rounded-full h-12 outline-none border border-zinc-600/30 focus:border-zinc-500 transition-colors disabled:opacity-60"
           required
         />
         <input
           value={grDesc}
           onChange={(e) => setGrDesc(e.target.value)}
           type="text"
+          disabled={submitting}
           placeholder={descPlaceholder}
-          className="bg-zinc-800 p-2 text-zinc-100 placeholder-zinc-500 rounded-3xl h-12 outline-none border border-transparent focus:border-zinc-600 transition-colors border-zinc-600/30"
+          className="bg-zinc-800 px-3 text-zinc-100 placeholder-zinc-500 rounded-full h-12 outline-none border border-zinc-600/30 focus:border-zinc-500 transition-colors disabled:opacity-60"
           required
         />
         <button
           type="submit"
-          className="cursor-pointer w-full rounded-3xl flex items-center justify-center bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform] ease-[ease] duration-300 active:scale-95 px-3 py-2 text-white font-medium h-12 border border-zinc-600/30"
+          disabled={submitting}
+          className="cursor-pointer w-full rounded-full flex items-center justify-center gap-2 bg-purple-500 hover:bg-purple-600 transition-[background-color,scale,transform,opacity] ease-[ease] duration-300 active:scale-95 px-4 py-2 text-white font-medium h-12 border border-zinc-600/30 disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {createLabel}
+          {submitting ? <Icon name="IC-loader" className="w-5 h-5 animate-spin fill-white" /> : createLabel}
         </button>
       </form>
     </Modal>

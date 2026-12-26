@@ -122,7 +122,7 @@ export function parsePostContentToHtml(content: string | null | undefined, isPre
         }
 
         const overlay = isPreview
-            ? `<div class="notion-block-toolbar" contenteditable="false"><button type="button" data-action="edit" data-type="table" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-white transition-colors cursor-pointer" title="Редактировать таблицу"><svg class="w-4 h-4 fill-current"><use href="#IC-edit"></use></svg></button><button type="button" data-action="delete" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-red-400 transition-colors cursor-pointer" title="Удалить"><svg class="w-4 h-4 fill-current"><use href="#IC-trash"></use></svg></button></div>`
+            ? `<div class="notion-block-toolbar" contenteditable="false"><button type="button" data-action="edit" data-type="table" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-white transition-colors cursor-pointer" data-tip="Редактировать таблицу"><svg class="w-4 h-4 fill-current"><use href="#IC-edit"></use></svg></button><button type="button" data-action="delete" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-red-400 transition-colors cursor-pointer" data-tip="Удалить"><svg class="w-4 h-4 fill-current"><use href="#IC-trash"></use></svg></button></div>`
             : '';
         const dataAttr = isPreview ? ` data-bbcode="${encodeURIComponent(match)}" contenteditable="false"` : '';
         return `<div class="relative group overflow-x-auto my-2 rounded-2xl border border-zinc-700/50"${dataAttr}>${overlay}<table class="w-full border-collapse">${rows}</table></div>`;
@@ -154,7 +154,7 @@ export function parsePostContentToHtml(content: string | null | undefined, isPre
         if (!cleanText) return '';
         const safeText = text.trim().replace(/"/g, '&quot;');
         const cursorClass = isPreview ? 'cursor-text' : 'cursor-help';
-        return `<sup class="text-purple-400 underline decoration-dotted text-xs ${cursorClass}" title="${safeText}">${text.trim()}</sup>`;
+        return `<sup class="text-purple-400 underline decoration-dotted text-xs ${cursorClass}" data-tip="${safeText}">${text.trim()}</sup>`;
     });
 
     // Карусель (URL через ||)
@@ -177,7 +177,7 @@ export function parsePostContentToHtml(content: string | null | undefined, isPre
             : '';
 
         const overlay = isPreview
-            ? `<div class="notion-block-toolbar" contenteditable="false"><button type="button" data-action="edit" data-type="media" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-white transition-colors cursor-pointer" title="Редактировать карусель"><svg class="w-4 h-4 fill-current"><use href="#IC-edit"></use></svg></button><button type="button" data-action="delete" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-red-400 transition-colors cursor-pointer" title="Удалить"><svg class="w-4 h-4 fill-current"><use href="#IC-trash"></use></svg></button></div>`
+            ? `<div class="notion-block-toolbar" contenteditable="false"><button type="button" data-action="edit" data-type="media" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-white transition-colors cursor-pointer" data-tip="Редактировать карусель"><svg class="w-4 h-4 fill-current"><use href="#IC-edit"></use></svg></button><button type="button" data-action="delete" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-red-400 transition-colors cursor-pointer" data-tip="Удалить"><svg class="w-4 h-4 fill-current"><use href="#IC-trash"></use></svg></button></div>`
             : '';
         const dataAttr = isPreview ? ` data-bbcode="${encodeURIComponent(match)}" contenteditable="false"` : '';
         return `<div class="relative group my-2 group/carousel" data-start${dataAttr}>${overlay}${leftArrow}${rightArrow}<div class="carousel-track -mx-3">${slides}</div></div>`;
@@ -195,7 +195,7 @@ export function parsePostContentToHtml(content: string | null | undefined, isPre
         }).join('');
 
         const overlay = isPreview
-            ? `<div class="notion-block-toolbar" contenteditable="false"><button type="button" data-action="edit" data-type="media" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-white transition-colors cursor-pointer" title="Редактировать коллаж"><svg class="w-4 h-4 fill-current"><use href="#IC-edit"></use></svg></button><button type="button" data-action="delete" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-red-400 transition-colors cursor-pointer" title="Удалить"><svg class="w-4 h-4 fill-current"><use href="#IC-trash"></use></svg></button></div>`
+            ? `<div class="notion-block-toolbar" contenteditable="false"><button type="button" data-action="edit" data-type="media" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-white transition-colors cursor-pointer" data-tip="Редактировать коллаж"><svg class="w-4 h-4 fill-current"><use href="#IC-edit"></use></svg></button><button type="button" data-action="delete" class="p-1.5 hover:bg-zinc-800 rounded-3xl text-zinc-300 hover:text-red-400 transition-colors cursor-pointer" data-tip="Удалить"><svg class="w-4 h-4 fill-current"><use href="#IC-trash"></use></svg></button></div>`
             : '';
         const dataAttr = isPreview ? ` data-bbcode="${encodeURIComponent(match)}" contenteditable="false"` : '';
         return `<div class="relative group my-2"${dataAttr}>${overlay}<div class="grid ${cols} gap-1.5">${imgs}</div></div>`;

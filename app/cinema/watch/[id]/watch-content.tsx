@@ -301,7 +301,7 @@ export default function WatchContent({ id }: WatchContentProps) {
 
   if (!movie) {
     return (
-      <div className="w-screen h-screen bg-black text-white flex flex-col items-center justify-center gap-4">
+      <div className="w-screen h-[100dvh] bg-black text-white flex flex-col items-center justify-center gap-4">
         <h2 className="text-2xl font-bold">Видео не найдено</h2>
         <Link
           href="/cinema"

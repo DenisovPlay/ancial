@@ -540,7 +540,7 @@ export default function CommentCard<T extends CommentCardData>({
             })}
           </div>
           {onReply ? (
-            <button type="button" aria-label={replyLabel} title={replyLabel} onClick={() => onReply(c)}
+            <button type="button" aria-label={replyLabel} data-tip={replyLabel} onClick={() => onReply(c)}
               className={cn(VOTE_BUTTON, VOTE_NEXT_ACTION, 'group cursor-pointer rounded-full hover:bg-zinc-700/60 focus-visible:bg-zinc-700/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-purple-300')}>
               <Icon name="IC-reply" className={cn(VOTE_ICON, 'fill-zinc-400 group-hover:fill-zinc-100 group-focus-visible:fill-zinc-100')} />
             </button>

@@ -40,7 +40,7 @@ export default function HeroSlider({ heroMovies = [], onPlayMovie }: HeroSliderP
   if (!currentHero) return null;
 
   return (
-    <div data-hero-section className="relative w-full h-[80vh] sm:h-[85vh] lg:h-[100vh] min-h-[550px] overflow-hidden bg-black flex flex-col justify-end -mt-16 pb-3">
+    <div data-hero-section className="relative w-full h-[80dvh] sm:h-[85dvh] lg:h-[100dvh] min-h-[550px] overflow-hidden bg-black flex flex-col justify-end -mt-16 pb-3">
       {/* BACKGROUND MEDIA (IMAGE OR VIDEO) */}
       <div className="absolute inset-0 w-full h-full bg-black">
         {slides.map((hero, idx) => {

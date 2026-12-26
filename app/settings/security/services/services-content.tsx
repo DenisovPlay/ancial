@@ -184,7 +184,7 @@ function ServicesPanel() {
         titleDetails={
           <>
             {selectedUrl && selectedSiteLabel ? (
-              <a href={selectedUrl.href} title={selectedUrl.href} target="_blank" rel="noopener noreferrer"
+              <a href={selectedUrl.href} data-tip={selectedUrl.href} target="_blank" rel="noopener noreferrer"
                 className="block text-[13px] leading-tight text-zinc-300 underline [overflow-wrap:anywhere] decoration-transparent transition-colors duration-300 hover:text-white hover:decoration-current focus-visible:text-white focus-visible:decoration-current">{selectedSiteLabel}</a>
             ) : null}
           </>

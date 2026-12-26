@@ -120,9 +120,9 @@ export function ProfileCoverTile({
   );
 
   return href !== undefined ? (
-    <Link href={href} prefetch={false} aria-label={title} title={title} className={coverTileClass}>{tile}</Link>
+    <Link href={href} prefetch={false} aria-label={title} data-tip={title} className={coverTileClass}>{tile}</Link>
   ) : (
-    <button type="button" onClick={onClick} className={coverTileClass} aria-label={title} title={title}>{tile}</button>
+    <button type="button" onClick={onClick} className={coverTileClass} aria-label={title} data-tip={title}>{tile}</button>
   );
 }
 

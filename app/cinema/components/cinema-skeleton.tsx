@@ -18,7 +18,7 @@ export function FrameBrandLoader() {
 
 export function CinemaHeroSkeleton() {
   return (
-    <div className="relative w-full h-[80vh] sm:h-[85vh] lg:h-[100vh] min-h-[550px] bg-zinc-950 flex flex-col justify-end p-6 -mt-16 pb-6 animate-pulse border-b border-white/5 overflow-hidden select-none">
+    <div className="relative w-full h-[80dvh] sm:h-[85dvh] lg:h-[100dvh] min-h-[550px] bg-zinc-950 flex flex-col justify-end p-6 -mt-16 pb-6 animate-pulse border-b border-white/5 overflow-hidden select-none">
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/70 pointer-events-none" />
       <div className="relative z-30 max-w-[1920px] w-full mx-auto space-y-3">
         {/* Badges row */}

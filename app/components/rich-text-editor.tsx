@@ -1338,7 +1338,7 @@ export default function RichTextEditor({ value, onChange, placeholder, className
           onMouseUp={updateActiveFormats}
           onKeyUp={updateActiveFormats}
           className={cn(
-            'rich-editor bg-transparent px-3 pt-[2.5rem] w-full text-white max-h-[calc(100vh-14rem)] md:max-h-[calc(100vh-20rem)] overflow-y-auto',
+            'rich-editor bg-transparent px-3 pt-[2.5rem] w-full text-white max-h-[calc(100dvh-14rem)] md:max-h-[calc(100dvh-20rem)] overflow-y-auto',
             'focus:outline-none duration-300 whitespace-pre-wrap break-words',
             '[&_a]:text-purple-500 [&_a]:hover:text-purple-400 [&_a]:duration-300',
             editorClassName || 'pb-36 min-h-[16rem]'
