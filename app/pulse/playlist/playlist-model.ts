@@ -279,9 +279,14 @@ export function canViewPulsePlaylist(
  */
 export function canUploadToPulseFavoritesPlaylist(
   _value: string | number,
-  playlist: Pick<PulsePlaylistMeta, 'genlist' | 'type'> | null | undefined,
+  playlist: Pick<PulsePlaylistMeta, 'creator' | 'genlist' | 'type'> | null | undefined,
+  userId?: number | string | null,
 ) {
-  return Number.parseInt(String(playlist?.type ?? 0), 10) === 3;
+  if (Number.parseInt(String(playlist?.type ?? 0), 10) !== 3) return false;
+  if (userId !== undefined) {
+    return Boolean(userId) && String(playlist?.creator ?? '') === String(userId);
+  }
+  return true;
 }
 
 

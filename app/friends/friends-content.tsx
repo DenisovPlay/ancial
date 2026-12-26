@@ -622,7 +622,7 @@ function FriendsContent() {
               <FriendRow
                 friend={friend}
                 presence={presences[Number(friend.id)]}
-                isSelf={friend.id === user?.id}
+                isSelf={Boolean(user?.id) && String(friend.id) === String(user?.id)}
                 fallbackName={fallbackName}
                 selfLabel={selfLabel}
                 subtitle={subtitleOf(friend)}
@@ -635,7 +635,7 @@ function FriendsContent() {
               <FriendRow
                 friend={friend}
                 presence={presences[Number(friend.id)]}
-                isSelf={friend.id === user?.id}
+                isSelf={Boolean(user?.id) && String(friend.id) === String(user?.id)}
                 fallbackName={fallbackName}
                 selfLabel={selfLabel}
                 subtitle={subtitleOf(friend)}

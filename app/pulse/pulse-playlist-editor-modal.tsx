@@ -174,6 +174,7 @@ export default function PulsePlaylistEditorModal({
         <SelectDropdown
           compact
           fit
+          narrowMenu
           allowEmpty={false}
           searchable={false}
           value={visibility}

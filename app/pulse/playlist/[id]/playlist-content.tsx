@@ -131,6 +131,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   const userCountry = useUserCountry();
 
   const playlistType = toNumber(playlist?.type);
+  const isOwnUserPlaylist = playlistType === 2 && Boolean(user?.id) && String(playlist?.creator ?? '') === String(user?.id);
   const playlistPlayTarget = getPulsePlaylistActionTarget(playlistId, playlist);
   const playlistActive = currentCollectionId === playlistPlayTarget.id && isPlaying;
   const playlistTitle = getPlaylistTitle(playlistId, playlist, tracks, lang);
@@ -141,7 +142,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
     : getPlaylistCover(playlistId, playlist, tracks);
   const playlistDescription = decodeHtmlEntities(playlist?.desk);
   const playlistLikes = normalizeText(String(playlist?.likes ?? '0')) || '0';
-  const canUploadTrack = canUploadToPulseFavoritesPlaylist(playlistId, playlist);
+  const canUploadTrack = canUploadToPulseFavoritesPlaylist(playlistId, playlist, user?.id ?? null);
   const listensTotal = useMemo(() => getPulsePlaylistListenTotal(tracks), [tracks]);
 
   const showPulseNote = usePulseNote();
@@ -379,6 +380,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
 
       const liked = action === 'like';
       setPlaylistLiked(liked);
+      removePulseCache(getPulsePlaylistCacheKey(playlistId), 'pulse_library', 'pulse_library_big');
       setPlaylist((currentPlaylist) => {
         if (!currentPlaylist) return currentPlaylist;
 
@@ -583,7 +585,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
 
                 <div className="grid w-fit grid-cols-3 gap-6">
                   <div className="flex flex-col items-center justify-center">
-                    {playlistType === 2 ? (
+                    {isOwnUserPlaylist ? (
                       <>
                         <button
                           type="button"
@@ -641,7 +643,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                       </button>
                       <span className="text-sm text-content-500">{lang?.addtrack || 'Добавить'}</span>
                     </div>
-                  ) : playlistType === 2 ? (
+                  ) : isOwnUserPlaylist ? (
                     <div className="flex flex-col items-center justify-center">
                       <button
                         type="button"
@@ -755,13 +757,15 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
           showNote={showPulseNote}
           track={trackToDelete}
         />
-        <PulsePlaylistEditorModal
-          isOpen={isPlaylistEditorOpen}
-          onClose={() => setIsPlaylistEditorOpen(false)}
-          onSaved={handlePlaylistSaved}
-          playlist={playlist}
-          showNote={showPulseNote}
-        />
+        {isOwnUserPlaylist ? (
+          <PulsePlaylistEditorModal
+            isOpen={isPlaylistEditorOpen}
+            onClose={() => setIsPlaylistEditorOpen(false)}
+            onSaved={handlePlaylistSaved}
+            playlist={playlist}
+            showNote={showPulseNote}
+          />
+        ) : null}
       </div>
     </div>
   );
