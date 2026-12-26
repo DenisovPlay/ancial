@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 
 import { useAuth } from '../context/AuthContext';
@@ -509,7 +510,8 @@ export default function CommentCard<T extends CommentCardData>({
         <div className={cn(VOTE_ROW_TEXT, 'mt-3 flex flex-wrap items-center gap-y-3')}>
           <div className="inline-flex items-center">
             {([1, 0, -1] as const).map((direction) => {
-              if (direction === 0) return <span key="rating" className={VOTE_SCORE}>{pendingVote?.rating ?? previousRating}</span>;
+              const displayedRating = pendingVote?.rating ?? previousRating;
+              if (direction === 0) return <span key={`rating-${displayedRating}`} className={cn(VOTE_SCORE, 'inline-block animate-micro-pop')}>{displayedRating}</span>;
               const unavailable = direction === -1 && !supportsRating;
               const label = direction === 1 ? (lang?.comment_upvote ?? 'Повысить рейтинг') : (lang?.comment_downvote ?? 'Понизить рейтинг');
               const unavailableReason = unavailable ? (lang?.comment_downvote_unavailable ?? 'Сервер пока не поддерживает голосование против') : undefined;
@@ -520,7 +522,7 @@ export default function CommentCard<T extends CommentCardData>({
                   type="button"
                   aria-label={unavailableReason ? `${label}: ${unavailableReason}` : label}
                   aria-disabled={unavailable || undefined}
-                  title={unavailableReason}
+                  data-tip={unavailableReason}
                   aria-pressed={selected}
                   disabled={!isAuthenticated || Boolean(pendingVote)}
                   className={cn(
@@ -532,8 +534,8 @@ export default function CommentCard<T extends CommentCardData>({
                   <Icon
                     name={direction === 1 ? 'IC-vote-up' : 'IC-chevron-down'}
                     className={cn(VOTE_ICON, direction === 1
-                      ? (selected ? 'fill-green-500' : 'fill-zinc-400 group-enabled:group-hover:fill-green-500')
-                      : (selected ? 'fill-red-500' : unavailable ? 'fill-zinc-400' : 'fill-zinc-400 group-enabled:group-hover:fill-red-500'))}
+                      ? (selected ? 'fill-green-500 animate-vote-up' : 'fill-zinc-400 group-enabled:group-hover:fill-green-500')
+                      : (selected ? 'fill-red-500 animate-vote-down' : unavailable ? 'fill-zinc-400' : 'fill-zinc-400 group-enabled:group-hover:fill-red-500'))}
                   />
                 </button>
               );
@@ -572,50 +574,61 @@ export default function CommentCard<T extends CommentCardData>({
   return (
     <div className="isolate flex w-full flex-col">
       {card}
-      {repliesOpen ? (
-        <div id={`comment-replies-${c.id}`} className="relative ml-3 flex min-w-0 flex-col gap-1.5 pl-3.5 pt-1.5">
-          {/* Clip the part behind the translucent parent, including its rounded border. */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-3 bottom-0 left-0 -z-10 w-0.5 rounded-b-full bg-current opacity-25"
-            style={{ maskImage: 'radial-gradient(circle calc(var(--radius-3xl) + 1px) at calc(var(--radius-3xl) - var(--spacing) * 3) calc(var(--spacing) * 3 - var(--radius-3xl)), transparent 99%, black 100%)' }}
-          />
-          {repliesLoading && replies.length === 0 ? (
-            <div aria-hidden className="h-16 animate-pulse rounded-3xl bg-zinc-800/50" />
-          ) : (
-            replies.map((reply) => (
-              <CommentCard
-                key={reply.id}
-                nested
-                comment={reply}
-                deleteLabel={deleteLabel}
-                reportLabel={reportLabel}
-                replyLabel={replyLabel}
-                onDelete={async (target) => {
-                  const result = await onDelete(target);
-                  if (result !== false) setReplies((current) => current.filter((r) => String(r.id) !== String(target.id)));
-                  return result;
-                }}
-                onLinkNavigate={onLinkNavigate}
-                onNavigateToUser={onNavigateToUser}
-                onReply={onReply}
-                onReport={onReport}
+      <AnimatePresence initial={false}>
+        {repliesOpen ? (
+          <m.div
+            key="replies-branch"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div id={`comment-replies-${c.id}`} className="relative ml-3 flex min-w-0 flex-col gap-1.5 pl-3.5 pt-1.5">
+              {/* Clip the part behind the translucent parent, including its rounded border. */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-3 bottom-0 left-0 -z-10 w-0.5 rounded-b-full bg-current opacity-25"
+                style={{ maskImage: 'radial-gradient(circle calc(var(--radius-3xl) + 1px) at calc(var(--radius-3xl) - var(--spacing) * 3) calc(var(--spacing) * 3 - var(--radius-3xl)), transparent 99%, black 100%)' }}
               />
-            ))
-          )}
-          {repliesHasMore && replies.length > 0 ? (
-            <button
-              type="button"
-              disabled={repliesLoading}
-              onClick={() => void loadReplies(true)}
-              className="flex w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 transition-[color,opacity,scale,transform] ease-[ease] duration-300 hover:text-purple-200 active:scale-95 disabled:opacity-60"
-            >
-              <span className="h-px w-6 bg-purple-300/50" />
-              {lang?.comment_more_replies || 'Показать ещё ответы'}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+              {repliesLoading && replies.length === 0 ? (
+                <div aria-hidden className="h-16 animate-pulse rounded-3xl bg-zinc-800/50" />
+              ) : (
+                replies.map((reply) => (
+                  <CommentCard
+                    key={reply.id}
+                    nested
+                    comment={reply}
+                    deleteLabel={deleteLabel}
+                    reportLabel={reportLabel}
+                    replyLabel={replyLabel}
+                    onDelete={async (target) => {
+                      const result = await onDelete(target);
+                      if (result !== false) setReplies((current) => current.filter((r) => String(r.id) !== String(target.id)));
+                      return result;
+                    }}
+                    onLinkNavigate={onLinkNavigate}
+                    onNavigateToUser={onNavigateToUser}
+                    onReply={onReply}
+                    onReport={onReport}
+                  />
+                ))
+              )}
+              {repliesHasMore && replies.length > 0 ? (
+                <button
+                  type="button"
+                  disabled={repliesLoading}
+                  onClick={() => void loadReplies(true)}
+                  className="flex w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-purple-300 transition-[color,opacity,scale,transform] ease-[ease] duration-300 hover:text-purple-200 active:scale-95 disabled:opacity-60"
+                >
+                  <span className="h-px w-6 bg-purple-300/50" />
+                  {lang?.comment_more_replies || 'Показать ещё ответы'}
+                </button>
+              ) : null}
+            </div>
+          </m.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode, type RefObject } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
 
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
@@ -204,32 +205,56 @@ export default function CommentComposer({
       onDrop={!textOnly ? handleDrop : undefined}
       className={cn('form-control flex-1 text-zinc-100', variant === 'solid' && 'mb-3')}
     >
-      {replyToName ? <ReplyBar name={replyToName} onCancel={() => onCancelReply?.()} /> : null}
+      <AnimatePresence initial={false}>
+        {replyToName ? (
+          <m.div
+            key="reply-bar"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <ReplyBar name={replyToName} onCancel={() => onCancelReply?.()} />
+          </m.div>
+        ) : null}
+      </AnimatePresence>
 
-      {photo || photoError ? (
-        <div className="mb-2 flex items-center gap-2 px-1">
-          {photo ? (
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-zinc-600/30">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo.preview} alt="" className="h-full w-full object-cover" />
-              {photo.uploading ? (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                  <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-purple-400" />
+      <AnimatePresence initial={false}>
+        {photo || photoError ? (
+          <m.div
+            key="photo-preview"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="mb-2 flex items-center gap-2 px-1">
+              {photo ? (
+                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-zinc-600/30">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photo.preview} alt="" className="h-full w-full object-cover" />
+                  {photo.uploading ? (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                      <Icon name="IC-loader" className="h-6 w-6 animate-spin fill-purple-400" />
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    aria-label={lang?.comment_photo_remove || 'Убрать фото'}
+                    onClick={removePhoto}
+                    className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500 active:scale-95"
+                  >
+                    <Icon name="IC-times" className="h-3.5 w-3.5 fill-white" />
+                  </button>
                 </div>
               ) : null}
-              <button
-                type="button"
-                aria-label={lang?.comment_photo_remove || 'Убрать фото'}
-                onClick={removePhoto}
-                className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-red-500 active:scale-95"
-              >
-                <Icon name="IC-times" className="h-3.5 w-3.5 fill-white" />
-              </button>
+              {photoError ? <span className="text-sm text-red-400">{photoError}</span> : null}
             </div>
-          ) : null}
-          {photoError ? <span className="text-sm text-red-400">{photoError}</span> : null}
-        </div>
-      ) : null}
+          </m.div>
+        ) : null}
+      </AnimatePresence>
 
       <div
         className={cn(

@@ -1250,13 +1250,6 @@ export default function GroupProfileContent({ link }: { link: string }) {
         title={strings.share}
         shareUrl={shareUrl}
         copyLabel={strings.copylink}
-        onCopied={() => {
-          showNote({
-            content: strings.linkcopied,
-            type: 'success',
-            time: 5,
-          });
-        }}
         onCopyFailed={() => {
           showNote({
             content: strings.somethingwrong,

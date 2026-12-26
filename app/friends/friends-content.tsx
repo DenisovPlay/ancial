@@ -2,6 +2,7 @@
 
 import ZippyEmptyState from '../components/zippy-empty-state';
 import React, { memo, useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { m } from 'framer-motion';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
@@ -594,21 +595,37 @@ function FriendsContent() {
       {!isSearch ? (
         <div ref={tabsRef} role="tablist" aria-label={lang?.friends} className="drag-scroll viewport flex w-full max-w-3xl flex-nowrap overflow-x-auto px-3 pb-0 md:pb-3 lg:px-0">
           <div className="flex flex-shrink-0 flex-row flex-nowrap gap-3">
-            {TABS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === item.id}
-                onClick={() => goTab(item.id)}
-                className={listFilterTabClass(tab === item.id)}
-              >
-                {lang?.[item.key] || item.fallback}
-                {item.id === 'requests' && requestsCount > 0 ? (
-                  <span className="rounded-full bg-purple-500 px-1.5 text-sm font-semibold leading-5 text-white">{requestsCount}</span>
-                ) : null}
-              </button>
-            ))}
+            {TABS.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => goTab(item.id)}
+                  className={cn(
+                    listFilterTabClass(active),
+                    'relative overflow-hidden',
+                    active && '!bg-transparent',
+                  )}
+                >
+                  {active ? (
+                    <m.span
+                      layoutId="friends-active-tab"
+                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                      className="pointer-events-none absolute inset-0 rounded-full bg-white"
+                    />
+                  ) : null}
+                  <span className="relative z-10 inline-flex items-center gap-2">
+                    {lang?.[item.key] || item.fallback}
+                    {item.id === 'requests' && requestsCount > 0 ? (
+                      <span key={`req-${requestsCount}`} className="rounded-full bg-purple-500 px-1.5 text-sm font-semibold leading-5 text-white animate-badge-pop">{requestsCount}</span>
+                    ) : null}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : null}

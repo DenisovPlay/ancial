@@ -487,8 +487,8 @@ const PostCardInner = memo(function PostCardInner({
       : `/$${post.author.slnk ?? ''}`;
   const shareUrl = getShareUrl(post, shareBaseUrl);
   const isOwnUser = String(post.author.id) === String(currentUserId ?? '');
-  const voteUpClass = userVote === 'up' ? 'fill-green-500 text-green-500' : '';
-  const voteDownClass = userVote === 'down' ? 'fill-red-500 text-red-500' : '';
+  const voteUpClass = userVote === 'up' ? 'fill-green-500 text-green-500 animate-vote-up' : '';
+  const voteDownClass = userVote === 'down' ? 'fill-red-500 text-red-500 animate-vote-down' : '';
 
   function handleCloseImage() {
     if (selectedImageIndex !== null) {
@@ -1081,7 +1081,7 @@ const PostCardInner = memo(function PostCardInner({
                   voteUpClass,
                 )} />
             </button>
-            <span className={VOTE_SCORE} id={`rat${post.id}`}>{rating}</span>
+            <span key={`rat-${rating}`} className={cn(VOTE_SCORE, 'inline-block animate-micro-pop')} id={`rat${post.id}`}>{rating}</span>
             <button
               type="button"
               id={`vtd${post.id}`}
@@ -1117,10 +1117,10 @@ const PostCardInner = memo(function PostCardInner({
               className="ml-3 inline-flex items-center gap-1 active:scale-95 transition-[color,scale,transform] ease-[ease] duration-300 hover:text-white"
               aria-label="Bookmark post"
             >
-              <Icon name={isBookmarked ? 'IC-bookmark-filled' : 'IC-bookmark'} className={cn(
+              <Icon key={isBookmarked ? 'bm-on' : 'bm-off'} name={isBookmarked ? 'IC-bookmark-filled' : 'IC-bookmark'} className={cn(
                   'w-6 h-6 cursor-pointer inline duration-300',
                   isBookmarked
-                    ? 'fill-amber-500 hover:fill-amber-600'
+                    ? 'fill-amber-500 hover:fill-amber-600 animate-micro-pop'
                     : 'fill-zinc-400 hover:fill-white',
                 )} />
               {Number(post.bookmarked_amount) > 0 && (

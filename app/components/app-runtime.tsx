@@ -13,6 +13,7 @@ import IosBackGesture from './ios-back-gesture';
 import { performAppBack } from '../lib/app-back';
 import { SITE_DOMAIN, SITE_URL } from '../config';
 import { openExternalUrl } from '../lib/native-browser';
+import { normalizePathname } from '../lib/pathname';
 import { getAppPlatform } from '../lib/platform';
 import { installNativeMediaSession } from '../pulse/player/native-media-session';
 
@@ -159,6 +160,14 @@ export default function AppRuntime() {
           router.push(path && !isPayPath(path) ? path : '/notifications');
         }),
         PushNotifications.addListener('pushNotificationReceived', (notification) => {
+          // При живом WebSocket уведомление уже приходит через notification:new с аватаркой,
+          // группировкой и фильтрацией открытого диалога — второй info-тост из FCM дублировал его.
+          if (window.GlobalWS?.isConnected()) return;
+          const link = String(notification.data?.click_action ?? '');
+          const targetPath = link ? toInAppPath(link) : null;
+          if (targetPath && normalizePathname(window.location.pathname) === normalizePathname(targetPath.split(/[?#]/)[0] || '/')) {
+            return;
+          }
           const title = notification.title || String(notification.data?.title ?? '');
           const body = notification.body || String(notification.data?.body ?? '');
           if (!title && !body) return;

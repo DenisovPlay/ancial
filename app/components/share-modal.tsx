@@ -125,7 +125,7 @@ export default function ShareModal({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 1500);
       onCopied?.();
     } catch {
       onCopyFailed?.();
@@ -393,11 +393,15 @@ export default function ShareModal({
                 aria-label={copyLabel}
                 onClick={() => void handleCopyShareLink()}
                 className={cn(
-                  "w-16 h-16 shrink-0 rounded-3xl cursor-pointer active:scale-95 duration-300 flex items-center justify-center shadow border border-zinc-600/30",
+                  "w-16 h-16 shrink-0 rounded-3xl cursor-pointer active:scale-95 transition-[background-color,scale,transform] ease-[ease] duration-300 flex items-center justify-center shadow border border-zinc-600/30",
                   copied ? "bg-lime-600 hover:bg-lime-600/80" : "bg-amber-600 hover:bg-amber-600/80"
                 )}
               >
-                <Icon name="IC-copy-file" className="w-10 h-10 fill-white" />
+                <Icon
+                  key={copied ? 'copied' : 'copy'}
+                  name={copied ? 'IC-check-material' : 'IC-copy-file'}
+                  className={cn('w-10 h-10 fill-white', copied && 'animate-micro-pop')}
+                />
               </button>
               <button
                 type="button"

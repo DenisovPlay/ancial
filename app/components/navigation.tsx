@@ -159,7 +159,9 @@ export const NavItem = ({
               imgSrc ? 'top-0 right-0' : 'top-1 right-1',
             )}
           >
-            {badgeCount > 99 ? '99+' : badgeCount}
+            <span key={badgeCount} className="inline-block animate-badge-pop">
+              {badgeCount > 99 ? '99+' : badgeCount}
+            </span>
           </m.span>
         ) : null}
       </AnimatePresence>
@@ -773,7 +775,7 @@ export const DropdownItem = ({
       </div>
       <span className="flex-grow truncate z-10">{children}</span>
       {Boolean(badgeCount && badgeCount > 0) && (
-        <span className="px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full shrink-0 z-10">
+        <span key={`dd-badge-${badgeCount}`} className="px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full shrink-0 z-10 animate-badge-pop">
           {badgeCount! > 99 ? '99+' : badgeCount}
         </span>
       )}

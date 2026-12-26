@@ -2065,3 +2065,54 @@ html[data-pulse-loading] .pulse-seek-bar {
   }
 }
 
+/* Микроанимации отклика: голоса, закладки, галочка копирования, бейджи счётчиков. */
+@keyframes zypo-vote-up {
+  0% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-3px) scale(1.16); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes zypo-vote-down {
+  0% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(3px) scale(1.16); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes zypo-micro-pop {
+  0% { transform: scale(0.75); }
+  55% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+@keyframes zypo-badge-pop {
+  0% { transform: scale(0.6); opacity: 0.4; }
+  60% { transform: scale(1.14); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-vote-up {
+  animation: zypo-vote-up 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-vote-down {
+  animation: zypo-vote-down 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-micro-pop {
+  animation: zypo-micro-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-badge-pop {
+  animation: zypo-badge-pop 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vote-up,
+  .animate-vote-down,
+  .animate-micro-pop,
+  .animate-badge-pop {
+    animation: none;
+  }
+}
+
+

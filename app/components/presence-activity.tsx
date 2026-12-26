@@ -177,7 +177,6 @@ export default function PresenceActivity({
           copyLabel={lang?.copylink || 'Скопировать ссылку'}
           isOpen={isShareOpen}
           onClose={() => setIsShareOpen(false)}
-          onCopied={() => showNote({ content: lang?.linkcopied || 'Ссылка скопирована', type: 'success', time: 3 })}
           onCopyFailed={() => showNote({ content: shareUrl, type: 'info', time: 5 })}
           shareUrl={shareUrl}
           title={lang?.share || 'Поделиться'}

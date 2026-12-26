@@ -407,7 +407,6 @@ export default function AppInfoModal({ appId, isOpen, onClose }: AppInfoModalPro
           copyLabel={lang?.copylink || 'Скопировать ссылку'}
           isOpen
           onClose={() => setSharingGameId(null)}
-          onCopied={() => showNote({ content: lang?.linkcopied || 'Ссылка скопирована', type: 'success', time: 5 })}
           onCopyFailed={() => showNote({ content: lang?.somethingwrong || 'Не удалось скопировать ссылку', type: 'error', time: 5 })}
           shareUrl={shareUrl}
           title={lang?.share || 'Поделиться'}
