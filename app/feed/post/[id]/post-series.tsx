@@ -178,13 +178,17 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
       onClose={() => { if (!busy) onClose(); }}
       title={lang?.series_manage || 'Управление серией'}
       closeLabel={lang?.close}
-      headerInFlow
-      bodyClassName="pb-0"
+      bodyClassName="pt-0! pb-0 [--series-header:4.125rem] sm:[--series-header:3.75rem] [mask-image:linear-gradient(to_bottom,transparent_calc(var(--series-header)_-_1.25rem),black_var(--series-header))]"
     >
-      {failed ? <ErrorState variant="inline" onRetry={() => { setFailed(false); setAttempt((value) => value + 1); }} /> : !editor || !draft ? (
-        <div className="flex justify-center py-6"><BrandLoader size="sm" /></div>
+      {/* Отступ внутри контента, чтобы padding прокрутки не удваивал sticky-смещение. */}
+      {failed || !editor || !draft ? (
+        <div className="pt-(--series-header)">
+          {failed ? <ErrorState variant="inline" onRetry={() => { setFailed(false); setAttempt((value) => value + 1); }} /> : (
+            <div className="flex justify-center py-6"><BrandLoader size="sm" /></div>
+          )}
+        </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 pt-(--series-header)">
           <div className="flex flex-col gap-3">
             {editor.choices.length > 0 ? (
               <SelectDropdown
@@ -316,7 +320,7 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
             </ol>
           ) : null}
 
-          <div className="sticky top-0 z-20 -mx-3 bg-zinc-900 px-3 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-gradient-to-b after:from-zinc-900 after:to-transparent">
+          <div className="sticky top-(--series-header) z-20 -mx-3 bg-zinc-900 px-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-gradient-to-t before:from-zinc-900 before:to-transparent after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-gradient-to-b after:from-zinc-900 after:to-transparent">
             <div className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.9] [--glass-sat:2] flex items-center border border-zinc-600/30 rounded-full w-full p-1 h-12 z-[11]">
               <input
                 className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-500 text-sm text-white"
