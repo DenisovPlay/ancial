@@ -255,7 +255,6 @@ body.pulse-player-full [data-app-nav="mobile"] {
   html.messages-dialog-open #dialogs-pane {
     overflow: hidden;
     pointer-events: none;
-    visibility: hidden;
   }
 }
 

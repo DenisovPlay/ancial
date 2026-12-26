@@ -2593,10 +2593,7 @@ export default function MessagesContent() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={chatTransitionAnimated ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
-          className={cn(
-            'pointer-events-none fixed inset-0 z-0 h-[100lvh] w-full',
-            routeHash ? 'block' : 'hidden lg:block',
-          )}
+          className="pointer-events-none fixed inset-0 z-0 hidden h-full w-full lg:block"
         >
           <ChatWallpaperLayer
             presetId={routeHash ? (wallpaperPreview ? wallpaperPreview.presetId : effectiveWallpaperPreset) : null}
@@ -2640,7 +2637,7 @@ export default function MessagesContent() {
 
             <div
               id="dialog-pane"
-              className="pointer-events-none fixed inset-0 z-[45] flex h-full w-full flex-col overflow-hidden lg:pointer-events-auto lg:static lg:z-auto lg:min-w-0 lg:flex-1"
+              className="pointer-events-none fixed inset-0 z-[45] flex h-full w-full flex-col overflow-x-clip lg:pointer-events-auto lg:static lg:z-auto lg:min-w-0 lg:flex-1 lg:overflow-hidden"
             >
               <AnimatePresence mode="popLayout" initial={false}>
                 {!routeHash ? (
@@ -2706,12 +2703,12 @@ export default function MessagesContent() {
                     onDragOver={handleChatDragOver}
                     onDragLeave={handleChatDragLeave}
                     onDrop={handleChatDrop}
-                    className="pointer-events-auto relative flex h-full w-full flex-col overflow-hidden bg-zinc-950 bg-cover bg-center lg:bg-transparent"
+                    className="pointer-events-auto relative flex h-full w-full flex-col overflow-x-clip bg-zinc-950 bg-cover bg-center lg:overflow-hidden lg:bg-transparent"
                   >
                     <ChatWallpaperLayer
                       presetId={effectiveWallpaperPreset}
                       customImageUrl={dialogBackgroundUrl}
-                      className="absolute inset-0 z-0 h-full w-full lg:hidden"
+                      className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[100lvh] w-full lg:hidden"
                     />
                   {isDraggingOverChat && (
                     <div className="glass-panel [--glass-tint:var(--color-zinc-950)] [--glass-alpha:0.8] absolute inset-0 z-50 flex flex-col items-center justify-center border-2 border-dashed border-purple-500 rounded-3xl pointer-events-none p-3">
