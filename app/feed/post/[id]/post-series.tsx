@@ -211,7 +211,7 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
         </div>
       ) : (
         <div className="flex flex-col gap-3 pt-(--series-header)">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-0.5 w-full">
             {editor.choices.length > 0 ? (
               <SelectDropdown
                 allowEmpty={false}
@@ -226,10 +226,10 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
             ) : null}
 
             <div className="flex flex-col w-full">
-              <label htmlFor="series-title-input" className="text-zinc-400 pl-4 z-20 text-sm">
+              <label htmlFor="series-title-input" className="text-zinc-400 pl-4 z-20">
                 {lang?.series_title || 'Название серии'}
               </label>
-              <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30 items-center">
+              <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
                 <input
                   id="series-title-input"
                   className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600 text-white"
@@ -243,7 +243,7 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
             </div>
 
             <div className="flex flex-col w-full">
-              <label htmlFor="series-desc-input" className="text-zinc-400 pl-4 z-20 text-sm">
+              <label htmlFor="series-desc-input" className="text-zinc-400 pl-4 z-20">
                 {lang?.series_description || 'Описание серии'}
               </label>
               <div className="flex bg-zinc-800/90 rounded-3xl w-full p-1 -mt-3 z-10 border border-zinc-600/30">
