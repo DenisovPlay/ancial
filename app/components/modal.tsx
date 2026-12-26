@@ -79,9 +79,15 @@ export default function Modal({
   headerAction,
 }: ModalProps) {
   const [offsetY, setOffsetY] = useState(0);
+  const offsetYRef = useRef(0);
   const [render, setRender] = useState(isOpen);
   const [visible, setVisible] = useState(false);
   const startY = useRef<number | null>(null);
+  const startX = useRef<number | null>(null);
+  const startTime = useRef<number>(0);
+  const dragMode = useRef<'undecided' | 'drag' | 'scroll'>('undecided');
+  const dragFromHeader = useRef(false);
+  const headerRef = useRef<HTMLDivElement | null>(null);
   const backdropPointer = useRef<number | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
@@ -251,33 +257,85 @@ export default function Modal({
 
   if (typeof document === 'undefined' || !render) return null;
 
+  const hasScrolledAncestor = (target: EventTarget | null) => {
+    let el = target instanceof HTMLElement ? target : null;
+    while (el && el !== panelRef.current) {
+      if (el.scrollTop > 0 && el.scrollHeight > el.clientHeight) {
+        return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  };
+
+  const resetSwipe = () => {
+    offsetYRef.current = 0;
+    setOffsetY(0);
+    startY.current = null;
+    startX.current = null;
+    dragMode.current = 'undecided';
+    dragFromHeader.current = false;
+  };
+
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (!swipeable) return;
-    startY.current = e.touches[0].clientY;
+    if (!swipeable || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const fromHeader = Boolean(headerRef.current && e.target instanceof Node && headerRef.current.contains(e.target));
+    dragFromHeader.current = fromHeader;
+    if (!fromHeader && hasScrolledAncestor(e.target)) {
+      startY.current = null;
+      startX.current = null;
+      dragMode.current = 'scroll';
+      return;
+    }
+    startY.current = touch.clientY;
+    startX.current = touch.clientX;
+    startTime.current = Date.now();
+    dragMode.current = fromHeader ? 'drag' : 'undecided';
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!swipeable || startY.current === null) return;
-    const currentY = e.touches[0].clientY;
-    const diff = currentY - startY.current;
-    
-    // Свайп только вниз
-    if (diff > 0) {
-      setOffsetY(diff);
+    if (!swipeable || startY.current === null || startX.current === null || e.touches.length !== 1) return;
+    if (dragMode.current === 'scroll') return;
+
+    const touch = e.touches[0];
+    const diffY = touch.clientY - startY.current;
+    const diffX = touch.clientX - startX.current;
+
+    if (dragMode.current === 'undecided') {
+      if (Math.abs(diffY) < 6 && Math.abs(diffX) < 6) return;
+      // Горизонтальный жест (табы/карусель), свайп вверх или контент успел прокрутиться — отдаём скроллу.
+      if (diffY <= 0 || Math.abs(diffX) > Math.abs(diffY) || hasScrolledAncestor(e.target)) {
+        dragMode.current = 'scroll';
+        return;
+      }
+      dragMode.current = 'drag';
+      startY.current = touch.clientY;
+      startTime.current = Date.now();
+      return;
     }
+
+    const nextOffset = Math.max(0, touch.clientY - startY.current);
+    offsetYRef.current = nextOffset;
+    setOffsetY(nextOffset);
   };
 
   const handleTouchEnd = () => {
-    if (!swipeable || startY.current === null) return;
-    
-    // Если свайпнули больше чем на 100px - закрываем модалку
-    if (offsetY > 100) {
+    if (!swipeable || startY.current === null) {
+      resetSwipe();
+      return;
+    }
+
+    const currentOffset = offsetYRef.current;
+    const elapsed = Math.max(1, Date.now() - startTime.current);
+    const velocity = currentOffset / elapsed;
+
+    // Закрываем при свайпе больше 100px или быстром флике вниз от 40px
+    if (dragMode.current === 'drag' && (currentOffset > 100 || (currentOffset > 40 && velocity > 0.45))) {
       onClose();
     }
-    
-    // Сбрасываем смещение
-    setOffsetY(0);
-    startY.current = null;
+
+    resetSwipe();
   };
 
   const alignmentClasses =
@@ -343,12 +401,17 @@ export default function Modal({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={resetSwipe}
       >
         {showHeader && (
-          <div className={cn(
-            'flex flex-col items-center bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent z-[999]',
-            hasRichHeader ? 'relative shrink-0' : 'absolute inset-x-0 top-0',
-          )}>
+          <div
+            ref={headerRef}
+            className={cn(
+              'flex flex-col items-center bg-gradient-to-b from-zinc-900 via-zinc-900/90 to-transparent z-[999]',
+              swipeable && 'touch-none',
+              hasRichHeader ? 'relative shrink-0' : 'absolute inset-x-0 top-0',
+            )}
+          >
               {swipeable && (
               <div className="w-full flex justify-center pt-3 sm:hidden cursor-grab active:cursor-grabbing">
                   <div className="w-12 h-1.5 bg-zinc-700 rounded-full" />
@@ -398,7 +461,7 @@ export default function Modal({
         )}
         <div
           className={cn(
-            'overflow-y-auto overflow-x-hidden',
+            'overflow-y-auto overflow-x-hidden overscroll-contain',
             showHeader ? (hasRichHeader ? 'p-3 pt-0' : 'p-3 pt-[64px]') : 'p-0',
             bodyClassName,
           )}
@@ -407,8 +470,6 @@ export default function Modal({
             transition: heightReady ? 'height 300ms cubic-bezier(0.32, 0.72, 0, 1)' : undefined,
             overflowY: heightBusy ? 'hidden' : undefined,
           } : undefined}
-          onTouchStart={(e) => e.stopPropagation()}
-          onTouchMove={(e) => e.stopPropagation()}
         >
           {animateHeight ? <div ref={contentRef} className="flow-root">{children}</div> : children}
         </div>
