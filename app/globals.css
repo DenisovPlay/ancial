@@ -2033,3 +2033,35 @@ html[data-pulse-loading] .pulse-seek-bar {
   }
 }
 
+/* Подсветка всей строки сообщения от края до края при переходе по ответу/поиску в чате. */
+@keyframes chat-row-highlight-flash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  65% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.chat-row-highlight {
+  position: relative;
+}
+
+.chat-row-highlight::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: 4px;
+  left: -0.75rem;
+  right: -0.75rem;
+  pointer-events: none;
+  z-index: 0;
+  background: rgba(168, 85, 247, 0.22);
+  animation: chat-row-highlight-flash 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-row-highlight::before {
+    animation: none;
+    opacity: 1;
+  }
+}
+

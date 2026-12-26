@@ -1109,17 +1109,18 @@ export default function MessagesContent() {
     const targetId = `msg-${replyToId}`;
     const highlight = (el: HTMLElement) => {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const blocks = Array.from(el.querySelectorAll<HTMLElement>(':scope > div'));
-      const targets = blocks.length > 0 ? blocks : [el];
-      const highlightClasses = ['ring-2', 'ring-purple-400/80', 'brightness-125', 'transition', 'duration-300'];
-      for (const target of targets) {
-        target.classList.add(...highlightClasses);
-      }
-      setTimeout(() => {
-        for (const target of targets) {
-          target.classList.remove('ring-2', 'ring-purple-400/80', 'brightness-125');
-        }
-      }, 1500);
+      const row = el.closest<HTMLElement>('[data-chat-row]') ?? el;
+      row.classList.remove('chat-row-highlight');
+      // Перезапуск CSS-анимации при повторном клике на тот же ответ.
+      void row.offsetWidth;
+      row.classList.add('chat-row-highlight');
+      const prevTimer = Number(row.dataset.highlightTimer || 0);
+      if (prevTimer) window.clearTimeout(prevTimer);
+      const timerId = window.setTimeout(() => {
+        row.classList.remove('chat-row-highlight');
+        delete row.dataset.highlightTimer;
+      }, 1650);
+      row.dataset.highlightTimer = String(timerId);
     };
     const el = document.getElementById(targetId);
     if (el) {
