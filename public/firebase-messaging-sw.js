@@ -3,7 +3,7 @@
 // заходе сначала показывал страницу прошлого визита (после деплоя мелькала старая версия сайта).
 // v105: синхронизация build-id с сервером (автосброс устаревших HTML/RSC/чанков при деплое),
 // кэширование RSC-переходов с защитой по состоянию роутера, прогрев чанков HTML и честный offline fallback.
-const SW_VERSION = '170';
+const SW_VERSION = '172';
 
 // Нативное приложение (Capacitor) регистрирует SW с ?app=1: там он только кэширует картинки для офлайна.
 // Пуши приложения нативные (FCM через @capacitor/push-notifications), web-push и его скрипты не нужны.
@@ -41,7 +41,7 @@ if (!IS_NATIVE_APP_SW) {
       }
     };
     if (data.image) options.image = data.image;
-    self.registration.showNotification(title, options);
+    return self.registration.showNotification(title, options);
   });
 
   self.addEventListener('notificationclick', (event) => {

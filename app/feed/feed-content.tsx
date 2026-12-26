@@ -379,14 +379,14 @@ export default function FeedContent() {
   const headerBadge = useMemo(() => {
     if (topic && topic !== 'all' && topic !== 'bookmarked') {
       return (
-        <span className="rounded-full border border-zinc-600/30 bg-purple-600 px-3 py-1 text-sm font-medium text-white shadow">
+        <span key={topic} className="rounded-full border border-zinc-600/30 bg-purple-600 px-3 py-1 text-sm font-medium text-white shadow">
           {topicLabel(topic, lang)}
         </span>
       );
     }
     if (topic === 'bookmarked') {
       return (
-        <span className="rounded-full border border-zinc-600/30 bg-purple-600 px-3 py-1 text-sm font-medium text-white shadow">
+        <span key="bookmarked" className="rounded-full border border-zinc-600/30 bg-purple-600 px-3 py-1 text-sm font-medium text-white shadow">
           {strings.bookmarks}
         </span>
       );
@@ -403,7 +403,7 @@ export default function FeedContent() {
         onClick={() => router.push('/feed?topic=bookmarked')}
         aria-label={strings.bookmarks}
         className={cn(
-          'group flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95',
+          'group flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 transition-[background-color,border-color,scale,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95',
           topic === 'bookmarked'
             ? 'bg-purple-500 hover:bg-purple-600'
             : 'hover:bg-zinc-700/50',
@@ -904,7 +904,7 @@ export default function FeedContent() {
     <div className="flex flex-col jusitify-center items-center gap-3">
       <div
         ref={topicBarRef}
-        className="relative max-w-3xl w-full flex items-center justify-center sticky top-[52px] bg-gradient-to-b from-black via-black/90 to-transparent z-[25]"
+        className="relative max-w-3xl w-full flex items-center justify-center sticky top-0 bg-gradient-to-b from-black via-black/90 to-transparent z-[25]"
       >
         <div
           ref={leftGradRef}

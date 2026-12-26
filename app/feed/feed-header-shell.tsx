@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -11,13 +12,16 @@ import {
   type ReactNode,
 } from 'react';
 import { useRouter } from 'next/navigation';
+import { AnimatePresence, m } from 'framer-motion';
 import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
 import { goBackOr } from '../lib/go-back';
+import { useAppearanceMotion } from '../lib/use-appearance';
 import { useLivePathname } from '../lib/use-live-pathname';
 
 const EASE_HEADER = 'duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none';
+const BADGE_EASE = [0.22, 1, 0.36, 1] as const;
 
 type FeedHeaderContextValue = {
   setAside: (pathname: string, node: ReactNode | null) => void;
@@ -94,6 +98,7 @@ function resolveFeedMeta(pathname: string, lang: Record<string, string> | null):
 export default function FeedHeaderShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { lang } = useAuth();
+  const smooth = useAppearanceMotion().expand;
   const pathname = useLivePathname() ?? '/feed';
   const meta = useMemo(() => resolveFeedMeta(pathname, lang), [pathname, lang]);
 
@@ -160,30 +165,9 @@ export default function FeedHeaderShell({ children }: { children: ReactNode }) {
   }, [currentAside, renderedAside]);
 
   const currentBadge = badges[pathname] ?? null;
-  const [renderedBadge, setRenderedBadge] = useState<ReactNode>(currentBadge);
-  const badgeTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (badgeTimerRef.current !== null) {
-      window.clearTimeout(badgeTimerRef.current);
-      badgeTimerRef.current = null;
-    }
-    if (currentBadge) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- буфер бейджа темы на время анимации ухода
-      setRenderedBadge(currentBadge);
-    } else if (renderedBadge) {
-      badgeTimerRef.current = window.setTimeout(() => {
-        setRenderedBadge(null);
-        badgeTimerRef.current = null;
-      }, 300);
-    }
-    return () => {
-      if (badgeTimerRef.current !== null) {
-        window.clearTimeout(badgeTimerRef.current);
-        badgeTimerRef.current = null;
-      }
-    };
-  }, [currentBadge, renderedBadge]);
+  const badgeKey = isValidElement(currentBadge) && currentBadge.key != null
+    ? String(currentBadge.key)
+    : 'badge';
 
   const handleBack = useCallback(() => {
     const custom = backHandlersRef.current[pathname];
@@ -201,15 +185,16 @@ export default function FeedHeaderShell({ children }: { children: ReactNode }) {
 
   const showBack = meta.isSubpage;
   const asideVisible = Boolean(currentAside);
-  const badgeVisible = Boolean(currentBadge);
 
   return (
     <FeedHeaderContext.Provider value={contextValue}>
       <div className="relative flex flex-1 flex-col">
         <header
           className={cn(
-            'sticky top-0 flex w-full items-center justify-center px-3 pt-3 md:px-0',
-            showBack ? 'bg-gradient-to-b from-black via-black/90 to-transparent' : 'bg-black',
+            'flex w-full items-center justify-center px-3 pt-3 md:px-0',
+            showBack
+              ? 'sticky top-0 bg-gradient-to-b from-black via-black/90 to-transparent'
+              : 'relative',
           )}
           style={{ zIndex: 40 }}
         >
@@ -244,18 +229,20 @@ export default function FeedHeaderShell({ children }: { children: ReactNode }) {
               </span>
             </button>
 
-            {renderedBadge ? (
-              <div
-                aria-hidden={!badgeVisible || undefined}
-                className={cn(
-                  'ml-1.5 shrink-0 transition-[opacity,scale,transform]',
-                  EASE_HEADER,
-                  badgeVisible ? 'opacity-100 scale-100' : 'pointer-events-none opacity-0 scale-95',
-                )}
-              >
-                {renderedBadge}
-              </div>
-            ) : null}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {currentBadge ? (
+                <m.div
+                  key={badgeKey}
+                  initial={smooth ? { opacity: 0, scale: 0.85, x: -6 } : false}
+                  animate={{ opacity: 1, scale: 1, x: 0 }}
+                  exit={smooth ? { opacity: 0, scale: 0.85, x: -6 } : { opacity: 0 }}
+                  transition={smooth ? { duration: 0.25, ease: BADGE_EASE } : { duration: 0 }}
+                  className="ml-3 shrink-0"
+                >
+                  {currentBadge}
+                </m.div>
+              ) : null}
+            </AnimatePresence>
 
             {renderedAside ? (
               <div
