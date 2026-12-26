@@ -24,7 +24,7 @@ function StickerBtn({ sticker, onClick, disabled }: { sticker: StickerItem; onCl
       type="button"
       onClick={onClick}
       disabled={disabled}
-      title={sticker.shortcode}
+      data-tip={sticker.shortcode}
       className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-3xl transition-[background-color,border-radius,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
     >
       {err ? (
@@ -148,7 +148,8 @@ export default function StickerPickerDropdownContent({
           <button
             type="button"
             onClick={() => { if (activeTab !== 'native') setActiveTab('native'); setTimeout(() => scrollToRef(recentRef.current), 0); }}
-            title={lang?.recent_stickers || 'Недавние'}
+            data-tip={lang?.recent_stickers || 'Недавние'}
+            aria-label={lang?.recent_stickers || 'Недавние'}
             className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900/60 hover:bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
           >
             <Icon name="IC-recent" className="w-4 h-4 fill-zinc-300" />
@@ -160,7 +161,8 @@ export default function StickerPickerDropdownContent({
             key={pack.id}
             type="button"
             onClick={() => { if (activeTab !== 'native') setActiveTab('native'); setTimeout(() => scrollToRef(packRefs.current[pack.id]), 0); }}
-            title={pack.title}
+            data-tip={pack.title}
+            aria-label={pack.title}
             className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-3xl border border-zinc-600/30 bg-zinc-900/60 hover:bg-zinc-800 transition-[background-color,scale,transform] ease-[ease] duration-300 cursor-pointer active:scale-95"
           >
             <AppImage width={20} height={20} src={pack.icon_url} alt={pack.title} unoptimized loading="lazy" draggable={false} className="w-5 h-5 object-contain rounded-full" />
@@ -173,7 +175,8 @@ export default function StickerPickerDropdownContent({
         <button
           type="button"
           onClick={() => switchTab(activeTab === '7tv' ? 'native' : '7tv')}
-          title="7TV"
+          data-tip="7TV"
+          aria-label="7TV"
           className={cn(
             'flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-3xl border duration-300 cursor-pointer active:scale-95',
             activeTab === '7tv'
@@ -248,7 +251,7 @@ export default function StickerPickerDropdownContent({
                   type="button"
                   onClick={() => onSendSevenTvSticker(sticker)}
                   disabled={sendDisabled}
-                  title={sticker.name}
+                  data-tip={sticker.name}
                   className="flex items-center justify-center shrink-0 h-14 w-14 overflow-hidden hover:rounded-3xl transition-[background-color,border-radius,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-900 disabled:opacity-50 cursor-pointer active:scale-95"
                 >
                   <AppImage src={sticker.url} alt={sticker.name} unoptimized width={64} height={64} className="h-14 w-14 object-contain" />

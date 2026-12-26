@@ -1,7 +1,7 @@
 "use client";
 
 import ZippyEmptyState from '../components/zippy-empty-state';
-import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import React, { memo, useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
@@ -188,7 +188,7 @@ function profileHref(friend: Friend) {
 }
 
 /** Строка человека: аватар, имя, подпись и кнопки справа. */
-function FriendRow({
+const FriendRow = memo(function FriendRow({
   actions,
   fallbackName,
   friend,
@@ -244,10 +244,10 @@ function FriendRow({
       {actions ? <div className="relative z-10 flex shrink-0 items-center gap-1.5 pr-3">{actions}</div> : null}
     </div>
   );
-}
+});
 
 /** Друзья в сети лентой аватарок (как истории): вкладка «Все». */
-function OnlineNow({ friends, presences }: { friends: Friend[]; presences: ReturnType<typeof usePresences> }) {
+const OnlineNow = memo(function OnlineNow({ friends, presences }: { friends: Friend[]; presences: ReturnType<typeof usePresences> }) {
   const scrollRef = useDragScroll({ speed: 2 });
   return (
     <div className="flex w-full flex-col">
@@ -273,7 +273,72 @@ function OnlineNow({ friends, presences }: { friends: Friend[]; presences: Retur
       </div>
     </div>
   );
-}
+});
+
+/** Шапка поиска друзей: держит текст инпута локально, чтобы ввод не перерисовывал весь список. */
+const FriendsSearchHeader = memo(function FriendsSearchHeader({
+  activeFilters,
+  filtersLabel,
+  initialQuery,
+  isSearch,
+  onOpenFilters,
+  onResetSearch,
+  onSubmitSearch,
+  placeholder,
+  title,
+}: {
+  activeFilters: number;
+  filtersLabel: string;
+  initialQuery: string;
+  isSearch: boolean;
+  onOpenFilters: () => void;
+  onResetSearch: () => void;
+  onSubmitSearch: (query: string) => void;
+  placeholder: string;
+  title: string;
+}) {
+  const [input, setInput] = useState(initialQuery);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setInput(initialQuery);
+  }, [initialQuery]);
+
+  return (
+    <SectionListHeader
+      title={title}
+      isSearch={isSearch}
+      onResetSearch={() => {
+        setInput('');
+        onResetSearch();
+      }}
+      query={input}
+      onQueryChange={setInput}
+      onSubmitSearch={(e) => {
+        e.preventDefault();
+        onSubmitSearch(input);
+      }}
+      placeholder={placeholder}
+      trailingActions={
+        <button
+          type="button"
+          aria-label={filtersLabel}
+          onClick={onOpenFilters}
+          className={cn(
+            'glass-panel [--glass-sat:2] relative cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,border-color,scale,transform] ease-[ease] duration-300 rounded-full',
+            activeFilters > 0
+              ? '[--glass-tint:var(--color-purple-600)] [--glass-alpha:0.4] border-purple-500/60 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.6]'
+              : '[--glass-alpha:0.2] hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1]',
+          )}
+        >
+          <Icon name="IC-filter" className="inline w-7 h-7 fill-white" />
+          {activeFilters > 0 ? (
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-purple-500 px-1 text-[11px] font-semibold leading-none text-white shadow">{activeFilters}</span>
+          ) : null}
+        </button>
+      }
+    />
+  );
+});
 
 function ListSkeleton() {
   return (
@@ -317,7 +382,6 @@ function FriendsContent() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [suggestions, setSuggestions] = useState<Friend[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchInput, setSearchInput] = useState(() => searchParams.get('q') || '');
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
   // Фильтр «люди с интересом» (из URL: /friends?interest=music) — работает и вместе с поиском по имени.
   const filtersKey = FILTER_KEYS.map((key) => searchParams.get(key) || '').join('|');
@@ -353,18 +417,24 @@ function FriendsContent() {
   const goTab = (next: FriendsTab) => router.replace(next === 'all' ? '/friends' : `/friends?tab=${next}`);
 
   // Обновляем query в роутере при сабмите
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push(friendsUrl(searchInput, filters));
-    setSearchQuery(searchInput);
-  };
+  const handleSearch = useCallback((nextQuery: string) => {
+    router.push(friendsUrl(nextQuery, filters));
+    setSearchQuery(nextQuery);
+  }, [router, filters]);
+
+  const handleResetSearch = useCallback(() => {
+    router.push('/friends');
+  }, [router]);
+
+  const handleOpenFilters = useCallback(() => {
+    setFiltersOpen(true);
+  }, []);
 
   // Синхронизируем стейт если сменился URL
   useEffect(() => {
     const q = searchParams.get('q') || '';
     // URL → стейт: источник правды здесь, синхронного сеттлера без каскада нет.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSearchInput(q);
     setSearchQuery(q);
   }, [searchParams]);
 
@@ -501,35 +571,16 @@ function FriendsContent() {
         }}
       />
 
-      <SectionListHeader
+      <FriendsSearchHeader
         title={lang?.friends || 'Друзья'}
         isSearch={isSearch}
-        onResetSearch={() => {
-          setSearchInput('');
-          router.push('/friends');
-        }}
-        query={searchInput}
-        onQueryChange={setSearchInput}
+        initialQuery={searchQuery}
+        onResetSearch={handleResetSearch}
         onSubmitSearch={handleSearch}
         placeholder={lang?.friends_search || 'Поиск друзей...'}
-        trailingActions={
-          <button
-            type="button"
-            aria-label={lang?.filters || 'Фильтры'}
-            onClick={() => setFiltersOpen(true)}
-            className={cn(
-              'glass-panel [--glass-sat:2] relative cursor-pointer shrink-0 h-12 w-12 flex items-center justify-center border border-zinc-600/30 active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,border-color,scale,transform] ease-[ease] duration-300 rounded-full',
-              activeFilters > 0
-                ? '[--glass-tint:var(--color-purple-600)] [--glass-alpha:0.4] border-purple-500/60 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.6]'
-                : '[--glass-alpha:0.2] hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1]',
-            )}
-          >
-            <Icon name="IC-filter" className="inline w-7 h-7 fill-white" />
-            {activeFilters > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-purple-500 px-1 text-[11px] font-semibold leading-none text-white shadow">{activeFilters}</span>
-            ) : null}
-          </button>
-        }
+        activeFilters={activeFilters}
+        filtersLabel={lang?.filters || 'Фильтры'}
+        onOpenFilters={handleOpenFilters}
       />
 
 

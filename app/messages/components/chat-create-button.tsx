@@ -19,7 +19,7 @@ function ChatCreateButton({ label, onClick, visible, className }: Props & { visi
       type="button"
       onClick={onClick}
       aria-label={label}
-      title={label}
+      data-tip={label}
       aria-hidden={visible ? undefined : true}
       tabIndex={visible ? undefined : -1}
       className={cn(

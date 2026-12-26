@@ -745,7 +745,7 @@ export default function GroupInfoModal({
                         <span
                           className="max-w-32 truncate rounded-full border px-3 py-1.5 text-xs"
                           style={getCommunityRoleBadgeStyle(member.community_role!)}
-                          title={communityRoleLabel}
+                          data-tip={communityRoleLabel}
                         >
                           {communityRoleLabel}
                         </span>
@@ -760,7 +760,8 @@ export default function GroupInfoModal({
                           onClick={() => handleRemoveMember(member.id)}
                           disabled={loadingAction}
                           className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-[color,background-color,transform] duration-300 hover:bg-red-500/20 hover:text-red-400 active:scale-95"
-                          title={lang?.remove_from_group || 'Исключить из группы'}
+                          data-tip={lang?.remove_from_group || 'Исключить из группы'}
+                          aria-label={lang?.remove_from_group || 'Исключить из группы'}
                         >
                           <Icon name="IC-close-material" className="h-4 w-4 fill-current" />
                         </button>
@@ -785,7 +786,7 @@ export default function GroupInfoModal({
               <div
                 className={`relative group shrink-0 ${canManageChannel ? 'cursor-pointer' : ''}`}
                 onClick={() => canManageChannel && avatarInputRef.current?.click()}
-                title={canManageChannel ? (lang?.change_group_avatar || 'Сменить аватарку группы') : undefined}
+                data-tip={canManageChannel ? (lang?.change_group_avatar || 'Сменить аватарку группы') : undefined}
               >
                 <AppImage
                   width={80}

@@ -1175,7 +1175,7 @@ function MessageBubble({
                               transition={reactionMotionTransition}
                               type="button"
                               onClick={() => onRetrySend(message)}
-                              title={lang?.chat_send_unconfirmed || 'Отправка не подтверждена'}
+                              data-tip={lang?.chat_send_unconfirmed || 'Отправка не подтверждена'}
                               className={cn("relative z-10 ml-auto flex shrink-0 cursor-pointer items-center text-[10px] text-rose-300 hover:underline", reactionGroups.length > 0 && "pl-1.5")}
                             >
                               {lang?.retry || 'Повторить'}
