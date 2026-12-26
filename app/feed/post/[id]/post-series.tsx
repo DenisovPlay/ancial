@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import AppImage from '../../../components/app-image';
 import AppLink from '../../../components/app-link';
@@ -72,6 +72,28 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [createNew, setCreateNew] = useState(false);
+  const searchWrapRef = useRef<HTMLDivElement | null>(null);
+  const [searchStuck, setSearchStuck] = useState(false);
+  const hasDraft = Boolean(draft);
+
+  useEffect(() => {
+    if (!hasDraft) return undefined;
+    const el = searchWrapRef.current;
+    const scroller = el?.closest<HTMLElement>('.overflow-y-auto');
+    if (!el || !scroller) return undefined;
+    const update = () => {
+      const stickyTop = parseFloat(getComputedStyle(el).top) || 0;
+      const delta = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      setSearchStuck(delta <= stickyTop + 1);
+    };
+    update();
+    scroller.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    return () => {
+      scroller.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [hasDraft]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -178,7 +200,7 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
       onClose={() => { if (!busy) onClose(); }}
       title={lang?.series_manage || 'Управление серией'}
       closeLabel={lang?.close}
-      bodyClassName="pt-0! pb-0 [--series-header:4.125rem] sm:[--series-header:3.75rem] [mask-image:linear-gradient(to_bottom,transparent_calc(var(--series-header)_-_1.25rem),black_var(--series-header))]"
+      bodyClassName="pt-0! pb-0 [--series-header:3.625rem] sm:[--series-header:3.5rem]"
     >
       {/* Отступ внутри контента, чтобы padding прокрутки не удваивал sticky-смещение. */}
       {failed || !editor || !draft ? (
@@ -320,7 +342,13 @@ export function PostSeriesEditorModal({ post, onClose, onSaved }: { post: Chapte
             </ol>
           ) : null}
 
-          <div className="sticky top-(--series-header) z-20 -mx-3 bg-zinc-900 px-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-gradient-to-t before:from-zinc-900 before:to-transparent after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-gradient-to-b after:from-zinc-900 after:to-transparent">
+          <div
+            ref={searchWrapRef}
+            className={cn(
+              'sticky top-(--series-header) z-20 -mx-3 bg-zinc-900 px-3 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-gradient-to-b after:from-zinc-900 after:to-transparent',
+              searchStuck && 'before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-24 before:bg-zinc-900',
+            )}
+          >
             <div className="glass-panel [--glass-tint:var(--color-zinc-800)] [--glass-alpha:0.9] [--glass-sat:2] flex items-center border border-zinc-600/30 rounded-full w-full p-1 h-12 z-[11]">
               <input
                 className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 pl-2 placeholder-zinc-500 text-sm text-white"
