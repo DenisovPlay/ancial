@@ -16,6 +16,7 @@ import {
   type PulseLyricsLine } from './pulse-lyrics';
 import { isSyncedLyrics } from '../../lib/lrc';
 import { cn } from './player-utils';
+import type { RemotePlaybackState } from './remote-devices';
 import { usePulseTint } from './use-pulse-tint';
 import { PulsePlayerFullHeader } from './pulse-player-full-header';
 import { PulseCoverFlow } from './pulse-cover-flow';
@@ -130,6 +131,8 @@ export type PulsePlayerFullProps = {
   onToggleLyrics: () => void;
 
   // Header
+  remotePlayback?: RemotePlaybackState | null;
+  externalPlaylistLabel: string;
   albumLabel: string;
   canOpenAlbum: boolean;
 
@@ -228,6 +231,8 @@ export function PulsePlayerFull({
   lyricsEnabled,
   onToggleLyrics,
 
+  remotePlayback,
+  externalPlaylistLabel,
   albumLabel,
   canOpenAlbum,
 
@@ -338,20 +343,28 @@ export function PulsePlayerFull({
   const sheetPresence = usePresence(showMobileSheet && !linePresence.mounted);
   const showMobileLine = linePresence.mounted && !sheetPresence.mounted;
 
+  // stickyLines нужны только для выхода текста на телефоне.
+  const externalLines = hasLyrics ? lyricsLines : null;
   // На iOS в нативном приложении при подключённом AirPlay Mirroring / HDMI
   // отдаём на внешний экран наш полный плеер без кнопок (обложка, эффекты и синхронизированный текст).
   useEffect(() => {
     if (!IS_NATIVE_APP) return undefined;
     const resolvedArtwork = playerArtwork ? apiUrl(playerArtwork) : '';
+    // Новая позиция может прийти раньше метаданных следующего трека.
+    if (isShown && remotePlayback?.trackId && remotePlayback.trackId !== '0'
+      && remotePlayback.trackId !== trackKey && !trackKey.startsWith('ext_')) return;
     const currentTime = audioRef.current?.currentTime ?? displayedCurrentTime;
     void import('./native-ios-audio').then(({ syncIosExternalPlayerState }) =>
       syncIosExternalPlayerState(isShown, {
         visible: isShown,
+        remote: remotePlayback !== undefined,
+        sentAt: Date.now(),
+        sourceLabel: externalPlaylistLabel || albumLabel,
         trackKey,
         title: playerTitle,
         artist: playerArtist,
         artwork: resolvedArtwork,
-        lines: stickyLines,
+        lines: externalLines ?? [],
         lyricsEnabled,
         isPlaying,
         currentTime,
@@ -360,9 +373,9 @@ export function PulsePlayerFull({
       }),
     );
     return undefined;
-    // displayedCurrentTime специально не в deps: текущее время на внешний экран тикает напрямую из AVPlayer.
+    // Локально время тикает из AVPlayer, на пульте отправляем каждую опорную точку remotePlayback.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audioRef, duration, isPlaying, isShown, lyricsEnabled, playerArtist, playerArtwork, playerTitle, stickyLines, trackKey]);
+  }, [remotePlayback, albumLabel, externalPlaylistLabel, audioRef, duration, isPlaying, isShown, lyricsEnabled, playerArtist, playerArtwork, playerTitle, externalLines, trackKey]);
 
   useEffect(() => {
     if (!IS_NATIVE_APP) return undefined;

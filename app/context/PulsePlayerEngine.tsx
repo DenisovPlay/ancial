@@ -35,6 +35,9 @@ import { loadPulseCollection } from '../pulse/player/collection-loader';
 import { useOfflineAudioSave } from '../pulse/player/use-offline-audio-save';
 import { clearAudioPreload } from '../pulse/player/audio-preload';
 import { unregisterOfflineBlobUrl } from '../pulse/player/offline-blob-registry';
+import { decodeHtmlEntities } from '../lib/convert';
+import { getPulseBuiltinPlaylistTitle, getPulsePlaylistCacheKey, type PulsePlaylistMeta } from '../pulse/playlist/playlist-model';
+import { readPulseJsonCache } from '../pulse/pulse-cache';
 import { IS_NATIVE_APP, NATIVE_MEDIA_SESSION_READY_EVENT } from '../lib/platform';
 import { useVisualAudioProgress, VISUAL_PROGRESS_STEP_MS } from '../pulse/player/use-visual-audio-progress';
 import type { RepeatMode } from '../pulse/player/pulse-player-full-controls';
@@ -66,6 +69,7 @@ import {
 } from '../pulse/player/listen-along';
 import {
   activateDevice,
+  announceDevice,
   claimActiveDevice,
   DEVICE_STATE_INTERVAL_MS,
   getRemoteDevicesSnapshot,
@@ -504,6 +508,20 @@ export function PulsePlayerEngine({ publish }: {
 
   const isPlayerAnimatingIn = isVisible && isMounted;
   const isFullPlayerActive = shouldRunPulseFullPlayerWork(mode, isVisible, isMounted);
+  const externalPlaylistLabel = useMemo(() => {
+    if (!IS_NATIVE_APP || !isFullPlayerActive) return '';
+    if (isRadioMode) {
+      if (infiniteKind !== 'wave' || !lang?.pulse_wave) return '';
+      const wave = lang.pulse_wave.toLowerCase();
+      return radioSeedName ? `${wave} · ${radioSeedName}` : wave;
+    }
+    if (!isPlaylist || playlistId === '0') return '';
+    const builtin = getPulseBuiltinPlaylistTitle(playlistId, lang ?? undefined);
+    if (builtin) return builtin;
+    const meta = readPulseJsonCache<{ playlist?: PulsePlaylistMeta }>(getPulsePlaylistCacheKey(playlistId))?.playlist;
+    if (Number(meta?.type) === 3) return lang?.playlist_favorites || lang?.favoritetracks || '';
+    return decodeHtmlEntities(meta?.name);
+  }, [isFullPlayerActive, isRadioMode, infiniteKind, lang, radioSeedName, isPlaylist, playlistId]);
   // На пульте плеер показывает чужое воспроизведение: своё аудио здесь пустое.
   const effectiveIsPlaying = isRemoteDevice ? Boolean(remoteState?.playing) : isPlaying;
   const effectiveDuration = isRemoteDevice ? (remoteState?.durationMs ?? 0) / 1000 : duration;
@@ -2575,6 +2593,8 @@ export function PulsePlayerEngine({ publish }: {
         stopProgressLoop();
         return;
       }
+      // После блокировки сокет мог выжить, а события очереди — нет.
+      if (IS_NATIVE_APP && isRemotePlayback()) announceDevice(true);
       syncVisualProgress();
       if (!nativeAudioReady && !audio.paused && !audio.ended) startProgressLoop();
     };
@@ -3157,16 +3177,26 @@ export function PulsePlayerEngine({ publish }: {
   // Пульт: играющее устройство переключило трек — показываем тот же.
   const remoteIndex = remoteState?.index ?? -1;
   const remoteTrackId = remoteState?.trackId ?? '';
+  const requestedRemoteTrack = useRef('');
   useEffect(() => {
-    if (!isRemoteDevice || remoteIndex < 0) return;
+    if (!isRemoteDevice || remoteIndex < 0) {
+      requestedRemoteTrack.current = '';
+      return;
+    }
 
     // Очередь могла собраться чуть иначе (коллекция обновилась) — сначала ищем трек по ID.
-    const expectedTrackId = toNumber(remoteTrackId);
+    const expectedTrackId = playedKeyOf(remoteTrackId);
     const matchedIndex = findTrackIndex(playlistRef.current, expectedTrackId, remoteIndex);
+    if (IS_NATIVE_APP && matchedIndex < 0 && expectedTrackId && requestedRemoteTrack.current !== remoteTrackId) {
+      // Пока экран был заблокирован, могла смениться вся очередь. Один запрос на трек.
+      requestedRemoteTrack.current = remoteTrackId;
+      announceDevice(true);
+    }
+    if (matchedIndex >= 0) requestedRemoteTrack.current = '';
     const nextIndex = matchedIndex >= 0 ? matchedIndex : remoteIndex;
     if (nextIndex === indexRef.current || nextIndex >= playlistRef.current.length) return;
     setPlaylistIndex(nextIndex);
-  }, [isRemoteDevice, remoteIndex, remoteTrackId]);
+  }, [isRemoteDevice, remoteIndex, remoteTrackId, playlist]);
 
   /** Команда с пульта: исполняет её только то устройство, на котором идёт звук. */
   const handleDeviceCommand = (command: RemoteCommand) => {
@@ -3232,15 +3262,19 @@ export function PulsePlayerEngine({ publish }: {
   };
 
   /** Очередь с играющего устройства: показываем её у себя, звук при этом не трогаем. */
+  const remoteQueueGeneration = useRef(0);
   const applyRemoteQueue = async (queue: RemoteQueue) => {
     if (!isRemotePlayback()) return;
+    const generation = ++remoteQueueGeneration.current;
+    const sender = getRemoteDevicesSnapshot().activeDeviceId;
 
     let tracks = queue.tracks;
     if (!tracks?.length) {
       if (!queue.kind || !queue.collectionId) return;
       tracks = (await fetchTrackCollection(queue.kind, queue.collectionId, true)).tracks;
     }
-    if (!tracks.length || !isRemotePlayback()) return;
+    if (!tracks.length || !isRemotePlayback() || generation !== remoteQueueGeneration.current
+      || sender !== getRemoteDevicesSnapshot().activeDeviceId) return;
 
     offlineCollectionRef.current = false;
     currentCollectionKindRef.current = queue.kind;
@@ -3576,6 +3610,8 @@ export function PulsePlayerEngine({ publish }: {
             lyricsEnabled={lyricsEnabled}
             onToggleLyrics={() => setLyricsEnabled(!lyricsEnabled)}
 
+            remotePlayback={isRemoteDevice ? remoteState : undefined}
+            externalPlaylistLabel={externalPlaylistLabel}
             albumLabel={isRadioMode && infiniteKind === 'wave'
               ? (radioSeedName ? `${lang?.pulse_wave || 'Вейв'} · ${radioSeedName}` : (lang?.pulse_wave || 'Вейв'))
               : isRadioMode && radioSeedName

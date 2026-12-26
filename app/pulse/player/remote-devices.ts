@@ -409,9 +409,9 @@ export function hasOtherDevices() {
   return snapshot.connections > 1 || snapshot.devices.length > 1;
 }
 
-export function announceDevice() {
+export function announceDevice(refresh = false) {
   ensureBridge();
-  if (retired || announced || !deviceId) return;
+  if (retired || (announced && !refresh) || !deviceId) return;
   announced = true;
   globalWS.send({ type: 'device:hello', device_id: deviceId, kind: deviceKind, name: deviceName });
 }

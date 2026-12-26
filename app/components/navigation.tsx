@@ -1070,6 +1070,8 @@ export default function Navigation() {
     return () => window.removeEventListener('ancial:unread_update', handleCustomUnread);
   }, [isAuthenticated, user]);
 
+  if (pathname === '/pulse/tv') return null;
+
   return (
     <>
       {!isCinemaContext && (

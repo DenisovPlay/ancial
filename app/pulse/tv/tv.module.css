@@ -1,0 +1,73 @@
+/* Размываем уменьшенную копию обложки. В движении меняется только transform. */
+.light, .reflection {
+  position: absolute;
+  inset: 37.5%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(3.5vmin) saturate(1.4);
+  transform: scale(6);
+  animation: drift 24s ease-in-out infinite alternate;
+}
+
+.reflection {
+  opacity: 0.55;
+  transform: scale(6) rotate(180deg);
+  animation: reflection 18s ease-in-out infinite alternate;
+}
+
+.glow {
+  position: absolute;
+  inset: -20% 25% 0 -25%;
+  background: radial-gradient(ellipse closest-side, currentColor, transparent);
+  transition: color 1.2s ease;
+  animation: glow 14s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from { transform: translate(-8%, -22%); opacity: 0.75; }
+  to { transform: translate(32%, 30%); opacity: 0.35; }
+}
+
+[data-playing='false'] :is(.light, .reflection, .glow) {
+  animation-play-state: paused;
+}
+
+@keyframes drift {
+  from { transform: translate(-14%, -32%) scale(6) rotate(-12deg); }
+  to { transform: translate(28%, 36%) scale(6.6) rotate(16deg); }
+}
+
+@keyframes reflection {
+  from { transform: translate(52%, 16%) scale(6.5) rotate(200deg); }
+  to { transform: translate(-44%, -26%) scale(6) rotate(154deg); }
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(115deg, rgb(0 0 0 / 48%), rgb(0 0 0 / 76%));
+  transition: background-color 1.2s ease;
+}
+
+.album {
+  width: min(42vw, 39rem, calc(100vh - 10rem - 9vw));
+}
+
+.album[data-lyrics='true'] {
+  width: min(32vw, 34rem, calc(100vh - 10rem - 9vw));
+}
+
+.lyrics :global(.pulse-lyrics-fade) {
+  font-size: clamp(2rem, min(4.6vw, 8.2vh), 5.5rem);
+  overflow-wrap: anywhere;
+}
+
+.lyrics :global(.pulse-lyrics-fade) > span:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .light, .reflection, .glow { animation: none; }
+  .glow { opacity: 0.45; transition: none; }
+  .shade { transition: none; }
+}
