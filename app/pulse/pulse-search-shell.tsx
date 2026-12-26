@@ -111,8 +111,11 @@ export default function PulseSearchShell({ children }: { children: ReactNode }) 
   const [searchValue, setSearchValueState] = useState(() => (isSearchPage ? readUrlQuery() : ''));
   const lastRouteRef = useRef(pathname);
   const lastUrlQueryRef = useRef(isSearchPage ? readUrlQuery() : '');
+  const userEditedRef = useRef(false);
 
   const setSearchValue = useCallback((value: string) => {
+    userEditedRef.current = true;
+    lastUrlQueryRef.current = readUrlQuery();
     setSearchValueState(value);
   }, []);
 
@@ -121,8 +124,10 @@ export default function PulseSearchShell({ children }: { children: ReactNode }) 
     lastRouteRef.current = pathname;
     if (isSearchPage) {
       const nextUrlQuery = readUrlQuery();
-      if (prevRoute === '/pulse' && nextUrlQuery !== searchValue && searchValue.trim()) {
+      // При переходе с /pulse или во время ручного ввода никогда не затираем поле устаревшим ?q= из URL.
+      if (prevRoute === '/pulse' || userEditedRef.current) {
         lastUrlQueryRef.current = nextUrlQuery;
+        userEditedRef.current = false;
         return;
       }
       if (nextUrlQuery !== lastUrlQueryRef.current) {
@@ -130,15 +135,19 @@ export default function PulseSearchShell({ children }: { children: ReactNode }) 
         setSearchValueState(nextUrlQuery);
       }
     } else if (isHome && prevRoute === '/pulse/search') {
+      userEditedRef.current = false;
       lastUrlQueryRef.current = '';
       setSearchValueState('');
+    } else {
+      userEditedRef.current = false;
     }
-  }, [isHome, isSearchPage, pathname, searchValue]);
+  }, [isHome, isSearchPage, pathname]);
 
   useEffect(() => {
     if (!isSearchPage) return undefined;
     const onPopState = () => {
       const q = readUrlQuery();
+      userEditedRef.current = false;
       lastUrlQueryRef.current = q;
       setSearchValueState(q);
     };

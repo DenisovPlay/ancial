@@ -30,7 +30,8 @@ export default function PulseSearchPlaylistsContent() {
   const [loading, setLoading] = useState(!playlists.length);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     const cacheKey = getPulsePlaylistSearchCacheKey(query);
     const cached = readPulseJsonCache<PulsePlaylistsSearchResponse>(cacheKey);
 
@@ -44,22 +45,22 @@ export default function PulseSearchPlaylistsContent() {
       setLoading(true);
     }
 
-    AncialAPI.pulseSearch<PulsePlaylistsSearchResponse>(query, 'playlists')
+    AncialAPI.pulseSearch<PulsePlaylistsSearchResponse>(query, 'playlists', { signal })
       .then((result) => {
-        if (cancelled) return;
+        if (signal.aborted) return;
         const nextPlaylists = Array.isArray(result.playlists) ? result.playlists : [];
         writePulseJsonCache(cacheKey, { playlists: nextPlaylists });
         setPlaylists(nextPlaylists);
       })
       .catch(() => {
-        if (!cancelled && !cached?.playlists?.length) setPlaylists([]);
+        if (!signal.aborted && !cached?.playlists?.length) setPlaylists([]);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!signal.aborted) setLoading(false);
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [query]);
 

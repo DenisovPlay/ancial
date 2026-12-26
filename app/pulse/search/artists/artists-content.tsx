@@ -36,7 +36,8 @@ export default function PulseSearchArtistsContent() {
   const [loading, setLoading] = useState(!artists.length);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     const cacheKey = getPulseArtistSearchCacheKey(query);
     const cached = readPulseJsonCache<PulseArtistsSearchResponse>(cacheKey);
 
@@ -50,22 +51,22 @@ export default function PulseSearchArtistsContent() {
       setLoading(true);
     }
 
-    AncialAPI.pulseSearch<PulseArtistsSearchResponse>(query, 'artists')
+    AncialAPI.pulseSearch<PulseArtistsSearchResponse>(query, 'artists', { signal })
       .then((result) => {
-        if (cancelled) return;
+        if (signal.aborted) return;
         const nextArtists = Array.isArray(result.artists) ? result.artists : [];
         writePulseJsonCache(cacheKey, { artists: nextArtists });
         setArtists(nextArtists);
       })
       .catch(() => {
-        if (!cancelled && !cached?.artists?.length) setArtists([]);
+        if (!signal.aborted && !cached?.artists?.length) setArtists([]);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!signal.aborted) setLoading(false);
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [query]);
 

@@ -116,12 +116,24 @@ export default function PulseSearchContent() {
       const next = normalizeText(searchValue);
       setQuery(next);
       savePulseSearchQuery(searchValue);
-    }, 350);
+      // Тихо синхронизируем ?q= в адресной строке без router.push, чтобы не дёргать рендер и не затирать ввод.
+      if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/pulse/search') {
+        const params = new URLSearchParams(window.location.search);
+        if (next) params.set('q', next);
+        else params.delete('q');
+        const nextSearch = params.toString();
+        const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
+        if (nextUrl !== `${window.location.pathname}${window.location.search}`) {
+          window.history.replaceState(window.history.state, '', nextUrl);
+        }
+      }
+    }, 300);
     return () => window.clearTimeout(timer);
   }, [searchValue]);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     const searchCacheKey = getPulseSearchCacheKey(query);
     const cachedSearch = readPulseJsonCache<PulseSearchResponse>(searchCacheKey);
 
@@ -135,12 +147,12 @@ export default function PulseSearchContent() {
     const runSearch = async () => {
       if (cachedSearch) showResult(cachedSearch);
       try {
-        const result = await AncialAPI.pulseSearch<PulseSearchResponse>(query);
-        if (cancelled) return;
+        const result = await AncialAPI.pulseSearch<PulseSearchResponse>(query, undefined, { signal });
+        if (signal.aborted) return;
         writePulseJsonCache(searchCacheKey, result);
         showResult(result);
       } catch (error) {
-        if (cancelled || cachedSearch) return;
+        if (signal.aborted || cachedSearch) return;
         console.error('Pulse search failed', error);
         setSearchOutcome({ query, failed: true });
       }
@@ -149,7 +161,7 @@ export default function PulseSearchContent() {
     void runSearch();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [query, searchReloadToken]);
 

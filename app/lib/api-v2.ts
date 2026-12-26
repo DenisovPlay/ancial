@@ -1451,10 +1451,14 @@ export class AncialAPI {
     return this.request<SearchResponse>(`/search/Search.php?${query.toString()}`);
   }
 
-  static async pulseSearch<T = unknown>(query: string, type?: 'artists' | 'playlists' | 'tracks'): Promise<T> {
+  static async pulseSearch<T = unknown>(
+    query: string,
+    type?: 'artists' | 'playlists' | 'tracks',
+    options?: { signal?: AbortSignal },
+  ): Promise<T> {
     const params = new URLSearchParams({ q: query });
     if (type) params.set('type', type);
-    return this.request<T>(`/pulse/Search.php?${params.toString()}`);
+    return this.request<T>(`/pulse/Search.php?${params.toString()}`, { signal: options?.signal });
   }
 
   static async pulseGetLibrary<T = unknown>(type: string): Promise<T> {

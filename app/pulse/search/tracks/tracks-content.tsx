@@ -64,7 +64,8 @@ export default function PulseSearchTracksContent() {
   const requireAuth = useRequireAuth(showPulseNote);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     const cacheKey = getPulseTracksSearchCacheKey(query);
     const cached = readPulseJsonCache<PulseTracksSearchResponse>(cacheKey);
 
@@ -81,10 +82,10 @@ export default function PulseSearchTracksContent() {
     const loadData = async () => {
       const [favResult, searchResult] = await Promise.allSettled([
         AncialAPI.pulseGetLibrary<{ ids?: Array<number | string> }>('favorites'),
-        AncialAPI.pulseSearch<PulseTracksSearchResponse>(query, 'tracks'),
+        AncialAPI.pulseSearch<PulseTracksSearchResponse>(query, 'tracks', { signal }),
       ]);
 
-      if (cancelled) return;
+      if (signal.aborted) return;
 
       if (favResult.status === 'fulfilled') {
         const nextIds = Array.isArray(favResult.value.ids)
@@ -107,7 +108,7 @@ export default function PulseSearchTracksContent() {
     void loadData();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [query, replaceFavoriteIds]);
 
