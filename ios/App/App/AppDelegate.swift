@@ -17,6 +17,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             name: AVAudioSession.mediaServicesWereResetNotification,
             object: AVAudioSession.sharedInstance()
         )
+        _ = ZypoExternalDisplayManager.shared
         return true
     }
 

@@ -364,6 +364,15 @@ export function PulsePlayerFull({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audioRef, duration, isPlaying, isShown, lyricsEnabled, playerArtist, playerArtwork, playerTitle, stickyLines, trackKey]);
 
+  useEffect(() => {
+    if (!IS_NATIVE_APP) return undefined;
+    return () => {
+      void import('./native-ios-audio').then(({ syncIosExternalPlayerState }) =>
+        syncIosExternalPlayerState(false, { visible: false }),
+      );
+    };
+  }, []);
+
   return (
     <div
       className={cn(
