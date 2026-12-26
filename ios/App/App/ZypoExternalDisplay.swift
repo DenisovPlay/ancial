@@ -163,9 +163,13 @@ final class ZypoExternalDisplayManager {
             let vc = ZypoExternalDisplayViewController()
             window.rootViewController = vc
             window.backgroundColor = .black
-            window.isHidden = !self.isPlayerVisible
             self.externalWindow = window
             self.controller = vc
+            if self.isPlayerVisible {
+                window.makeKeyAndVisible()
+            } else {
+                window.isHidden = true
+            }
             if let json = self.lastStateJson {
                 vc.pushStateJson(json)
             }
@@ -186,9 +190,20 @@ final class ZypoExternalDisplayManager {
             guard let self else { return }
             self.isPlayerVisible = visible
             self.lastStateJson = stateJson
-            self.externalWindow?.isHidden = !visible
+            if self.externalWindow == nil {
+                for scene in UIApplication.shared.connectedScenes {
+                    if let ws = scene as? UIWindowScene,
+                       ws.session.role == .windowExternalDisplayNonInteractive || ws.session.role == .windowExternalDisplay {
+                        self.attach(scene: ws)
+                        break
+                    }
+                }
+            }
             if visible {
+                self.externalWindow?.makeKeyAndVisible()
                 self.controller?.pushStateJson(stateJson)
+            } else {
+                self.externalWindow?.isHidden = true
             }
         }
     }

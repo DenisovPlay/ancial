@@ -50,8 +50,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let role = connectingSceneSession.role
+        if role == .windowExternalDisplayNonInteractive || role == .windowExternalDisplay {
+            let config = UISceneConfiguration(name: "External Display Configuration",
+                                              sessionRole: role)
+            config.delegateClass = ExternalDisplaySceneDelegate.self
+            return config
+        }
         let config = UISceneConfiguration(name: "Default Configuration",
-                                          sessionRole: connectingSceneSession.role)
+                                          sessionRole: role)
         config.delegateClass = SceneDelegate.self
         return config
     }
