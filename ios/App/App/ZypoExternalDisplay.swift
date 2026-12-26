@@ -1,0 +1,216 @@
+import Foundation
+import UIKit
+import WebKit
+import UniformTypeIdentifiers
+
+/// Раздаёт локальный бандл `public/` (экспорт Next.js) для внешнего дисплея AirPlay/HDMI по схеме `zypo-tv://localhost/...`,
+/// не пересекаясь с основным `CAPBridgeViewController` и не требуя сети для UI.
+final class ZypoLocalAssetsSchemeHandler: NSObject, WKURLSchemeHandler {
+    private let publicRoot: URL
+
+    init(publicRoot: URL) {
+        self.publicRoot = publicRoot
+        super.init()
+    }
+
+    func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
+        guard let url = urlSchemeTask.request.url else {
+            urlSchemeTask.didFailWithError(URLError(.badURL))
+            return
+        }
+
+        var path = url.path
+        if path.isEmpty || path == "/" {
+            path = "/pulse/tv/index.html"
+        } else if path.hasSuffix("/") {
+            path += "index.html"
+        }
+
+        let trimmed = path.hasPrefix("/") ? String(path.dropFirst()) : path
+        var fileURL = publicRoot.appendingPathComponent(trimmed).standardizedFileURL
+
+        if !fileURL.path.hasPrefix(publicRoot.standardizedFileURL.path) {
+            urlSchemeTask.didFailWithError(URLError(.noPermissionsToReadFile))
+            return
+        }
+
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: fileURL.path, isDirectory: &isDir), isDir.boolValue {
+            fileURL = fileURL.appendingPathComponent("index.html")
+        }
+
+        guard let data = try? Data(contentsOf: fileURL) else {
+            let response = HTTPURLResponse(url: url, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: nil)!
+            urlSchemeTask.didReceive(response)
+            urlSchemeTask.didReceive(Data())
+            urlSchemeTask.didFinish()
+            return
+        }
+
+        let mime = mimeType(for: fileURL.pathExtension)
+        let response = HTTPURLResponse(
+            url: url,
+            statusCode: 200,
+            httpVersion: "HTTP/1.1",
+            headerFields: [
+                "Content-Type": mime,
+                "Content-Length": "\(data.count)",
+                "Cache-Control": "no-cache",
+            ]
+        )!
+        urlSchemeTask.didReceive(response)
+        urlSchemeTask.didReceive(data)
+        urlSchemeTask.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {}
+
+    private func mimeType(for ext: String) -> String {
+        switch ext.lowercased() {
+        case "html", "htm": return "text/html; charset=utf-8"
+        case "js", "mjs": return "application/javascript; charset=utf-8"
+        case "css": return "text/css; charset=utf-8"
+        case "json": return "application/json; charset=utf-8"
+        case "svg": return "image/svg+xml"
+        case "png": return "image/png"
+        case "jpg", "jpeg": return "image/jpeg"
+        case "webp": return "image/webp"
+        case "woff2": return "font/woff2"
+        case "woff": return "font/woff"
+        case "ttf": return "font/ttf"
+        default:
+            if let utType = UTType(filenameExtension: ext), let preferred = utType.preferredMIMEType {
+                return preferred
+            }
+            return "application/octet-stream"
+        }
+    }
+}
+
+/// Контроллер внешнего экрана (ТВ / AirPlay Mirroring / HDMI): чистый WKWebView с `/pulse/tv/`.
+final class ZypoExternalDisplayViewController: UIViewController, WKNavigationDelegate {
+    private var webView: WKWebView?
+    private var isLoaded = false
+    private var pendingPayload: String?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
+        if let publicRoot = Bundle.main.resourceURL?.appendingPathComponent("public") {
+            config.setURLSchemeHandler(ZypoLocalAssetsSchemeHandler(publicRoot: publicRoot), forURLScheme: "zypo-tv")
+        }
+
+        let web = WKWebView(frame: view.bounds, configuration: config)
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        web.isOpaque = true
+        web.backgroundColor = .black
+        web.scrollView.isScrollEnabled = false
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.navigationDelegate = self
+        view.addSubview(web)
+        self.webView = web
+
+        if let tvURL = URL(string: "zypo-tv://localhost/pulse/tv/") {
+            web.load(URLRequest(url: tvURL))
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        isLoaded = true
+        if let json = pendingPayload {
+            pendingPayload = nil
+            pushStateJson(json)
+        }
+    }
+
+    func pushStateJson(_ json: String) {
+        guard isLoaded, let webView else {
+            pendingPayload = json
+            return
+        }
+        webView.evaluateJavaScript("window.__ZYPO_TV_UPDATE__ && window.__ZYPO_TV_UPDATE__(\(json));", completionHandler: nil)
+    }
+
+    func pushTick(time: Double, isPlaying: Bool, duration: Double, rate: Double) {
+        guard isLoaded, let webView else { return }
+        let t = time.isFinite ? time : 0
+        let d = duration.isFinite ? duration : 0
+        let r = rate.isFinite && rate > 0 ? rate : 1
+        let playing = isPlaying ? "true" : "false"
+        webView.evaluateJavaScript("window.__ZYPO_TV_TICK__ && window.__ZYPO_TV_TICK__(\(t), \(playing), \(d), \(r));", completionHandler: nil)
+    }
+}
+
+/// Менеджер внешнего дисплея: подключает отдельное UIWindow при AirPlay Screen Mirroring / HDMI
+/// и показывает наш полный плеер без кнопок, только когда на телефоне открыт полноэкранный Pulse.
+final class ZypoExternalDisplayManager {
+    static let shared = ZypoExternalDisplayManager()
+
+    private var externalWindow: UIWindow?
+    private var controller: ZypoExternalDisplayViewController?
+    private var isPlayerVisible = false
+    private var lastStateJson: String?
+
+    private init() {}
+
+    func attach(scene: UIWindowScene) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let window = UIWindow(windowScene: scene)
+            let vc = ZypoExternalDisplayViewController()
+            window.rootViewController = vc
+            window.backgroundColor = .black
+            window.isHidden = !self.isPlayerVisible
+            self.externalWindow = window
+            self.controller = vc
+            if let json = self.lastStateJson {
+                vc.pushStateJson(json)
+            }
+        }
+    }
+
+    func detach(scene: UIWindowScene) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.externalWindow?.windowScene === scene else { return }
+            self.externalWindow?.isHidden = true
+            self.externalWindow = nil
+            self.controller = nil
+        }
+    }
+
+    func updateState(visible: Bool, stateJson: String) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.isPlayerVisible = visible
+            self.lastStateJson = stateJson
+            self.externalWindow?.isHidden = !visible
+            if visible {
+                self.controller?.pushStateJson(stateJson)
+            }
+        }
+    }
+
+    func pushTick(time: Double, isPlaying: Bool, duration: Double, rate: Double) {
+        guard isPlayerVisible else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.isPlayerVisible else { return }
+            self.controller?.pushTick(time: time, isPlaying: isPlaying, duration: duration, rate: rate)
+        }
+    }
+}
+
+/// SceneDelegate для внешнего экрана (UIWindowSceneSessionRoleExternalDisplayNonInteractive).
+class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        ZypoExternalDisplayManager.shared.attach(scene: windowScene)
+    }
+
+    func sceneDidDisconnect(_ scene: UIScene) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        ZypoExternalDisplayManager.shared.detach(scene: windowScene)
+    }
+}

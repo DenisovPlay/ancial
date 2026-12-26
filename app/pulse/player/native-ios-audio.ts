@@ -53,6 +53,7 @@ type ZypoAudioPluginInterface = {
   setEqBands(options: { gains: number[] }): Promise<void>;
   writeTempAudio(options: { id: string; base64: string; offset: number; final: boolean }): Promise<{ url: string }>;
   getState(): Promise<AudioEventPayload>;
+  setExternalPlayerState(options: { visible: boolean; stateJson: string }): Promise<void>;
   addListener(eventName: 'audioEvent', listenerFunc: (data: AudioEventPayload) => void): Promise<PluginListenerHandle>;
 };
 
@@ -64,6 +65,21 @@ function getPlugin(): Promise<{ plugin: ZypoAudioPluginInterface }> {
     plugin: registerPlugin<ZypoAudioPluginInterface>('ZypoAudio'),
   }));
   return pluginPromise;
+}
+
+/** Синхронизирует состояние полноэкранного плеера Pulse с внешним экраном iOS (AirPlay Screen Mirroring / HDMI). */
+export async function syncIosExternalPlayerState(visible: boolean, state: Record<string, unknown>): Promise<void> {
+  try {
+    const { Capacitor } = await import('@capacitor/core');
+    if (Capacitor.getPlatform() !== 'ios') return;
+    const { plugin } = await getPlugin();
+    await plugin.setExternalPlayerState({
+      visible,
+      stateJson: JSON.stringify(state),
+    });
+  } catch {
+    // На старых сборках или без внешнего дисплея тихо игнорируем.
+  }
 }
 
 // Один вызов моста удерживает только часть трека. Ждём записи перед чтением следующей.

@@ -3,6 +3,8 @@
 import { FavoriteIcon } from '../favorite-icon';
 
 import { useEffect, useState, useSyncExternalStore, type RefObject, type TouchEventHandler } from 'react';
+import { apiUrl } from '../../lib/api-url';
+import { IS_NATIVE_APP } from '../../lib/platform';
 
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from '../pulse-image';
 import {
@@ -335,6 +337,33 @@ export function PulsePlayerFull({
   const linePresence = usePresence(!isLyricsExpanded && lyricsSynced);
   const sheetPresence = usePresence(showMobileSheet && !linePresence.mounted);
   const showMobileLine = linePresence.mounted && !sheetPresence.mounted;
+
+  // На iOS в нативном приложении при подключённом AirPlay Mirroring / HDMI
+  // отдаём на внешний экран наш полный плеер без кнопок (обложка, эффекты и синхронизированный текст).
+  useEffect(() => {
+    if (!IS_NATIVE_APP) return undefined;
+    const resolvedArtwork = playerArtwork ? apiUrl(playerArtwork) : '';
+    const currentTime = audioRef.current?.currentTime ?? displayedCurrentTime;
+    void import('./native-ios-audio').then(({ syncIosExternalPlayerState }) =>
+      syncIosExternalPlayerState(isShown, {
+        visible: isShown,
+        trackKey,
+        title: playerTitle,
+        artist: playerArtist,
+        artwork: resolvedArtwork,
+        lines: stickyLines,
+        lyricsEnabled,
+        isPlaying,
+        currentTime,
+        duration,
+        rate: 1,
+      }),
+    );
+    return undefined;
+    // displayedCurrentTime специально не в deps: текущее время на внешний экран тикает напрямую из AVPlayer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioRef, duration, isPlaying, isShown, lyricsEnabled, playerArtist, playerArtwork, playerTitle, stickyLines, trackKey]);
+
   return (
     <div
       className={cn(

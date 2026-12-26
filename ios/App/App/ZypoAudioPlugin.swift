@@ -251,6 +251,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setNowPlaying", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setPositionState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setExternalPlayerState", returnType: CAPPluginReturnPromise),
     ]
 
     private let eq = EqProcessor()
@@ -600,6 +601,12 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             self.emitEvent("timeupdate")
+            ZypoExternalDisplayManager.shared.pushTick(
+                time: position,
+                isPlaying: self.player?.timeControlStatus == .playing,
+                duration: dur,
+                rate: Double(self.desiredRate)
+            )
             if dur > 0 && abs(dur - self.lastSyncedNowPlayingDuration) > 0.5 {
                 self.syncNowPlayingInfo()
             }
@@ -1379,6 +1386,13 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             self.syncNowPlayingInfo()
             call.resolve()
         }
+    }
+
+    @objc func setExternalPlayerState(_ call: CAPPluginCall) {
+        let visible = call.getBool("visible") ?? false
+        let stateJson = call.getString("stateJson") ?? "{}"
+        ZypoExternalDisplayManager.shared.updateState(visible: visible, stateJson: stateJson)
+        call.resolve()
     }
 
     deinit {

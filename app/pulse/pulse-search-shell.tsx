@@ -78,6 +78,7 @@ export default function PulseSearchShell({ children }: { children: ReactNode }) 
   const { isAuthenticated, lang } = useAuth();
 
   const isHome = pathname === '/pulse';
+  const isTvPage = pathname === '/pulse/tv';
   const isSearchPage = pathname === '/pulse/search';
   const isMyPage = pathname === '/pulse/my';
   const isLibraryPage = pathname === '/pulse/library';
@@ -208,6 +209,10 @@ export default function PulseSearchShell({ children }: { children: ReactNode }) 
     hasSharedHeader: true,
     setHeaderOverride,
   }), [searchValue, setSearchValue, setHeaderOverride]);
+
+  if (isTvPage) {
+    return <>{children}</>;
+  }
 
   return (
     <PulseHeaderSearchContext.Provider value={value}>
