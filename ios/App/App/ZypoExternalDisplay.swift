@@ -161,35 +161,88 @@ final class ZypoExternalDisplayManager {
     private var isPlayerVisible = false
     private var lastStateJson: String?
 
-    private init() {}
+    private init() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScreenDidConnect(_:)),
+            name: UIScreen.didConnectNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScreenDidDisconnect(_:)),
+            name: UIScreen.didDisconnectNotification,
+            object: nil
+        )
+    }
 
-    func attach(scene: UIWindowScene) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            let window = UIWindow(windowScene: scene)
-            let vc = ZypoExternalDisplayViewController()
-            window.rootViewController = vc
-            window.backgroundColor = .black
-            self.externalWindow = window
-            self.controller = vc
-            if self.isPlayerVisible {
-                window.makeKeyAndVisible()
-            } else {
-                window.isHidden = true
-            }
-            if let json = self.lastStateJson {
-                vc.pushStateJson(json)
-            }
+    /// Синхронное подключение из `ExternalDisplaySceneDelegate.scene(_:willConnectTo:)` —
+    /// UIKit требует, чтобы `window` был создан до выхода из `willConnectTo`.
+    @discardableResult
+    func attach(scene: UIWindowScene) -> UIWindow {
+        if let existing = externalWindow, existing.windowScene === scene {
+            existing.isHidden = !isPlayerVisible
+            return existing
+        }
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.screen.bounds
+        let vc = ZypoExternalDisplayViewController()
+        window.rootViewController = vc
+        window.backgroundColor = .black
+        window.isHidden = !isPlayerVisible
+        self.externalWindow = window
+        self.controller = vc
+        if let json = lastStateJson {
+            vc.pushStateJson(json)
+        }
+        return window
+    }
+
+    private func attach(screen: UIScreen) {
+        if externalWindow != nil { return }
+        let window = UIWindow(frame: screen.bounds)
+        window.screen = screen
+        let vc = ZypoExternalDisplayViewController()
+        window.rootViewController = vc
+        window.backgroundColor = .black
+        window.isHidden = !isPlayerVisible
+        self.externalWindow = window
+        self.controller = vc
+        if let json = lastStateJson {
+            vc.pushStateJson(json)
         }
     }
 
     func detach(scene: UIWindowScene) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.externalWindow?.windowScene === scene else { return }
-            self.externalWindow?.isHidden = true
-            self.externalWindow = nil
-            self.controller = nil
+        guard externalWindow?.windowScene === scene else { return }
+        externalWindow?.isHidden = true
+        externalWindow = nil
+        controller = nil
+    }
+
+    @objc private func handleScreenDidConnect(_ notification: Notification) {
+        guard externalWindow == nil, let screen = notification.object as? UIScreen, screen !== UIScreen.main else { return }
+        if !attachConnectedExternalScene() {
+            attach(screen: screen)
         }
+    }
+
+    @objc private func handleScreenDidDisconnect(_ notification: Notification) {
+        guard let screen = notification.object as? UIScreen, externalWindow?.screen === screen else { return }
+        externalWindow?.isHidden = true
+        externalWindow = nil
+        controller = nil
+    }
+
+    @discardableResult
+    private func attachConnectedExternalScene() -> Bool {
+        for scene in UIApplication.shared.connectedScenes {
+            if let ws = scene as? UIWindowScene, Self.isExternalRole(ws.session.role) {
+                attach(scene: ws)
+                return true
+            }
+        }
+        return false
     }
 
     func updateState(visible: Bool, stateJson: String) {
@@ -198,16 +251,12 @@ final class ZypoExternalDisplayManager {
             self.isPlayerVisible = visible
             self.lastStateJson = stateJson
             if self.externalWindow == nil {
-                for scene in UIApplication.shared.connectedScenes {
-                    if let ws = scene as? UIWindowScene,
-                       Self.isExternalRole(ws.session.role) {
-                        self.attach(scene: ws)
-                        break
-                    }
+                if !self.attachConnectedExternalScene(), UIScreen.screens.count > 1 {
+                    self.attach(screen: UIScreen.screens[1])
                 }
             }
             if visible {
-                self.externalWindow?.makeKeyAndVisible()
+                self.externalWindow?.isHidden = false
                 self.controller?.pushStateJson(stateJson)
             } else {
                 self.externalWindow?.isHidden = true
@@ -224,15 +273,18 @@ final class ZypoExternalDisplayManager {
     }
 }
 
-/// SceneDelegate для внешнего экрана (UIWindowSceneSessionRoleExternalDisplayNonInteractive).
+/// SceneDelegate для внешнего экрана (UIWindowSceneSessionRoleExternalDisplayNonInteractive / ExternalDisplay).
 class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
-        ZypoExternalDisplayManager.shared.attach(scene: windowScene)
+        self.window = ZypoExternalDisplayManager.shared.attach(scene: windowScene)
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
         guard let windowScene = scene as? UIWindowScene else { return }
         ZypoExternalDisplayManager.shared.detach(scene: windowScene)
+        self.window = nil
     }
 }
