@@ -3,6 +3,8 @@
  * В API и БД — ключи (music, en), на экране — название на языке интерфейса.
  */
 
+import type { SocialLink } from './social-links';
+
 export type Visibility = 'everyone' | 'friends' | 'nobody';
 
 export interface ProfilePrivacy {
@@ -32,6 +34,7 @@ export interface OwnProfileInfo {
   work: string;
   languages: string[];
   interests: string[];
+  socials?: SocialLink[];
   privacy: ProfilePrivacy;
   public_achievements?: boolean;
 }
@@ -45,6 +48,7 @@ export interface ProfileInfo {
   work?: string;
   languages?: string[];
   interests?: string[];
+  socials?: SocialLink[];
   registered_at?: string;
 }
 

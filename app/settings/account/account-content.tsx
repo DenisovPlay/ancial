@@ -8,6 +8,8 @@ import { AncialAPI, getApiMessage } from '../../lib/api-v2';
 import { LoadingButton } from '../../components/loading-button';
 import CountrySelect from '../../components/country-select';
 import PillsInput from '../../components/pills-input';
+import SocialLinksInput, { appendSocialLink } from '../../components/social-links-input';
+import type { SocialLink } from '../../lib/social-links';
 import DatePicker from '../../components/date-picker';
 import SelectDropdown from '../../components/select-dropdown';
 import {
@@ -48,6 +50,8 @@ export default function AccountSettingsPage() {
   const [extra, setExtra] = useState({ birth_date: '', gender: '' as OwnProfileInfo['gender'], work: '' });
   const [languages, setLanguages] = useState<string[]>([]);
   const [interests, setInterests] = useState<string[]>([]);
+  const [socials, setSocials] = useState<SocialLink[]>([]);
+  const [socialDraft, setSocialDraft] = useState('');
 
   const [isLoading, setIsLoading] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -84,6 +88,7 @@ export default function AccountSettingsPage() {
       setExtra({ birth_date: info.birth_date || '', gender: info.gender || '', work: info.work || '' });
       setLanguages(Array.isArray(info.languages) ? info.languages : []);
       setInterests(Array.isArray(info.interests) ? info.interests : []);
+      setSocials(Array.isArray(info.socials) ? info.socials : []);
     };
     apply(cache.get<OwnProfileInfo>('profile_info', { category: 'profile', subcategory: 'profile_info' }));
     void AncialAPI.getProfileInfo<OwnProfileInfo>()
@@ -109,6 +114,17 @@ export default function AccountSettingsPage() {
   };
 
   const updateInform = async () => {
+    let nextSocials = socials;
+    if (socialDraft.trim()) {
+      const appended = appendSocialLink(socials, socialDraft);
+      if (!appended.ok) {
+        showNote({ content: lang?.community_socials_invalid || 'Укажите корректную ссылку', type: 'error', time: 4 });
+        return;
+      }
+      nextSocials = appended.next;
+      setSocials(nextSocials);
+      setSocialDraft('');
+    }
     if (savedTimerRef.current) {
       window.clearTimeout(savedTimerRef.current);
       savedTimerRef.current = null;
@@ -121,10 +137,11 @@ export default function AccountSettingsPage() {
         ...extra,
         languages: languages.join(','),
         interests: interests.join(','),
+        socials: JSON.stringify(nextSocials),
       });
         // Сохранённое — в кэш, чтобы при следующем открытии сразу было актуальное.
         const cachedInfo = cache.get<OwnProfileInfo>('profile_info', { category: 'profile', subcategory: 'profile_info' });
-        cache.set('profile_info', { ...(cachedInfo ?? {}), ...extra, languages, interests } as OwnProfileInfo, { category: 'profile', subcategory: 'profile_info' });
+        cache.set('profile_info', { ...(cachedInfo ?? {}), ...extra, languages, interests, socials: nextSocials } as OwnProfileInfo, { category: 'profile', subcategory: 'profile_info' });
         editedRef.current = false;
         // Обновляем данные пользователя в приложении после сохранения
         if (checkAuth) {
@@ -253,6 +270,17 @@ export default function AccountSettingsPage() {
                   value={interests}
                   onChange={(next) => { touch(); setInterests(next); }}
                   options={INTEREST_KEYS.map((key) => ({ key, label: interestLabel(key, lang), icon: interestIcon(key) }))}
+                />
+            </div>
+
+            <div className="flex flex-col w-full">
+                <SocialLinksInput
+                  id="profile-socials"
+                  label={lang?.community_socials || 'Ссылки и соцсети'}
+                  value={socials}
+                  onChange={(next) => { touch(); setSocials(next); }}
+                  draft={socialDraft}
+                  onDraftChange={(next) => { touch(); setSocialDraft(next); }}
                 />
             </div>
 
