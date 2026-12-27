@@ -1595,6 +1595,39 @@ export class AncialAPI {
     return response as T;
   }
 
+  static async pulseStartPlaylistArchive<T = unknown>(
+    playlistId: string | number,
+    options: { country?: string; signal?: AbortSignal; tz?: string } = {},
+  ): Promise<T> {
+    const body = new URLSearchParams({ action: 'start', id: String(playlistId) });
+    if (options.tz) body.set('tz', options.tz);
+    if (options.country) body.set('country', options.country);
+    return this.request<T>('/pulse/PlaylistArchive.php', {
+      method: 'POST',
+      body,
+      cache: 'no-store',
+      signal: options.signal,
+    });
+  }
+
+  static async pulseGetPlaylistArchiveStatus<T = unknown>(
+    jobId: string,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<T> {
+    return this.request<T>(
+      `/pulse/PlaylistArchive.php?action=status&job=${encodeURIComponent(jobId)}`,
+      { cache: 'no-store', signal: options.signal },
+    );
+  }
+
+  static async pulseCancelPlaylistArchive<T = unknown>(jobId: string): Promise<T> {
+    return this.request<T>('/pulse/PlaylistArchive.php', {
+      method: 'POST',
+      body: new URLSearchParams({ action: 'cancel', job: jobId }),
+      cache: 'no-store',
+    });
+  }
+
   static async pulseManagement<T = unknown>(target: string, action: string, data: unknown): Promise<T> {
     const isFormData = data instanceof FormData;
     const body = isFormData ? data : new URLSearchParams({ target, action, ...(data as Record<string, string>) });
