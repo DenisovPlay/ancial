@@ -15,6 +15,7 @@ import {
   getDayOfMonthAfter,
   getForecastIconKey,
   isDayTime,
+  pickWeatherZippy,
   weatherAstroDisplay,
   type WeatherAppData,
   type WeatherForecastIconKey,
@@ -543,26 +544,43 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                 <WeatherSkeleton />
               ) : (
                 <>
-                  <span
-                    className="-mb-14 -mt-10 flex w-full items-start font-bold text-white/90"
-                    style={{ fontSize: 72, textShadow: '0 4px 24px rgba(0, 0, 0, 0.45)' }}
-                  >
-                    <span style={{ fontSize: 192 }}>{weatherData?.temp ?? '--'}</span>
-                    <span className="mt-6">°</span>
-                  </span>
+                  <div className="flex w-full items-end justify-between gap-3">
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span
+                        className="-mb-14 -mt-10 flex w-full items-start font-bold text-white/90"
+                        style={{ fontSize: 72, textShadow: '0 4px 24px rgba(0, 0, 0, 0.45)' }}
+                      >
+                        <span style={{ fontSize: 192 }}>{weatherData?.temp ?? '--'}</span>
+                        <span className="mt-6">°</span>
+                      </span>
 
-                  <span
-                    className="w-full text-2xl text-white/90"
-                    dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(weatherData?.mornight || '') }}
-                    style={{ textShadow: '0 4px 24px rgba(0, 0, 0, 0.45)' }}
-                  />
+                      <span
+                        className="w-full text-2xl text-white/90"
+                        dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(weatherData?.mornight || '') }}
+                        style={{ textShadow: '0 4px 24px rgba(0, 0, 0, 0.45)' }}
+                      />
 
-                  <span
-                    className="w-full text-3xl text-zinc-100"
-                    style={{ textShadow: '0 4px 24px rgba(0, 0, 0, 0.45)' }}
-                  >
-                    {weatherData?.weather || ''}
-                  </span>
+                      <span
+                        className="w-full text-3xl text-zinc-100"
+                        style={{ textShadow: '0 4px 24px rgba(0, 0, 0, 0.45)' }}
+                      >
+                        {weatherData?.weather || ''}
+                      </span>
+                    </div>
+
+                    {weatherData ? (
+                      <AppImage
+                        src={pickWeatherZippy(weatherData.weatherKey, weatherData.temp)}
+                        alt=""
+                        width={224}
+                        height={224}
+                        skeleton={false}
+                        unoptimized
+                        draggable={false}
+                        className="pointer-events-none relative z-10 -mb-6 mr-3 h-36 w-36 shrink-0 select-none object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.45)] sm:h-48 sm:w-48 md:h-56 md:w-56"
+                      />
+                    ) : null}
+                  </div>
 
                   {/* Hourly Forecast */}
                   {weatherData?.hourly && weatherData.hourly.length > 0 ? (

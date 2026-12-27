@@ -27,6 +27,9 @@ import SearchBox from './components/search-box';
 import { seasonFor } from './components/home-doodle/calendar';
 import { useHomeDay } from './components/home-doodle/use-home-day';
 import HomeDoodle from './components/home-doodle/home-doodle';
+import AnimatedRate from './components/animated-rate';
+import AnimatedWeatherIcon, { detectWeatherIconKind } from './components/animated-weather-icon';
+import { isDayTime } from './apps/included/weather/weather-model';
 import WeatherMarkerOnboarding from './components/weather-marker-onboarding';
 import Icon from './components/svg-icon';
 import SearchContent from './search/search-content';
@@ -267,7 +270,12 @@ export default function HomeContent() {
           `/api/V2/info/Weather.php?city=${encodeURIComponent(city)}`
         );
         if (weatherRes?.success && weatherRes.data) {
-          const wd = { temp: weatherRes.data.temp, wfont: weatherRes.data.wfont };
+          const wd = {
+            temp: weatherRes.data.temp,
+            wfont: weatherRes.data.wfont,
+            city: weatherRes.data.city ?? city,
+            weather: weatherRes.data.weather ?? null,
+          };
           setWeather(wd);
           writeCachedWeather(city, weatherRes.data);
           try { writeWeatherBackup(weatherRes.data); } catch { }
@@ -341,6 +349,12 @@ export default function HomeContent() {
             >
               {weatherLoading ? (
                 <Icon name="IC-loader" className="w-5 h-5 inline animate-spin fill-zinc-300" />
+              ) : weather && weather.weather ? (
+                <AnimatedWeatherIcon
+                  day={isDayTime()}
+                  kind={detectWeatherIconKind(weather.weather)}
+                  className="h-6 w-6 animate-fade-in"
+                />
               ) : weather && weather.wfont ? (
                 <span
                   suppressHydrationWarning
@@ -362,13 +376,13 @@ export default function HomeContent() {
               {/* USD Widget */}
               <div className="flex items-center justify-center gap-1">
                 <Icon name="IC-dollar" className="w-4 h-4 fill-zinc-400 inline" />
-                <span className="text-zinc-300 font-medium">{currencies.usd || ''}</span>
+                <AnimatedRate value={currencies.usd} className="text-zinc-300 font-medium" />
               </div>
 
               {/* EUR Widget */}
               <div className="flex items-center justify-center gap-1">
                 <Icon name="IC-euro" className="w-4 h-4 fill-zinc-400 inline" />
-                <span className="text-zinc-300 font-medium">{currencies.eur || ''}</span>
+                <AnimatedRate value={currencies.eur} className="text-zinc-300 font-medium" />
               </div>
             </>
           )}

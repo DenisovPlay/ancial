@@ -14,6 +14,8 @@ export type AppearanceMotion = {
   lyrics: LyricsMotion;
   /** Плавное раскрытие длинных постов и разделов. */
   expand: boolean;
+  /** Декоративные эффекты: анимация погоды, курсов валют, пасхалки поиска. */
+  decorative: boolean;
   /** Телефон: панели навигации прячутся при прокрутке вниз. */
   scrollHide: boolean;
   /** Чем Pulse подкрашивает плееры и страницы. */
@@ -21,7 +23,7 @@ export type AppearanceMotion = {
 };
 
 // SSR не знает настроек устройства: рендерим как «по умолчанию на ПК», клиент уточнит после гидратации.
-const SERVER_SNAPSHOT = parseMotion('on|on|smooth|words|on|off|cover|off');
+const SERVER_SNAPSHOT = parseMotion('on|on|smooth|words|on|on|off|cover|off');
 const listeners = new Set<() => void>();
 let current: AppearanceMotion | undefined;
 let lastKey: string | undefined;
@@ -59,6 +61,7 @@ function readKey() {
     root.getAttribute('data-motion-tooltips') ?? 'smooth',
     root.getAttribute('data-motion-lyrics') ?? 'words',
     root.getAttribute('data-motion-expand') ?? 'on',
+    root.getAttribute('data-motion-decorative') ?? 'on',
     root.getAttribute('data-motion-scrollhide') ?? 'off',
     root.getAttribute('data-pulse-color') ?? 'cover',
     root.getAttribute('data-motion-snow') ?? 'off',
@@ -66,7 +69,7 @@ function readKey() {
 }
 
 function parseMotion(snapshot: string): AppearanceMotion {
-  const [nav, menu, tooltips, lyrics, expand, scrollHide, pulseColor, snow] = snapshot.split('|');
+  const [nav, menu, tooltips, lyrics, expand, decorative, scrollHide, pulseColor, snow] = snapshot.split('|');
   return {
     snow: snow === 'on',
     nav: nav === 'on',
@@ -74,6 +77,7 @@ function parseMotion(snapshot: string): AppearanceMotion {
     tooltips: tooltips === 'instant' ? 'instant' : 'smooth',
     lyrics: lyrics === 'lines' ? 'lines' : 'words',
     expand: expand !== 'off',
+    decorative: decorative !== 'off',
     scrollHide: scrollHide === 'on',
     pulseColor: pulseColor === 'mood' || pulseColor === 'off' ? pulseColor : 'cover',
   };

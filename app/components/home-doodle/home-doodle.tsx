@@ -1,7 +1,7 @@
 'use client';
 
 import { m } from 'framer-motion';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useAppearanceMotion } from '../../lib/use-appearance';
 import AppImage from '../app-image';
@@ -9,15 +9,19 @@ import { doodleFor } from './calendar';
 import styles from './home-doodle.module.css';
 
 export default function HomeDoodle({ active, day }: { active: boolean; day: number | null }) {
-  const { lang } = useAuth();
+  const { lang, user } = useAuth();
   const { snow } = useAppearanceMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const birthDate = user?.birth_date ?? null;
+
+  const doodle = useMemo(
+    () => (day === null ? null : doodleFor(new Date(day), { birthDate })),
+    [birthDate, day],
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!active || !lang || !canvas || day === null) return;
-    const doodle = doodleFor(new Date(day));
-    if (!doodle) return;
+    if (!active || !lang || !canvas || !doodle) return;
 
     let cancelled = false;
     let stop: (() => void) | undefined;
@@ -31,10 +35,14 @@ export default function HomeDoodle({ active, day }: { active: boolean; day: numb
       stop?.();
       delete canvas.dataset.ready;
     };
-  }, [active, day, lang, snow]);
+  }, [active, doodle, lang, snow]);
+
+  const birthdayTip = doodle?.id === 'userBirthday'
+    ? (lang?.doodle_user_birthday_tip || 'С днём рождения!')
+    : undefined;
 
   return (
-    <div className="relative flex h-8 w-full items-center justify-center lg:h-10">
+    <div className="relative flex h-8 w-full items-center justify-center lg:h-10" data-tip={birthdayTip}>
       <canvas ref={canvasRef} aria-hidden="true" width={720} height={267} className={styles.art} />
       {active && (
         <m.div

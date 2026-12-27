@@ -14,6 +14,7 @@ import Link from '@/app/components/app-link';
 import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
+import { useIsNotFoundPage } from '../lib/not-found-state';
 import { useLivePathname } from '../lib/use-live-pathname';
 import WalletLogo from './wallet-logo';
 
@@ -80,7 +81,7 @@ function resolveWalletMeta(
   maxWidth: 'max-w-screen-2xl' | 'max-w-screen-md' | 'max-w-3xl';
   ambientClass: string;
   surfaceClass: string;
-} {
+} | null {
   if (pathname === '/wallet') {
     return {
       isHome: true,
@@ -147,7 +148,7 @@ function resolveWalletMeta(
       surfaceClass: 'bg-black',
     };
   }
-  if (pathname.startsWith('/wallet/form')) {
+  if (pathname === '/wallet/form') {
     return {
       isHome: false,
       backMode: 'all',
@@ -158,19 +159,12 @@ function resolveWalletMeta(
       surfaceClass: 'bg-zinc-950',
     };
   }
-  return {
-    isHome: false,
-    backMode: 'all',
-    title: lang?.wallet || 'Кошелёк',
-    backHref: '/wallet',
-    maxWidth: 'max-w-screen-2xl',
-    ambientClass: '',
-    surfaceClass: 'bg-black',
-  };
+  return null;
 }
 
 export default function WalletHeaderShell({ children }: { children: ReactNode }) {
   const { lang } = useAuth();
+  const isNotFound = useIsNotFoundPage();
   const pathname = useLivePathname() ?? '/wallet';
 
   const [embededForm, setEmbededForm] = useState(false);
@@ -260,7 +254,9 @@ export default function WalletHeaderShell({ children }: { children: ReactNode })
     [setAside, setTitleOverride, setHidden],
   );
 
-  if (embededForm) {
+  const meta = resolveWalletMeta(pathname, lang);
+
+  if (embededForm || !meta || isNotFound) {
     return (
       <WalletHeaderContext.Provider value={contextValue}>
         {children}
@@ -268,7 +264,6 @@ export default function WalletHeaderShell({ children }: { children: ReactNode })
     );
   }
 
-  const meta = resolveWalletMeta(pathname, lang);
   const resolvedTitle = titleOverrides[pathname] ?? meta.title;
   const isHidden = Boolean(hiddenMap[pathname]);
   const showBack = meta.backMode !== 'none';

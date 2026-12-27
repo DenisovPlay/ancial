@@ -73,7 +73,28 @@ type Holiday =
   | 'father'
   | 'countdown';
 const seasonal = { winter: 'winter', spring: 'springtime', summer: 'summertime', autumn: 'autumn' } as const;
-type DoodleId = (typeof seasonal)[Theme] | Holiday;
+export type DoodleTheme = Theme;
+export type DoodleId = (typeof seasonal)[Theme] | Holiday | 'userBirthday';
+
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/** Проверяет, совпадает ли дата рождения пользователя (`YYYY-MM-DD`) с переданным календарным днём. */
+export function isUserBirthdayOn(birthDate: string | null | undefined, date: Date): boolean {
+  if (!birthDate) return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthDate.trim());
+  if (!match) return false;
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const targetMonth = date.getMonth() + 1;
+  const targetDay = date.getDate();
+  if (month === 2 && day === 29 && !isLeapYear(date.getFullYear())) {
+    return targetMonth === 2 && targetDay === 28;
+  }
+  return targetMonth === month && targetDay === day;
+}
 
 export function seasonFor(date: Date) {
   return themes[Math.floor(((date.getMonth() + 1) % 12) / 3)];
@@ -97,12 +118,15 @@ function orthodoxEaster(year: number) {
   return dayNumber(year, 3, 22 + d + e + correction);
 }
 
-export function doodleFor(date: Date): Doodle | null {
+export function doodleFor(date: Date, options?: { birthDate?: string | null }): Doodle | null {
   const year = date.getFullYear(),
     month = date.getMonth() + 1,
     day = date.getDate();
   const today = dayNumber(year, month, day);
   const season = seasonFor(date);
+  if (isUserBirthdayOn(options?.birthDate, date)) {
+    return { id: 'userBirthday', bundle: 'winter', days: dayNumber(year + 1, 1, 1) - today };
+  }
   const weekday = date.getDay();
   const key = [month, day].map((n) => String(n).padStart(2, '0')).join('-');
   const events: Holiday[] = Object.hasOwn(fixed, key) ? [...fixed[key as DayKey]] : [];

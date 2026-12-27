@@ -7,6 +7,7 @@ import { Dropdown, DropdownItem } from '../components/navigation';
 import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
+import { useIsNotFoundPage } from '../lib/not-found-state';
 import { useAppearanceMotion } from '../lib/use-appearance';
 import CreatorsShell from './creators-shell';
 import { getCreatorsNavigation } from './creators-navigation';
@@ -141,7 +142,9 @@ function CreateMenuPanels({ children }: { children: ReactNode }) {
 
 export default function CreatorsWorkspace({ children }: { children: ReactNode }) {
   const { lang } = useAuth();
+  const isNotFound = useIsNotFoundPage();
   const pathname = normalizePathname(usePathname());
+  if (isNotFound) return <>{children}</>;
   const isPulse = pathname === '/creators/pulse' || pathname.startsWith('/creators/pulse/');
   // Overview screens without a local create action use the grouped menu.
   const backHref = isPulse ? '/pulse/my'

@@ -1,5 +1,49 @@
 import type { Drawing } from './drawing';
 
+// Личный дудл в день рождения пользователя (показывается только имениннику)
+export function userBirthday(drawing: Drawing) {
+  const { c, tau, sin, cos, PI, W, Y, R, B, G, P, ice, at, path, dot, oval, mod, wave, logo, fire, gifts, frame } =
+    drawing;
+  const { t } = frame;
+  gifts();
+  fire(124, 118, P, 0.15);
+  fire(676, 128, Y, 0.95);
+  // Плывущие воздушные шарики по бокам логотипа
+  const balloons: Array<[number, number, string, number]> = [
+    [98, 174, P, 0],
+    [152, 134, ice, 1.1],
+    [648, 138, Y, 2.2],
+    [704, 176, R, 3.1],
+  ];
+  for (const [bx, by, col, phase] of balloons) {
+    const sway = 8 * sin((t * tau) / 3 + phase);
+    const lift = -12 * sin((t * tau) / 3 + phase * 0.7);
+    at(bx + sway, by + lift, 0.08 * sin((t * tau) / 3 + phase), 1, () => {
+      path('M0 24Q-6 52 2 84', 'rgba(255,255,255,0.45)', 2.5);
+      oval(0, 0, 24, 29, col);
+      dot(-7, -10, 4.5, 'rgba(255,255,255,0.55)');
+      path('M-4 27L0 33L4 27Z', col);
+    });
+  }
+  // Разноцветное конфетти
+  for (let i = 0; i < 48; i++) {
+    const q = mod(i * 0.618 + t / 3);
+    at(95 + ((i * 83) % 610) + 18 * wave(i), q * 276, i + t * PI * 2, sin(q * PI), () =>
+      path('M0 -5V5', [P, Y, B, G, R][i % 5], 5),
+    );
+  }
+  // Маленький праздничный колпак над первой буквой Z
+  const jump = (i: number) => -12 * Math.pow(Math.max(0, cos(((t - i * 0.2) * tau) / 3)), 6);
+  at(250, 126 + jump(0), -0.18 + 0.06 * wave(0), 1, () => {
+    path('M-22 18L0 -34L22 18Z', P);
+    path('M-14 0L14 0', Y, 5);
+    dot(0, -36, 7, Y);
+  });
+  c.save();
+  logo((i) => [W, jump(i)]);
+  c.restore();
+}
+
 // Новый год и день рождения Zypo (Ancial)
 export function birthday(drawing: Drawing) {
   const { c, tau, sin, cos, PI, W, Y, R, B, G, P, ice, at, path, dot, mod, wave, logo, fire, gifts, frame } =

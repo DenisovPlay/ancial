@@ -43,6 +43,8 @@ export type AppearanceSettings = {
     lyrics: LyricsSetting;
     /** Плавное раскрытие длинных постов и разделов настроек. */
     expand: MotionToggle;
+    /** Декоративные эффекты: анимация значков погоды, цифр курсов, пасхалки поиска. */
+    decorative: MotionToggle;
     /** Телефон: панели навигации уезжают вниз при прокрутке вниз и возвращаются при прокрутке вверх. */
     scrollHide: ScrollHideSetting;
     /** Подкраска плееров и страниц Pulse (по умолчанию — по обложке). */
@@ -56,7 +58,7 @@ export type ResolvedAppearance = {
   /** Общие множители, которые сейчас действуют (для ползунков в настройках). */
   global: { blur: number; clarity: number; saturate: number };
   factors: Record<GlassRole, { blur: number; sat: number; clarity: number }>;
-  motion: { snow: boolean; nav: boolean; menu: boolean; tooltips: 'smooth' | 'instant'; lyrics: LyricsMotion; expand: boolean; scrollHide: boolean; pulseColor: PulseColorSetting };
+  motion: { snow: boolean; nav: boolean; menu: boolean; tooltips: 'smooth' | 'instant'; lyrics: LyricsMotion; expand: boolean; decorative: boolean; scrollHide: boolean; pulseColor: PulseColorSetting };
   device: { android: boolean; weak: boolean; reducedMotion: boolean };
 };
 
@@ -79,7 +81,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
       overlay: { on: true, level: 1 },
     },
   },
-  motion: { snow: 'auto', nav: 'auto', menu: 'auto', tooltips: 'auto', lyrics: 'auto', expand: 'auto', scrollHide: 'off', pulseColor: 'cover' },
+  motion: { snow: 'auto', nav: 'auto', menu: 'auto', tooltips: 'auto', lyrics: 'auto', expand: 'auto', decorative: 'auto', scrollHide: 'off', pulseColor: 'cover' },
 };
 
 type DeviceHints = {
@@ -183,6 +185,7 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
   const tooltips = pick(motionRaw.tooltips, ['auto', 'smooth', 'instant'], 'auto');
   // Раскрытие и заливка текста по словам — работа на каждый кадр: на слабых Android по умолчанию выключены.
   const expandMode = pick(motionRaw.expand, ['auto', 'on', 'off'], 'auto');
+  const decorativeMode = pick(motionRaw.decorative, ['auto', 'on', 'off'], 'auto');
   const lyricsMode = pick(motionRaw.lyrics, ['auto', 'words', 'lines'], 'auto');
 
   const resolved: ResolvedAppearance = {
@@ -196,6 +199,7 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
       tooltips: tooltips === 'auto' ? (reducedMotion ? 'instant' : 'smooth') : tooltips,
       lyrics: lyricsMode === 'auto' ? (weakAndroid || reducedMotion ? 'lines' : 'words') : lyricsMode,
       expand: expandMode === 'auto' ? !reducedMotion && !weakAndroid : expandMode === 'on',
+      decorative: decorativeMode === 'auto' ? !reducedMotion : decorativeMode === 'on',
       // Опция по желанию (по умолчанию выключена); при «уменьшить движение» панели не уезжают.
       scrollHide: motionRaw.scrollHide === 'on' && !reducedMotion,
       // По обложке по умолчанию. Прежний переключатель coverTint: 'off' = «не менять».
@@ -220,6 +224,7 @@ export function applyAppearance(input?: unknown, apply = true, hints?: DeviceHin
     root.setAttribute('data-motion-tooltips', resolved.motion.tooltips);
     root.setAttribute('data-motion-lyrics', resolved.motion.lyrics);
     root.setAttribute('data-motion-expand', resolved.motion.expand ? 'on' : 'off');
+    root.setAttribute('data-motion-decorative', resolved.motion.decorative ? 'on' : 'off');
     root.setAttribute('data-motion-scrollhide', resolved.motion.scrollHide ? 'on' : 'off');
     root.setAttribute('data-pulse-color', resolved.motion.pulseColor);
   }

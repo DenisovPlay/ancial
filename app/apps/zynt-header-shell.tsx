@@ -17,6 +17,7 @@ import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
+import { useIsNotFoundPage } from '../lib/not-found-state';
 import { appsSearchHref } from '../lib/search-query';
 import { useLivePathname } from '../lib/use-live-pathname';
 import ZyntLogo from './zynt-logo';
@@ -50,9 +51,9 @@ function readUrlQuery() {
 
 function isCatalogPath(pathname: string) {
   return pathname === '/apps'
-    || pathname.startsWith('/apps/category/')
-    || pathname.startsWith('/apps/search')
-    || pathname.startsWith('/apps/game/');
+    || /^\/apps\/category\/[^/]+$/.test(pathname)
+    || pathname === '/apps/search'
+    || /^\/apps\/game\/[^/]+$/.test(pathname);
 }
 
 function isShellExcluded(pathname: string) {
@@ -61,14 +62,15 @@ function isShellExcluded(pathname: string) {
 
 export default function ZyntHeaderShell({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const isNotFound = useIsNotFoundPage();
   const pathname = useLivePathname() ?? '';
   const { lang, isAuthenticated, isLoading: authLoading } = useAuth();
 
-  const excluded = isShellExcluded(pathname);
   const inCatalog = isCatalogPath(pathname);
   const isLibrary = pathname === '/apps/library';
-  const isDeveloper = pathname.startsWith('/apps/developer/');
+  const isDeveloper = /^\/apps\/developer\/[^/]+$/.test(pathname);
   const isSubpage = isLibrary || isDeveloper;
+  const excluded = isNotFound || isShellExcluded(pathname) || (!inCatalog && !isSubpage);
   const contentKey = inCatalog ? 'apps-catalog' : pathname;
 
   const [query, setQueryState] = useState(() => (inCatalog ? readUrlQuery() : ''));

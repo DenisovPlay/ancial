@@ -14,6 +14,7 @@ import Link from '@/app/components/app-link';
 import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
+import { useIsNotFoundPage } from '../lib/not-found-state';
 import { useLivePathname } from '../lib/use-live-pathname';
 import { LEGAL_CATALOG } from '../about/legal/documents/catalog';
 
@@ -44,11 +45,12 @@ function resolveSettingsMeta(pathname: string, lang: Record<string, string> | nu
   backHref: string | null;
   accentClass: string;
   maxWidth: 'max-w-3xl' | 'max-w-4xl';
-} {
+} | null {
   if (pathname.startsWith('/about/legal/') && pathname !== '/about/legal/') {
     const slug = pathname.slice('/about/legal/'.length);
     const doc = LEGAL_CATALOG.find((item) => item.slug === slug);
-    const isRu = doc ? doc.lang === 'ru' : true;
+    if (!doc) return null;
+    const isRu = doc.lang === 'ru';
     return {
       title: isRu ? (lang?.documents || 'Документы') : 'Documents',
       backHref: '/about/legal',
@@ -92,6 +94,8 @@ function resolveSettingsMeta(pathname: string, lang: Record<string, string> | nu
       return { title: `${lang?.about || 'О'} Zypo`, backHref: '/settings', accentClass: '', maxWidth: 'max-w-3xl' };
     case '/about/contacts':
       return { title: lang?.contacts || 'Контакты', backHref: '/about', accentClass: '', maxWidth: 'max-w-4xl' };
+    case '/about/doodles':
+      return { title: lang?.doodles || 'Дудлы', backHref: '/about', accentClass: '', maxWidth: 'max-w-3xl' };
     case '/about/guides':
       return { title: lang?.guides || 'Гайды', backHref: '/about', accentClass: '', maxWidth: 'max-w-4xl' };
     case '/about/guides/app':
@@ -101,12 +105,13 @@ function resolveSettingsMeta(pathname: string, lang: Record<string, string> | nu
     case '/about/legal':
       return { title: lang?.documents || 'Документы', backHref: '/about', accentClass: '', maxWidth: 'max-w-4xl' };
     default:
-      return { title: lang?.settings || 'Настройки', backHref: '/settings', accentClass: 'from-blue-400/25', maxWidth: 'max-w-3xl' };
+      return null;
   }
 }
 
 export default function SettingsHeaderShell({ children }: { children: ReactNode }) {
   const { lang } = useAuth();
+  const isNotFound = useIsNotFoundPage();
   const pathname = useLivePathname() ?? '/settings';
   const meta = useMemo(() => resolveSettingsMeta(pathname, lang), [pathname, lang]);
   const [asides, setAsides] = useState<Record<string, ReactNode>>({});
@@ -149,6 +154,15 @@ export default function SettingsHeaderShell({ children }: { children: ReactNode 
   }, [currentAside, renderedAside]);
 
   const contextValue = useMemo<SettingsHeaderContextValue>(() => ({ setAside }), [setAside]);
+
+  if (!meta || isNotFound) {
+    return (
+      <SettingsHeaderContext.Provider value={contextValue}>
+        {children}
+      </SettingsHeaderContext.Provider>
+    );
+  }
+
   const showBack = Boolean(meta.backHref);
   const asideVisible = Boolean(currentAside);
 

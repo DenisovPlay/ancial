@@ -27,6 +27,7 @@ export interface User {
   img?: string;
   desk?: string;
   description?: string;
+  birth_date?: string | null;
   cover?: string;
   active?: string;
   status?: string;

@@ -272,6 +272,13 @@ export default function UiSettingsContent() {
             value={settings.motion.expand}
             onChange={(value) => update((draft) => { draft.motion.expand = value; })}
           />
+          <SettingSelect
+            selectClassName="w-40 shrink-0"
+            label={lang?.motion_decorative || 'Декоративные эффекты'}
+            options={toggleOptions}
+            value={settings.motion.decorative}
+            onChange={(value) => update((draft) => { draft.motion.decorative = value; })}
+          />
           <SettingSelect<PulseColorSetting>
             selectClassName="w-40 shrink-0"
             label={lang?.pulse_color || 'Цвет Pulse'}

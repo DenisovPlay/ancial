@@ -1712,14 +1712,15 @@ select:-webkit-autofill {
   .lp-marquee, .lp-float, .lp-spin { animation: none; }
 }
 
-/* Виджет погоды в поиске (app/search/search-weather.tsx): мягкие бесконечные анимации иконки. */
+/* Виджет погоды в поиске и на главной: мягкие бесконечные анимации иконки. */
 .wx-spin,
 .wx-pulse,
 .wx-drift,
 .wx-drop,
 .wx-flake,
 .wx-fog,
-.wx-twinkle {
+.wx-twinkle,
+.wx-flash {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -1750,6 +1751,10 @@ select:-webkit-autofill {
 
 .wx-twinkle {
   animation: wx-twinkle 3s ease-in-out infinite;
+}
+
+.wx-flash {
+  animation: wx-flash 4.2s ease-in-out infinite;
 }
 
 .wx-d2 {
@@ -1818,6 +1823,64 @@ select:-webkit-autofill {
   }
 }
 
+@keyframes wx-flash {
+  0%, 72%, 82%, 100% {
+    opacity: 0.22;
+  }
+  75% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 0.3;
+  }
+  80% {
+    opacity: 0.95;
+  }
+}
+
+.rate-digit-up {
+  animation: rate-digit-up 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rate-digit-down {
+  animation: rate-digit-down 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes rate-digit-up {
+  0% {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rate-digit-down {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.45em);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html[data-motion-decorative="off"] .wx-spin,
+html[data-motion-decorative="off"] .wx-pulse,
+html[data-motion-decorative="off"] .wx-drift,
+html[data-motion-decorative="off"] .wx-drop,
+html[data-motion-decorative="off"] .wx-flake,
+html[data-motion-decorative="off"] .wx-fog,
+html[data-motion-decorative="off"] .wx-twinkle,
+html[data-motion-decorative="off"] .wx-flash,
+html[data-motion-decorative="off"] .rate-digit-up,
+html[data-motion-decorative="off"] .rate-digit-down {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wx-spin,
   .wx-pulse,
@@ -1825,7 +1888,10 @@ select:-webkit-autofill {
   .wx-drop,
   .wx-flake,
   .wx-fog,
-  .wx-twinkle {
+  .wx-twinkle,
+  .wx-flash,
+  .rate-digit-up,
+  .rate-digit-down {
     animation: none;
   }
 }

@@ -14,6 +14,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import { goBackOr } from '../lib/go-back';
+import { useIsNotFoundPage } from '../lib/not-found-state';
 import { useLivePathname } from '../lib/use-live-pathname';
 import { PulseHeader, type PulseHeaderBackMode } from './pulse-header';
 import { getPulseNavigationTarget } from './pulse-navigation';
@@ -74,6 +75,7 @@ function readUrlQuery() {
 
 export default function PulseSearchShell({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const isNotFound = useIsNotFoundPage();
   const pathname = useLivePathname() ?? '';
   const { isAuthenticated, lang } = useAuth();
 
@@ -210,7 +212,7 @@ export default function PulseSearchShell({ children }: { children: ReactNode }) 
     setHeaderOverride,
   }), [searchValue, setSearchValue, setHeaderOverride]);
 
-  if (isTvPage) {
+  if (isTvPage || isNotFound) {
     return <>{children}</>;
   }
 

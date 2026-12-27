@@ -10,6 +10,7 @@ import AppImage from '../components/app-image';
 import ErrorState from '../components/error-state';
 import ImageViewerModal from '../components/image-viewer-modal';
 import SearchBox from '../components/search-box';
+import SearchEasterEgg from '../components/search-easter-egg';
 import { SearchInstantCard } from '../components/search-instant-card';
 import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
@@ -278,6 +279,7 @@ export default function SearchContent() {
 
   return (
     <div className="flex w-full flex-col items-center p-3 pt-0 pb-24 lg:items-start lg:pb-6">
+      {query ? <SearchEasterEgg key={query} query={query} /> : null}
       <div className="sticky top-0 z-[30] flex w-full flex-col items-center gap-3 bg-gradient-to-b from-black via-black/90 to-transparent pt-3 lg:items-start">
         {/* Шапка как в классической выдаче: логотип слева, строка поиска правее (на телефоне — друг под другом). */}
         <div className="flex w-full flex-col items-center gap-3 lg:flex-row">

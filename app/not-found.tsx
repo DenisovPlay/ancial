@@ -3,9 +3,11 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./context/AuthContext";
+import { useRegisterNotFoundPage } from "./lib/not-found-state";
 import Link from "@/app/components/app-link";
 
 export default function NotFound() {
+  useRegisterNotFoundPage();
   const { lang } = useAuth() as { lang?: Record<string, string> | null };
   const router = useRouter();
   const timerRef = useRef<HTMLSpanElement>(null);

@@ -17,6 +17,7 @@ import Icon from '../components/svg-icon';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
 import { goBackOr } from '../lib/go-back';
+import { useIsNotFoundPage } from '../lib/not-found-state';
 import { useAppearanceMotion } from '../lib/use-appearance';
 import { useLivePathname } from '../lib/use-live-pathname';
 
@@ -80,24 +81,28 @@ export function useFeedHeaderBack(handler: (() => void) | null) {
 function resolveFeedMeta(pathname: string, lang: Record<string, string> | null): {
   isSubpage: boolean;
   title: string;
-} {
+} | null {
+  if (pathname === '/feed') {
+    return { isSubpage: false, title: lang?.feed || 'Лента' };
+  }
   if (pathname === '/feed/create') {
     return { isSubpage: true, title: lang?.newpost || 'Новая запись' };
   }
-  if (pathname.startsWith('/feed/edit')) {
+  if (pathname === '/feed/edit') {
     const edit = lang?.edit || 'Редактировать';
     const post = (lang?.post || 'пост').toLowerCase();
     return { isSubpage: true, title: `${edit} ${post}` };
   }
-  if (pathname.startsWith('/feed/post/')) {
+  if (/^\/feed\/post\/[^/]+$/.test(pathname)) {
     return { isSubpage: true, title: lang?.post || 'Пост' };
   }
-  return { isSubpage: false, title: lang?.feed || 'Лента' };
+  return null;
 }
 
 export default function FeedHeaderShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { isAuthenticated, lang } = useAuth();
+  const isNotFound = useIsNotFoundPage();
   const smooth = useAppearanceMotion().expand;
   const pathname = useLivePathname() ?? '/feed';
   const meta = useMemo(() => resolveFeedMeta(pathname, lang), [pathname, lang]);
@@ -179,18 +184,26 @@ export default function FeedHeaderShell({ children }: { children: ReactNode }) {
   }, [pathname, router]);
 
   const handleTitleClick = useCallback(() => {
-    if (meta.isSubpage) {
+    if (meta?.isSubpage) {
       handleBack();
       return;
     }
     router.push(isAuthenticated ? '/feed' : '/feed?topic=all');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [handleBack, isAuthenticated, meta.isSubpage, router]);
+  }, [handleBack, isAuthenticated, meta?.isSubpage, router]);
 
   const contextValue = useMemo<FeedHeaderContextValue>(
     () => ({ setAside, setBadge, setBackHandler }),
     [setAside, setBadge, setBackHandler],
   );
+
+  if (!meta || isNotFound) {
+    return (
+      <FeedHeaderContext.Provider value={contextValue}>
+        {children}
+      </FeedHeaderContext.Provider>
+    );
+  }
 
   const showBack = meta.isSubpage;
   const asideVisible = Boolean(currentAside);

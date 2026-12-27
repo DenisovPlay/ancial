@@ -1,6 +1,7 @@
 export type WeatherMode = 'day' | 'night';
 
 export type WeatherConditionKey = 'clear' | 'cloudy' | 'snow' | 'rain' | 'fog' | 'default';
+export type WeatherIconKind = WeatherConditionKey | 'storm';
 export type WeatherForecastIconKey = 'sun' | 'cloud' | 'snow' | 'rain';
 
 export type WeatherMapLinks = {
@@ -97,6 +98,33 @@ export function detectWeatherKey(description: string | null | undefined): Weathe
   }
 
   return 'default';
+}
+
+const STORM_WORDS = ['гроза', 'гроз', 'молн', 'thunder', 'lightning', 'storm', 'навальн'];
+
+/** Определяет тип живой иконки погоды, выделяя грозу в отдельный режим со вспышками молнии. */
+export function detectWeatherIconKind(description: string | null | undefined): WeatherIconKind {
+  const normalized = (description ?? '').toLowerCase();
+  if (STORM_WORDS.some((word) => normalized.includes(word))) return 'storm';
+  return detectWeatherKey(description);
+}
+
+/** Подбирает образ Зиппи по погоде и температуре (зонт, ушанка, шарф или очки). */
+export function pickWeatherZippy(
+  weatherKey: WeatherConditionKey,
+  temp: number | null | undefined,
+): string {
+  if (weatherKey === 'rain') return '/img/zippy/zippy-umbrella.webp';
+  if (weatherKey === 'snow' || (typeof temp === 'number' && Number.isFinite(temp) && temp <= 0)) {
+    return '/img/zippy/zippy-ushanka.webp';
+  }
+  if (weatherKey === 'clear' && (typeof temp !== 'number' || temp >= 10)) {
+    return '/img/zippy/zippy-sunglasses.webp';
+  }
+  if (typeof temp === 'number' && Number.isFinite(temp) && temp >= 20) {
+    return '/img/zippy/zippy-sunglasses.webp';
+  }
+  return '/img/zippy/zippy-scarf.webp';
 }
 
 export function isDayTime(date = new Date()) {

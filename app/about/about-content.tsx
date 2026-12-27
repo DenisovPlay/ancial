@@ -41,6 +41,9 @@ export default function Home() {
                 <Link href="/about/contacts" className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,scale,transform] ease-[ease] duration-300 rounded-full">
                     {lang?.contacts}
                 </Link>
+                <Link href="/about/doodles" className="glass-panel [--glass-alpha:0.2] [--glass-sat:2] text-lg px-3 py-2 cursor-pointer shrink-0 flex items-center justify-center border border-zinc-600/30 hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1] active:scale-95 transition-[var(--glass-filter-transition,backdrop-filter),background-color,scale,transform] ease-[ease] duration-300 rounded-full">
+                    {lang?.doodles || 'Дудлы'}
+                </Link>
 
             </div>
 
