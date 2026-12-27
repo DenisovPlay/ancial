@@ -44,7 +44,7 @@ let sending = false;
 /** Источник события по ключу коллекции плеера (radio_5, -5, artist_12, 17 …). */
 export function pulseEventSourceOf(collectionId: string): PulseEventSource {
   if (collectionId.startsWith('radio_')) return 'radio';
-  if (collectionId === 'wave') return 'wave';
+  if (collectionId === 'wave' || collectionId.startsWith('artist_wave_')) return 'wave';
   if (collectionId.startsWith('daily_') || /^-1[123]$/.test(collectionId)) return 'daily';
   if (collectionId === '-5' || collectionId === 'playlist_-5') return 'your';
   if (collectionId.startsWith('artist_')) return 'artist';

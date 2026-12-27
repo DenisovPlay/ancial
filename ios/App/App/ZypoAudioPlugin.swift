@@ -247,6 +247,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setVolume", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setRate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setEqBands", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setCrossfade", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "writeTempAudio", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setNowPlaying", returnType: CAPPluginReturnPromise),
@@ -298,7 +299,126 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // Копия живёт только до смены трека. В очередь и постоянный офлайн-кэш не попадает.
     private var seekFile: URL?
+    private var fadingOutSeekFile: URL?
     private var localSeek: (target: Double, call: CAPPluginCall?)?
+    private var crossfadeDuration: Double = 0
+    private var fadingOutPlayer: AVPlayer?
+    private var crossfadeTimer: Timer?
+    private var crossfadeActive: Bool = false
+    private var crossfadeStartedFade: Bool = false
+    private var crossfadeStartMediaTime: TimeInterval = 0
+    private var crossfadeWaitStartMediaTime: TimeInterval = 0
+    private var crossfadeRampDuration: Double = 0
+
+    private func cancelCrossfade() {
+        crossfadeTimer?.invalidate()
+        crossfadeTimer = nil
+        fadingOutPlayer?.pause()
+        fadingOutPlayer?.replaceCurrentItem(with: nil)
+        fadingOutPlayer = nil
+        if let fadingOutSeekFile {
+            try? FileManager.default.removeItem(at: fadingOutSeekFile)
+            self.fadingOutSeekFile = nil
+        }
+        crossfadeActive = false
+        crossfadeStartedFade = false
+        player?.volume = desiredVolume
+    }
+
+    private func beginCrossfadeToNext(remaining: Double) {
+        guard shouldPlayWhenReady,
+              !ended, !seeking, !failed, !interrupted,
+              !crossfadeActive,
+              let next = queue.first,
+              let url = next["url"] as? String,
+              let outgoing = player else { return }
+
+        // Отвязываем наблюдатели от уходящего AVPlayer, но не останавливаем его — он плавно затухает.
+        if let timeObserver {
+            outgoing.removeTimeObserver(timeObserver)
+            self.timeObserver = nil
+        }
+        timeControlObservation?.invalidate()
+        timeControlObservation = nil
+        cleanupItemObservers()
+        durationProbeTask?.cancel()
+        durationProbeTask = nil
+        localSeek?.call?.resolve(snapshot())
+        localSeek = nil
+
+        if let prevFadingSeek = fadingOutSeekFile {
+            try? FileManager.default.removeItem(at: prevFadingSeek)
+        }
+        fadingOutSeekFile = seekFile
+        seekFile = nil
+
+        player = nil
+        fadingOutPlayer = outgoing
+        crossfadeActive = true
+        crossfadeStartedFade = false
+        crossfadeWaitStartMediaTime = CACurrentMediaTime()
+        crossfadeRampDuration = max(0.4, min(crossfadeDuration, remaining))
+
+        queue.removeFirst()
+        step += 1
+        updateMetadata(
+            title: next["title"] as? String ?? "",
+            artist: next["artist"] as? String ?? "",
+            album: next["album"] as? String ?? "",
+            artworkUrl: next["artwork"] as? String ?? ""
+        )
+        replaceTrack(url, advance: next)
+        prepareNext()
+
+        crossfadeTimer?.invalidate()
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            self?.tickCrossfade()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        crossfadeTimer = timer
+    }
+
+    private func tickCrossfade() {
+        guard crossfadeActive, let outgoing = fadingOutPlayer, let incoming = player else {
+            cancelCrossfade()
+            return
+        }
+        let now = CACurrentMediaTime()
+        let outItem = outgoing.currentItem
+        let outPos = outItem?.currentTime().seconds ?? 0
+        let outDur = outItem?.duration.seconds ?? 0
+        let outRemaining = (outDur.isFinite && outDur > 0 && outPos.isFinite) ? max(0, outDur - outPos) : 0
+        let outStopped = outgoing.rate == 0 || (outDur.isFinite && outDur > 0 && outPos >= outDur - 0.05)
+
+        if !crossfadeStartedFade {
+            let incomingPlaying = incoming.timeControlStatus == .playing && incoming.rate > 0
+            if incomingPlaying {
+                crossfadeStartedFade = true
+                crossfadeStartMediaTime = now
+                if outRemaining > 0.25 {
+                    crossfadeRampDuration = max(0.4, min(crossfadeDuration, outRemaining))
+                }
+            } else {
+                incoming.volume = 0
+                if outStopped || (now - crossfadeWaitStartMediaTime) > 6.0 {
+                    cancelCrossfade()
+                }
+                return
+            }
+        }
+
+        let elapsed = now - crossfadeStartMediaTime
+        let t = min(1.0, max(0.0, elapsed / max(0.25, crossfadeRampDuration)))
+        let angle = t * Double.pi * 0.5
+        let outVol = desiredVolume * Float(cos(angle))
+        let inVol = desiredVolume * Float(sin(angle))
+        outgoing.volume = max(0, min(1, outVol))
+        incoming.volume = max(0, min(1, inVol))
+
+        if t >= 1.0 || outStopped {
+            cancelCrossfade()
+        }
+    }
 
     private func clearSeekFile() {
         durationProbeTask?.cancel()
@@ -545,6 +665,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             if type == .began {
                 guard !self.interrupted else { return }
                 self.interrupted = true
+                self.cancelCrossfade()
                 if self.shouldPlayWhenReady, !self.ended, let item = self.player?.currentItem {
                     self.interruptionCheckpoint = (item, self.seekID, self.lastKnownPosition)
                 }
@@ -584,7 +705,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let avPlayer = AVPlayer()
         avPlayer.actionAtItemEnd = .pause
         avPlayer.automaticallyWaitsToMinimizeStalling = true
-        avPlayer.volume = desiredVolume
+        avPlayer.volume = crossfadeActive ? 0 : desiredVolume
 
         let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
         timeObserver = avPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] _ in
@@ -595,6 +716,17 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             let dur = self.resolvedDurationSeconds()
             if self.recoverFromUnexpectedRewind(item, position: position) { return }
             if position.isFinite, position >= 0 { self.lastKnownPosition = position }
+            // Плавный кроссфейд к следующему треку очереди до окончания текущего.
+            if self.shouldPlayWhenReady,
+               self.crossfadeDuration > 0,
+               !self.crossfadeActive,
+               !self.queue.isEmpty,
+               dur >= self.crossfadeDuration * 2.5,
+               (dur - position) > 0.25,
+               (dur - position) <= self.crossfadeDuration {
+                self.beginCrossfadeToNext(remaining: dur - position)
+                return
+            }
             // Некоторые потоки достигают конца раньше системного уведомления.
             if self.shouldPlayWhenReady, dur > 0, position >= dur {
                 self.finish(item)
@@ -717,7 +849,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             "ended": ended,
             "failed": failed,
             "recoverable": recoverableFailure,
-            "volume": Double(p.volume),
+            "volume": Double(desiredVolume),
             "rate": Double(desiredRate),
         ]
         if let track = advancedTrack { state["track"] = track }
@@ -757,6 +889,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let durationHint = call.getDouble("durationHint") ?? 0
         let meta = call.getObject("meta")
         DispatchQueue.main.async {
+            self.cancelCrossfade()
             self.loadID = call.getInt("loadID") ?? 0
             self.step = 0
             self.queue = []
@@ -1061,6 +1194,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func pause(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            self.cancelCrossfade()
             self.shouldPlayWhenReady = false
             self.recoverableFailure = false
             self.player?.pause()
@@ -1072,6 +1206,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            self.cancelCrossfade()
             self.shouldPlayWhenReady = false
             self.player?.pause()
             self.clearSeekFile()
@@ -1117,6 +1252,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private func seekTo(_ seconds: Double, call: CAPPluginCall? = nil, restoringPosition: Bool = false,
                         preferLocalCopy: Bool = false) {
+        cancelCrossfade()
         guard let item = player?.currentItem else { call?.resolve(snapshot()); return }
         let duration = resolvedDurationSeconds()
         let target = duration > 0 ? min(seconds, duration) : seconds
@@ -1237,7 +1373,9 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let volume = Float(max(0, min(1, call.getDouble("volume") ?? 1)))
         DispatchQueue.main.async {
             self.desiredVolume = volume
-            self.player?.volume = volume
+            if !self.crossfadeActive {
+                self.player?.volume = volume
+            }
             call.resolve()
         }
     }
@@ -1268,6 +1406,17 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
         call.resolve()
+    }
+
+    @objc func setCrossfade(_ call: CAPPluginCall) {
+        let seconds = max(0.0, min(12.0, call.getDouble("seconds") ?? 0.0))
+        DispatchQueue.main.async {
+            self.crossfadeDuration = seconds
+            if seconds <= 0 && self.crossfadeActive {
+                self.cancelCrossfade()
+            }
+            call.resolve()
+        }
     }
 
     // Каталог принадлежит только этому плагину. Инициализируется один раз на процесс,
@@ -1396,6 +1545,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     deinit {
+        cancelCrossfade()
         if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
         clearSeekFile()
         cleanupItemObservers()

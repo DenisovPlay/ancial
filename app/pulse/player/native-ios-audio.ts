@@ -51,6 +51,7 @@ type ZypoAudioPluginInterface = {
   setVolume(options: { volume: number }): Promise<void>;
   setRate(options: { rate: number }): Promise<void>;
   setEqBands(options: { gains: number[] }): Promise<void>;
+  setCrossfade(options: { seconds: number }): Promise<void>;
   writeTempAudio(options: { id: string; base64: string; offset: number; final: boolean }): Promise<{ url: string }>;
   getState(): Promise<AudioEventPayload>;
   setExternalPlayerState(options: { visible: boolean; stateJson: string }): Promise<void>;
@@ -124,6 +125,7 @@ export class NativeIosAudioElement {
   private _error: MediaError | null = null;
   private listenerHandle: PluginListenerHandle | null = null;
   private pendingEqGains: number[] | null = null;
+  private pendingCrossfadeSeconds: number | null = null;
   private pendingLoad: Promise<void> | null = null;
   private loadSeq = 0;
   private step = 0;
@@ -157,6 +159,7 @@ export class NativeIosAudioElement {
     void this.bridge.then(async ({ plugin }) => {
       this.listenerHandle = await plugin.addListener('audioEvent', (data) => this.receive(data));
       if (this.pendingEqGains) void plugin.setEqBands({ gains: this.pendingEqGains });
+      if (this.pendingCrossfadeSeconds !== null) void plugin.setCrossfade({ seconds: this.pendingCrossfadeSeconds });
       // Если WKWebView перезагрузился в фоне, а AVPlayer продолжает играть — сразу поднимаем состояние.
       this.syncNativeState();
     });
@@ -479,6 +482,12 @@ export class NativeIosAudioElement {
   setEqBands(gains: number[]) {
     this.pendingEqGains = [...gains];
     void this.bridge.then(({ plugin }) => plugin.setEqBands({ gains }));
+  }
+
+  setCrossfade(seconds: number) {
+    const safe = Number.isFinite(seconds) ? Math.max(0, Math.min(12, Math.round(seconds))) : 0;
+    this.pendingCrossfadeSeconds = safe;
+    void this.bridge.then(({ plugin }) => plugin.setCrossfade({ seconds: safe }));
   }
 
   addEventListener(type: string, listener: EventListenerOrEventListenerObject) {

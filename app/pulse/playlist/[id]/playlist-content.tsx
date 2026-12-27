@@ -1,24 +1,31 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from "@/app/components/app-link";
 
+import { Dropdown, DropdownItem } from '../../../components/navigation';
 import ReportModal from '../../../components/report-modal';
+import ZippyEmptyState from '../../../components/zippy-empty-state';
 import { useAuth } from '../../../context/AuthContext';
 import { usePulsePlayer } from '../../../context/PulsePlayerContext';
 import { usePulseNote } from '../../../hooks/use-pulse-note';
 import { usePulseTrackReport } from '../../../hooks/use-pulse-track-report';
 import { useRequireAuth } from '../../../hooks/use-require-auth';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
+import { apiUrl } from '../../../lib/api-url';
+import { cache } from '../../../lib/cache';
 import { buildPulseTrackReportReasons } from '../../../lib/report-reasons';
 import { useListWindow } from '../../../lib/use-list-window';
+import { useUserCountry } from '../../../lib/user-geo';
+import { buildStoreZipBlob, deduplicateZipFilename, sanitizeZipFilename, type ZipStoreEntry } from '../../../lib/zip-store';
 import { beginFavoriteRequest, endFavoriteRequest, FavoriteStateIcon, useFavoritePending } from '../../favorite-icon';
 import { isTrackDisliked } from '../../dislikes/dislike-utils';
 import { usePulseDislikes } from '../../dislikes/use-pulse-dislikes';
-import { useUserCountry } from '../../../lib/user-geo';
 import { readPulseJsonCache, removePulseCache, writePulseJsonCache } from '../../pulse-cache';
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from '../../pulse-image';
+import { warmCoverInServiceWorker } from '../../player/offline-audio';
+import { isTrackPlayable, normalizeTrackSource } from '../../player/player-utils';
 import { usePulseFavoriteIds } from '../../player/use-pulse-favorite-ids';
 import PulsePlaylistEditorModal from '../../pulse-playlist-editor-modal';
 import {
@@ -68,6 +75,22 @@ type PlaylistPageResponse = {
 
 const FAVORITES_CACHE_KEY = 'pulse_fav_ids';
 const FALLBACK_PLAYLIST_NAME = 'Неизвестный плейлист';
+const EMPTY_MUSIC_IMAGE = '/img/zippy/zippy-nomusic.webp';
+
+type PlaylistSortOption = 'default' | 'popular' | 'title' | 'artist';
+type PlaylistTransferState = {
+  done: number;
+  kind: 'offline' | 'remove' | 'zip';
+  total: number;
+};
+
+function resolveTrackCoverForCache(track: PulseTrack): string | undefined {
+  const raw = Array.isArray(track.artwork)
+    ? track.artwork.map((item) => normalizeText(item?.src)).find(Boolean)
+    : '';
+  if (!raw || raw.includes('track.png')) return undefined;
+  return raw;
+}
 
 function getPlaylistCover(playlistId: string, playlist: PulsePlaylistMeta | null, tracks: PulseTrack[]) {
   const fallbackCover = getPulseBuiltinPlaylistCover(playlistId)
@@ -89,6 +112,11 @@ function getPlaylistTitle(playlistId: string, playlist: PulsePlaylistMeta | null
 
 
 export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { playlistId: string }) {
+  const playlistId = normalizePulsePlaylistId(rawPlaylistId);
+  return <PulsePlaylistContentInner key={playlistId} playlistId={playlistId} />;
+}
+
+function PulsePlaylistContentInner({ playlistId }: { playlistId: string }) {
   const router = useRouter();
   const { isAuthenticated, isLoading: authLoading, lang, user } = useAuth();
   const {
@@ -101,7 +129,6 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
     playPlaylist,
   } = usePulsePlayer();
 
-  const playlistId = useMemo(() => normalizePulsePlaylistId(rawPlaylistId), [rawPlaylistId]);
   const isBuiltinPlaylist = useMemo(() => isPulseBuiltinGeneratedPlaylist(playlistId), [playlistId]);
   const builtinPlaylist = useMemo(() => getPulseBuiltinPlaylistMeta(playlistId), [playlistId]);
   const cachedPlaylistResponse = useMemo(() => readPulseJsonCache<PlaylistPageResponse>(getPulsePlaylistCacheKey(playlistId)), [playlistId]);
@@ -129,6 +156,11 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
   const [trackToEdit, setTrackToEdit] = useState<PulseTrack | null>(null);
   const [tracksReloadToken, setTracksReloadToken] = useState(0);
   const [metaReloadToken, setMetaReloadToken] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<PlaylistSortOption>('default');
+  const [offlineSavedState, setOfflineSavedState] = useState<{ count: number; key: string }>({ count: 0, key: '' });
+  const [transferState, setTransferState] = useState<PlaylistTransferState | null>(null);
+  const transferAbortRef = useRef<AbortController | null>(null);
 
   const userCountry = useUserCountry();
 
@@ -335,16 +367,15 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
     void playPlaylist(target.id, true, 0, index, track.sid);
   }, [playGenlist, playPlaylist, playlist, playlistId]);
 
-  const showSoon = useCallback(() => {
-    const legacyWindow = window as Window & { toast?: (message: string) => void };
+  const cancelTransfer = useCallback(() => {
+    transferAbortRef.current?.abort();
+    transferAbortRef.current = null;
+    setTransferState(null);
+  }, []);
 
-    if (typeof legacyWindow.toast === 'function') {
-      legacyWindow.toast(lang?.coming_soon || 'Скоро!');
-      return;
-    }
-
-    showPulseNote(lang?.coming_soon || 'Скоро!', 'info');
-  }, [lang, showPulseNote]);
+  useEffect(() => () => {
+    transferAbortRef.current?.abort();
+  }, []);
 
   const openPlaylistEditor = useCallback(() => {
     setIsPlaylistEditorOpen(true);
@@ -465,6 +496,281 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
     [dislikes, hideDisliked, tracks],
   );
 
+  const originalIndexByTrack = useMemo(() => {
+    const map = new Map<PulseTrack, number>();
+    tracks.forEach((track, idx) => map.set(track, idx));
+    return map;
+  }, [tracks]);
+
+  const downloadableTracks = useMemo(
+    () => listTracks.filter((track) => isTrackPlayable(track, userCountry) && (Boolean(normalizeTrackSource(track.src)) || toNumber(track.sid) > 0)),
+    [listTracks, userCountry],
+  );
+
+  const offlineTrackIds = useMemo(
+    () => Array.from(new Set(downloadableTracks.map((track) => toNumber(track.sid)).filter((id) => id > 0))),
+    [downloadableTracks],
+  );
+  const offlineIdsKey = offlineTrackIds.join(',');
+
+  useEffect(() => {
+    if (!offlineTrackIds.length) return undefined;
+    let cancelled = false;
+
+    void Promise.all(offlineTrackIds.map((id) => cache.audio.has(id)))
+      .then((results) => {
+        if (!cancelled) setOfflineSavedState({ count: results.filter(Boolean).length, key: offlineIdsKey });
+      })
+      .catch(() => {
+        if (!cancelled) setOfflineSavedState({ count: 0, key: offlineIdsKey });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineIdsKey, offlineTrackIds]);
+
+  const offlineSavedCount = offlineTrackIds.length > 0 && offlineSavedState.key === offlineIdsKey ? offlineSavedState.count : 0;
+  const allOfflineSaved = offlineTrackIds.length > 0 && offlineSavedCount >= offlineTrackIds.length;
+
+  const savePlaylistOffline = useCallback(async () => {
+    if (transferState) return;
+    const candidates = downloadableTracks
+      .map((track) => ({
+        artwork: resolveTrackCoverForCache(track),
+        artist: decodeHtmlEntities(track.artist) || undefined,
+        id: toNumber(track.sid),
+        source: apiUrl(normalizeTrackSource(track.src)),
+        title: decodeHtmlEntities(track.title) || undefined,
+      }))
+      .filter((item) => item.id > 0 && Boolean(item.source));
+
+    if (!candidates.length) {
+      showPulseNote(lang?.pulse_no_downloadable_tracks || 'Нет доступных треков для сохранения', 'info');
+      return;
+    }
+
+    const controller = new AbortController();
+    transferAbortRef.current = controller;
+    let done = 0;
+    let saved = 0;
+    setTransferState({ kind: 'offline', done: 0, total: candidates.length });
+
+    try {
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < candidates.length && !controller.signal.aborted) {
+          const item = candidates[cursor++];
+          try {
+            if (item.artwork) warmCoverInServiceWorker(item.artwork);
+            const ok = await cache.audio.save(
+              item.id,
+              item.source,
+              { title: item.title, artist: item.artist, artwork: item.artwork },
+              controller.signal,
+              true,
+            );
+            if (ok) saved += 1;
+          } catch {
+            // Продолжаем со следующими треками
+          } finally {
+            done += 1;
+            if (!controller.signal.aborted) {
+              setTransferState({ kind: 'offline', done, total: candidates.length });
+            }
+          }
+        }
+      };
+
+      const concurrency = Math.min(2, candidates.length);
+      await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+      if (controller.signal.aborted) {
+        showPulseNote(lang?.pulse_download_cancelled || 'Загрузка отменена', 'info');
+      } else if (saved === 0) {
+        showPulseNote(lang?.pulse_save_offline_error || 'Не удалось сохранить треки', 'error');
+      } else if (saved < candidates.length) {
+        showPulseNote(
+          (lang?.pulse_playlist_saved_partial || 'Сохранено офлайн: {saved} из {total}')
+            .replace('{saved}', String(saved))
+            .replace('{total}', String(candidates.length)),
+          'info',
+        );
+      } else {
+        showPulseNote(
+          (lang?.pulse_playlist_saved_offline || 'Сохранено офлайн: {count}').replace('{count}', String(saved)),
+          'success',
+        );
+      }
+    } finally {
+      if (transferAbortRef.current === controller) transferAbortRef.current = null;
+      setTransferState(null);
+      if (offlineTrackIds.length) {
+        void Promise.all(offlineTrackIds.map((id) => cache.audio.has(id)))
+          .then((results) => setOfflineSavedState({ count: results.filter(Boolean).length, key: offlineIdsKey }))
+          .catch(() => {});
+      }
+    }
+  }, [downloadableTracks, lang, offlineIdsKey, offlineTrackIds, showPulseNote, transferState]);
+
+  const removePlaylistOffline = useCallback(async () => {
+    if (transferState || !offlineTrackIds.length) return;
+    setTransferState({ kind: 'remove', done: 0, total: offlineTrackIds.length });
+    let removed = 0;
+    try {
+      for (const id of offlineTrackIds) {
+        if (await cache.audio.has(id)) {
+          await cache.audio.remove(id);
+          removed += 1;
+        }
+        setTransferState({ kind: 'remove', done: removed, total: offlineTrackIds.length });
+      }
+      setOfflineSavedState({ count: 0, key: offlineIdsKey });
+      showPulseNote(lang?.pulse_playlist_removed_offline || 'Плейлист удалён из офлайна', 'info');
+    } finally {
+      setTransferState(null);
+    }
+  }, [lang, offlineIdsKey, offlineTrackIds, showPulseNote, transferState]);
+
+  const downloadPlaylistArchive = useCallback(async () => {
+    if (transferState) return;
+    const candidates = downloadableTracks
+      .map((track, idx) => ({
+        artist: decodeHtmlEntities(track.artist) || 'Pulse',
+        id: toNumber(track.sid),
+        index: idx,
+        source: apiUrl(normalizeTrackSource(track.src)),
+        title: decodeHtmlEntities(track.title) || `Track ${idx + 1}`,
+      }))
+      .filter((item) => item.id > 0 || Boolean(item.source));
+
+    if (!candidates.length) {
+      showPulseNote(lang?.pulse_no_downloadable_tracks || 'Нет доступных треков для скачивания', 'info');
+      return;
+    }
+
+    const controller = new AbortController();
+    transferAbortRef.current = controller;
+    setTransferState({ kind: 'zip', done: 0, total: candidates.length });
+
+    const isMobileLike = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const maxArchiveBytes = isMobileLike ? 200 * 1024 * 1024 : 500 * 1024 * 1024;
+    const entries: ZipStoreEntry[] = [];
+    const usedNames = new Set<string>();
+    const padWidth = Math.max(2, String(candidates.length).length);
+    let totalBytes = 0;
+    let reachedLimit = false;
+    let done = 0;
+
+    try {
+      for (const item of candidates) {
+        if (controller.signal.aborted) break;
+        try {
+          let bytes: Uint8Array | null = null;
+          if (item.id > 0) {
+            const cachedBlob = await cache.audio.get(item.id);
+            if (cachedBlob && cachedBlob.size > 0) {
+              bytes = new Uint8Array(await cachedBlob.arrayBuffer());
+            }
+          }
+          if (!bytes && item.source) {
+            const response = await fetch(item.source, { signal: controller.signal });
+            if (response.ok) {
+              bytes = new Uint8Array(await response.arrayBuffer());
+            }
+          }
+          if (bytes && bytes.byteLength > 0) {
+            if (entries.length > 0 && totalBytes + bytes.byteLength > maxArchiveBytes) {
+              reachedLimit = true;
+              break;
+            }
+            totalBytes += bytes.byteLength;
+            const prefix = String(entries.length + 1).padStart(padWidth, '0');
+            const base = sanitizeZipFilename(`${prefix} - ${item.artist} - ${item.title}`, `${prefix} - track`);
+            const filename = deduplicateZipFilename(base, '.mp3', usedNames);
+            entries.push({ name: filename, data: bytes });
+          }
+        } catch {
+          if (controller.signal.aborted) break;
+        } finally {
+          done += 1;
+          if (!controller.signal.aborted) {
+            setTransferState({ kind: 'zip', done, total: candidates.length });
+          }
+        }
+      }
+
+      if (controller.signal.aborted) {
+        showPulseNote(lang?.pulse_download_cancelled || 'Загрузка отменена', 'info');
+        return;
+      }
+
+      if (!entries.length) {
+        showPulseNote(lang?.pulse_archive_failed || 'Не удалось собрать архив', 'error');
+        return;
+      }
+
+      const zipBlob = buildStoreZipBlob(entries);
+      const blobUrl = URL.createObjectURL(zipBlob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${sanitizeZipFilename(playlistTitle, 'playlist')}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => {
+        try {
+          URL.revokeObjectURL(blobUrl);
+        } catch {
+          // ignore
+        }
+      }, 60_000);
+
+      if (reachedLimit) {
+        showPulseNote(
+          (lang?.pulse_archive_limit_reached || 'Архив собран: {saved} из {total} треков (лимит памяти)')
+            .replace('{saved}', String(entries.length))
+            .replace('{total}', String(candidates.length)),
+          'info',
+        );
+      } else {
+        showPulseNote(
+          (lang?.pulse_archive_ready || 'Архив готов ({count})').replace('{count}', String(entries.length)),
+          'success',
+        );
+      }
+    } finally {
+      if (transferAbortRef.current === controller) transferAbortRef.current = null;
+      setTransferState(null);
+    }
+  }, [downloadableTracks, lang, playlistTitle, showPulseNote, transferState]);
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredTracks = useMemo(() => {
+    const matched = normalizedSearch
+      ? listTracks.filter((track) => {
+        const title = decodeHtmlEntities(track.title).toLowerCase();
+        const artist = decodeHtmlEntities(track.artist).toLowerCase();
+        return title.includes(normalizedSearch) || artist.includes(normalizedSearch);
+      })
+      : listTracks;
+
+    if (sortBy === 'default') return matched;
+
+    const sorted = [...matched];
+    if (sortBy === 'popular') {
+      sorted.sort((a, b) => toNumber(b.listens) - toNumber(a.listens));
+    } else if (sortBy === 'title') {
+      sorted.sort((a, b) => decodeHtmlEntities(a.title).localeCompare(decodeHtmlEntities(b.title), undefined, { sensitivity: 'base' }));
+    } else if (sortBy === 'artist') {
+      sorted.sort((a, b) => {
+        const cmp = decodeHtmlEntities(a.artist).localeCompare(decodeHtmlEntities(b.artist), undefined, { sensitivity: 'base' });
+        return cmp !== 0 ? cmp : decodeHtmlEntities(a.title).localeCompare(decodeHtmlEntities(b.title), undefined, { sensitivity: 'base' });
+      });
+    }
+    return sorted;
+  }, [listTracks, normalizedSearch, sortBy]);
+
   // Длинный плейлист (Избранное на сотни треков) рендерим окном: дальние строки не держат разметку и обложки.
   const {
     end: tracksWindowEnd,
@@ -472,10 +778,10 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
     spacerAfter: tracksSpacerAfter,
     spacerBefore: tracksSpacerBefore,
     start: tracksWindowStart,
-  } = useListWindow(listTracks.length, playlistId);
+  } = useListWindow(filteredTracks.length, `${playlistId}:${sortBy}:${normalizedSearch}`);
   const visibleTracks = useMemo(
-    () => listTracks.slice(tracksWindowStart, tracksWindowEnd),
-    [listTracks, tracksWindowEnd, tracksWindowStart],
+    () => filteredTracks.slice(tracksWindowStart, tracksWindowEnd),
+    [filteredTracks, tracksWindowEnd, tracksWindowStart],
   );
 
   const isMetaLoading = isBuiltinPlaylist ? false : metaLoading;
@@ -609,14 +915,54 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                       </>
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          onClick={showSoon}
-                          className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-zinc-900/20 shadow transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
+                        <Dropdown
+                          align="start"
+                          menuClassName="min-w-[14rem]"
+                          portal
+                          position="bottom"
+                          triggerAriaLabel={lang?.download || 'Скачать'}
+                          triggerClassName="h-16 w-16 rounded-full border border-zinc-600/30 bg-zinc-900/20 shadow hover:bg-zinc-700"
+                          triggerIcon="IC-download"
+                          triggerNode={
+                            transferState ? (
+                              <Icon name="IC-loader" className="inline h-9 w-9 animate-spin fill-white" />
+                            ) : allOfflineSaved ? (
+                              <Icon name="IC-check" className="inline h-9 w-9 fill-lime-400" />
+                            ) : (
+                              <Icon name="IC-download" className="inline fill-current h-10 w-10 text-white" />
+                            )
+                          }
+                          triggerSize="sm"
                         >
-                          <Icon name="IC-download" className="inline fill-current h-10 w-10" />
-                        </button>
-                        <span className="text-sm text-content-500">{lang?.download || 'Скачать'}</span>
+                          {transferState ? (
+                            <DropdownItem icon="IC-times" onClick={cancelTransfer}>
+                              {lang?.cancel || 'Отменить'} ({transferState.done}/{transferState.total})
+                            </DropdownItem>
+                          ) : (
+                            <>
+                              {!allOfflineSaved ? (
+                                <DropdownItem icon="IC-database" onClick={() => void savePlaylistOffline()}>
+                                  {lang?.pulse_save_offline || 'Сохранить офлайн'}
+                                </DropdownItem>
+                              ) : null}
+                              <DropdownItem icon="IC-download" onClick={() => void downloadPlaylistArchive()}>
+                                {lang?.pulse_download_archive || 'Скачать архивом (.zip)'}
+                              </DropdownItem>
+                              {offlineSavedCount > 0 ? (
+                                <DropdownItem icon="IC-trash" onClick={() => void removePlaylistOffline()}>
+                                  {lang?.pulse_remove_offline || 'Удалить из офлайна'}
+                                </DropdownItem>
+                              ) : null}
+                            </>
+                          )}
+                        </Dropdown>
+                        <span className="text-sm text-content-500 tabular-nums">
+                          {transferState
+                            ? `${transferState.done} / ${transferState.total}`
+                            : allOfflineSaved
+                              ? (lang?.pulse_saved_offline_short || 'Офлайн')
+                              : (lang?.download || 'Скачать')}
+                        </span>
                       </>
                     )}
                   </div>
@@ -699,16 +1045,90 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
               <ErrorState title={error} onRetry={() => setTracksReloadToken((token) => token + 1)} />
             ) : null}
 
-            {!isLoading && !error && listTracks.length > 0 ? (
+            {!isLoading && !error && listTracks.length > 1 ? (
+              <div className="flex w-full items-center gap-3">
+                <form
+                  onSubmit={(event) => event.preventDefault()}
+                  className="glass-input [--glass-sat:2] z-[11] flex h-12 w-full items-center justify-center rounded-full border border-zinc-600/30 p-1"
+                >
+                  <input
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    className="w-full border-0 bg-transparent pl-3 text-white placeholder-zinc-500 focus:border-0 focus:outline-0 focus:ring-0"
+                    placeholder={lang?.pulse_playlist_search || 'Поиск по трекам...'}
+                    autoComplete="off"
+                  />
+                  {searchQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label={lang?.clear || 'Очистить'}
+                      className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent transition-[background-color,border-color,scale,transform] duration-300 ease-[ease] hover:border-zinc-600/30 hover:bg-zinc-700/50 active:scale-95"
+                    >
+                      <Icon name="IC-times" className="inline h-5 w-5 fill-zinc-300" />
+                    </button>
+                  ) : (
+                    <span className="pointer-events-none flex h-10 w-10 shrink-0 items-center justify-center">
+                      <Icon name="IC-search" className="inline h-7 w-7 fill-zinc-400" />
+                    </span>
+                  )}
+                </form>
+
+                <Dropdown
+                  align="end"
+                  menuClassName="min-w-[14rem]"
+                  portal
+                  position="bottom"
+                  triggerAriaLabel={lang?.pulse_sort || 'Сортировка'}
+                  triggerClassName={cn(
+                    'glass-panel [--glass-sat:2] relative shrink-0 h-12 w-12 border border-zinc-600/30 rounded-full',
+                    sortBy !== 'default'
+                      ? '[--glass-tint:var(--color-purple-600)] [--glass-alpha:0.4] border-purple-500/60 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.6]'
+                      : '[--glass-alpha:0.2] hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1]',
+                  )}
+                  triggerIcon="IC-filter"
+                  triggerNode={
+                    <>
+                      <Icon name="IC-filter" className="inline h-7 w-7 fill-white" />
+                      {sortBy !== 'default' ? (
+                        <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3 rounded-full bg-purple-500 shadow" />
+                      ) : null}
+                    </>
+                  }
+                  triggerSize="sm"
+                >
+                  {(
+                    [
+                      { id: 'default', label: lang?.pulse_sort_default || 'По умолчанию' },
+                      { id: 'popular', label: lang?.pulse_sort_popular || 'По популярности' },
+                      { id: 'title', label: lang?.pulse_sort_title || 'По названию' },
+                      { id: 'artist', label: lang?.pulse_sort_artist || 'По исполнителю' },
+                    ] as const
+                  ).map((option) => (
+                    <DropdownItem
+                      key={option.id}
+                      active={sortBy === option.id}
+                      icon={sortBy === option.id ? 'IC-check' : undefined}
+                      onClick={() => setSortBy(option.id)}
+                    >
+                      {option.label}
+                    </DropdownItem>
+                  ))}
+                </Dropdown>
+              </div>
+            ) : null}
+
+            {!isLoading && !error && filteredTracks.length > 0 ? (
               <div ref={setTrackListElement} className="flex flex-col gap-3">
                 {tracksSpacerBefore > 0 ? <div aria-hidden style={{ height: tracksSpacerBefore }} /> : null}
                 {visibleTracks.map((track, visibleIndex) => {
                   const index = tracksWindowStart + visibleIndex;
+                  const originalIndex = originalIndexByTrack.get(track) ?? index;
                   return (
                     <PulseTrackRow
                       currentSongId={currentSongId}
                       isAuthenticated={isAuthenticated}
-                      key={`${playlistId}-${track.sid ?? index}`}
+                      key={`${playlistId}-${track.sid ?? originalIndex}`}
                       onAddToPlaylist={openAddTrackToPlaylist}
                       onCopyTrackLink={copyTrackLink}
                       onDeleteTrack={openDeleteTrack}
@@ -719,7 +1139,7 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                       onReportTrack={reportTrack}
                       hideLike={Number(playlist?.type) === 3}
                       track={track}
-                      trackIndex={index}
+                      trackIndex={originalIndex}
                       user={user}
                       userCountry={userCountry}
                     />
@@ -727,6 +1147,23 @@ export default function PulsePlaylistContent({ playlistId: rawPlaylistId }: { pl
                 })}
                 {tracksSpacerAfter > 0 ? <div aria-hidden style={{ height: tracksSpacerAfter }} /> : null}
               </div>
+            ) : null}
+
+            {!isLoading && !error && listTracks.length > 0 && filteredTracks.length === 0 ? (
+              <ZippyEmptyState
+                image={EMPTY_MUSIC_IMAGE}
+                title={lang?.nothing_found || 'Ничего не найдено'}
+                description={lang?.pulse_playlist_search_empty || 'Попробуйте другой запрос'}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="cursor-pointer rounded-full border border-zinc-600/30 bg-zinc-800 px-4 py-2 text-sm text-zinc-100 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-700 active:scale-95"
+                  >
+                    {lang?.filter_reset || 'Сбросить'}
+                  </button>
+                }
+              />
             ) : null}
 
             {!isLoading && !error && listTracks.length === 0 ? (

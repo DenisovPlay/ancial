@@ -22,6 +22,7 @@ import { cache } from '../lib/cache.ts';
 import { isPlayerSuspendedPath } from '../lib/player-routes';
 import { useStableCallbacks } from '../lib/use-stable-callbacks';
 import { isNativeIosEqualizer, shouldDisableWebAudioForDevice, useEqualizer } from '../pulse/player/use-equalizer';
+import { useCrossfade } from '../pulse/player/use-crossfade';
 import { usePulseFavorites } from '../pulse/player/use-pulse-favorites';
 import { useAddToPlaylist } from '../pulse/player/use-add-to-playlist';
 import {
@@ -281,6 +282,12 @@ type SyncTrackProgressOptions = {
   forceProgressUpdate?: boolean;
 };
 
+function syncWindowAudioElement(element: HTMLAudioElement | null) {
+  if (typeof window !== 'undefined') {
+    window.audio = element;
+  }
+}
+
 function readSavedVolume() {
   if (typeof window === 'undefined') return 0.7;
 
@@ -304,7 +311,15 @@ export function PulsePlayerEngine({ publish }: {
   }, [isAuthenticated]);
   const { showNote } = useNotification();
 
+  const primaryAudioRef = useRef<HTMLAudioElement | null>(null);
+  const secondaryAudioRef = useRef<HTMLAudioElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fadingOutAudioRef = useRef<HTMLAudioElement | null>(null);
+  const fadingOutBlobUrlRef = useRef<string | null>(null);
+  const crossfadeTimerRef = useRef<number | null>(null);
+  const crossfadeActiveRef = useRef(false);
+  const crossfadeTriggeredSessionRef = useRef<number | null>(null);
+  const triggerWebCrossfadeRef = useRef<((nextIndex: number, remainingSec: number) => void) | null>(null);
   const sourceRequest = useRef(0);
   const [nativeLoad, setNativeLoad] = useState<{ sid: string } | null>(null);
   const preparedRadio = useRef<{ seed: PulseTrack; tracks: PulseTrack[] } | null>(null);
@@ -345,6 +360,13 @@ export function PulsePlayerEngine({ publish }: {
   } = useVisualAudioProgress(audioRef, seekingSliderRef);
 
   const { changeEqGain, eqGains, hasActiveEq, initWebAudio, resetEqGains, resumeWebAudio } = useEqualizer(audioRef);
+  const { changeCrossfadeSeconds, crossfadeSeconds, crossfadeSecondsRef, resetCrossfade, syncNativeCrossfade } = useCrossfade(audioRef);
+
+  useLayoutEffect(() => {
+    if (!isNativeIosEqualizer() && !audioRef.current) {
+      audioRef.current = primaryAudioRef.current;
+    }
+  }, []);
 
   useEffect(() => {
     if (!isNativeIosEqualizer()) return;
@@ -353,12 +375,13 @@ export function PulsePlayerEngine({ publish }: {
       if (!active) return;
       audioRef.current = getSharedNativeIosAudio() as unknown as HTMLAudioElement;
       initWebAudio();
+      syncNativeCrossfade();
       setNativeAudioReady(true);
     });
     return () => {
       active = false;
     };
-  }, [initWebAudio]);
+  }, [initWebAudio, syncNativeCrossfade]);
   const likedSongIdsRef = useRef<number[]>([]);
   /** Лайкнут ли играющий трек (по рефам — безопасно из обработчиков, привязанных при монтировании). */
   const isCurrentTrackLiked = () => {
@@ -431,9 +454,10 @@ export function PulsePlayerEngine({ publish }: {
   const radioSeedTrackIdRef = useRef<number>(0);
   /** Исходный sid семени радио (бывает виртуальным ext_…): сервер сам запишет такой трек в базу. */
   const radioSeedRawRef = useRef('');
-  /** Бесконечная очередь: радио по треку или Вейв (общий код подгрузки, разные источники). */
-  const infiniteKindRef = useRef<'radio' | 'wave'>('radio');
-  const [infiniteKind, setInfiniteKind] = useState<'radio' | 'wave'>('radio');
+  /** Бесконечная очередь: радио по треку, Вейв или Вейв по артисту (общий код подгрузки, разные источники). */
+  const infiniteKindRef = useRef<'radio' | 'wave' | 'artist_wave'>('radio');
+  const [infiniteKind, setInfiniteKind] = useState<'radio' | 'wave' | 'artist_wave'>('radio');
+  const artistWaveIdRef = useRef('');
   const infiniteSessionRef = useRef(0);
   const waveSessionRef = useRef<WaveSession | null>(null);
   /** playCollection для вызова из самого себя (откат на одиночный трек): прямой рекурсии линтер не пропускает. */
@@ -511,7 +535,7 @@ export function PulsePlayerEngine({ publish }: {
   const externalPlaylistLabel = useMemo(() => {
     if (!IS_NATIVE_APP || !isFullPlayerActive) return '';
     if (isRadioMode) {
-      if (infiniteKind !== 'wave' || !lang?.pulse_wave) return '';
+      if ((infiniteKind !== 'wave' && infiniteKind !== 'artist_wave') || !lang?.pulse_wave) return '';
       const wave = lang.pulse_wave;
       return radioSeedName ? `${wave} · ${radioSeedName}` : wave;
     }
@@ -716,6 +740,26 @@ export function PulsePlayerEngine({ publish }: {
     syncVisualProgress();
   };
 
+  const cancelCrossfade = (restoreVolume = true) => {
+    if (crossfadeTimerRef.current !== null) {
+      window.clearInterval(crossfadeTimerRef.current);
+      crossfadeTimerRef.current = null;
+    }
+    const outgoing = fadingOutAudioRef.current;
+    if (outgoing) {
+      outgoing.pause();
+      outgoing.removeAttribute('src');
+      outgoing.load();
+      outgoing.volume = volumeRef.current;
+      fadingOutAudioRef.current = null;
+    }
+    fadingOutBlobUrlRef.current = releaseObjectUrl(fadingOutBlobUrlRef.current);
+    crossfadeActiveRef.current = false;
+    if (restoreVolume && audioRef.current) {
+      audioRef.current.volume = volumeRef.current;
+    }
+  };
+
   const commitSeekValue = (value: number) => {
     if (followingHostIdRef.current > 0 || !Number.isFinite(value)) return;
     updateSeekValue(value);
@@ -723,6 +767,7 @@ export function PulsePlayerEngine({ publish }: {
       sendDeviceCommand('seek', Math.round(value * 1000));
       return;
     }
+    cancelCrossfade();
     const audio = audioRef.current;
     if (!audio) return;
     audio.currentTime = value;
@@ -857,10 +902,13 @@ export function PulsePlayerEngine({ publish }: {
       });
     }
 
+    const remainingSec = nextDuration > 0 ? Math.max(0, nextDuration - nextCurrentTime) : 0;
+    const crossfadeSec = crossfadeSecondsRef.current;
+
     if (
       !preloadStartedRef.current &&
       nextDuration > 0 &&
-      nextCurrentTime / nextDuration > PRELOAD_PROGRESS_THRESHOLD
+      (nextCurrentTime / nextDuration > PRELOAD_PROGRESS_THRESHOLD || (crossfadeSec > 0 && remainingSec <= crossfadeSec + 12))
     ) {
       const nextTrack = playlistRef.current[indexRef.current + 1];
       if (preloadAudioRef.current && nextTrack && isTrackPlayable(nextTrack, userCountry)) {
@@ -901,6 +949,45 @@ export function PulsePlayerEngine({ publish }: {
             console.error('Failed to preload next track source', e);
           }
         })();
+      }
+    }
+
+    // Плавный кроссфейд на Web / Android (iOS Native делает свой кроссфейд внутри AVPlayer).
+    if (
+      !nativeAudioReady &&
+      crossfadeSec > 0 &&
+      !audio.paused &&
+      !audio.ended &&
+      !isRemotePlayback() &&
+      followingHostIdRef.current === 0 &&
+      repeatModeRef.current !== 'one' &&
+      crossfadeTriggeredSessionRef.current !== playbackSessionRef.current &&
+      nextDuration >= crossfadeSec * 2.5 &&
+      remainingSec > 0.25 &&
+      remainingSec <= crossfadeSec
+    ) {
+      let nextPlayableIndex = findPlayableIndex(
+        playlistRef.current,
+        indexRef.current + 1,
+        1,
+        (track) => isPulseTrackDisliked(track),
+      );
+      if (
+        nextPlayableIndex < 0 &&
+        repeatModeRef.current === 'all' &&
+        !isRadioModeRef.current &&
+        playlistRef.current.length > 1
+      ) {
+        nextPlayableIndex = findPlayableIndex(
+          playlistRef.current,
+          0,
+          1,
+          (track) => isPulseTrackDisliked(track),
+        );
+      }
+      if (nextPlayableIndex >= 0 && nextPlayableIndex !== indexRef.current) {
+        triggerWebCrossfadeRef.current?.(nextPlayableIndex, remainingSec);
+        return;
       }
     }
 
@@ -948,7 +1035,7 @@ export function PulsePlayerEngine({ publish }: {
 
     // Громкость уже живёт в состоянии плеера — перечитывать хранилище на каждом открытии нельзя:
     // плеер открывается и при смене трека, и при синхронизации с другим устройством.
-    if (audioRef.current) {
+    if (audioRef.current && !crossfadeActiveRef.current) {
       audioRef.current.volume = volumeRef.current;
     }
 
@@ -968,6 +1055,8 @@ export function PulsePlayerEngine({ publish }: {
   });
   useEffect(() => {
     const audio = audioRef.current;
+    const primaryDeck = primaryAudioRef.current;
+    const secondaryDeck = secondaryAudioRef.current;
     const requests = sourceRequest;
     return () => {
       requests.current++;
@@ -978,12 +1067,20 @@ export function PulsePlayerEngine({ publish }: {
       }
       if (preloadedNextRef.current?.isBlobUrl) releaseObjectUrl(preloadedNextRef.current.src);
       preloadedNextRef.current = null;
-      const activeAudio = audioRef.current ?? audio;
-      if (activeAudio) {
-        activeAudio.pause();
-        activeAudio.removeAttribute('src');
-        activeAudio.load();
+      if (crossfadeTimerRef.current !== null) {
+        window.clearInterval(crossfadeTimerRef.current);
+        crossfadeTimerRef.current = null;
       }
+      fadingOutBlobUrlRef.current = releaseObjectUrl(fadingOutBlobUrlRef.current);
+      fadingOutAudioRef.current = null;
+      crossfadeActiveRef.current = false;
+      const decks = new Set<HTMLAudioElement | null>([audioRef.current, audio, primaryDeck, secondaryDeck]);
+      decks.forEach((deck) => {
+        if (!deck) return;
+        deck.pause();
+        deck.removeAttribute('src');
+        deck.load();
+      });
       if (activeBlobUrlRef.current) {
         try {
           URL.revokeObjectURL(activeBlobUrlRef.current);
@@ -1019,6 +1116,7 @@ export function PulsePlayerEngine({ publish }: {
   });
   useEffect(() => {
     if (!isSuspended) return;
+    cancelCrossfade();
     const audio = audioRef.current;
     if (audio && !audio.paused) {
       audio.pause();
@@ -1048,6 +1146,7 @@ export function PulsePlayerEngine({ publish }: {
     releaseActiveDevice();
 
     // Закрытие прекращает и фоновую загрузку. Пауза оставляет предзагрузку для перехода.
+    cancelCrossfade(false);
     clearAudioPreload(preloadAudioRef.current);
     if (preloadedNextRef.current?.isBlobUrl) releaseObjectUrl(preloadedNextRef.current.src);
     preloadedNextRef.current = null;
@@ -1158,10 +1257,108 @@ export function PulsePlayerEngine({ publish }: {
     ? likedSongIds.includes(songIdWith(resolvedExternalIds, currentTrack.sid))
     : false;
 
-  const playLoadedTrack = async (track: PulseTrack | null, retryCount = 0): Promise<void> => {
+  const triggerWebCrossfade = (nextIndex: number, remainingSec: number) => {
+    const outgoing = audioRef.current;
+    const incoming = outgoing === primaryAudioRef.current ? secondaryAudioRef.current : primaryAudioRef.current;
+    if (!outgoing || !incoming || outgoing === incoming) return;
+
+    crossfadeTriggeredSessionRef.current = playbackSessionRef.current;
+
+    // Завершаем предыдущий fade-out, если вдруг ещё не успел.
+    if (crossfadeTimerRef.current !== null) {
+      window.clearInterval(crossfadeTimerRef.current);
+      crossfadeTimerRef.current = null;
+    }
+    if (fadingOutAudioRef.current && fadingOutAudioRef.current !== outgoing) {
+      fadingOutAudioRef.current.pause();
+      fadingOutAudioRef.current.removeAttribute('src');
+      fadingOutAudioRef.current.load();
+    }
+    fadingOutBlobUrlRef.current = releaseObjectUrl(fadingOutBlobUrlRef.current);
+
+    // Фиксируем дослушивание уходящего трека для рекомендаций и радио.
+    const outSongId = currentSongIdRef.current;
+    const outExternalKey = outSongId > 0 ? '' : pulseExternalKeyOf(playlistRef.current[indexRef.current]?.sid);
+    if (outSongId > 0 || outExternalKey) {
+      queuePulseEvent({
+        ratio: 100,
+        songId: outSongId,
+        externalId: outExternalKey,
+        src: pulseEventSourceOf(currentCollectionIdRef.current),
+      });
+    }
+    if (isRadioModeRef.current) {
+      const playedSid = playedKeyOf(playlistRef.current[indexRef.current]?.sid);
+      if (playedSid) radioPlayedIdsRef.current.add(playedSid);
+    }
+
+    // Сохраняем blob-URL уходящего трека до конца его затухания, чтобы playLoadedTrack не освободил его раньше времени.
+    fadingOutBlobUrlRef.current = activeBlobUrlRef.current;
+    activeBlobUrlRef.current = null;
+    fadingOutAudioRef.current = outgoing;
+
+    // Переключаем активную деку на incoming (с нулевой громкостью — плавно нарастим в цикле).
+    audioRef.current = incoming;
+    syncWindowAudioElement(incoming);
+    incoming.volume = 0;
+    crossfadeActiveRef.current = true;
+
+    setPlaylistIndex(nextIndex);
+    void playLoadedTrack(playlistRef.current[nextIndex] ?? null, 0, true);
+    if (isRadioModeRef.current && nextIndex >= playlistRef.current.length - 3) {
+      void prefetchInfiniteQueue();
+    }
+
+    let waitStartedAt: number | null = null;
+    let fadeStartedAt: number | null = null;
+    let fadeDurationMs = Math.max(400, Math.min(crossfadeSecondsRef.current, remainingSec) * 1000);
+
+    crossfadeTimerRef.current = window.setInterval(() => {
+      if (!crossfadeActiveRef.current || fadingOutAudioRef.current !== outgoing || audioRef.current !== incoming) {
+        cancelCrossfade();
+        return;
+      }
+
+      const outDur = Number.isFinite(outgoing.duration) ? outgoing.duration : 0;
+      const outPos = Number.isFinite(outgoing.currentTime) ? outgoing.currentTime : 0;
+      const outRemaining = outDur > 0 ? Math.max(0, outDur - outPos) : 0;
+      const outStopped = outgoing.paused || outgoing.ended || (outDur > 0 && outPos >= outDur - 0.05);
+      const now = performance.now();
+      if (waitStartedAt === null) waitStartedAt = now;
+
+      if (fadeStartedAt === null) {
+        const incomingReady = !incoming.paused && incoming.readyState >= 2;
+        if (incomingReady) {
+          fadeStartedAt = now;
+          if (outRemaining > 0.25) {
+            fadeDurationMs = Math.max(400, Math.min(crossfadeSecondsRef.current, outRemaining) * 1000);
+          }
+        } else {
+          incoming.volume = 0;
+          if (outStopped || now - waitStartedAt > 6000) {
+            cancelCrossfade();
+          }
+          return;
+        }
+      }
+
+      const t = Math.min(1, Math.max(0, (now - fadeStartedAt) / fadeDurationMs));
+      const target = volumeRef.current;
+      const angle = t * Math.PI * 0.5;
+      outgoing.volume = clamp(target * Math.cos(angle), 0, 1);
+      incoming.volume = clamp(target * Math.sin(angle), 0, 1);
+
+      if (t >= 1 || outStopped) {
+        cancelCrossfade();
+      }
+    }, 50);
+  };
+
+  const playLoadedTrack = async (track: PulseTrack | null, retryCount = 0, preserveVolumeZero = false): Promise<void> => {
     // Осознанное локальное воспроизведение — забираем звук на это устройство ДО события play,
     // чтобы гейт в handlePlay не принял его за случайное возобновление на пульте.
     const request = ++sourceRequest.current;
+    if (!preserveVolumeZero) cancelCrossfade();
     if (track) claimActiveDevice();
     const audio = audioRef.current;
     if (!audio || !track) {
@@ -1644,6 +1841,23 @@ export function PulsePlayerEngine({ publish }: {
       return Array.isArray(batch) ? batch : [];
     }
 
+    if (infiniteKindRef.current === 'artist_wave') {
+      const artistId = artistWaveIdRef.current;
+      if (!artistId) return [];
+      const cutoff = Date.now() - 30 * 60 * 1000;
+      waveSkipArtistsRef.current = waveSkipArtistsRef.current.filter((item) => item.at > cutoff).slice(-5);
+      const batch = await AncialAPI.pulseGetArtistWave<PulseTrack[]>(
+        artistId,
+        played,
+        waveSkipArtistsRef.current.map((item) => item.key),
+      );
+      if (Array.isArray(batch) && batch.length > 0) return batch;
+      // Когда все треки круга отыграли — сбрасываем exclude и начинаем свежий круг.
+      radioPlayedIdsRef.current.clear();
+      const retry = await AncialAPI.pulseGetArtistWave<PulseTrack[]>(artistId, [], []);
+      return Array.isArray(retry) ? retry : [];
+    }
+
     const seedId = radioSeedRawRef.current || radioSeedTrackIdRef.current;
     if (!seedId) return [];
     const wave = await AncialAPI.pulseGetRadioWave<PulseTrack[]>(seedId, played);
@@ -1770,6 +1984,46 @@ export function PulsePlayerEngine({ publish }: {
     return true;
   };
 
+  /** Вейв по артисту: треки самого артиста + похожие артисты (similar_artists.php) + рекомендации. */
+  const startArtistWave = async (artistId: number | string, artistName = ''): Promise<boolean> => {
+    const resolvedArtistId = normalizeText(String(artistId));
+    if (!resolvedArtistId) return false;
+    leaveRoomOnOwnPlayback();
+    const request = ++collectionRequestIdRef.current;
+    let batch: PulseTrack[] = [];
+    try {
+      const response = await AncialAPI.pulseGetArtistWave<PulseTrack[]>(resolvedArtistId);
+      if (Array.isArray(response)) {
+        batch = response.filter((track) => isTrackPlayable(track, userCountry));
+      }
+    } catch (e) {
+      console.error('[ArtistWave] Failed to load', e);
+    }
+    if (request !== collectionRequestIdRef.current || batch.length === 0) return false;
+    infiniteSessionRef.current++;
+    waveSessionRef.current = null;
+    infiniteKindRef.current = 'artist_wave';
+    artistWaveIdRef.current = resolvedArtistId;
+    radioPlayedIdsRef.current = new Set(
+      batch[0]?.sid ? [playedKeyOf(batch[0].sid)].filter(Boolean) as Array<number | string> : [],
+    );
+    waveSkipArtistsRef.current = [];
+    setInfiniteKind('artist_wave');
+    isRadioModeRef.current = true;
+    setIsRadioMode(true);
+    setRadioSeedName(artistName);
+    radioSeedNameRef.current = artistName;
+    radioSeedTrackIdRef.current = 0;
+    radioSeedRawRef.current = '';
+    queueDirtyRef.current = true;
+    setPlaylistState(batch);
+    setPlaylistIndex(0);
+    setPlaylistMode(true, `artist_wave_${resolvedArtistId}`);
+    await playLoadedTrack(batch[0]);
+    showPlayer();
+    return true;
+  };
+
   const nextTrack = async () => {
     // Трек кончился или его пролистнули — у ведомого следующий всё равно придёт от хоста.
     if (followingHostIdRef.current > 0) return;
@@ -1790,7 +2044,7 @@ export function PulsePlayerEngine({ publish }: {
       const leftRatio = (audio.currentTime / audio.duration) * 100;
       queuePulseEvent({ ratio: leftRatio, songId: leftSongId, externalId: leftExternalKey, src: pulseEventSourceOf(currentCollectionIdRef.current) });
       // Вейв: артиста, которого пропустили, на полчаса убираем из выдачи.
-      if (leftRatio < 30 && isRadioModeRef.current && infiniteKindRef.current === 'wave') {
+      if (leftRatio < 30 && isRadioModeRef.current && (infiniteKindRef.current === 'wave' || infiniteKindRef.current === 'artist_wave')) {
         const skippedArtist = String(playlistRef.current[indexRef.current]?.artist ?? '').split(',')[0].trim();
         if (skippedArtist) waveSkipArtistsRef.current.push({ key: skippedArtist, at: Date.now() });
       }
@@ -1922,6 +2176,7 @@ export function PulsePlayerEngine({ publish }: {
       followerPausedRef.current = false;
       resumeCurrentTrack(true);
     } else {
+      cancelCrossfade();
       audio.pause();
     }
   };
@@ -1931,9 +2186,10 @@ export function PulsePlayerEngine({ publish }: {
 
   const changeVolume = useCallback((nextVolume: number | string) => {
     const resolvedVolume = clamp(Number.parseFloat(String(nextVolume)), 0, 1);
+    volumeRef.current = resolvedVolume;
     setVolume(resolvedVolume);
 
-    if (audioRef.current) {
+    if (audioRef.current && !crossfadeActiveRef.current) {
       audioRef.current.volume = resolvedVolume;
     }
 
@@ -1995,6 +2251,9 @@ export function PulsePlayerEngine({ publish }: {
   });
   useEffect(() => {
     playLoadedTrackRef.current = playLoadedTrack;
+  });
+  useEffect(() => {
+    triggerWebCrossfadeRef.current = triggerWebCrossfade;
   });
 
   const toggleRepeatMode = useCallback(() => {
@@ -2232,8 +2491,17 @@ export function PulsePlayerEngine({ publish }: {
   }, []);
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return undefined;
+    const decks = nativeAudioReady
+      ? [audioRef.current].filter((el): el is HTMLAudioElement => Boolean(el))
+      : [primaryAudioRef.current, secondaryAudioRef.current].filter((el): el is HTMLAudioElement => Boolean(el));
+    if (!decks.length) return undefined;
+    if (!nativeAudioReady && !audioRef.current) {
+      audioRef.current = primaryAudioRef.current;
+    }
+    const isActiveDeckEvent = (event?: Event) => {
+      if (nativeAudioReady) return true;
+      return !event?.currentTarget || event.currentTarget === audioRef.current;
+    };
 
     // Трек грузится/буферизуется — дорожка перемотки пульсирует (CSS по атрибуту на <html>, без перерисовок React).
     // Выключаем не сразу, а в конце текущего витка пульса: на границе витка дорожка в исходном цвете — исчезает без скачка.
@@ -2265,6 +2533,8 @@ export function PulsePlayerEngine({ publish }: {
       document.addEventListener('animationiteration', loadingEndListener, true);
     };
     const handleAdvance = () => {
+      const audio = audioRef.current;
+      if (!audio) return;
       const next = (audio as unknown as NativeIosAudioElement).advancedTrack;
       if (!next || followingHostIdRef.current || isRemotePlayback()) return;
       const previous = playlistRef.current[indexRef.current];
@@ -2321,32 +2591,40 @@ export function PulsePlayerEngine({ publish }: {
       syncTrackProgress({ forceProgressUpdate: true });
       if (isRadioModeRef.current && nextIndex >= playlistRef.current.length - 3) void prefetchInfiniteQueue();
     };
-    const handleLoadStart = () => {
+    const handleLoadStart = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
       if (nativeAudioReady) setNativeLoad({ sid: String(playlistRef.current[indexRef.current]?.sid) });
       setStatusAudio('Loading');
       setLoading(true);
     };
-    const handleWaiting = () => {
-      if (nativeAudioReady || !audio.paused) setLoading(true);
+    const handleWaiting = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
+      const audio = audioRef.current;
+      if (nativeAudioReady || (audio && !audio.paused)) setLoading(true);
     };
-    const handleSettled = () => setLoading(false);
+    const handleSettled = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
+      setLoading(false);
+    };
     // В браузере события после быстрой паузы, старта или перемотки могут прийти позже
     // самого переключения. Сверяемся с текущим состоянием элемента в обе стороны.
     const reconcilePlaying = () => {
       const el = audioRef.current;
-      if (el !== audio || audio.ended || isRemotePlayback()) return;
-      if (audio.paused) {
+      if (!el || el.ended || isRemotePlayback()) return;
+      if (el.paused) {
         if (!nativeAudioReady && isPlayingMirrorRef.current) handlePause();
         return;
       }
       if (!isPlayingMirrorRef.current) handlePlay();
     };
-    const handlePlaying = () => {
+    const handlePlaying = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
       setLoading(false);
       reconcilePlaying();
     };
 
-    const handleCanPlay = () => {
+    const handleCanPlay = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
       setStatusAudio('Ready');
       setLoading(false);
       // AVPlayer can be ready and fail before a single sample plays. A native retry
@@ -2354,7 +2632,10 @@ export function PulsePlayerEngine({ publish }: {
       if (!nativeAudioReady) loadErrorRetryRef.current = 0;
     };
 
-    const handlePlay = () => {
+    const handlePlay = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
+      const audio = audioRef.current;
+      if (!audio) return;
       if (!nativeAudioReady && (audio.paused || audio.ended)) return;
       // Пульт: локального звука быть не должно. Частый случай — ОС возобновила старый трек
       // после сна ноутбука, пока играющим стало другое устройство. Глушим и не «крадём» звук.
@@ -2390,7 +2671,10 @@ export function PulsePlayerEngine({ publish }: {
       }
     };
 
-    const handlePause = () => {
+    const handlePause = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
+      const audio = audioRef.current;
+      if (!audio) return;
       if (!nativeAudioReady && !audio.paused) return;
       setLoading(false);
       isPlayingMirrorRef.current = false;
@@ -2410,7 +2694,10 @@ export function PulsePlayerEngine({ publish }: {
       }
     };
 
-    const handleEnded = () => {
+    const handleEnded = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
+      const audio = audioRef.current;
+      if (!audio) return;
       isPlayingMirrorRef.current = false;
       stopProgressLoop();
       setIsPlaying(false);
@@ -2439,7 +2726,8 @@ export function PulsePlayerEngine({ publish }: {
       void nextTrack();
     };
 
-    const handleLoadedMetadata = () => {
+    const handleLoadedMetadata = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
       // Перенос с другого устройства: встаём на ту же секунду, а не в начало трека.
       if (pendingSeekMsRef.current > 0 && audioRef.current) {
         audioRef.current.currentTime = pendingSeekMsRef.current / 1000;
@@ -2450,7 +2738,10 @@ export function PulsePlayerEngine({ publish }: {
       emitPlaybackState();
     };
 
-    const handleTimeUpdate = () => {
+    const handleTimeUpdate = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
+      const audio = audioRef.current;
+      if (!audio) return;
       if (nativeAudioReady && !audio.paused && !audio.ended && loadErrorRetryRef.current > 0 &&
           audio.currentTime > nativeRetryPositionRef.current + 2) {
         loadErrorRetryRef.current = 0;
@@ -2463,7 +2754,8 @@ export function PulsePlayerEngine({ publish }: {
       syncTrackProgress();
     };
 
-    const handleError = () => {
+    const handleError = (event?: Event) => {
+      if (!isActiveDeckEvent(event)) return;
       setIsPlaying(false);
       setStatusAudio('Ready');
       stopProgressLoop();
@@ -2516,7 +2808,8 @@ export function PulsePlayerEngine({ publish }: {
 
     // В фоне timeupdate сохраняет предзагрузку, историю и Media Session без второго таймера.
     const handleRestore = () => {
-      if (!nativeAudioReady || isRemotePlayback()) return;
+      const audio = audioRef.current;
+      if (!audio || !nativeAudioReady || isRemotePlayback()) return;
       const native = audio as unknown as NativeIosAudioElement;
       const meta = native.advancedTrack ?? native.restoredMetadata;
       const targetSid = String(native.advancedTrack?.sid ?? '').trim();
@@ -2596,23 +2889,26 @@ export function PulsePlayerEngine({ publish }: {
       // После блокировки сокет мог выжить, а события очереди — нет.
       if (IS_NATIVE_APP && isRemotePlayback()) announceDevice(true);
       syncVisualProgress();
-      if (!nativeAudioReady && !audio.paused && !audio.ended) startProgressLoop();
+      const activeAudio = audioRef.current;
+      if (!nativeAudioReady && activeAudio && !activeAudio.paused && !activeAudio.ended) startProgressLoop();
     };
     document.addEventListener('visibilitychange', handleVisibility);
-    audio.addEventListener('restore', handleRestore);
-    audio.addEventListener('loadstart', handleLoadStart);
-    audio.addEventListener('waiting', handleWaiting);
-    audio.addEventListener('playing', handlePlaying);
-    audio.addEventListener('canplay', handleCanPlay);
-    audio.addEventListener('play', handlePlay);
-    audio.addEventListener('pause', handlePause);
-    audio.addEventListener('advance', handleAdvance);
-    audio.addEventListener('ended', handleEnded);
-    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
-    audio.addEventListener('timeupdate', handleTimeUpdate);
-    audio.addEventListener('error', handleError);
-    audio.addEventListener('error', handleSettled);
-    if (nativeAudioReady && (audio as unknown as NativeIosAudioElement).hasRestored) {
+    decks.forEach((deck) => {
+      deck.addEventListener('restore', handleRestore);
+      deck.addEventListener('loadstart', handleLoadStart);
+      deck.addEventListener('waiting', handleWaiting);
+      deck.addEventListener('playing', handlePlaying);
+      deck.addEventListener('canplay', handleCanPlay);
+      deck.addEventListener('play', handlePlay);
+      deck.addEventListener('pause', handlePause);
+      deck.addEventListener('advance', handleAdvance);
+      deck.addEventListener('ended', handleEnded);
+      deck.addEventListener('loadedmetadata', handleLoadedMetadata);
+      deck.addEventListener('timeupdate', handleTimeUpdate);
+      deck.addEventListener('error', handleError);
+      deck.addEventListener('error', handleSettled);
+    });
+    if (nativeAudioReady && (audioRef.current as unknown as NativeIosAudioElement | null)?.hasRestored) {
       handleRestore();
     }
 
@@ -2622,19 +2918,21 @@ export function PulsePlayerEngine({ publish }: {
       document.documentElement.removeAttribute('data-pulse-loading');
       document.removeEventListener('visibilitychange', handleVisibility);
       stopProgressLoop();
-      audio.removeEventListener('restore', handleRestore);
-      audio.removeEventListener('loadstart', handleLoadStart);
-      audio.removeEventListener('waiting', handleWaiting);
-      audio.removeEventListener('playing', handlePlaying);
-      audio.removeEventListener('error', handleSettled);
-      audio.removeEventListener('canplay', handleCanPlay);
-      audio.removeEventListener('play', handlePlay);
-      audio.removeEventListener('pause', handlePause);
-      audio.removeEventListener('advance', handleAdvance);
-      audio.removeEventListener('ended', handleEnded);
-      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
-      audio.removeEventListener('timeupdate', handleTimeUpdate);
-      audio.removeEventListener('error', handleError);
+      decks.forEach((deck) => {
+        deck.removeEventListener('restore', handleRestore);
+        deck.removeEventListener('loadstart', handleLoadStart);
+        deck.removeEventListener('waiting', handleWaiting);
+        deck.removeEventListener('playing', handlePlaying);
+        deck.removeEventListener('error', handleSettled);
+        deck.removeEventListener('canplay', handleCanPlay);
+        deck.removeEventListener('play', handlePlay);
+        deck.removeEventListener('pause', handlePause);
+        deck.removeEventListener('advance', handleAdvance);
+        deck.removeEventListener('ended', handleEnded);
+        deck.removeEventListener('loadedmetadata', handleLoadedMetadata);
+        deck.removeEventListener('timeupdate', handleTimeUpdate);
+        deck.removeEventListener('error', handleError);
+      });
     };
     // We intentionally keep this subscription stable and read live player state from refs/events,
     // otherwise adding every helper here would re-bind audio listeners on frequent progress updates.
@@ -2903,6 +3201,7 @@ export function PulsePlayerEngine({ publish }: {
     playTrack,
     startRadio,
     startWave,
+    startArtistWave,
     setMode,
     togglePlay,
     toggleRepeatMode,
@@ -3293,6 +3592,7 @@ export function PulsePlayerEngine({ publish }: {
    * подключилось к другу — только что вошло. Выходить отсюда значило бы рушить чужой вход.
    */
   const handleDeviceStop = () => {
+    cancelCrossfade();
     audioRef.current?.pause();
   };
 
@@ -3560,7 +3860,8 @@ export function PulsePlayerEngine({ publish }: {
 
   return (
     <>
-      <audio ref={audioRef} id="htmlaudio" className="hidden" crossOrigin="anonymous" />
+      <audio ref={primaryAudioRef} id="htmlaudio" className="hidden" crossOrigin="anonymous" />
+      <audio ref={secondaryAudioRef} id="htmlaudio-crossfade" className="hidden" crossOrigin="anonymous" />
 
       {effectivePlayerVisible ? (
         <div
@@ -3612,7 +3913,7 @@ export function PulsePlayerEngine({ publish }: {
 
             remotePlayback={isRemoteDevice ? remoteState : undefined}
             externalPlaylistLabel={externalPlaylistLabel}
-            albumLabel={isRadioMode && infiniteKind === 'wave'
+            albumLabel={isRadioMode && (infiniteKind === 'wave' || infiniteKind === 'artist_wave')
               ? (radioSeedName ? `${lang?.pulse_wave || 'Вейв'} · ${radioSeedName}` : (lang?.pulse_wave || 'Вейв'))
               : isRadioMode && radioSeedName
                 ? `${lang?.pulse_radio_by || 'Радио по'} «${radioSeedName}»`
@@ -3631,8 +3932,13 @@ export function PulsePlayerEngine({ publish }: {
               setMode('mini');
             }}
             onOpenAlbum={() => {
-              // Вейв — на главную Pulse, радио — на страницу трека-семени (а не на альбом случайного трека очереди).
+              // Вейв — на главную Pulse, Вейв по артисту — к артисту, радио — на страницу трека-семени.
               if (isRadioMode) {
+                if (infiniteKind === 'artist_wave' && artistWaveIdRef.current) {
+                  router.push(`/pulse/artist/${encodeURIComponent(artistWaveIdRef.current)}`);
+                  setMode('mini');
+                  return;
+                }
                 const seedId = radioSeedTrackIdRef.current;
                 router.push(infiniteKind === 'wave' || seedId <= 0 ? '/pulse' : `/pulse/track/${seedId}`);
                 setMode('mini');
@@ -3768,6 +4074,7 @@ export function PulsePlayerEngine({ publish }: {
                 sendDeviceCommand('seek', Math.round(nextTime * 1000));
                 return;
               }
+              cancelCrossfade();
               if (!audioRef.current) return;
               audioRef.current.currentTime = nextTime;
               setCurrentTime(nextTime);
@@ -3787,7 +4094,9 @@ export function PulsePlayerEngine({ publish }: {
         <PulsePlayerModals
           addToPlaylistSongId={addToPlaylistSongId}
           canUseEqualizer={canUseEqualizer}
+          changeCrossfadeSeconds={changeCrossfadeSeconds}
           changeEqGain={changeEqGain}
+          crossfadeSeconds={crossfadeSeconds}
           eqGains={eqGains}
           isAddToPlaylistOpen={isAddToPlaylistOpen}
           isBlockedTrackModalOpen={isBlockedTrackModalOpen}
@@ -3796,7 +4105,10 @@ export function PulsePlayerEngine({ publish }: {
           lang={lang}
           notify={notify}
           onOpenAddToPlaylist={openAddToPlaylist}
-          onResetEqualizer={resetEqGains}
+          onResetEqualizer={() => {
+            resetEqGains();
+            resetCrossfade();
+          }}
           playlistOptions={playlistOptions}
           playlistOptionsLoading={playlistOptionsLoading}
           setIsAddToPlaylistOpen={setIsAddToPlaylistOpen}

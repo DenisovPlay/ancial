@@ -83,6 +83,20 @@ function getCardPlayableId(card: PulsePlaylistCardData) {
     : normalizeText(String(card.id ?? ''));
 }
 
+function formatTracksCount(count: number, lang?: Record<string, string> | null) {
+  const abs = Math.abs(count);
+  const mod100 = abs % 100;
+  const mod10 = abs % 10;
+  const word = mod100 >= 11 && mod100 <= 19
+    ? (lang?.pulse_track_many || 'треков')
+    : mod10 === 1
+      ? (lang?.pulse_track_one || 'трек')
+      : mod10 >= 2 && mod10 <= 4
+        ? (lang?.pulse_track_few || 'трека')
+        : (lang?.pulse_track_many || 'треков');
+  return `${count} ${word}`;
+}
+
 
 export default function PulseArtistContent({ artistId }: { artistId: string }) {
   const cacheId = normalizeText(artistId) || '0';
@@ -101,6 +115,7 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
     playGenlist,
     playNextTrack,
     playPlaylist,
+    startArtistWave,
     togglePlay,
   } = usePulsePlayer();
 
@@ -110,10 +125,12 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
   const [artist, setArtist] = useState<PulseArtist | null>(() => readPulseJsonCache<PulseArtistResponse>(`artist_${cacheId}`)?.artist ?? null);
   const playlistsScrollRef = useDragScroll({ speed: 2 });
   const similarScrollRef = useDragScroll({ speed: 2 });
-  const { replaceFavoriteIds } = usePulseFavoriteIds();
+  const { favoriteIds, replaceFavoriteIds } = usePulseFavoriteIds();
   const [trackToDelete, setTrackToDelete] = useState<PulseTrack | null>(null);
   const [trackToEdit, setTrackToEdit] = useState<PulseTrack | null>(null);
   const [tracksReloadToken, setTracksReloadToken] = useState(0);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [waveStarting, setWaveStarting] = useState(false);
   const [loadingArtist, setLoadingArtist] = useState(!artist);
   const [loadingPlaylists, setLoadingPlaylists] = useState(true);
   const [loadingTracks, setLoadingTracks] = useState(!cachedTracks.length);
@@ -246,16 +263,54 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
 
   const missing = !loadingArtist && !artist;
   const artistCollectionActive = currentCollectionId === `artist_${cacheId}` && isPlaying;
+  const artistWaveCollectionId = `artist_wave_${cacheId}`;
+  const artistWaveActive = currentCollectionId === artistWaveCollectionId && isPlaying;
+
+  const favoriteIdsSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+  const favoriteTracksCount = useMemo(
+    () => (isAuthenticated ? tracks.reduce((sum, track) => sum + (favoriteIdsSet.has(toNumber(track.sid)) ? 1 : 0), 0) : 0),
+    [favoriteIdsSet, isAuthenticated, tracks],
+  );
+  const originalIndexByTrack = useMemo(() => {
+    const map = new Map<PulseTrack, number>();
+    tracks.forEach((track, idx) => map.set(track, idx));
+    return map;
+  }, [tracks]);
+  const showOnlyFavorites = onlyFavorites && favoriteTracksCount > 0;
+  const displayedTracks = useMemo(
+    () => (showOnlyFavorites ? tracks.filter((track) => favoriteIdsSet.has(toNumber(track.sid))) : tracks),
+    [favoriteIdsSet, showOnlyFavorites, tracks],
+  );
+
+  const handleStartArtistWave = useCallback(async () => {
+    if (waveStarting) return;
+    if (currentCollectionId === artistWaveCollectionId) {
+      togglePlay();
+      return;
+    }
+    setWaveStarting(true);
+    try {
+      const ok = await startArtistWave(cacheId, artistName);
+      if (!ok) {
+        showPulseNote(lang?.pulse_wave_empty || 'Не нашли треков для Вейва', 'info');
+      }
+    } catch {
+      showPulseNote(lang?.errorhappend || 'Произошла ошибка', 'error');
+    } finally {
+      setWaveStarting(false);
+    }
+  }, [artistName, artistWaveCollectionId, cacheId, currentCollectionId, lang, showPulseNote, startArtistWave, togglePlay, waveStarting]);
+
   const {
     end: tracksWindowEnd,
     setListElement: setTrackListElement,
     spacerAfter: tracksSpacerAfter,
     spacerBefore: tracksSpacerBefore,
     start: tracksWindowStart,
-  } = useListWindow(tracks.length, cacheId);
+  } = useListWindow(displayedTracks.length, `${cacheId}:${showOnlyFavorites ? 'fav' : 'all'}`);
   const visibleTracks = useMemo(
-    () => tracks.slice(tracksWindowStart, tracksWindowEnd),
-    [tracks, tracksWindowEnd, tracksWindowStart],
+    () => displayedTracks.slice(tracksWindowStart, tracksWindowEnd),
+    [displayedTracks, tracksWindowEnd, tracksWindowStart],
   );
 
   return (
@@ -305,11 +360,31 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
                       dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(artistDescription.replace(/\n/g, '<br>'), { preloadImages: true, nativeLinkMode: 'navigation' }) }}
                     />
                   ) : null}
-                  <span className="flex w-full items-center justify-center gap-1 text-zinc-300 lg:justify-start">
-                    <Icon name="IC-speaker" className="inline h-8 w-8 fill-zinc-300" />
-                    <span>{loadingTracks ? <Icon name="IC-loader" className="inline h-6 w-6 animate-spin fill-purple-500" /> : listensTotal}</span>
-                    <span className="text-xs text-zinc-400 transition-[font-size,line-height] ease-[ease] duration-300 hover:text-lg">{lang?.pulse_all_time || 'за всё время'}</span>
-                  </span>
+                  <div className="flex w-full flex-wrap items-center justify-center gap-3 text-zinc-300 lg:justify-start">
+                    <span className="flex items-center gap-1">
+                      <Icon name="IC-speaker" className="inline h-8 w-8 fill-zinc-300" />
+                      <span>{loadingTracks ? <Icon name="IC-loader" className="inline h-6 w-6 animate-spin fill-purple-500" /> : listensTotal}</span>
+                      <span className="text-xs text-zinc-400 transition-[font-size,line-height] ease-[ease] duration-300 hover:text-lg">{lang?.pulse_all_time || 'за всё время'}</span>
+                    </span>
+                    {!loadingTracks && favoriteTracksCount > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setOnlyFavorites((prev) => !prev)}
+                        data-tip={showOnlyFavorites ? (lang?.pulse_show_all_tracks || 'Показать все треки') : (lang?.pulse_artist_favorites_filter || 'Показать только из избранного')}
+                        aria-pressed={showOnlyFavorites}
+                        className={cn(
+                          'flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-[background-color,border-color,color,scale,transform] ease-[ease] duration-300 active:scale-95',
+                          showOnlyFavorites
+                            ? 'border-pink-400/50 bg-pink-500/20 text-pink-200'
+                            : 'border-transparent text-zinc-300 hover:border-zinc-600/30 hover:bg-zinc-800/80',
+                        )}
+                      >
+                        <Icon name="IC-heart-filled" className="inline h-5 w-5 fill-pink-400" />
+                        <span>{formatTracksCount(favoriteTracksCount, lang)}</span>
+                        <span className="text-xs text-zinc-400">{lang?.pulse_in_favorites || 'в избранном'}</span>
+                      </button>
+                    ) : null}
+                  </div>
                   {verifyStatus === '0' ? (
                     <span className="w-fit rounded-box bg-content-100 px-2 py-1 text-xs text-zinc-300 opacity-95 shadow transition ease-[ease] duration-300">
                       <Icon name="IC-verify" className="inline inline h-5 w-5 fill-amber-500" /> - {lang?.pulse_unverified_note || 'данные настоящие, но оригинальный владелец не имеет доступа к публикуемым трекам.'}
@@ -335,6 +410,20 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
               <div className="relative flex items-center justify-center">
                 <button
                   type="button"
+                  disabled={waveStarting}
+                  onClick={() => void handleStartArtistWave()}
+                  data-tip={lang?.pulse_artist_wave || 'Вейв по артисту'}
+                  aria-label={lang?.pulse_artist_wave || 'Вейв по артисту'}
+                  className="absolute top-0 -left-3 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-pink-500 shadow transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-pink-600 active:scale-95 disabled:cursor-wait"
+                >
+                  {waveStarting ? (
+                    <Icon name="IC-loader" className="inline h-4 w-4 animate-spin fill-white" />
+                  ) : (
+                    <Icon name={artistWaveActive ? 'IC-pause' : 'IC-wave'} className="inline h-5 w-5 fill-white" />
+                  )}
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     if (artistCollectionActive) {
                       togglePlay();
@@ -350,6 +439,7 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
                 <button
                   type="button"
                   onClick={() => void playArtistPlaylist(cacheId, true, 1)}
+                  data-tip={lang?.shuffle || 'Перемешать'}
                   className="absolute bottom-0 -right-3 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-lime-500 shadow transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-lime-600 active:scale-95"
                   aria-label="Shuffle artist"
                 >
@@ -389,16 +479,17 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
           <PulseSectionTitle>{lang?.tracks || 'Треки'}</PulseSectionTitle>
           <div className="w-full max-w-screen-2xl rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3">
             {loadingTracks ? <TracksPanelSkeleton rows={6} /> : null}
-            {!loadingTracks && tracks.length ? (
+            {!loadingTracks && displayedTracks.length ? (
               <div ref={setTrackListElement} className="flex flex-col gap-3">
                 {tracksSpacerBefore > 0 ? <div aria-hidden style={{ height: tracksSpacerBefore }} /> : null}
                 {visibleTracks.map((track, visibleIndex) => {
                   const index = tracksWindowStart + visibleIndex;
+                  const originalIndex = originalIndexByTrack.get(track) ?? index;
                   return (
                     <PulseTrackRow
                       currentSongId={currentSongId}
                       isAuthenticated={isAuthenticated}
-                      key={`artist-track-${track.sid ?? index}`}
+                      key={`artist-track-${track.sid ?? originalIndex}`}
                       onAddToPlaylist={openAddTrackToPlaylist}
                       onCopyTrackLink={copyTrackLink}
                       onDeleteTrack={openDeleteTrack}
@@ -410,7 +501,7 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
                       onQueueTrackNext={(trackId) => playNextTrack(trackId)}
                       onReportTrack={reportTrack}
                       track={track}
-                      trackIndex={index}
+                      trackIndex={originalIndex}
                       user={user}
                       userCountry={userCountry}
                     />

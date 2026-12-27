@@ -19,7 +19,9 @@ type Notice = (notice: { content: ReactNode; time?: number; type?: 'error' | 'in
 type PulsePlayerModalsProps = {
   addToPlaylistSongId: number;
   canUseEqualizer: boolean;
+  changeCrossfadeSeconds: (seconds: number) => void;
   changeEqGain: (index: number, gain: number) => void;
+  crossfadeSeconds: number;
   eqGains: number[];
   isAddToPlaylistOpen: boolean;
   isBlockedTrackModalOpen: boolean;
@@ -42,7 +44,9 @@ type PulsePlayerModalsProps = {
 export function PulsePlayerModals({
   addToPlaylistSongId,
   canUseEqualizer,
+  changeCrossfadeSeconds,
   changeEqGain,
+  crossfadeSeconds,
   eqGains,
   isAddToPlaylistOpen,
   isBlockedTrackModalOpen,
@@ -146,6 +150,8 @@ export function PulsePlayerModals({
           onClose={() => setIsEqualizerOpen(false)}
           eqGains={eqGains}
           onGainChange={changeEqGain}
+          crossfadeSeconds={crossfadeSeconds}
+          onCrossfadeChange={changeCrossfadeSeconds}
           onReset={onResetEqualizer}
           lang={lang}
         />

@@ -1380,6 +1380,19 @@ export class AncialAPI {
     return (response && typeof response === 'object' && 'tracks' in response) ? (response as { tracks: unknown }).tracks as T : response as T;
   }
 
+  /** Следующая порция Вейва по артисту (треки артиста + похожие артисты + рекомендации). */
+  static async pulseGetArtistWave<T = unknown>(
+    artistId: number | string,
+    excludeIds: (number | string)[] = [],
+    excludeArtists: string[] = [],
+  ): Promise<T> {
+    const query = new URLSearchParams({ gid: `ArtistWave_${artistId}` });
+    if (excludeIds.length > 0) query.set('exclude', excludeIds.join(','));
+    if (excludeArtists.length > 0) query.set('exclude_artists', excludeArtists.join('|'));
+    const response = await this.request<{ tracks?: unknown } | unknown>(`/pulse/GetPlaylist.php?${query.toString()}`, { cache: 'no-store' });
+    return (response && typeof response === 'object' && 'tracks' in response) ? (response as { tracks: unknown }).tracks as T : response as T;
+  }
+
   /** Сколько треков в каталоге по жанрам/настроениям/языкам — для окна настроек Вейва. */
   static async pulseGetWaveOptions<T = unknown>(): Promise<T> {
     const response = await this.request<{ options?: T }>('/pulse/WaveOptions.php');

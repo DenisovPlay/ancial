@@ -54,23 +54,24 @@ function readSavedEqGains() {
   return [0, 0, 0, 0, 0];
 }
 
-type WebAudioGraph = {
+type DesktopSharedGraph = {
   context: AudioContext;
   filters: BiquadFilterNode[];
-  source: MediaElementAudioSourceNode;
+  sources: WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>;
 };
 
 /**
  * createMediaElementSource() привязывает элемент к контексту навсегда: повторный вызов
  * кидает InvalidStateError, а close() контекста оставляет элемент немым без шансов на
- * восстановление. Поэтому граф живёт рядом с самим элементом и переиспользуется —
- * это переживает ремаунт провайдера (в том числе fast-refresh в деве).
+ * восстановление. Один общий контекст и цепочка фильтров обслуживают обе деки кроссфейда
+ * (Web Audio суммирует входы на filters[0]) и переживают ремаунт провайдера.
  */
-const graphByElement = new WeakMap<HTMLAudioElement, WebAudioGraph>();
+let desktopSharedGraph: DesktopSharedGraph | null = null;
 
 export function useEqualizer(audioRef: React.RefObject<HTMLAudioElement | null>) {
   const audioContextRef = useRef<AudioContext | null>(null);
   const androidGraphRef = useRef<ReturnType<typeof connectAndroidEqualizer> | null>(null);
+  const androidElementRef = useRef<HTMLAudioElement | null>(null);
   const filtersRef = useRef<BiquadFilterNode[]>([]);
   const [eqGains, setEqGains] = useState<number[]>(readSavedEqGains);
   const gainsRef = useRef(eqGains);
@@ -82,6 +83,7 @@ export function useEqualizer(audioRef: React.RefObject<HTMLAudioElement | null>)
     if (!graph) return;
     graph.disconnect();
     androidGraphRef.current = null;
+    androidElementRef.current = null;
     if (audioContextRef.current?.state !== 'closed') {
       void audioContextRef.current?.close().catch(() => {});
     }
@@ -97,21 +99,29 @@ export function useEqualizer(audioRef: React.RefObject<HTMLAudioElement | null>)
     }
     if (shouldDisableWebAudioForDevice()) return;
     if (audioContextRef.current?.state === 'closed') releaseAndroidGraph();
-    if (!audioRef.current || audioContextRef.current) return;
-
     const element = audioRef.current;
-    const android = supportsAndroidWebEqualizer();
-    if (android && !hasActiveEq()) return;
+    if (!element) return;
 
-    // Элемент уже подключён (ремаунт провайдера) — переиспользуем граф вместо
-    // повторного createMediaElementSource, который бы бросил InvalidStateError.
-    const existingGraph = graphByElement.get(element);
-    if (existingGraph) {
-      audioContextRef.current = existingGraph.context;
-      filtersRef.current = existingGraph.filters;
-      existingGraph.filters.forEach((filter, index) => {
+    const android = supportsAndroidWebEqualizer();
+    if (android) {
+      if (!hasActiveEq()) return;
+      if (androidGraphRef.current && androidElementRef.current === element && audioContextRef.current) return;
+      if (androidGraphRef.current && androidElementRef.current !== element) releaseAndroidGraph();
+    } else if (desktopSharedGraph && desktopSharedGraph.context.state !== 'closed') {
+      audioContextRef.current = desktopSharedGraph.context;
+      filtersRef.current = desktopSharedGraph.filters;
+      desktopSharedGraph.filters.forEach((filter, index) => {
         filter.gain.value = gainsRef.current[index] ?? 0;
       });
+      if (!desktopSharedGraph.sources.has(element)) {
+        try {
+          const source = desktopSharedGraph.context.createMediaElementSource(element);
+          source.connect(desktopSharedGraph.filters[0]);
+          desktopSharedGraph.sources.set(element, source);
+        } catch (error) {
+          console.warn('Failed to attach secondary audio deck to Web Audio EQ', error);
+        }
+      }
       return;
     }
 
@@ -140,11 +150,14 @@ export function useEqualizer(audioRef: React.RefObject<HTMLAudioElement | null>)
         const graph = connectAndroidEqualizer(element, context, filters[0], output);
         graph.setEnabled(true);
         androidGraphRef.current = graph;
+        androidElementRef.current = element;
       } else {
         lastFilter.connect(context.destination);
         const source = context.createMediaElementSource(element);
         source.connect(filters[0]);
-        graphByElement.set(element, { context, filters, source });
+        const sources = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
+        sources.set(element, source);
+        desktopSharedGraph = { context, filters, sources };
       }
       audioContextRef.current = context;
       filtersRef.current = filters;

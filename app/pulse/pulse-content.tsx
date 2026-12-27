@@ -170,6 +170,7 @@ function FriendListeningTile({
 }
 
 type PulseHomePlaylistCard = {
+  artist?: string | null;
   creator?: string | null;
   desk?: string | null;
   genlist?: string | null;
@@ -218,6 +219,7 @@ const HOME_CACHE_KEYS = {
   artists: 'pulse_home_artists',
   fromPulse: 'pulse_home_frompulse',
   listened: 'pulse_home_listened',
+  newFromArtists: 'pulse_home_new_from_artists',
   nowListen: 'pulse_home_nowlisten',
   shelves: 'pulse_home_shelves',
   weLike: 'pulse_home_welike',
@@ -464,6 +466,7 @@ export default function PulseContent() {
 
   const fromPulseScrollRef = useDragScroll({ speed: 2 });
   const artistsScrollRef = useDragScroll({ speed: 2 });
+  const newFromArtistsScrollRef = useDragScroll({ speed: 2 });
   const weLikeScrollRef = useDragScroll({ speed: 2 });
   const nowListenScrollRef = useDragScroll({ speed: 2 });
 
@@ -479,6 +482,7 @@ export default function PulseContent() {
   const [downloadedCount, setDownloadedCount] = useState(0);
   const [fromPulse, setFromPulse] = useState<PulseHomePlaylistCard[] | null>(() => readJsonCache<PulseHomePlaylistCard[]>(HOME_CACHE_KEYS.fromPulse));
   const [artists, setArtists] = useState<PulseHomeArtist[] | null>(() => readJsonCache<PulseHomeArtist[]>(HOME_CACHE_KEYS.artists));
+  const [newFromArtists, setNewFromArtists] = useState<PulseHomePlaylistCard[]>(() => readJsonCache<PulseHomePlaylistCard[]>(HOME_CACHE_KEYS.newFromArtists) ?? []);
   const [weLike, setWeLike] = useState<PulseHomePlaylistCard[] | null>(() => readJsonCache<PulseHomePlaylistCard[]>(HOME_CACHE_KEYS.weLike));
   const [nowListen, setNowListen] = useState<PulseHomePlaylistCard[] | null>(() => readJsonCache<PulseHomePlaylistCard[]>(HOME_CACHE_KEYS.nowListen));
   const [shelves, setShelves] = useState<PulseShelf[] | null>(() => readJsonCache<PulseShelf[]>(HOME_CACHE_KEYS.shelves));
@@ -643,6 +647,20 @@ export default function PulseContent() {
           setArtists([]);
         }
       });
+
+    if (isAuthenticated) {
+      void AncialAPI.pulseGetHomePage<PulseHomePlaylistCard[]>('new_from_artists')
+        .then((result) => {
+          if (cancelled) return;
+          if (Array.isArray(result)) {
+            writeJsonCache(HOME_CACHE_KEYS.newFromArtists, result);
+            setNewFromArtists(result);
+          }
+        })
+        .catch(() => {
+          // При ошибке сети оставляем кэшированную полку
+        });
+    }
 
     return () => {
       cancelled = true;
@@ -979,6 +997,27 @@ export default function PulseContent() {
           />
         )) : null}
       </PulseScrollSection>
+
+      {isAuthenticated && newFromArtists.length > 0 ? (
+        <>
+          <PulseSectionTitle>{lang?.pulse_new_from_your_artists || 'Новое у ваших артистов'}</PulseSectionTitle>
+
+          <PulseScrollSection scrollRef={newFromArtistsScrollRef}>
+            {newFromArtists.map((card) => {
+              const cardPlayId = getPlayableCardId(card);
+              return (
+                <PulsePlaylistTile
+                  key={`new-from-artists-${card.id ?? card.genlist ?? card.name}`}
+                  card={card}
+                  isPlaying={Boolean(cardPlayId && currentCollectionId === cardPlayId && isPlaying)}
+                  onOpen={() => openPlaylistCard(card)}
+                  onPlay={() => playPlaylistCard(card)}
+                />
+              );
+            })}
+          </PulseScrollSection>
+        </>
+      ) : null}
 
       <PulseSectionTitle>{lang?.welove || 'Мы любим'}</PulseSectionTitle>
 

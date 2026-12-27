@@ -28,6 +28,8 @@ export type PulsePlayerContextValue = {
   startRadio: (track: PulseTrack | null | undefined) => Promise<void>;
   /** Вейв по настройкам аккаунта; label — подпись в плеере. false — под настройки не нашлось треков. */
   startWave: (label?: string) => Promise<boolean>;
+  /** Вейв по конкретному артисту (его треки + похожие артисты). */
+  startArtistWave: (artistId: number | string, artistName?: string) => Promise<boolean>;
   setMode: (mode: PulsePlayerMode) => void;
   togglePlay: () => void;
   repeatMode: RepeatMode;

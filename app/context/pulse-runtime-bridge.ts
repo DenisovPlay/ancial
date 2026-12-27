@@ -54,6 +54,7 @@ export function createPulseRuntimeBridge(load: () => boolean, reportError: (erro
     playTrack: (...args) => defer((p) => p.playTrack(...args), undefined),
     startRadio: (...args) => defer((p) => p.startRadio(...args), undefined),
     startWave: (...args) => defer<Promise<boolean>>((p) => p.startWave(...args), false),
+    startArtistWave: (...args) => defer<Promise<boolean>>((p) => p.startArtistWave(...args), false),
     setMode: (...args) => run((p) => p.setMode(...args)),
     togglePlay: () => run((p) => p.togglePlay()),
     toggleRepeatMode: () => run((p) => p.toggleRepeatMode()),
