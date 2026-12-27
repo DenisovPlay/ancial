@@ -42,6 +42,7 @@ const KINDS: Record<string, KindMeta> = {
   passkey_added: { filter: 'security', icon: 'IC-lock', tone: 'amber' },
   twofa_changed: { filter: 'security', icon: 'IC-lock', tone: 'amber' },
   email_changed: { filter: 'security', icon: 'IC-email', tone: 'amber' },
+  pulse_archive_ready: { filter: null, icon: 'IC-download', tone: 'purple' },
 };
 
 /** Старые строки (kind=legacy) различаем по числовому type, как раньше. */
@@ -100,6 +101,7 @@ const FALLBACK_TEMPLATES: Record<string, string> = {
   passkey_added: 'К аккаунту добавлен новый passkey',
   twofa_changed: 'Изменены настройки двухфакторной аутентификации',
   email_changed: 'Изменён адрес почты аккаунта',
+  pulse_archive_ready: 'Архив «{playlist}» готов ({count}) — хранится 24 часа',
 };
 
 /** Для этих kind «ещё N» — число событий, для остальных — число уникальных людей. */

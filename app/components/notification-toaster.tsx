@@ -6,6 +6,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { AncialAPI } from '../lib/api-v2';
+import { triggerBackendFileDownload } from '../lib/backend-download';
 import { globalWS } from '../lib/global-ws';
 import { getKindMeta, notificationHref, notificationSegments, TONE_CLASSES } from '../lib/notifications/kinds';
 import { cleanNotificationPreview } from '../lib/notifications/clean-preview';
@@ -122,6 +123,37 @@ export default function NotificationToaster() {
       // Открытый диалог/чат уведомлять самим собой не нужно.
       if (href?.startsWith('/messages') && currentPath?.startsWith('/messages')) return;
       if (data.kind === 'chat_message' && currentPath?.startsWith('/messages')) return;
+      // На самой странице плейлиста скачивание и тост уже обрабатывает сама страница.
+      if (data.kind === 'pulse_archive_ready' && href && currentPath === href) return;
+
+      if (data.kind === 'pulse_archive_ready' && data.params.download_url) {
+        const downloadUrl = data.params.download_url;
+        const filename = data.params.filename;
+        show({
+          content: (
+            <ToastBody
+              notification={data}
+              lang={currentLang}
+              langCode={currentCode}
+              onOpen={() => currentRouter.push('/notifications')}
+              trailing={(
+                <button
+                  type="button"
+                  onClick={() => void triggerBackendFileDownload(downloadUrl, filename)}
+                  data-tip={currentLang?.download || 'Скачать'}
+                  aria-label={currentLang?.download || 'Скачать'}
+                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-purple-600 transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-purple-500 active:scale-95"
+                >
+                  <Icon name="IC-download" className="h-5 w-5 fill-white" />
+                </button>
+              )}
+            />
+          ),
+          time: 10,
+          type: 'info',
+        });
+        return;
+      }
 
       if (isCall) {
         const key = data.params.call_id || `n${data.id}`;

@@ -11,6 +11,7 @@ import { useNotification } from '../context/NotificationContext';
 import { useDragScroll } from '../hooks/useDragScroll';
 import { useLoadMoreObserver } from '../hooks/use-load-more-observer';
 import { AncialAPI } from '../lib/api-v2';
+import { triggerBackendFileDownload } from '../lib/backend-download';
 import { cn } from '../lib/cn';
 import { groupNotificationsByDay, type DayBucket } from '../lib/notifications/kinds';
 import type { NotificationFilter, RichNotification } from '../lib/notifications/types';
@@ -95,6 +96,8 @@ export default function NotificationsPage() {
         } else if (actionId === 'decline' && actorId) {
           await AncialAPI.friendAction('delete', actorId);
           feed.remove(notification.id);
+        } else if (actionId === 'download' && notification.params.download_url) {
+          await triggerBackendFileDownload(notification.params.download_url, notification.params.filename);
         } else if (actionId === 'confirm') {
           feed.remove(notification.id);
         } else if (actionId === 'deny') {

@@ -343,6 +343,25 @@ export function getPulsePlaylistListenTotal(tracks: PulsePlaylistTrackMeta[]) {
   }, 0);
 }
 
+export function formatPulseTracksCount(count: number, lang?: Record<string, string> | null) {
+  const abs = Math.abs(count);
+  const locale = lang?.langname || 'ru';
+  let category: Intl.LDMLPluralRule;
+  try {
+    category = new Intl.PluralRules(locale).select(abs);
+  } catch {
+    const mod100 = abs % 100;
+    const mod10 = abs % 10;
+    category = mod100 >= 11 && mod100 <= 19 ? 'many' : mod10 === 1 ? 'one' : mod10 >= 2 && mod10 <= 4 ? 'few' : 'many';
+  }
+  const word = category === 'one'
+    ? (lang?.pulse_track_one || 'трек')
+    : category === 'few'
+      ? (lang?.pulse_track_few || 'трека')
+      : (lang?.pulse_track_many || 'треков');
+  return `${count} ${word}`;
+}
+
 export function getPulseTrackDropdownZIndex(trackIndex: number, isOpen: boolean) {
   if (isOpen) {
     return 1200;

@@ -1620,6 +1620,19 @@ export class AncialAPI {
     );
   }
 
+  static async pulseGetLatestPlaylistArchive<T = unknown>(
+    playlistId: string | number,
+    options: { country?: string; signal?: AbortSignal; tz?: string } = {},
+  ): Promise<T> {
+    const query = new URLSearchParams({ action: 'latest', id: String(playlistId) });
+    if (options.tz) query.set('tz', options.tz);
+    if (options.country) query.set('country', options.country);
+    return this.request<T>(`/pulse/PlaylistArchive.php?${query.toString()}`, {
+      cache: 'no-store',
+      signal: options.signal,
+    });
+  }
+
   static async pulseCancelPlaylistArchive<T = unknown>(jobId: string): Promise<T> {
     return this.request<T>('/pulse/PlaylistArchive.php', {
       method: 'POST',

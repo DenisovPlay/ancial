@@ -38,6 +38,8 @@ export const APP_DYNAMIC_ROUTES: readonly AppRouteDefinition[] = [
   { pattern: '/pay/[[...order]]' },
   { pattern: '/profile/[login]' },
   { pattern: '/pulse/artist/[id]' },
+  { pattern: '/pulse/artist/[id]/playlists' },
+  { pattern: '/pulse/artist/[id]/tracks' },
   { pattern: '/pulse/playlist/[id]' },
   { pattern: '/pulse/shelf/[key]' },
   { pattern: '/pulse/track/[id]' },

@@ -13,10 +13,9 @@ import { usePulseTrackReport } from '../../../hooks/use-pulse-track-report';
 import { useRequireAuth } from '../../../hooks/use-require-auth';
 import { AncialAPI } from '../../../lib/api-v2';
 import { buildPulseTrackReportReasons } from '../../../lib/report-reasons';
-import { useListWindow } from '../../../lib/use-list-window';
 import { useUserCountry } from '../../../lib/user-geo';
 import PulseUploadTrackModal, { PulseDeleteTrackModal } from '../../pulse-upload-track-modal';
-import { pulsePlaylistHref, getPulsePlaylistTracksCacheKey } from '../../playlist/playlist-model';
+import { formatPulseTracksCount, pulsePlaylistHref, getPulsePlaylistTracksCacheKey } from '../../playlist/playlist-model';
 import { readPulseJsonCache, removePulseCache, writePulseJsonCache } from '../../pulse-cache';
 import { usePulseFavoriteIds } from '../../player/use-pulse-favorite-ids';
 import {
@@ -29,6 +28,7 @@ import {
   PulsePlaylistTile,
   PulsePlaylistTileSkeleton,
   PulseScrollSection,
+  PulseSectionHeader,
   PulseSectionTitle,
   PulseTrackRow,
   TracksPanelSkeleton,
@@ -73,6 +73,9 @@ type PulseSimilarArtistsResponse = {
   similar_artists?: PulseArtistCardData[] | null;
 };
 
+const ARTIST_PREVIEW_PLAYLISTS = 10;
+const ARTIST_PREVIEW_TRACKS = 5;
+
 function isGenlistPlaylist(card: PulsePlaylistCardData) {
   return String(card.type ?? '') === '4';
 }
@@ -81,20 +84,6 @@ function getCardPlayableId(card: PulsePlaylistCardData) {
   return isGenlistPlaylist(card)
     ? normalizeText(card.genlist)
     : normalizeText(String(card.id ?? ''));
-}
-
-function formatTracksCount(count: number, lang?: Record<string, string> | null) {
-  const abs = Math.abs(count);
-  const mod100 = abs % 100;
-  const mod10 = abs % 10;
-  const word = mod100 >= 11 && mod100 <= 19
-    ? (lang?.pulse_track_many || 'треков')
-    : mod10 === 1
-      ? (lang?.pulse_track_one || 'трек')
-      : mod10 >= 2 && mod10 <= 4
-        ? (lang?.pulse_track_few || 'трека')
-        : (lang?.pulse_track_many || 'треков');
-  return `${count} ${word}`;
 }
 
 
@@ -301,17 +290,15 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
     }
   }, [artistName, artistWaveCollectionId, cacheId, currentCollectionId, lang, showPulseNote, startArtistWave, togglePlay, waveStarting]);
 
-  const {
-    end: tracksWindowEnd,
-    setListElement: setTrackListElement,
-    spacerAfter: tracksSpacerAfter,
-    spacerBefore: tracksSpacerBefore,
-    start: tracksWindowStart,
-  } = useListWindow(displayedTracks.length, `${cacheId}:${showOnlyFavorites ? 'fav' : 'all'}`);
-  const visibleTracks = useMemo(
-    () => displayedTracks.slice(tracksWindowStart, tracksWindowEnd),
-    [displayedTracks, tracksWindowEnd, tracksWindowStart],
+  const previewPlaylists = useMemo(
+    () => playlists.slice(0, ARTIST_PREVIEW_PLAYLISTS),
+    [playlists],
   );
+  const previewTracks = useMemo(
+    () => displayedTracks.slice(0, ARTIST_PREVIEW_TRACKS),
+    [displayedTracks],
+  );
+  const hasMoreTracks = displayedTracks.length > ARTIST_PREVIEW_TRACKS;
 
   return (
     <div className="relative isolate flex flex-col items-center justify-center gap-3 bg-black pt-3 pb-40 lg:pb-64">
@@ -379,9 +366,11 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
                             : 'border-transparent text-zinc-300 hover:border-zinc-600/30 hover:bg-zinc-800/80',
                         )}
                       >
-                        <Icon name="IC-heart-filled" className="inline h-5 w-5 fill-pink-400" />
-                        <span>{formatTracksCount(favoriteTracksCount, lang)}</span>
-                        <span className="text-xs text-zinc-400">{lang?.pulse_in_favorites || 'в избранном'}</span>
+                        <Icon name="IC-heart-filled" className="inline h-5 w-5 shrink-0 fill-pink-400" />
+                        <span>
+                          {formatPulseTracksCount(favoriteTracksCount, lang)}{' '}
+                          <span className="text-xs text-zinc-400">{lang?.pulse_in_favorites || 'в избранном'}</span>
+                        </span>
                       </button>
                     ) : null}
                   </div>
@@ -455,10 +444,19 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
 
       {!missing && (loadingPlaylists || playlists.length > 0) ? (
         <>
-          <PulseSectionTitle>{lang?.playlists || 'Плейлисты'}</PulseSectionTitle>
+          {playlists.length > 0 ? (
+            <PulseSectionHeader
+              allLabel={lang?.all || 'Все'}
+              className="max-w-screen-2xl"
+              onAll={() => router.push(`/pulse/artist/${encodeURIComponent(cacheId)}/playlists`)}
+              title={lang?.playlists || 'Плейлисты'}
+            />
+          ) : (
+            <PulseSectionTitle>{lang?.playlists || 'Плейлисты'}</PulseSectionTitle>
+          )}
           <PulseScrollSection scrollRef={playlistsScrollRef}>
             {loadingPlaylists && !playlists.length ? Array.from({ length: 6 }).map((_, index) => <PulsePlaylistTileSkeleton key={index} />) : null}
-            {playlists.map((card) => {
+            {previewPlaylists.map((card) => {
               const playableId = getCardPlayableId(card);
               return (
                 <PulsePlaylistTile
@@ -476,14 +474,21 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
 
       {!missing ? (
         <>
-          <PulseSectionTitle>{lang?.tracks || 'Треки'}</PulseSectionTitle>
+          {!loadingTracks && hasMoreTracks ? (
+            <PulseSectionHeader
+              allLabel={lang?.all || 'Все'}
+              className="max-w-screen-2xl"
+              onAll={() => router.push(`/pulse/artist/${encodeURIComponent(cacheId)}/tracks${showOnlyFavorites ? '?favorites=1' : ''}`)}
+              title={lang?.tracks || 'Треки'}
+            />
+          ) : (
+            <PulseSectionTitle>{lang?.tracks || 'Треки'}</PulseSectionTitle>
+          )}
           <div className="w-full max-w-screen-2xl rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3">
-            {loadingTracks ? <TracksPanelSkeleton rows={6} /> : null}
-            {!loadingTracks && displayedTracks.length ? (
-              <div ref={setTrackListElement} className="flex flex-col gap-3">
-                {tracksSpacerBefore > 0 ? <div aria-hidden style={{ height: tracksSpacerBefore }} /> : null}
-                {visibleTracks.map((track, visibleIndex) => {
-                  const index = tracksWindowStart + visibleIndex;
+            {loadingTracks ? <TracksPanelSkeleton rows={ARTIST_PREVIEW_TRACKS} /> : null}
+            {!loadingTracks && previewTracks.length ? (
+              <div className="flex flex-col gap-3">
+                {previewTracks.map((track, index) => {
                   const originalIndex = originalIndexByTrack.get(track) ?? index;
                   return (
                     <PulseTrackRow
@@ -507,7 +512,6 @@ function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
                     />
                   );
                 })}
-                {tracksSpacerAfter > 0 ? <div aria-hidden style={{ height: tracksSpacerAfter }} /> : null}
               </div>
             ) : null}
             {!loadingTracks && !tracks.length ? (

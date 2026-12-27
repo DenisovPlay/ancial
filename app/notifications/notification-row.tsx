@@ -1,7 +1,7 @@
 'use client';
 
 import Link from "@/app/components/app-link";
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 
 import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
@@ -127,6 +127,22 @@ function NotificationRowComponent({ highlighted, lang, langCode, notification, o
   const time = notification.ts ? formatRelativeTime(new Date(notification.ts), lang, '') : '';
   const actionIds = new Set(notification.actions.map((action) => action.id));
   const isCall = notification.kind === 'incoming_call' || notification.kind === 'group_call';
+  const archiveDownloadUrl = notification.params.download_url || '';
+  const archiveExpiresAt = notification.params.expires_at || '';
+  const [archiveExpired, setArchiveExpired] = useState(() => {
+    if (!archiveExpiresAt) return false;
+    const ms = Date.parse(archiveExpiresAt);
+    return Number.isFinite(ms) && ms <= Date.now();
+  });
+  useEffect(() => {
+    if (!archiveExpiresAt || archiveExpired) return undefined;
+    const ms = Date.parse(archiveExpiresAt);
+    if (!Number.isFinite(ms)) return undefined;
+    const delay = ms - Date.now();
+    if (delay > 86_400_000) return undefined;
+    const timer = window.setTimeout(() => setArchiveExpired(true), Math.max(0, delay));
+    return () => window.clearTimeout(timer);
+  }, [archiveExpired, archiveExpiresAt]);
 
   return (
     <li
@@ -200,6 +216,22 @@ function NotificationRowComponent({ highlighted, lang, langCode, notification, o
                 >
                   {lang?.notif_login_dismiss || 'Понятно'}
                 </button>
+              ) : null}
+              {actionIds.has('download') && archiveDownloadUrl ? (
+                archiveExpired ? (
+                  <span className="inline-flex items-center rounded-full border border-zinc-600/30 bg-zinc-800/60 px-3 py-1.5 text-xs text-zinc-400">
+                    {lang?.pulse_archive_expired || 'Срок хранения истёк'}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onAction(notification, 'download')}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-500/30 bg-purple-500/20 px-3 py-1.5 text-sm font-medium text-purple-200 transition-colors duration-300 hover:bg-purple-500/30 active:scale-95"
+                  >
+                    <Icon name="IC-download" className="h-4 w-4 fill-current" />
+                    {lang?.pulse_archive_download_btn || 'Скачать (.zip)'}
+                  </button>
+                )
               ) : null}
               {actionIds.has('deny') ? (
                 <button
