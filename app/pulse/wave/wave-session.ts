@@ -36,8 +36,27 @@ export class WaveSession {
     }
   }
 
-  exclusions(): string[] {
-    return Array.from(this.seen).slice(-200);
+  rememberIds(ids: Iterable<WaveTrackId['sid']>) {
+    for (const id of ids) {
+      const key = sessionKey(id);
+      if (key) this.seen.add(key);
+    }
+  }
+
+  reset() {
+    this.seen.clear();
+    this.recordings.clear();
+  }
+
+  exclusions(resolved: Readonly<Record<string, number>> = {}): string[] {
+    const out = new Set<string>();
+    for (const key of this.seen) {
+      out.add(key);
+      if (Object.hasOwn(resolved, key) && resolved[key] > 0) {
+        out.add(String(resolved[key]));
+      }
+    }
+    return Array.from(out).slice(-200);
   }
 
   take<T extends WaveTrackId>(batch: readonly T[], resolved: Readonly<Record<string, number>> = {}): T[] {

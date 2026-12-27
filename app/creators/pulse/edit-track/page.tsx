@@ -343,7 +343,7 @@ function EditTrackContent() {
             loading={saving || cover.uploading}
             loadingText={cover.uploading ? (lang?.uploading || 'Загружается...') : (lang?.creators_saving || 'Сохранение...')}
             spinnerClassName="h-5 w-5 fill-black"
-            className="w-full px-4 py-2.5 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 shadow disabled:opacity-50"
+            className="flex w-full cursor-pointer items-center justify-center rounded-full bg-white px-4 py-2.5 text-base font-semibold text-black shadow transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-200 active:scale-95 disabled:opacity-50"
           >
             {lang?.creators_save_changes || 'Сохранить изменения'}
           </LoadingButton>

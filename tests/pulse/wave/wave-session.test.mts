@@ -81,3 +81,29 @@ test('Wave GetPlaylist continuation sends the first IDs and rejects the same IDs
   assert.equal(requests[0].searchParams.has('exclude'), false);
   assert.equal(requests[1].searchParams.get('exclude'), '421,422');
 });
+
+test('Radio session sends unplayed tail + resolved external IDs in exclude and filters duplicates', async () => {
+  const session = new WaveSession();
+  const batch1 = [
+    { sid: 10, title: 'Seed', artist: 'A', src: '/10.mp3' },
+    { sid: 'ext_yandex_77', title: 'External Hit', artist: 'B', src: '/ext.mp3' },
+    { sid: 18, title: 'Tail Track 1', artist: 'C', src: '/18.mp3' },
+    { sid: 19, title: 'Tail Track 2', artist: 'D', src: '/19.mp3' },
+  ];
+  session.remember(batch1);
+  const resolved = { ext_yandex_77: 901 };
+  const exclusions = session.exclusions(resolved);
+  assert.deepEqual(exclusions, ['10', 'ext_yandex_77', '901', '18', '19']);
+
+  const batch2 = [
+    { sid: 901, title: 'External Hit', artist: 'B', src: '/901.mp3' },
+    { sid: 18, title: 'Tail Track 1', artist: 'C', src: '/18.mp3' },
+    { sid: 1900, title: 'Tail Track 2', artist: 'D', src: '/alt-19.mp3' },
+    { sid: 25, title: 'Brand New', artist: 'E', src: '/25.mp3' },
+  ];
+  assert.deepEqual(session.take(batch2, resolved).map((t) => t.sid), [25]);
+
+  session.reset();
+  session.rememberIds([10]);
+  assert.deepEqual(session.exclusions(), ['10']);
+});

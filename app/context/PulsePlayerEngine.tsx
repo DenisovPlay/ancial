@@ -636,6 +636,7 @@ export function PulsePlayerEngine({ publish }: {
     // Сбрасываем режим радио/Вейва при ручном запуске нового плейлиста/трека
     if (!nextPlaylistId.startsWith('radio_') && nextPlaylistId !== 'wave' && !nextPlaylistId.startsWith('artist_wave_')) {
       isRadioModeRef.current = false;
+      waveSessionRef.current = null;
       setIsRadioMode(false);
       setRadioSeedName('');
       radioSeedNameRef.current = '';
@@ -2066,73 +2067,102 @@ export function PulsePlayerEngine({ publish }: {
   };
 
   /**
-   * Следующая порция бесконечной очереди: радио (по треку-семени) или Вейв (по настройкам аккаунта).
-   * Уже игравшие уходят на сервер как exclude; когда подходящее кончилось, радио начинает круг заново.
+   * Следующая порция бесконечной очереди: радио по треку, Вейв или Вейв по артисту.
+   * Единый WaveSession помнит всю текущую очередь (включая ещё не доигранные хвосты при предзагрузке),
+   * уже игравшие ID, резолвы ext_* → DB ID и дубли записей (сингл/альбом).
+   * Когда пул для радио / Вейва по артисту исчерпан, круг начинается заново без повтора текущего трека.
    */
-  const fetchInfiniteBatch = async (): Promise<PulseTrack[]> => {
-    const played = Array.from(radioPlayedIdsRef.current);
-    if (infiniteKindRef.current === 'wave') {
-      const session = waveSessionRef.current;
-      if (!session) return [];
-      session.remember(playlistRef.current);
-      const cutoff = Date.now() - 30 * 60 * 1000;
-      waveSkipArtistsRef.current = waveSkipArtistsRef.current.filter((item) => item.at > cutoff).slice(-5);
-      const batch = await AncialAPI.pulseGetWave<PulseTrack[]>(session.exclusions(), waveSkipArtistsRef.current.map((item) => item.key));
-      return Array.isArray(batch) ? batch : [];
+  const fetchAndTakeInfiniteBatch = async (
+    sessionId: number,
+    kind: 'wave' | 'radio' | 'artist_wave',
+  ): Promise<PulseTrack[]> => {
+    const isStillActive = () =>
+      isRadioModeRef.current &&
+      sessionId === infiniteSessionRef.current &&
+      infiniteKindRef.current === kind &&
+      (kind !== 'wave' || currentCollectionIdRef.current === 'wave');
+
+    if (!isStillActive()) return [];
+    const session = kind === 'wave'
+      ? waveSessionRef.current
+      : (waveSessionRef.current ?? (waveSessionRef.current = new WaveSession()));
+    if (!session) return [];
+
+    const requestBatch = async (exclusions: string[], skipArtists: string[]): Promise<PulseTrack[]> => {
+      if (kind === 'wave') {
+        const batch = await AncialAPI.pulseGetWave<PulseTrack[]>(exclusions, skipArtists);
+        return Array.isArray(batch) ? batch : [];
+      }
+      if (kind === 'artist_wave') {
+        const artistId = artistWaveIdRef.current;
+        if (!artistId) return [];
+        const batch = await AncialAPI.pulseGetArtistWave<PulseTrack[]>(artistId, exclusions, skipArtists);
+        return Array.isArray(batch) ? batch.filter((track) => isTrackPlayable(track, userCountry)) : [];
+      }
+      const seedId = radioSeedRawRef.current || radioSeedTrackIdRef.current;
+      if (!seedId) return [];
+      const batch = await AncialAPI.pulseGetRadioWave<PulseTrack[]>(seedId, exclusions);
+      return Array.isArray(batch) ? batch.filter((track) => isTrackPlayable(track, userCountry)) : [];
+    };
+
+    const resolvedBefore = getResolvedExternalIds();
+    session.remember(playlistRef.current);
+    session.rememberIds(radioPlayedIdsRef.current);
+    if (kind === 'radio') {
+      if (radioSeedRawRef.current) session.rememberIds([radioSeedRawRef.current]);
+      if (radioSeedTrackIdRef.current > 0) session.rememberIds([radioSeedTrackIdRef.current]);
     }
 
-    if (infiniteKindRef.current === 'artist_wave') {
-      const artistId = artistWaveIdRef.current;
-      if (!artistId) return [];
+    let skipArtists: string[] = [];
+    if (kind === 'wave' || kind === 'artist_wave') {
       const cutoff = Date.now() - 30 * 60 * 1000;
       waveSkipArtistsRef.current = waveSkipArtistsRef.current.filter((item) => item.at > cutoff).slice(-5);
-      const batch = await AncialAPI.pulseGetArtistWave<PulseTrack[]>(
-        artistId,
-        played,
-        waveSkipArtistsRef.current.map((item) => item.key),
-      );
-      if (Array.isArray(batch) && batch.length > 0) return batch;
-      // Когда все треки круга отыграли — сбрасываем exclude и начинаем свежий круг.
-      radioPlayedIdsRef.current.clear();
-      const retry = await AncialAPI.pulseGetArtistWave<PulseTrack[]>(artistId, [], []);
-      return Array.isArray(retry) ? retry : [];
+      skipArtists = waveSkipArtistsRef.current.map((item) => item.key);
     }
 
-    const seedId = radioSeedRawRef.current || radioSeedTrackIdRef.current;
-    if (!seedId) return [];
-    const wave = await AncialAPI.pulseGetRadioWave<PulseTrack[]>(seedId, played);
-    if (Array.isArray(wave) && wave.length > 0) return wave;
-    // Если похожих больше нет — сбрасываем список исключений и пробуем снова
+    const raw = await requestBatch(session.exclusions(resolvedBefore), skipArtists);
+    if (!isStillActive()) return [];
+
+    session.remember(playlistRef.current);
+    const fresh = session.take(raw, getResolvedExternalIds());
+    if (fresh.length > 0 || kind === 'wave') return fresh;
+
+    // Для радио и Вейва по артисту: если все подходящие треки круга отыграли — начинаем свежий круг,
+    // оставив в исключениях только текущий играющий трек и семя, чтобы не повторились прямо сразу.
+    session.reset();
     radioPlayedIdsRef.current.clear();
-    if (radioSeedTrackIdRef.current > 0) radioPlayedIdsRef.current.add(radioSeedTrackIdRef.current);
-    const retry = await AncialAPI.pulseGetRadioWave<PulseTrack[]>(seedId, radioSeedTrackIdRef.current > 0 ? [radioSeedTrackIdRef.current] : []);
-    return Array.isArray(retry) ? retry : [];
-  };
+    const activeTrack = playlistRef.current[indexRef.current];
+    if (activeTrack) {
+      session.remember([activeTrack]);
+      const activeKey = playedKeyOf(activeTrack.sid);
+      if (activeKey) radioPlayedIdsRef.current.add(activeKey);
+    }
+    if (kind === 'radio') {
+      if (radioSeedRawRef.current) session.rememberIds([radioSeedRawRef.current]);
+      if (radioSeedTrackIdRef.current > 0) {
+        session.rememberIds([radioSeedTrackIdRef.current]);
+        radioPlayedIdsRef.current.add(radioSeedTrackIdRef.current);
+      }
+    }
 
-  const takeInfiniteBatch = (batch: PulseTrack[], session: number, isWave: boolean) => {
-    if (!isRadioModeRef.current || session !== infiniteSessionRef.current ||
-        isWave !== (infiniteKindRef.current === 'wave')) return [];
-    if (!isWave) return batch;
-    const waveSession = waveSessionRef.current;
-    if (!waveSession || currentCollectionIdRef.current !== 'wave') return [];
-    // Manual additions also count. Previously removed/played rows remain remembered by the session.
-    waveSession.remember(playlistRef.current);
-    return waveSession.take(batch, getResolvedExternalIds());
+    const retry = await requestBatch(session.exclusions(getResolvedExternalIds()), []);
+    if (!isStillActive()) return [];
+    return session.take(retry, getResolvedExternalIds());
   };
 
   /** Подгружает порцию и сразу включает следующий трек (дошли до конца очереди). */
   const fillRadioWave = async () => {
     if (radioLoadingRef.current) return;
     radioLoadingRef.current = true;
-    const session = infiniteSessionRef.current;
-    const isWave = infiniteKindRef.current === 'wave';
+    const sessionId = infiniteSessionRef.current;
+    const kind = infiniteKindRef.current;
     try {
-      const batch = takeInfiniteBatch(await fetchInfiniteBatch(), session, isWave);
+      const batch = await fetchAndTakeInfiniteBatch(sessionId, kind);
       if (batch.length === 0) return;
       const previousLength = playlistRef.current.length;
       const updated = [...playlistRef.current, ...batch];
       setPlaylistState(updated);
-      const nextIndex = isWave ? previousLength : indexRef.current + 1;
+      const nextIndex = kind === 'wave' ? previousLength : indexRef.current + 1;
       setPlaylistIndex(nextIndex);
       await playLoadedTrack(updated[nextIndex] ?? null);
     } catch (e) {
@@ -2146,14 +2176,10 @@ export function PulsePlayerEngine({ publish }: {
   const prefetchInfiniteQueue = async () => {
     if (radioLoadingRef.current || !isRadioModeRef.current) return;
     radioLoadingRef.current = true;
-    const session = infiniteSessionRef.current;
-    const isWave = infiniteKindRef.current === 'wave';
+    const sessionId = infiniteSessionRef.current;
+    const kind = infiniteKindRef.current;
     try {
-      let batch = takeInfiniteBatch(await fetchInfiniteBatch(), session, isWave);
-      if (!isWave) {
-        const known = new Set(playlistRef.current.map((track) => String(track.sid)));
-        batch = batch.filter((track) => !known.has(String(track.sid)));
-      }
+      const batch = await fetchAndTakeInfiniteBatch(sessionId, kind);
       if (batch.length > 0) setPlaylistState([...playlistRef.current, ...batch]);
     } catch (e) {
       console.error('[Radio] Failed to prefetch wave', e);
@@ -2179,7 +2205,12 @@ export function PulsePlayerEngine({ publish }: {
     const numericSid = toNumber(rawSid);
     radioSeedTrackIdRef.current = numericSid;
     radioSeedRawRef.current = rawSid;
-    radioPlayedIdsRef.current = new Set(numericSid > 0 ? [numericSid] : []);
+    const playedSeed = playedKeyOf(rawSid);
+    radioPlayedIdsRef.current = new Set(playedSeed ? [playedSeed] : []);
+    const session = new WaveSession();
+    session.remember([track]);
+    if (playedSeed) session.rememberIds([playedSeed]);
+    waveSessionRef.current = session;
     // Лента собирается на лету: повторить её по идентификатору коллекции нельзя.
     queueDirtyRef.current = true;
     setPlaylistState([track]);
@@ -2230,18 +2261,22 @@ export function PulsePlayerEngine({ publish }: {
     if (!resolvedArtistId) return false;
     leaveRoomOnOwnPlayback();
     const request = ++collectionRequestIdRef.current;
+    const session = new WaveSession();
     let batch: PulseTrack[] = [];
     try {
       const response = await AncialAPI.pulseGetArtistWave<PulseTrack[]>(resolvedArtistId);
       if (Array.isArray(response)) {
-        batch = response.filter((track) => isTrackPlayable(track, userCountry));
+        batch = session.take(
+          response.filter((track) => isTrackPlayable(track, userCountry)),
+          getResolvedExternalIds(),
+        );
       }
     } catch (e) {
       console.error('[ArtistWave] Failed to load', e);
     }
     if (request !== collectionRequestIdRef.current || batch.length === 0) return false;
     infiniteSessionRef.current++;
-    waveSessionRef.current = null;
+    waveSessionRef.current = session;
     infiniteKindRef.current = 'artist_wave';
     artistWaveIdRef.current = resolvedArtistId;
     radioPlayedIdsRef.current = new Set(
@@ -2304,9 +2339,14 @@ export function PulsePlayerEngine({ publish }: {
         radioSeedNameRef.current = liveTitle;
         radioSeedTrackIdRef.current = sid;
         radioSeedRawRef.current = String(sid);
+        infiniteSessionRef.current += 1;
         infiniteKindRef.current = 'radio';
         setInfiniteKind('radio');
         radioPlayedIdsRef.current = new Set([sid]);
+        const session = new WaveSession();
+        session.remember(playlistRef.current);
+        session.rememberIds([sid]);
+        waveSessionRef.current = session;
         // Переводим плеер в playlist-режим, чтобы очередь работала
         setPlaylistMode(true, `radio_${sid}`);
         // Волна собирается на лету: повторить её по идентификатору коллекции нельзя.
@@ -2365,11 +2405,15 @@ export function PulsePlayerEngine({ publish }: {
 
       radioSeedTrackIdRef.current = lastSid;
       radioSeedRawRef.current = String(lastSid);
+      infiniteSessionRef.current += 1;
       infiniteKindRef.current = 'radio';
       setInfiniteKind('radio');
       radioPlayedIdsRef.current = new Set(
         playlistRef.current.map(t => playedKeyOf(t.sid)).filter(Boolean) as Array<number | string>
       );
+      const session = new WaveSession();
+      session.remember(playlistRef.current);
+      waveSessionRef.current = session;
       await fillRadioWave();
       return;
     }
@@ -2700,8 +2744,13 @@ export function PulsePlayerEngine({ publish }: {
         const played = playlist.map(track => playedKeyOf(track.sid)).filter(Boolean);
         const batch = await AncialAPI.pulseGetRadioWave<PulseTrack[]>(seed, played.slice(-200));
         if (!isCurrent() || !Array.isArray(batch)) return;
-        const upcoming = batch.filter(track => String(track.sid) !== String(currentTrack.sid) &&
-          !isPulseTrackDisliked(track) && isTrackPlayable(track, userCountry) && normalizeTrackSource(track.src));
+        const previewSession = new WaveSession();
+        previewSession.remember(playlist);
+        const upcoming = previewSession.take(
+          batch.filter(track => String(track.sid) !== String(currentTrack.sid) &&
+            !isPulseTrackDisliked(track) && isTrackPlayable(track, userCountry) && normalizeTrackSource(track.src)),
+          getResolvedExternalIds(),
+        );
         preparedRadio.current = { seed: currentTrack, tracks: upcoming };
         upcoming.slice(0, 32).forEach((track, i) => addTrack(track, playlist.length + i));
       }
@@ -2798,13 +2847,18 @@ export function PulsePlayerEngine({ publish }: {
         radioSeedTrackIdRef.current = toNumber(previous.sid);
         radioSeedRawRef.current = String(previous.sid);
         radioPlayedIdsRef.current = new Set(playlistRef.current.map(item => playedKeyOf(item.sid)).filter(Boolean));
+        infiniteSessionRef.current += 1;
         infiniteKindRef.current = 'radio';
         setInfiniteKind('radio');
         isRadioModeRef.current = true;
         setIsRadioMode(true);
         queueDirtyRef.current = true;
         setPlaylistMode(true, `radio_${previous.sid}`);
-        setPlaylistState([...playlistRef.current, ...radio.tracks]);
+        const nextCombined = [...playlistRef.current, ...radio.tracks];
+        const session = new WaveSession();
+        session.remember(nextCombined);
+        waveSessionRef.current = session;
+        setPlaylistState(nextCombined);
       }
       preparedRadio.current = null;
       // The WebView can miss several steps or the user may have reordered the playlist.
@@ -3177,6 +3231,9 @@ export function PulsePlayerEngine({ publish }: {
           radioPlayedIdsRef.current = new Set(
             restoredList.slice(0, restoredIndex + 1).map((item) => playedKeyOf(item.sid)).filter(Boolean),
           );
+          const restoredSession = new WaveSession();
+          restoredSession.remember(restoredList);
+          waveSessionRef.current = restoredSession;
         }
       }
 

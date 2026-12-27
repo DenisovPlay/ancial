@@ -249,15 +249,15 @@ export default function PulsePlaylistEditorModal({
             />
           </div>
 
-          <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-3">
             <LoadingButton
               type="button"
               loading={isSaving}
               disabled={isBusy}
               onClick={() => void savePlaylist()}
-              className="flex w-full cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2.5 font-medium text-zinc-100 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex flex-1 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2.5 text-sm font-medium text-zinc-100 transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isEditing ? (lang?.savechanges || 'Сохранить изменения') : (lang?.save || 'Сохранить')}
+              {lang?.save || 'Сохранить'}
             </LoadingButton>
 
             {isEditing ? (
@@ -265,9 +265,9 @@ export default function PulsePlaylistEditorModal({
                 type="button"
                 disabled={isBusy}
                 onClick={() => setConfirmDelete(true)}
-                className="flex w-full cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-red-600/25 px-4 py-2.5 text-sm font-medium text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-red-600/80 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex flex-1 cursor-pointer items-center justify-center rounded-full border border-zinc-600/30 bg-red-600/25 px-4 py-2.5 text-sm font-medium text-white transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-red-600/80 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {lang?.pulse_delete_playlist || 'Удалить плейлист'}
+                {lang?.delete || 'Удалить'}
               </button>
             ) : null}
           </div>

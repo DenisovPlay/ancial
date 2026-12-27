@@ -6,7 +6,7 @@ import AppImage from '../../components/app-image';
 import Icon from '../../components/svg-icon';
 import { useAuth } from '../../context/AuthContext';
 
-export const publishClass = 'w-full cursor-pointer rounded-full bg-white px-4 py-2.5 text-base font-semibold text-black shadow duration-300 hover:bg-zinc-200 active:scale-95 disabled:opacity-50';
+export const publishClass = 'flex w-full cursor-pointer items-center justify-center rounded-full bg-white px-4 py-2.5 text-base font-semibold text-black shadow transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-zinc-200 active:scale-95 disabled:opacity-50';
 
 type PickerProps = {
   name: string;
