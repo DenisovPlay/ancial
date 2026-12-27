@@ -239,13 +239,13 @@ export function resolvePulsePlaylistDescription(
   if (genlist === 'New' || id === '-2') return lang?.playlist_new_desc || 'Новые треки Zypo Pulse.';
   if (Number(card.type) === 3) return lang?.playlist_favorites_desc || 'Ваши избранные треки в Zypo Pulse.';
   const description = decodeHtmlEntities(String(card.desk ?? '').trim()).trim();
+  const artist = decodeHtmlEntities(String(card.artist ?? '').trim()).trim();
   if (Number(card.type) === 1) {
-    const artist = decodeHtmlEntities(String(card.artist ?? '').trim()).trim();
     // Older search responses sometimes put the artist into the description too.
     if (!showAlbumArtist && description === artist) return '';
     return description || (showAlbumArtist ? artist : '');
   }
-  return description || 'Pulse';
+  return description || (showAlbumArtist ? artist : '') || 'Pulse';
 }
 
 export function getPulsePlaylistTrackParams(

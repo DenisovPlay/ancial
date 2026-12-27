@@ -310,7 +310,6 @@ export default function PulseSearchContent() {
                     key={`search-playlist-${card.id ?? card.genlist ?? card.name}`}
                     onOpen={() => openSearchResult(pulsePlaylistHref(card.id))}
                     onPlay={() => playPlaylistCard(card)}
-                    showAlbumArtist={false}
                   />
                 );
               })}

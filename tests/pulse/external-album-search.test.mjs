@@ -42,9 +42,10 @@ test('album captions prefer real descriptions and otherwise use the artist, not 
   assert.equal(caption({ id: 21, type: 1, desk: '', artist: 'Daft Punk' }), 'Daft Punk');
   assert.equal(caption({ id: 21, type: 1, desk: 'Original soundtrack', artist: 'Daft Punk' }), 'Original soundtrack');
   assert.equal(caption({ id: 21, type: 1, desk: '', artist: '' }), '');
-  assert.equal(caption({ id: 21, type: 2, desk: '', artist: 'Daft Punk' }), 'Pulse');
-  const search = { showAlbumArtist: false };
-  assert.equal(caption({ id: 21, type: 1, desk: '', artist: 'Daft Punk' }, null, search), '');
-  assert.equal(caption({ id: 'ext_album_yandex_123', type: 1, desk: 'Daft Punk', artist: 'Daft Punk' }, null, search), '');
-  assert.equal(caption({ id: 21, type: 1, desk: 'Original soundtrack', artist: 'Daft Punk' }, null, search), 'Original soundtrack');
+  assert.equal(caption({ id: 21, type: 2, desk: '', artist: 'Daft Punk' }), 'Daft Punk');
+  assert.equal(caption({ id: 21, type: 2, desk: '', artist: '' }), 'Pulse');
+  const hiddenArtist = { showAlbumArtist: false };
+  assert.equal(caption({ id: 21, type: 1, desk: '', artist: 'Daft Punk' }, null, hiddenArtist), '');
+  assert.equal(caption({ id: 'ext_album_yandex_123', type: 1, desk: 'Daft Punk', artist: 'Daft Punk' }, null, hiddenArtist), '');
+  assert.equal(caption({ id: 21, type: 1, desk: 'Original soundtrack', artist: 'Daft Punk' }, null, hiddenArtist), 'Original soundtrack');
 });

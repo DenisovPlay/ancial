@@ -373,9 +373,9 @@ export function PulsePlaylistTile({
   const description = resolvePulsePlaylistDescription(card, lang, { showAlbumArtist });
   const playButtonSize = variant === 'big' ? 'h-10 w-10 lg:h-14 lg:w-14' : 'h-10 w-10';
   const playIconSize = variant === 'big' ? 'h-6 w-6' : 'h-6 w-6';
-  const titleWidth = variant === 'big' ? 'w-28 lg:w-32' : 'w-28';
   const titleTextClass = variant === 'big' ? 'text-sm lg:text-lg' : 'text-sm';
   const descriptionTextClass = variant === 'big' ? 'hidden text-xs text-zinc-300 lg:flex lg:text-base' : 'hidden text-xs text-zinc-300 lg:flex';
+  const singleLineDescriptionClass = variant === 'big' ? 'hidden truncate text-xs text-zinc-300 lg:block lg:text-base' : 'hidden truncate text-xs text-zinc-300 lg:block';
 
   return (
     <div
@@ -431,12 +431,12 @@ export function PulsePlaylistTile({
           </button>
         </div>
 
-        <div className={cn('flex min-w-0 flex-col gap-0 text-left', showCoverTitle && 'flex-1')}>
+        <div className="flex min-w-0 flex-1 flex-col gap-0 text-left">
           <span className={cn(
             'truncate text-white',
             showCoverTitle
               ? 'text-sm leading-tight font-bold transition-[font-size,font-weight] duration-300 group-hover:font-medium group-has-[:focus-visible]:font-medium motion-reduce:transition-none lg:text-lg lg:group-hover:text-sm lg:group-has-[:focus-visible]:text-sm'
-              : cn('font-medium', titleTextClass, titleWidth),
+              : cn('font-medium', titleTextClass),
           )}>{title}</span>
           {showCoverTitle ? (
             <div className="hidden grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-300 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-has-[:focus-visible]:grid-rows-[1fr] group-has-[:focus-visible]:opacity-100 motion-reduce:transition-none lg:grid">
@@ -449,7 +449,7 @@ export function PulsePlaylistTile({
               </div>
             </div>
           ) : (
-            description ? <span className={descriptionTextClass}>{description}</span> : null
+            description ? <span className={singleLineDescriptionClass}>{description}</span> : null
           )}
         </div>
       </div>

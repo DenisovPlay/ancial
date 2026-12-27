@@ -72,7 +72,6 @@ export default function PulseSearchPlaylistsContent() {
       loading={loading}
       onBack={() => router.push(`/pulse/search?q=${encodeURIComponent(query)}`)}
       playlists={playlists}
-      showAlbumArtist={false}
       title={lang?.playlists || 'Плейлисты'}
     />
   );
