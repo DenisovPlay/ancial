@@ -267,7 +267,7 @@ export default function ContactsSecurityContent() {
                   successText={lang?.done || 'Готово'}
                   onClick={sendVerificationEmail}
                 >
-                  {lang?.verifimyemail || 'Подтвердить почту'}
+                  {lang?.confirm_action}
                 </LoadingButton>
               ) : null}
             </div>

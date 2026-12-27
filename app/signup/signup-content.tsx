@@ -50,9 +50,10 @@ export default function SignupContent() {
   // Согласие с Правилами, Политикой и на обработку ПД: без него регистрация (и через Яндекс/Telegram) недоступна.
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [checkedSession, setCheckedSession] = useState<{ memberId?: string | number } | null>(null);
   const [hostname, setHostname] = useState('ancial.vercel.app');
   const router = useRouter();
-  const { checkAuth, isAuthenticated, lang } = useAuth();
+  const { checkAuth, isAuthenticated, user, lang } = useAuth();
   const motionCfg = useAppearanceMotion();
 
   useEffect(() => {
@@ -66,10 +67,14 @@ export default function SignupContent() {
       setPreview('email');
     } else if (mode === 'demo' || mode === 'live') {
       setPreview(mode);
-    } else if (isAuthenticated) {
-      router.push('/');
+    } else if (checkedSession) {
+      // Не открываем главную гостем или с профилем от предыдущей сессии.
+      const sameUser = checkedSession.memberId == null || String(user?.id) === String(checkedSession.memberId);
+      router.replace(isAuthenticated && user?.id && sameUser ? '/' : '/login');
+    } else if (isAuthenticated && !isLoading) {
+      router.replace('/');
     }
-  }, [isAuthenticated, router]);
+  }, [checkedSession, isAuthenticated, isLoading, router, user?.id]);
 
   if (preview === 'email') {
     return <EmailConfirmationDialog open hasEmail close={() => {
@@ -79,10 +84,12 @@ export default function SignupContent() {
   }
   if (preview) return <ChallengePreview mode={preview} />;
 
-  const completeSignup = async (token: string) => {
-    setAuthToken(token);
+  const completeSignup = async (token?: string | null, memberId?: string | number) => {
+    setIsLoading(true);
+    if (token) setAuthToken(token);
+    // Как при обычном входе, снимаем блокировку checkAuth после выхода.
     await checkAuth({ force: true });
-    router.push('/');
+    setCheckedSession({ memberId });
   };
 
   const handleRegister = async (challengeToken?: string) => {
@@ -93,7 +100,7 @@ export default function SignupContent() {
     setIsLoading(true);
 
     try {
-      const result = await AncialAPI.signupResponse<{ token?: string; turnstile_sitekey?: string }>({
+      const result = await AncialAPI.signupResponse<{ token?: string | null; user?: { id: string | number }; turnstile_sitekey?: string }>({
         login,
         email,
         fname,
@@ -121,22 +128,8 @@ export default function SignupContent() {
         return;
       }
 
-      // Приложение: SignUp сразу отдаёт токен сессии (куки для входа там нет) — второй вход не нужен.
-      const signupToken = result.data?.token;
-      if (IS_NATIVE_APP && signupToken) {
-        await completeSignup(signupToken);
-        return;
-      }
-
-      const loginResult = await AncialAPI.loginResponse<{ token?: string }>({ login, password });
-
-      if (!loginResult.success) {
-        router.push('/login');
-      } else {
-        setAuthToken(loginResult.data?.token || '');
-        await checkAuth();
-        router.push('/');
-      }
+      // SignUp уже создал сессию. На сайте без токена CheckStatus может прочитать её по cookie.
+      await completeSignup(result.data?.token, result.data?.user?.id);
     } catch (err) {
       console.error(err);
       setError(lang?.server_connection_error || 'Ошибка соединения с сервером');
