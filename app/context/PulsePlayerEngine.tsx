@@ -23,6 +23,16 @@ import { isPlayerSuspendedPath } from '../lib/player-routes';
 import { useStableCallbacks } from '../lib/use-stable-callbacks';
 import { isNativeIosEqualizer, shouldDisableWebAudioForDevice, useEqualizer } from '../pulse/player/use-equalizer';
 import { useCrossfade } from '../pulse/player/use-crossfade';
+import {
+  computeCrossfadeVolumes,
+  findNextCrossfadeTrackIndex,
+  getCrossfadeNowMs,
+  isDeckReadyToCrossfade,
+  isDeckStopped,
+  MIN_AUDIBLE_CROSSFADE_VOLUME,
+  setMediaSessionPlaybackState,
+  SILENT_WAV_DATA_URI,
+} from '../pulse/player/web-crossfade';
 import { usePulseFavorites } from '../pulse/player/use-pulse-favorites';
 import { useAddToPlaylist } from '../pulse/player/use-add-to-playlist';
 import {
@@ -282,6 +292,30 @@ type SyncTrackProgressOptions = {
   forceProgressUpdate?: boolean;
 };
 
+type CrossfadeSession =
+  | {
+      phase: 'staging';
+      token: number;
+      outgoing: HTMLAudioElement;
+      incoming: HTMLAudioElement;
+      nextIndex: number;
+      nextTrack: PulseTrack;
+      trackId: number;
+      trackSource: string;
+      resolvedSource: string;
+      isFromCache: boolean;
+      blobUrl: string | null;
+      startedAtMs: number;
+    }
+  | {
+      phase: 'fading';
+      token: number;
+      outgoing: HTMLAudioElement;
+      incoming: HTMLAudioElement;
+      startedAtMs: number;
+      durationMs: number;
+    };
+
 function syncWindowAudioElement(element: HTMLAudioElement | null) {
   if (typeof window !== 'undefined') {
     window.audio = element;
@@ -319,7 +353,13 @@ export function PulsePlayerEngine({ publish }: {
   const crossfadeTimerRef = useRef<number | null>(null);
   const crossfadeActiveRef = useRef(false);
   const crossfadeTriggeredSessionRef = useRef<number | null>(null);
+  const crossfadeSessionRef = useRef<CrossfadeSession | null>(null);
+  const crossfadeTokenRef = useRef(0);
+  const secondaryPrimedRef = useRef(false);
   const triggerWebCrossfadeRef = useRef<((nextIndex: number, remainingSec: number) => void) | null>(null);
+  const stepCrossfadeRef = useRef<(() => void) | null>(null);
+  const cancelCrossfadeRef = useRef<((restoreVolume?: boolean, options?: { keepPreloaded?: boolean }) => void) | null>(null);
+  const primeCrossfadeDeckRef = useRef<(() => void) | null>(null);
   const sourceRequest = useRef(0);
   const [nativeLoad, setNativeLoad] = useState<{ sid: string } | null>(null);
   const preparedRadio = useRef<{ seed: PulseTrack; tracks: PulseTrack[] } | null>(null);
@@ -740,24 +780,84 @@ export function PulsePlayerEngine({ publish }: {
     syncVisualProgress();
   };
 
-  const cancelCrossfade = (restoreVolume = true) => {
+  const cancelCrossfade = (restoreVolume = true, options?: { keepPreloaded?: boolean }) => {
+    crossfadeTokenRef.current += 1;
     if (crossfadeTimerRef.current !== null) {
       window.clearInterval(crossfadeTimerRef.current);
       crossfadeTimerRef.current = null;
     }
+    const session = crossfadeSessionRef.current;
+    crossfadeSessionRef.current = null;
+    if (session?.phase === 'staging') {
+      session.incoming.pause();
+      session.incoming.removeAttribute('src');
+      session.incoming.load();
+      session.incoming.volume = volumeRef.current;
+      if (options?.keepPreloaded && session.resolvedSource && session.trackId > 0) {
+        if (preloadedNextRef.current?.isBlobUrl && preloadedNextRef.current.src !== session.blobUrl) {
+          releaseObjectUrl(preloadedNextRef.current.src);
+        }
+        preloadedNextRef.current = {
+          trackId: session.trackId,
+          src: session.resolvedSource,
+          isBlobUrl: Boolean(session.blobUrl),
+        };
+      } else {
+        releaseObjectUrl(session.blobUrl);
+      }
+    }
     const outgoing = fadingOutAudioRef.current;
     if (outgoing) {
+      fadingOutAudioRef.current = null;
       outgoing.pause();
       outgoing.removeAttribute('src');
       outgoing.load();
       outgoing.volume = volumeRef.current;
-      fadingOutAudioRef.current = null;
     }
     fadingOutBlobUrlRef.current = releaseObjectUrl(fadingOutBlobUrlRef.current);
     crossfadeActiveRef.current = false;
     if (restoreVolume && audioRef.current) {
       audioRef.current.volume = volumeRef.current;
     }
+  };
+
+  /**
+   * На Android WebView / Chrome вторая дека <audio> ни разу не играла в видимом окне,
+   * поэтому в фоне Chromium откладывает её загрузку (DeferMediaLoad) до возврата в приложение.
+   * Однократный «прогрев» 10 мс тишиной в видимом окне по жесту пользователя снимает блокировку.
+   */
+  const primeCrossfadeDeck = () => {
+    if (nativeAudioReady || secondaryPrimedRef.current || crossfadeSecondsRef.current <= 0) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    const idleDeck = audioRef.current === primaryAudioRef.current ? secondaryAudioRef.current : primaryAudioRef.current;
+    if (
+      !idleDeck ||
+      idleDeck === fadingOutAudioRef.current ||
+      crossfadeSessionRef.current?.incoming === idleDeck
+    ) {
+      return;
+    }
+    secondaryPrimedRef.current = true;
+    idleDeck.volume = Math.min(MIN_AUDIBLE_CROSSFADE_VOLUME, Math.max(volumeRef.current, MIN_AUDIBLE_CROSSFADE_VOLUME));
+    idleDeck.src = SILENT_WAV_DATA_URI;
+    idleDeck.load();
+    void idleDeck.play()
+      .then(() => {
+        if (
+          audioRef.current === idleDeck ||
+          fadingOutAudioRef.current === idleDeck ||
+          crossfadeSessionRef.current?.incoming === idleDeck
+        ) {
+          return;
+        }
+        idleDeck.pause();
+        idleDeck.removeAttribute('src');
+        idleDeck.load();
+        idleDeck.volume = volumeRef.current;
+      })
+      .catch(() => {
+        secondaryPrimedRef.current = false;
+      });
   };
 
   const commitSeekValue = (value: number) => {
@@ -770,6 +870,9 @@ export function PulsePlayerEngine({ publish }: {
     cancelCrossfade();
     const audio = audioRef.current;
     if (!audio) return;
+    if (Number.isFinite(audio.duration) && audio.duration - value > crossfadeSecondsRef.current + 1) {
+      crossfadeTriggeredSessionRef.current = null;
+    }
     audio.currentTime = value;
     setCurrentTime(value);
     forceUpdateMediaPositionState();
@@ -904,21 +1007,29 @@ export function PulsePlayerEngine({ publish }: {
 
     const remainingSec = nextDuration > 0 ? Math.max(0, nextDuration - nextCurrentTime) : 0;
     const crossfadeSec = crossfadeSecondsRef.current;
+    const nextPlayableIndex = findNextCrossfadeTrackIndex(
+      playlistRef.current,
+      indexRef.current,
+      repeatModeRef.current,
+      isRadioModeRef.current,
+      (track) => isPulseTrackDisliked(track),
+    );
 
     if (
       !preloadStartedRef.current &&
       nextDuration > 0 &&
       (nextCurrentTime / nextDuration > PRELOAD_PROGRESS_THRESHOLD || (crossfadeSec > 0 && remainingSec <= crossfadeSec + 12))
     ) {
-      const nextTrack = playlistRef.current[indexRef.current + 1];
+      const nextTrack = nextPlayableIndex >= 0
+        ? playlistRef.current[nextPlayableIndex]
+        : playlistRef.current[indexRef.current + 1];
       if (preloadAudioRef.current && nextTrack && isTrackPlayable(nextTrack, userCountry)) {
         preloadStartedRef.current = true;
 
         // Резолвим источник следующего трека заранее: IndexedDB → blob:, иначе сеть.
-        // Пока текущий трек играет, JS жив — все await безопасны. К моменту ended
-        // источник уже готов, и переключение происходит синхронно (важно для iOS PWA:
-        // после ended WebKit замораживает страницу, async-переход обрывается).
-        const nextTrackId = toNumber(nextTrack.sid);
+        // Пока текущий трек играет, JS жив — все await безопасны. К моменту ended/кроссфейда
+        // источник уже готов, и переключение происходит синхронно (важно для iOS PWA и Android в фоне).
+        const nextTrackId = songIdWith(getResolvedExternalIds(), nextTrack.sid);
         const nextSource = normalizeTrackSource(nextTrack.src);
         const request = sourceRequest.current;
         void (async () => {
@@ -934,7 +1045,10 @@ export function PulsePlayerEngine({ publish }: {
               }
             }
             // Пока читали IndexedDB, мог смениться трек, очередь или сам плеер.
-            if (request !== sourceRequest.current || playlistRef.current[indexRef.current + 1] !== nextTrack) {
+            const expectedTrack = nextPlayableIndex >= 0
+              ? playlistRef.current[nextPlayableIndex]
+              : playlistRef.current[indexRef.current + 1];
+            if (request !== sourceRequest.current || expectedTrack !== nextTrack) {
               if (isBlobUrl) releaseObjectUrl(resolved);
               return;
             }
@@ -956,6 +1070,7 @@ export function PulsePlayerEngine({ publish }: {
     if (
       !nativeAudioReady &&
       crossfadeSec > 0 &&
+      !crossfadeSessionRef.current &&
       !audio.paused &&
       !audio.ended &&
       !isRemotePlayback() &&
@@ -963,32 +1078,12 @@ export function PulsePlayerEngine({ publish }: {
       repeatModeRef.current !== 'one' &&
       crossfadeTriggeredSessionRef.current !== playbackSessionRef.current &&
       nextDuration >= crossfadeSec * 2.5 &&
-      remainingSec > 0.25 &&
-      remainingSec <= crossfadeSec
+      remainingSec > 0.35 &&
+      remainingSec <= crossfadeSec &&
+      nextPlayableIndex >= 0
     ) {
-      let nextPlayableIndex = findPlayableIndex(
-        playlistRef.current,
-        indexRef.current + 1,
-        1,
-        (track) => isPulseTrackDisliked(track),
-      );
-      if (
-        nextPlayableIndex < 0 &&
-        repeatModeRef.current === 'all' &&
-        !isRadioModeRef.current &&
-        playlistRef.current.length > 1
-      ) {
-        nextPlayableIndex = findPlayableIndex(
-          playlistRef.current,
-          0,
-          1,
-          (track) => isPulseTrackDisliked(track),
-        );
-      }
-      if (nextPlayableIndex >= 0 && nextPlayableIndex !== indexRef.current) {
-        triggerWebCrossfadeRef.current?.(nextPlayableIndex, remainingSec);
-        return;
-      }
+      triggerWebCrossfadeRef.current?.(nextPlayableIndex, remainingSec);
+      return;
     }
 
     const now = Date.now();
@@ -1067,10 +1162,15 @@ export function PulsePlayerEngine({ publish }: {
       }
       if (preloadedNextRef.current?.isBlobUrl) releaseObjectUrl(preloadedNextRef.current.src);
       preloadedNextRef.current = null;
+      crossfadeTokenRef.current += 1;
       if (crossfadeTimerRef.current !== null) {
         window.clearInterval(crossfadeTimerRef.current);
         crossfadeTimerRef.current = null;
       }
+      if (crossfadeSessionRef.current?.phase === 'staging') {
+        releaseObjectUrl(crossfadeSessionRef.current.blobUrl);
+      }
+      crossfadeSessionRef.current = null;
       fadingOutBlobUrlRef.current = releaseObjectUrl(fadingOutBlobUrlRef.current);
       fadingOutAudioRef.current = null;
       crossfadeActiveRef.current = false;
@@ -1257,24 +1357,14 @@ export function PulsePlayerEngine({ publish }: {
     ? likedSongIds.includes(songIdWith(resolvedExternalIds, currentTrack.sid))
     : false;
 
-  const triggerWebCrossfade = (nextIndex: number, remainingSec: number) => {
-    const outgoing = audioRef.current;
-    const incoming = outgoing === primaryAudioRef.current ? secondaryAudioRef.current : primaryAudioRef.current;
-    if (!outgoing || !incoming || outgoing === incoming) return;
-
-    crossfadeTriggeredSessionRef.current = playbackSessionRef.current;
-
-    // Завершаем предыдущий fade-out, если вдруг ещё не успел.
-    if (crossfadeTimerRef.current !== null) {
-      window.clearInterval(crossfadeTimerRef.current);
-      crossfadeTimerRef.current = null;
-    }
-    if (fadingOutAudioRef.current && fadingOutAudioRef.current !== outgoing) {
-      fadingOutAudioRef.current.pause();
-      fadingOutAudioRef.current.removeAttribute('src');
-      fadingOutAudioRef.current.load();
-    }
-    fadingOutBlobUrlRef.current = releaseObjectUrl(fadingOutBlobUrlRef.current);
+  /**
+   * Завершает фазу прогрева (staging) и передаёт активное воспроизведение входящей деке,
+   * когда она реально заиграла (!paused && readyState >= 2). До этого момента активной
+   * остаётся outgoing: если Android WebView в фоне заморозил загрузку второй деки,
+   * ended на outgoing безопасно включит следующий трек на той же деке без паузы.
+   */
+  const commitStagedCrossfade = (session: Extract<CrossfadeSession, { phase: 'staging' }>) => {
+    const { outgoing, incoming, nextIndex, nextTrack, trackId, isFromCache, trackSource, blobUrl } = session;
 
     // Фиксируем дослушивание уходящего трека для рекомендаций и радио.
     const outSongId = currentSongIdRef.current;
@@ -1292,73 +1382,253 @@ export function PulsePlayerEngine({ publish }: {
       if (playedSid) radioPlayedIdsRef.current.add(playedSid);
     }
 
-    // Сохраняем blob-URL уходящего трека до конца его затухания, чтобы playLoadedTrack не освободил его раньше времени.
+    sourceRequest.current += 1;
+    fadingOutBlobUrlRef.current = releaseObjectUrl(fadingOutBlobUrlRef.current);
     fadingOutBlobUrlRef.current = activeBlobUrlRef.current;
-    activeBlobUrlRef.current = null;
+    activeBlobUrlRef.current = blobUrl;
     fadingOutAudioRef.current = outgoing;
 
-    // Переключаем активную деку на incoming (с нулевой громкостью — плавно нарастим в цикле).
     audioRef.current = incoming;
     syncWindowAudioElement(incoming);
-    incoming.volume = 0;
-    crossfadeActiveRef.current = true;
 
+    const isNewTrack = currentSongIdRef.current !== trackId;
+    currentSongIdRef.current = trackId;
+    const externalKey = trackId > 0 ? '' : pulseExternalKeyOf(nextTrack.sid);
+    if (externalKey) resolveExternalTrack(externalKey);
+    playbackSessionRef.current += 1;
+    loadErrorRetryRef.current = 0;
+    nativeRetryPositionRef.current = 0;
+    listenReportedSessionRef.current = null;
+    setListenCounted(false);
+    preloadStartedRef.current = false;
+    const pendingPreload = preloadedNextRef.current;
+    if (pendingPreload && pendingPreload.trackId !== trackId) {
+      if (pendingPreload.isBlobUrl) releaseObjectUrl(pendingPreload.src);
+      preloadedNextRef.current = null;
+    }
+    if (isNewTrack) setLyricsLines([]);
+    setStatusAudio('Ready');
     setPlaylistIndex(nextIndex);
-    void playLoadedTrack(playlistRef.current[nextIndex] ?? null, 0, true);
+
+    if (isAuthenticated) void ensureLikedSongsLoaded();
+    if (!isFromCache && trackId > 0 && trackSource && cache.audio.getAutoSaveMode() === 'listened') {
+      cacheCurrentTrackInBackground(nextTrack);
+    }
     if (isRadioModeRef.current && nextIndex >= playlistRef.current.length - 3) {
       void prefetchInfiniteQueue();
     }
 
-    let waitStartedAt: number | null = null;
-    let fadeStartedAt: number | null = null;
-    let fadeDurationMs = Math.max(400, Math.min(crossfadeSecondsRef.current, remainingSec) * 1000);
+    const outDur = Number.isFinite(outgoing.duration) ? outgoing.duration : 0;
+    const outPos = Number.isFinite(outgoing.currentTime) ? outgoing.currentTime : 0;
+    const outRemaining = outDur > 0 ? Math.max(0, outDur - outPos) : 0;
 
-    crossfadeTimerRef.current = window.setInterval(() => {
-      if (!crossfadeActiveRef.current || fadingOutAudioRef.current !== outgoing || audioRef.current !== incoming) {
+    if (isDeckStopped(outgoing) || outRemaining < 0.2) {
+      // Входящая дека успела заиграть на самом финише уходящей — просто завершаем переход без скачка.
+      crossfadeSessionRef.current = null;
+      cancelCrossfade(true);
+    } else {
+      const durationMs = Math.max(400, Math.min(crossfadeSecondsRef.current, outRemaining) * 1000);
+      crossfadeActiveRef.current = true;
+      crossfadeSessionRef.current = {
+        phase: 'fading',
+        token: session.token,
+        outgoing,
+        incoming,
+        startedAtMs: getCrossfadeNowMs(),
+        durationMs,
+      };
+      const { outgoingVolume, incomingVolume } = computeCrossfadeVolumes(0, volumeRef.current);
+      outgoing.volume = outgoingVolume;
+      incoming.volume = incomingVolume;
+    }
+
+    isPlayingMirrorRef.current = true;
+    setIsPlaying(true);
+    claimActiveDevice();
+    if (hasActiveEq()) {
+      initWebAudio();
+      resumeWebAudio();
+    }
+    bindMediaSession();
+    setMediaSessionPlaybackState('playing');
+    if (!nativeAudioReady) startProgressLoop();
+    syncTrackProgress({ forceProgressUpdate: true });
+    emitPlaybackState();
+  };
+
+  /**
+   * Один шаг автомата кроссфейда. Вызывается и таймером (на экране), и событиями
+   * playing / canplay / timeupdate / ended обеих дек (в фоне на Android, где setInterval душится).
+   */
+  const stepCrossfade = () => {
+    const session = crossfadeSessionRef.current;
+    if (!session) return;
+
+    if (session.phase === 'staging') {
+      if (audioRef.current !== session.outgoing) {
         cancelCrossfade();
         return;
       }
-
-      const outDur = Number.isFinite(outgoing.duration) ? outgoing.duration : 0;
-      const outPos = Number.isFinite(outgoing.currentTime) ? outgoing.currentTime : 0;
-      const outRemaining = outDur > 0 ? Math.max(0, outDur - outPos) : 0;
-      const outStopped = outgoing.paused || outgoing.ended || (outDur > 0 && outPos >= outDur - 0.05);
-      const now = performance.now();
-      if (waitStartedAt === null) waitStartedAt = now;
-
-      if (fadeStartedAt === null) {
-        const incomingReady = !incoming.paused && incoming.readyState >= 2;
-        if (incomingReady) {
-          fadeStartedAt = now;
-          if (outRemaining > 0.25) {
-            fadeDurationMs = Math.max(400, Math.min(crossfadeSecondsRef.current, outRemaining) * 1000);
-          }
-        } else {
-          incoming.volume = 0;
-          if (outStopped || now - waitStartedAt > 6000) {
-            cancelCrossfade();
-          }
-          return;
-        }
+      if (isDeckReadyToCrossfade(session.incoming)) {
+        commitStagedCrossfade(session);
+        return;
       }
-
-      const t = Math.min(1, Math.max(0, (now - fadeStartedAt) / fadeDurationMs));
-      const target = volumeRef.current;
-      const angle = t * Math.PI * 0.5;
-      outgoing.volume = clamp(target * Math.cos(angle), 0, 1);
-      incoming.volume = clamp(target * Math.sin(angle), 0, 1);
-
-      if (t >= 1 || outStopped) {
-        cancelCrossfade();
+      const maxWaitMs = Math.max(6000, crossfadeSecondsRef.current * 1000 + 1000);
+      if (isDeckStopped(session.outgoing) || getCrossfadeNowMs() - session.startedAtMs > maxWaitMs) {
+        cancelCrossfade(true, { keepPreloaded: true });
       }
-    }, 50);
+      return;
+    }
+
+    if (audioRef.current !== session.incoming || fadingOutAudioRef.current !== session.outgoing) {
+      cancelCrossfade();
+      return;
+    }
+
+    const outStopped = isDeckStopped(session.outgoing);
+    const progress = session.durationMs > 0 ? (getCrossfadeNowMs() - session.startedAtMs) / session.durationMs : 1;
+    const { outgoingVolume, incomingVolume } = computeCrossfadeVolumes(outStopped ? 1 : progress, volumeRef.current);
+    session.outgoing.volume = outgoingVolume;
+    session.incoming.volume = incomingVolume;
+
+    if (progress >= 1 || outStopped) {
+      const incoming = session.incoming;
+      cancelCrossfade(true);
+      // Страховка для Android: если при остановке уходящей деки система кратко притормозила новую — дожимаем play.
+      if (incoming.paused && !incoming.ended && isPlayingMirrorRef.current) {
+        void incoming.play().catch(() => {});
+      }
+    }
   };
 
-  const playLoadedTrack = async (track: PulseTrack | null, retryCount = 0, preserveVolumeZero = false): Promise<void> => {
+  const triggerWebCrossfade = (nextIndex: number, remainingSec: number) => {
+    const outgoing = audioRef.current;
+    const incoming = outgoing === primaryAudioRef.current ? secondaryAudioRef.current : primaryAudioRef.current;
+    const nextTrack = playlistRef.current[nextIndex] ?? null;
+    if (!outgoing || !incoming || outgoing === incoming || !nextTrack) return;
+    if (crossfadeSessionRef.current) return;
+    if (!isTrackPlayable(nextTrack, userCountry)) return;
+
+    crossfadeTriggeredSessionRef.current = playbackSessionRef.current;
+    const capturedPlaybackSession = playbackSessionRef.current;
+    const token = ++crossfadeTokenRef.current;
+
+    const launchStagedDeck = (resolvedSource: string, isFromCache: boolean, blobUrl: string | null, trackId: number, trackSource: string) => {
+      if (
+        token !== crossfadeTokenRef.current ||
+        capturedPlaybackSession !== playbackSessionRef.current ||
+        audioRef.current !== outgoing ||
+        isDeckStopped(outgoing)
+      ) {
+        releaseObjectUrl(blobUrl);
+        return;
+      }
+      const outDur = Number.isFinite(outgoing.duration) ? outgoing.duration : 0;
+      const outPos = Number.isFinite(outgoing.currentTime) ? outgoing.currentTime : 0;
+      const liveRemaining = outDur > 0 ? Math.max(0, outDur - outPos) : remainingSec;
+      if (liveRemaining < 0.35) {
+        if (blobUrl && trackId > 0) {
+          if (preloadedNextRef.current?.isBlobUrl && preloadedNextRef.current.src !== blobUrl) {
+            releaseObjectUrl(preloadedNextRef.current.src);
+          }
+          preloadedNextRef.current = { trackId, src: blobUrl, isBlobUrl: true };
+        }
+        return;
+      }
+
+      crossfadeSessionRef.current = {
+        phase: 'staging',
+        token,
+        outgoing,
+        incoming,
+        nextIndex,
+        nextTrack,
+        trackId,
+        trackSource,
+        resolvedSource,
+        isFromCache,
+        blobUrl,
+        startedAtMs: getCrossfadeNowMs(),
+      };
+
+      const startVol = volumeRef.current > 0
+        ? Math.min(MIN_AUDIBLE_CROSSFADE_VOLUME, volumeRef.current)
+        : 0;
+      incoming.volume = startVol;
+      incoming.src = resolvedSource;
+      incoming.load();
+
+      if (crossfadeTimerRef.current !== null) {
+        window.clearInterval(crossfadeTimerRef.current);
+      }
+      crossfadeTimerRef.current = window.setInterval(() => {
+        stepCrossfadeRef.current?.();
+      }, 50);
+
+      void incoming.play().then(() => {
+        if (crossfadeSessionRef.current?.token === token) {
+          stepCrossfadeRef.current?.();
+        }
+      }).catch(() => {
+        // В фоне Android WebView / Chrome мог заблокировать play() на второй деке —
+        // тихо снимаем прогрев и отдаём переход штатному ended на активной деке.
+        if (crossfadeSessionRef.current?.token === token && crossfadeSessionRef.current.phase === 'staging') {
+          cancelCrossfadeRef.current?.(true, { keepPreloaded: true });
+        }
+      });
+    };
+
+    const trackId = songIdWith(getResolvedExternalIds(), nextTrack.sid);
+    const trackSource = normalizeTrackSource(nextTrack.src);
+    const preloadedNext = preloadedNextRef.current;
+    if (
+      preloadedNext &&
+      preloadedNext.trackId === trackId &&
+      trackId > 0 &&
+      (nextTrack.src !== 'offline-indexeddb' || preloadedNext.isBlobUrl)
+    ) {
+      preloadedNextRef.current = null;
+      const blobUrl = preloadedNext.isBlobUrl ? preloadedNext.src : null;
+      launchStagedDeck(preloadedNext.src, preloadedNext.isBlobUrl, blobUrl, trackId, trackSource);
+      return;
+    }
+
+    if (trackId > 0) {
+      void (async () => {
+        let resolved = trackSource;
+        let isFromCache = false;
+        let blobUrl: string | null = null;
+        try {
+          const { getCachedAudioObjectUrl } = await loadOfflineAudio();
+          const localBlobUrl = await getCachedAudioObjectUrl(trackId);
+          if (localBlobUrl) {
+            resolved = localBlobUrl;
+            isFromCache = true;
+            blobUrl = localBlobUrl;
+          }
+        } catch (e) {
+          console.error('Failed to resolve crossfade track cache', e);
+        }
+        if (!resolved) {
+          releaseObjectUrl(blobUrl);
+          return;
+        }
+        launchStagedDeck(resolved, isFromCache, blobUrl, trackId, trackSource);
+      })();
+      return;
+    }
+
+    if (trackSource) {
+      launchStagedDeck(trackSource, false, null, trackId, trackSource);
+    }
+  };
+
+  const playLoadedTrack = async (track: PulseTrack | null, retryCount = 0): Promise<void> => {
     // Осознанное локальное воспроизведение — забираем звук на это устройство ДО события play,
     // чтобы гейт в handlePlay не принял его за случайное возобновление на пульте.
     const request = ++sourceRequest.current;
-    if (!preserveVolumeZero) cancelCrossfade();
+    cancelCrossfade();
+    primeCrossfadeDeck();
     if (track) claimActiveDevice();
     const audio = audioRef.current;
     if (!audio || !track) {
@@ -2174,6 +2444,7 @@ export function PulsePlayerEngine({ publish }: {
     if (audio.paused) {
       // Слушатель вернулся к прослушиванию — снимаем свою паузу и дальше идём за хостом.
       followerPausedRef.current = false;
+      primeCrossfadeDeck();
       resumeCurrentTrack(true);
     } else {
       cancelCrossfade();
@@ -2254,7 +2525,16 @@ export function PulsePlayerEngine({ publish }: {
   });
   useEffect(() => {
     triggerWebCrossfadeRef.current = triggerWebCrossfade;
+    stepCrossfadeRef.current = stepCrossfade;
+    cancelCrossfadeRef.current = cancelCrossfade;
+    primeCrossfadeDeckRef.current = primeCrossfadeDeck;
   });
+
+  useEffect(() => {
+    if (crossfadeSeconds > 0 && isPlaying && !nativeAudioReady) {
+      primeCrossfadeDeckRef.current?.();
+    }
+  }, [crossfadeSeconds, isPlaying, nativeAudioReady]);
 
   const toggleRepeatMode = useCallback(() => {
     const currentMode = repeatModeRef.current;
@@ -2400,7 +2680,7 @@ export function PulsePlayerEngine({ publish }: {
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || crossfadeActiveRef.current) return;
 
     audio.volume = clamp(volume, 0, 1);
   }, [nativeAudioReady, volume]);
@@ -2618,12 +2898,18 @@ export function PulsePlayerEngine({ publish }: {
       if (!isPlayingMirrorRef.current) handlePlay();
     };
     const handlePlaying = (event?: Event) => {
+      if (crossfadeSessionRef.current && event?.currentTarget === crossfadeSessionRef.current.incoming) {
+        stepCrossfadeRef.current?.();
+      }
       if (!isActiveDeckEvent(event)) return;
       setLoading(false);
       reconcilePlaying();
     };
 
     const handleCanPlay = (event?: Event) => {
+      if (crossfadeSessionRef.current && event?.currentTarget === crossfadeSessionRef.current.incoming) {
+        stepCrossfadeRef.current?.();
+      }
       if (!isActiveDeckEvent(event)) return;
       setStatusAudio('Ready');
       setLoading(false);
@@ -2676,6 +2962,7 @@ export function PulsePlayerEngine({ publish }: {
       const audio = audioRef.current;
       if (!audio) return;
       if (!nativeAudioReady && !audio.paused) return;
+      cancelCrossfadeRef.current?.();
       setLoading(false);
       isPlayingMirrorRef.current = false;
       setIsPlaying(false);
@@ -2695,6 +2982,16 @@ export function PulsePlayerEngine({ publish }: {
     };
 
     const handleEnded = (event?: Event) => {
+      const cfSession = crossfadeSessionRef.current;
+      if (cfSession && event?.currentTarget === cfSession.outgoing) {
+        if (cfSession.phase === 'fading') {
+          stepCrossfadeRef.current?.();
+          return;
+        }
+        // В фоне вторая дека так и не заиграла до конца трека — отменяем кроссфейд,
+        // сохраняем предрезолвленный источник и запускаем следующий трек на этой же деке.
+        cancelCrossfadeRef.current?.(true, { keepPreloaded: true });
+      }
       if (!isActiveDeckEvent(event)) return;
       const audio = audioRef.current;
       if (!audio) return;
@@ -2739,6 +3036,10 @@ export function PulsePlayerEngine({ publish }: {
     };
 
     const handleTimeUpdate = (event?: Event) => {
+      const cfSession = crossfadeSessionRef.current;
+      if (cfSession && (event?.currentTarget === cfSession.outgoing || event?.currentTarget === cfSession.incoming)) {
+        stepCrossfadeRef.current?.();
+      }
       if (!isActiveDeckEvent(event)) return;
       const audio = audioRef.current;
       if (!audio) return;
@@ -2755,6 +3056,11 @@ export function PulsePlayerEngine({ publish }: {
     };
 
     const handleError = (event?: Event) => {
+      const cfSession = crossfadeSessionRef.current;
+      if (cfSession?.phase === 'staging' && event?.currentTarget === cfSession.incoming) {
+        cancelCrossfadeRef.current?.(true, { keepPreloaded: true });
+        return;
+      }
       if (!isActiveDeckEvent(event)) return;
       setIsPlaying(false);
       setStatusAudio('Ready');
@@ -2888,9 +3194,13 @@ export function PulsePlayerEngine({ publish }: {
       }
       // После блокировки сокет мог выжить, а события очереди — нет.
       if (IS_NATIVE_APP && isRemotePlayback()) announceDevice(true);
+      if (crossfadeSessionRef.current) stepCrossfadeRef.current?.();
       syncVisualProgress();
       const activeAudio = audioRef.current;
-      if (!nativeAudioReady && activeAudio && !activeAudio.paused && !activeAudio.ended) startProgressLoop();
+      if (!nativeAudioReady && activeAudio && !activeAudio.paused && !activeAudio.ended) {
+        primeCrossfadeDeckRef.current?.();
+        startProgressLoop();
+      }
     };
     document.addEventListener('visibilitychange', handleVisibility);
     decks.forEach((deck) => {
@@ -4076,6 +4386,9 @@ export function PulsePlayerEngine({ publish }: {
               }
               cancelCrossfade();
               if (!audioRef.current) return;
+              if (Number.isFinite(audioRef.current.duration) && audioRef.current.duration - nextTime > crossfadeSecondsRef.current + 1) {
+                crossfadeTriggeredSessionRef.current = null;
+              }
               audioRef.current.currentTime = nextTime;
               setCurrentTime(nextTime);
               setSeekValue(nextTime);
