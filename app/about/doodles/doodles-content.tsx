@@ -46,9 +46,11 @@ function DoodleCard({
     };
   }, [item.bundle, item.days, item.id, lang, snow]);
 
+  const dateText = item.date[locale];
+
   return (
-    <article className="flex flex-col gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900 p-3">
-      <div className="flex w-full items-center justify-center overflow-hidden rounded-3xl bg-zinc-950 p-3">
+    <article className="flex flex-col overflow-hidden rounded-3xl border border-zinc-600/30 bg-zinc-900">
+      <div className="flex w-full items-center justify-center overflow-hidden rounded-3xl bg-zinc-950">
         <canvas
           ref={canvasRef}
           width={720}
@@ -57,12 +59,12 @@ function DoodleCard({
           className="block aspect-[720/267] w-full"
         />
       </div>
-      <div className="flex flex-col px-1">
+      <div className="mt-3 mb-3 flex flex-col px-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-base font-semibold text-white">{item.title[locale]}</h2>
-          <span className="shrink-0 text-xs text-zinc-400">{item.date[locale]}</span>
+          <h2 className="text-lg font-bold text-white">{item.title[locale]}</h2>
+          {dateText ? <span className="shrink-0 text-xs text-zinc-400">{dateText}</span> : null}
         </div>
-        <p className="text-sm text-zinc-400">{item.description[locale]}</p>
+        <p className="text-sm text-zinc-300">{item.description[locale]}</p>
       </div>
     </article>
   );

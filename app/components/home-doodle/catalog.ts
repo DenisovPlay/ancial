@@ -20,8 +20,8 @@ export const DOODLE_CATALOG: DoodleCatalogItem[] = [
     id: 'userBirthday',
     bundle: 'winter',
     season: 'winter',
-    date: { ru: 'Ваш день рождения', en: 'Your birthday', be: 'Ваш дзень нараджэння' },
-    title: { ru: 'Личный день рождения', en: 'Personal birthday', be: 'Асабісты дзень нараджэння' },
+    date: { ru: '', en: '', be: '' },
+    title: { ru: 'Ваш день рождения', en: 'Your birthday', be: 'Ваш дзень нараджэння' },
     description: {
       ru: 'Шарики, конфетти и праздничный колпак — показывается на главной только имениннику.',
       en: 'Balloons, confetti, and a party hat — shown on the home page only to the birthday person.',

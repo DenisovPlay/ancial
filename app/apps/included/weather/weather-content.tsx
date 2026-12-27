@@ -577,7 +577,7 @@ export default function WeatherContent({ initialCity = '' }: WeatherContentProps
                         skeleton={false}
                         unoptimized
                         draggable={false}
-                        className="pointer-events-none relative z-10 -mb-6 mr-3 h-36 w-36 shrink-0 select-none object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.45)] sm:h-48 sm:w-48 md:h-56 md:w-56"
+                        className="pointer-events-none relative z-10 -mb-8 mr-6 h-36 w-36 shrink-0 select-none object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.45)] sm:-mb-9 sm:h-48 sm:w-48 md:h-56 md:w-56"
                       />
                     ) : null}
                   </div>

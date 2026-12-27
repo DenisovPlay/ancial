@@ -398,6 +398,17 @@ const DICE_FACES: Array<{ num: number; transform: string }> = [
   { num: 5, transform: 'rotateX(-90deg) translateZ(26px)' },
 ];
 
+const DICE_INNER_CORE = [
+  'rotateY(0deg) translateZ(25px)',
+  'rotateY(180deg) translateZ(25px)',
+  'rotateY(90deg) translateZ(25px)',
+  'rotateY(-90deg) translateZ(25px)',
+  'rotateX(90deg) translateZ(25px)',
+  'rotateX(-90deg) translateZ(25px)',
+];
+
+const COIN_EDGE_SLICES = [-2, -1, 0, 1, 2];
+
 function Dice3D({
   rotX,
   rotY,
@@ -417,12 +428,12 @@ function Dice3D({
       onClick={onClick}
       aria-label="Dice"
       className="relative flex h-16 w-16 shrink-0 cursor-pointer flex-col items-center justify-center focus:outline-hidden"
-      style={{ perspective: '240px' }}
+      style={{ perspective: '280px' }}
     >
       <m.div
         key={rollKey}
-        initial={animate && rollKey > 0 ? { y: 0, scale: 1 } : false}
-        animate={animate && rollKey > 0 ? { y: [0, -18, 0], scale: [1, 1.12, 1] } : { y: 0, scale: 1 }}
+        initial={animate && rollKey > 0 ? { y: 0, scale: 1, rotateZ: 0 } : false}
+        animate={animate && rollKey > 0 ? { y: [0, -20, 0], scale: [1, 1.1, 1], rotateZ: [0, 14, -6, 0] } : { y: 0, scale: 1, rotateZ: 0 }}
         transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
         className="relative h-[52px] w-[52px]"
         style={{ transformStyle: 'preserve-3d' }}
@@ -433,11 +444,25 @@ function Dice3D({
           className="relative h-full w-full"
           style={{ transformStyle: 'preserve-3d' }}
         >
+          {/* Непрозрачное внутреннее ядро без скруглений — полностью исключает просветы на рёбрах */}
+          {DICE_INNER_CORE.map((transform, idx) => (
+            <div
+              key={`core-${idx}`}
+              aria-hidden="true"
+              className="absolute inset-0 bg-zinc-300"
+              style={{ transform }}
+            />
+          ))}
           {DICE_FACES.map(({ num, transform }) => (
             <div
               key={num}
-              className="absolute inset-0 border border-zinc-300 bg-zinc-100 shadow-[inset_0_0_8px_rgba(0,0,0,0.16)]"
-              style={{ transform, backfaceVisibility: 'hidden', borderRadius: 10 }}
+              className="absolute inset-0 bg-zinc-100"
+              style={{
+                transform,
+                backfaceVisibility: 'hidden',
+                borderRadius: 6,
+                boxShadow: 'inset 0 0 0 1px rgba(161,161,170,0.65), inset 0 2px 6px rgba(255,255,255,0.8), inset 0 -3px 6px rgba(0,0,0,0.14)',
+              }}
             >
               <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
                 {DICE_PIPS[num].map(([cx, cy], idx) => (
@@ -445,7 +470,7 @@ function Dice3D({
                     key={idx}
                     cx={cx}
                     cy={cy}
-                    r={num === 1 ? 12 : 9.5}
+                    r={num === 1 ? 11.5 : 9}
                     fill={num === 1 ? '#dc2626' : '#18181b'}
                   />
                 ))}
@@ -458,7 +483,7 @@ function Dice3D({
         key={`shadow-${rollKey}`}
         aria-hidden="true"
         initial={false}
-        animate={animate && rollKey > 0 ? { scaleX: [1, 0.55, 1], opacity: [0.45, 0.18, 0.45] } : { scaleX: 1, opacity: 0.45 }}
+        animate={animate && rollKey > 0 ? { scaleX: [1, 0.52, 1], opacity: [0.45, 0.16, 0.45] } : { scaleX: 1, opacity: 0.45 }}
         transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
         className="mt-1 h-1.5 w-10 rounded-full bg-black blur-[2px]"
       />
@@ -483,12 +508,12 @@ function Coin3D({
       onClick={onClick}
       aria-label="Coin"
       className="relative flex h-16 w-16 shrink-0 cursor-pointer flex-col items-center justify-center focus:outline-hidden"
-      style={{ perspective: '260px' }}
+      style={{ perspective: '280px' }}
     >
       <m.div
         key={rollKey}
-        initial={animate && rollKey > 0 ? { y: 0, scale: 1 } : false}
-        animate={animate && rollKey > 0 ? { y: [0, -24, 0], scale: [1, 1.15, 1] } : { y: 0, scale: 1 }}
+        initial={animate && rollKey > 0 ? { y: 0, scale: 1, rotateY: 0 } : false}
+        animate={animate && rollKey > 0 ? { y: [0, -24, 0], scale: [1, 1.14, 1], rotateY: [0, 18, -10, 0] } : { y: 0, scale: 1, rotateY: 0 }}
         transition={{ duration: 0.82, ease: [0.22, 1, 0.36, 1] }}
         className="relative h-[54px] w-[54px]"
         style={{ transformStyle: 'preserve-3d' }}
@@ -499,23 +524,42 @@ function Coin3D({
           className="relative h-full w-full"
           style={{ transformStyle: 'preserve-3d' }}
         >
+          {/* Реальная металлическая толщина гурта монеты */}
+          {COIN_EDGE_SLICES.map((z) => (
+            <div
+              key={z}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-amber-700"
+              style={{ transform: `translateZ(${z}px)` }}
+            />
+          ))}
           {/* Орёл */}
           <div
-            className="absolute inset-0 flex items-center justify-center rounded-full border-2 border-amber-300 bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 shadow-[inset_0_2px_6px_rgba(255,255,255,0.55),inset_0_-3px_6px_rgba(120,53,15,0.45)]"
-            style={{ backfaceVisibility: 'hidden', transform: 'translateZ(1px)' }}
+            className="absolute inset-0 flex items-center justify-center rounded-full border-2 border-amber-200/90"
+            style={{
+              backfaceVisibility: 'hidden',
+              transform: 'translateZ(2.5px)',
+              background: 'radial-gradient(circle at 30% 25%, #fef08a 0%, #f59e0b 52%, #b45309 100%)',
+              boxShadow: 'inset 0 2px 5px rgba(255,255,255,0.65), inset 0 -3px 6px rgba(120,53,15,0.55)',
+            }}
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-700/35">
-              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-amber-950" aria-hidden="true">
-                <path d="M12 2.5 14.9 8.4l6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5z" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-900/30">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-amber-950/90 drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]" aria-hidden="true">
+                <path d="M4 17h16l-1.4-8.5-4.1 3.4L12 6l-2.5 5.9-4.1-3.4L4 17zm1 2.2h14v1.3H5v-1.3z" />
               </svg>
             </span>
           </div>
           {/* Решка */}
           <div
-            className="absolute inset-0 flex items-center justify-center rounded-full border-2 border-zinc-300 bg-gradient-to-br from-zinc-200 via-zinc-300 to-zinc-500 shadow-[inset_0_2px_6px_rgba(255,255,255,0.65),inset_0_-3px_6px_rgba(24,24,27,0.45)]"
-            style={{ backfaceVisibility: 'hidden', transform: 'rotateX(180deg) translateZ(1px)' }}
+            className="absolute inset-0 flex items-center justify-center rounded-full border-2 border-amber-200/80"
+            style={{
+              backfaceVisibility: 'hidden',
+              transform: 'rotateX(180deg) translateZ(2.5px)',
+              background: 'radial-gradient(circle at 30% 25%, #fde68a 0%, #d97706 55%, #92400e 100%)',
+              boxShadow: 'inset 0 2px 5px rgba(255,255,255,0.55), inset 0 -3px 6px rgba(120,53,15,0.6)',
+            }}
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-700/35 text-lg font-black text-zinc-900">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-950/30 text-xl font-black text-amber-950/90 [text-shadow:0_1px_0_rgba(255,255,255,0.4)]">
               1
             </span>
           </div>
@@ -525,7 +569,7 @@ function Coin3D({
         key={`shadow-${rollKey}`}
         aria-hidden="true"
         initial={false}
-        animate={animate && rollKey > 0 ? { scaleX: [1, 0.45, 1], opacity: [0.45, 0.14, 0.45] } : { scaleX: 1, opacity: 0.45 }}
+        animate={animate && rollKey > 0 ? { scaleX: [1, 0.42, 1], opacity: [0.45, 0.14, 0.45] } : { scaleX: 1, opacity: 0.45 }}
         transition={{ duration: 0.82, ease: [0.22, 1, 0.36, 1] }}
         className="mt-1 h-1.5 w-10 rounded-full bg-black blur-[2px]"
       />
