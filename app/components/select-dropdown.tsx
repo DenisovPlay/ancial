@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence } from 'framer-motion';
 
@@ -32,7 +32,10 @@ export default function SelectDropdown({
   compact = false,
   disabled = false,
   fit = false,
+  iconTrigger,
   id,
+  menuAlign,
+  menuMinWidth,
   tiny = false,
   narrowMenu = false,
   label,
@@ -54,7 +57,13 @@ export default function SelectDropdown({
   disabled?: boolean;
   /** Ширина по самому длинному варианту (не прыгает при смене значения). Вместе с compact. */
   fit?: boolean;
+  /** Круглая кнопка-иконка вместо текстовой пилюли (например, сортировка рядом с поиском). */
+  iconTrigger?: ReactNode;
   id?: string;
+  /** Выравнивание выпадающего меню относительно триггера. */
+  menuAlign?: 'start' | 'end';
+  /** Минимальная ширина выпадающего меню в пикселях. */
+  menuMinWidth?: number;
   /** Совсем маленькое поле-пилюля (h-7, мелкий шрифт) — для строк инструментов, например в редакторе поста. */
   tiny?: boolean;
   /** Узкие строки в выпадающем списке (как в редакторе поста) при обычной высоте триггера. */
@@ -99,8 +108,9 @@ export default function SelectDropdown({
 
   const estimatedRoom = Math.min(320, items.length * (tiny || narrowMenu ? 32 : 44) + 16);
   const place = useFloatingPlace(triggerRef, open, {
+    align: menuAlign ?? (iconTrigger ? 'end' : undefined),
     getPanel: () => panelRef.current?.parentElement ?? null,
-    minWidth: tiny ? 176 : undefined,
+    minWidth: menuMinWidth ?? (iconTrigger ? 196 : (tiny ? 176 : undefined)),
     room: estimatedRoom,
   });
   const needsScroll = useNeedsScroll(listRef, [open, Boolean(place), query, options.length]);
@@ -193,7 +203,7 @@ export default function SelectDropdown({
   };
 
   return (
-    <div ref={rootRef} className={cn('relative z-10 flex flex-col', compact ? (fit ? 'w-auto shrink-0' : 'w-32 shrink-0') : 'w-full', className)}>
+    <div ref={rootRef} className={cn('relative z-10 flex flex-col', iconTrigger ? 'w-auto shrink-0' : compact ? (fit ? 'w-auto shrink-0' : 'w-32 shrink-0') : 'w-full', className)}>
       {label ? <label htmlFor={id} className="relative z-20 pl-4 text-zinc-400">{label}</label> : null}
       <div
         ref={triggerRef}
@@ -209,46 +219,55 @@ export default function SelectDropdown({
         onClick={() => (open ? close() : openList())}
         onKeyDown={onKeyDown}
         className={cn(
-          'relative z-10 flex w-full cursor-pointer items-center gap-3 rounded-full border border-zinc-600/30 bg-zinc-800/90 outline-none duration-300 active:scale-95',
-          tiny ? 'h-7 gap-1 bg-zinc-900 pl-2.5 pr-1.5 text-xs shadow hover:bg-zinc-700 lg:text-sm' : compact ? 'h-10 pl-3.5 pr-2.5' : '-mt-3 h-12 px-4',
+          'relative z-10 flex cursor-pointer items-center rounded-full border border-zinc-600/30 outline-none duration-300 active:scale-95',
+          iconTrigger
+            ? 'h-12 w-12 shrink-0 justify-center'
+            : cn(
+              'w-full gap-3 bg-zinc-800/90',
+              tiny ? 'h-7 gap-1 bg-zinc-900 pl-2.5 pr-1.5 text-xs shadow hover:bg-zinc-700 lg:text-sm' : compact ? 'h-10 pl-3.5 pr-2.5' : '-mt-3 h-12 px-4',
+            ),
           disabled && 'cursor-not-allowed opacity-50',
           triggerClassName,
         )}
       >
-        {open && withSearch ? (
-          <input
-            ref={inputRef}
-            value={query}
-            autoComplete="off"
-            placeholder={current?.label || placeholder}
-            onClick={(event) => event.stopPropagation()}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setActive(event.target.value ? 0 : -1);
-            }}
-            onKeyDown={onKeyDown}
-            className="w-full flex-grow bg-transparent text-white placeholder-zinc-500 focus:border-0 focus:outline-0 focus:ring-0"
-          />
-        ) : fit ? (
-          <span className={cn('grid flex-grow', current ? 'text-white' : 'text-zinc-500')}>
-            {Array.from(new Set([...options.map((o) => o.label), placeholder || ''])).map((text) => (
-              <span
-                key={text}
-                aria-hidden={text !== (current?.label || placeholder || '')}
-                className={cn('col-start-1 row-start-1 whitespace-nowrap', text !== (current?.label || placeholder || '') && 'invisible')}
-              >
-                {text}
+        {iconTrigger ? iconTrigger : (
+          <>
+            {open && withSearch ? (
+              <input
+                ref={inputRef}
+                value={query}
+                autoComplete="off"
+                placeholder={current?.label || placeholder}
+                onClick={(event) => event.stopPropagation()}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setActive(event.target.value ? 0 : -1);
+                }}
+                onKeyDown={onKeyDown}
+                className="w-full flex-grow bg-transparent text-white placeholder-zinc-500 focus:border-0 focus:outline-0 focus:ring-0"
+              />
+            ) : fit ? (
+              <span className={cn('grid flex-grow', current ? 'text-white' : 'text-zinc-500')}>
+                {Array.from(new Set([...options.map((o) => o.label), placeholder || ''])).map((text) => (
+                  <span
+                    key={text}
+                    aria-hidden={text !== (current?.label || placeholder || '')}
+                    className={cn('col-start-1 row-start-1 whitespace-nowrap', text !== (current?.label || placeholder || '') && 'invisible')}
+                  >
+                    {text}
+                  </span>
+                ))}
               </span>
-            ))}
-          </span>
-        ) : (
-          <span className={cn('flex min-w-0 flex-grow items-center gap-2 truncate', current ? 'text-white' : 'text-zinc-500')}>
-            {current?.icon ? <Icon name={current.icon} className="h-5 w-5 shrink-0 fill-white" /> : null}
-            {current?.prefix ? <span className="shrink-0 leading-none">{current.prefix}</span> : null}
-            <span className="truncate">{current?.label || placeholder}</span>
-          </span>
+            ) : (
+              <span className={cn('flex min-w-0 flex-grow items-center gap-2 truncate', current ? 'text-white' : 'text-zinc-500')}>
+                {current?.icon ? <Icon name={current.icon} className="h-5 w-5 shrink-0 fill-white" /> : null}
+                {current?.prefix ? <span className="shrink-0 leading-none">{current.prefix}</span> : null}
+                <span className="truncate">{current?.label || placeholder}</span>
+              </span>
+            )}
+            <Icon name="IC-chevron-down" className={cn('shrink-0 fill-zinc-400 duration-300', tiny ? 'h-4 w-4' : 'h-5 w-5', open && 'rotate-180')} />
+          </>
         )}
-        <Icon name="IC-chevron-down" className={cn('shrink-0 fill-zinc-400 duration-300', tiny ? 'h-4 w-4' : 'h-5 w-5', open && 'rotate-180')} />
       </div>
 
       {typeof document !== 'undefined' ? createPortal(

@@ -6,6 +6,7 @@ import Link from "@/app/components/app-link";
 
 import { Dropdown, DropdownItem } from '../../../components/navigation';
 import ReportModal from '../../../components/report-modal';
+import SelectDropdown from '../../../components/select-dropdown';
 import ZippyEmptyState from '../../../components/zippy-empty-state';
 import { useAuth } from '../../../context/AuthContext';
 import { usePulsePlayer } from '../../../context/PulsePlayerContext';
@@ -16,6 +17,7 @@ import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { apiUrl } from '../../../lib/api-url';
 import { cache } from '../../../lib/cache';
 import { buildPulseTrackReportReasons } from '../../../lib/report-reasons';
+import { matchesSmartSearch, prepareSearchTarget, prepareSmartSearchQuery } from '../../../lib/text-search';
 import { useListWindow } from '../../../lib/use-list-window';
 import { useUserCountry } from '../../../lib/user-geo';
 import { buildStoreZipBlob, deduplicateZipFilename, sanitizeZipFilename, type ZipStoreEntry } from '../../../lib/zip-store';
@@ -745,31 +747,47 @@ function PulsePlaylistContentInner({ playlistId }: { playlistId: string }) {
     }
   }, [downloadableTracks, lang, playlistTitle, showPulseNote, transferState]);
 
-  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const isFavoritesPlaylist = playlistType === 3;
+  const searchTargetsByTrack = useMemo(() => {
+    const map = new Map<PulseTrack, ReturnType<typeof prepareSearchTarget>>();
+    if (!isFavoritesPlaylist) return map;
+    for (const track of listTracks) {
+      map.set(
+        track,
+        prepareSearchTarget(`${decodeHtmlEntities(track.title)} ${decodeHtmlEntities(track.artist)}`),
+      );
+    }
+    return map;
+  }, [isFavoritesPlaylist, listTracks]);
+
+  const normalizedSearch = isFavoritesPlaylist ? searchQuery.trim().toLowerCase() : '';
+  const activeSort: PlaylistSortOption = isFavoritesPlaylist ? sortBy : 'default';
   const filteredTracks = useMemo(() => {
-    const matched = normalizedSearch
+    if (!isFavoritesPlaylist) return listTracks;
+
+    const tokenGroups = prepareSmartSearchQuery(searchQuery);
+    const matched = tokenGroups.length
       ? listTracks.filter((track) => {
-        const title = decodeHtmlEntities(track.title).toLowerCase();
-        const artist = decodeHtmlEntities(track.artist).toLowerCase();
-        return title.includes(normalizedSearch) || artist.includes(normalizedSearch);
+        const target = searchTargetsByTrack.get(track);
+        return target ? matchesSmartSearch(target, tokenGroups) : false;
       })
       : listTracks;
 
-    if (sortBy === 'default') return matched;
+    if (activeSort === 'default') return matched;
 
     const sorted = [...matched];
-    if (sortBy === 'popular') {
+    if (activeSort === 'popular') {
       sorted.sort((a, b) => toNumber(b.listens) - toNumber(a.listens));
-    } else if (sortBy === 'title') {
+    } else if (activeSort === 'title') {
       sorted.sort((a, b) => decodeHtmlEntities(a.title).localeCompare(decodeHtmlEntities(b.title), undefined, { sensitivity: 'base' }));
-    } else if (sortBy === 'artist') {
+    } else if (activeSort === 'artist') {
       sorted.sort((a, b) => {
         const cmp = decodeHtmlEntities(a.artist).localeCompare(decodeHtmlEntities(b.artist), undefined, { sensitivity: 'base' });
         return cmp !== 0 ? cmp : decodeHtmlEntities(a.title).localeCompare(decodeHtmlEntities(b.title), undefined, { sensitivity: 'base' });
       });
     }
     return sorted;
-  }, [listTracks, normalizedSearch, sortBy]);
+  }, [activeSort, isFavoritesPlaylist, listTracks, searchQuery, searchTargetsByTrack]);
 
   // Длинный плейлист (Избранное на сотни треков) рендерим окном: дальние строки не держат разметку и обложки.
   const {
@@ -778,7 +796,7 @@ function PulsePlaylistContentInner({ playlistId }: { playlistId: string }) {
     spacerAfter: tracksSpacerAfter,
     spacerBefore: tracksSpacerBefore,
     start: tracksWindowStart,
-  } = useListWindow(filteredTracks.length, `${playlistId}:${sortBy}:${normalizedSearch}`);
+  } = useListWindow(filteredTracks.length, `${playlistId}:${activeSort}:${normalizedSearch}`);
   const visibleTracks = useMemo(
     () => filteredTracks.slice(tracksWindowStart, tracksWindowEnd),
     [filteredTracks, tracksWindowEnd, tracksWindowStart],
@@ -1045,7 +1063,7 @@ function PulsePlaylistContentInner({ playlistId }: { playlistId: string }) {
               <ErrorState title={error} onRetry={() => setTracksReloadToken((token) => token + 1)} />
             ) : null}
 
-            {!isLoading && !error && listTracks.length > 1 ? (
+            {!isLoading && !error && isFavoritesPlaylist && listTracks.length > 1 ? (
               <div className="flex w-full items-center gap-3">
                 <form
                   onSubmit={(event) => event.preventDefault()}
@@ -1074,20 +1092,20 @@ function PulsePlaylistContentInner({ playlistId }: { playlistId: string }) {
                   )}
                 </form>
 
-                <Dropdown
-                  align="end"
-                  menuClassName="min-w-[14rem]"
-                  portal
-                  position="bottom"
-                  triggerAriaLabel={lang?.pulse_sort || 'Сортировка'}
+                <SelectDropdown
+                  narrowMenu
+                  allowEmpty={false}
+                  searchable={false}
+                  ariaLabel={lang?.pulse_sort || 'Сортировка'}
+                  menuAlign="end"
+                  menuMinWidth={196}
                   triggerClassName={cn(
-                    'glass-panel [--glass-sat:2] relative shrink-0 h-12 w-12 border border-zinc-600/30 rounded-full',
+                    'glass-panel [--glass-sat:2] transition-[var(--glass-filter-transition,backdrop-filter),background-color,border-color,scale,transform] ease-[ease]',
                     sortBy !== 'default'
                       ? '[--glass-tint:var(--color-purple-600)] [--glass-alpha:0.4] border-purple-500/60 hover:[--glass-tint:var(--color-purple-500)] hover:[--glass-alpha:0.6]'
                       : '[--glass-alpha:0.2] hover:[--glass-tint:var(--color-zinc-700)] hover:[--glass-alpha:1]',
                   )}
-                  triggerIcon="IC-filter"
-                  triggerNode={
+                  iconTrigger={
                     <>
                       <Icon name="IC-filter" className="inline h-7 w-7 fill-white" />
                       {sortBy !== 'default' ? (
@@ -1095,26 +1113,15 @@ function PulsePlaylistContentInner({ playlistId }: { playlistId: string }) {
                       ) : null}
                     </>
                   }
-                  triggerSize="sm"
-                >
-                  {(
-                    [
-                      { id: 'default', label: lang?.pulse_sort_default || 'По умолчанию' },
-                      { id: 'popular', label: lang?.pulse_sort_popular || 'По популярности' },
-                      { id: 'title', label: lang?.pulse_sort_title || 'По названию' },
-                      { id: 'artist', label: lang?.pulse_sort_artist || 'По исполнителю' },
-                    ] as const
-                  ).map((option) => (
-                    <DropdownItem
-                      key={option.id}
-                      active={sortBy === option.id}
-                      icon={sortBy === option.id ? 'IC-check' : undefined}
-                      onClick={() => setSortBy(option.id)}
-                    >
-                      {option.label}
-                    </DropdownItem>
-                  ))}
-                </Dropdown>
+                  options={[
+                    { value: 'default', label: lang?.pulse_sort_default || 'По умолчанию' },
+                    { value: 'popular', label: lang?.pulse_sort_popular || 'По популярности' },
+                    { value: 'title', label: lang?.pulse_sort_title || 'По названию' },
+                    { value: 'artist', label: lang?.pulse_sort_artist || 'По исполнителю' },
+                  ]}
+                  value={sortBy}
+                  onChange={(next) => setSortBy(next as PlaylistSortOption)}
+                />
               </div>
             ) : null}
 
