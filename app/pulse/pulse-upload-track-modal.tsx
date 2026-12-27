@@ -11,6 +11,7 @@ import {
   getPulseTrackUploadPayload,
   getPulseUploadDropzoneVisible,
 } from './playlist/playlist-model';
+import { PULSE_MAX_AUDIO_BYTES } from './pulse-constants';
 import { PULSE_COVER_IMAGE_SIZES, PulseCoverImage } from './pulse-image';
 import { PulseModal, PulseModalField, PulseModalSelectField } from './pulse-modal';
 import {
@@ -324,6 +325,12 @@ export default function PulseUploadTrackModal({
     const file = event.target.files?.[0];
     if (!file) return;
 
+    if (file.size > PULSE_MAX_AUDIO_BYTES) {
+      event.target.value = '';
+      showNote(lang?.file_too_large || 'Файл слишком большой', 'error', 5);
+      return;
+    }
+
     clearSuccessTimer();
     setShowSaveSuccess(false);
     setIsAudioUploading(true);
@@ -366,9 +373,9 @@ export default function PulseUploadTrackModal({
 
       setStatusText(lang?.savingtofavorites || 'Сохраняем в избранное...');
       await saveTrack(nextTrackId, nextName, nextArtist, nextCoverUrl, trackLang, explicit);
-    } catch {
+    } catch (error) {
       setStatusText('');
-      showNote(lang?.audiouploaderror || 'Ошибка загрузки аудио', 'error', 5);
+      showNote(getApiMessage(error instanceof Error ? error.message : null, lang, lang?.audiouploaderror || 'Ошибка загрузки аудио'), 'error', 5);
     } finally {
       setIsAudioUploading(false);
     }
@@ -476,7 +483,7 @@ export default function PulseUploadTrackModal({
             type="file"
           />
           <Icon name="IC-download" className="inline h-8 w-8 fill-zinc-400" />
-          <span className="text-sm text-zinc-400">{lang?.uploadtrackdesc || 'Выберите .mp3 файл (до 10 МБ)'}</span>
+          <span className="text-sm text-zinc-400">{lang?.uploadtrackdesc || 'Выберите .mp3 файл (до 25 МБ)'}</span>
         </label>
       ) : null}
 

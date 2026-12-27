@@ -15,7 +15,7 @@ export default function GuidesPage() {
             <div className="px-3 pt-3 lg:px-0 w-full max-w-4xl">
                 <div className="border border-zinc-600/30 p-3 bg-blue-500/25 text-blue-500 shadow rounded-3xl flex items-center w-full gap-3">
                     <Icon name="IC-warning" className="w-8 h-8 fill-blue-500" />
-                    <span className="text-sm lg:text-base w-full">Ограничение - <b>10МБ</b> на трек, до 10-ти треков в альбоме.</span>
+                    <span className="text-sm lg:text-base w-full">Ограничение - <b>25МБ</b> на трек, до 20-ти треков в альбоме.</span>
                 </div>
             </div>
             

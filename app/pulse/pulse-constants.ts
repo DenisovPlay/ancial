@@ -1,3 +1,7 @@
+/** Максимальный размер аудиофайла для загрузки в Pulse (синхронизировать с php-v2-api/.../modules/pulse/config.php). */
+export const PULSE_MAX_AUDIO_MB = 25;
+export const PULSE_MAX_AUDIO_BYTES = PULSE_MAX_AUDIO_MB * 1024 * 1024;
+
 /**
  * Жанры Pulse. Слаги внешних сервисов (rusrap, rusestrada, foreignrap, edmgenre…) и старые написания
  * приводятся к этим названиям на сервере: php-v2-api/.../modules/pulse/genre.php — менять списки только вместе.

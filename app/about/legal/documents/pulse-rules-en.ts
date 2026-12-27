@@ -30,7 +30,7 @@ export const PULSE_RULES_EN: LegalDoc = {
       id: 'upload',
       title: '2. Technical requirements and metadata',
       blocks: [
-        '2.1. Supported format: MP3 up to 10 MB per track, bitrate up to 320 kbps; up to 10 tracks per album. Corrupted or misleading files are rejected.',
+        '2.1. Supported format: MP3 up to 25 MB per track, bitrate up to 320 kbps; up to 20 tracks per album. Corrupted or misleading files are rejected.',
         '2.2. Track title, artist names, genre, cover art and age marking must be accurate. Tracks with explicit lyrics or adult themes (18+) must carry the "E" explicit mark.',
       ],
     },

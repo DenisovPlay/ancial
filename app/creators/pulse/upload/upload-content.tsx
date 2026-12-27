@@ -7,7 +7,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
 import { useCoverUpload } from '../use-cover-upload';
-import { PULSE_GENRES, PULSE_MOODS, PULSE_TRACK_LANGUAGES } from '../../../pulse/pulse-constants';
+import { PULSE_GENRES, PULSE_MAX_AUDIO_BYTES, PULSE_MOODS, PULSE_TRACK_LANGUAGES } from '../../../pulse/pulse-constants';
 import { PulseArtistLinkPicker } from '../pulse-artist-link-picker';
 import AppImage from '../../../components/app-image';
 import Icon from '../../../components/svg-icon';
@@ -184,6 +184,12 @@ export default function UploadContent() {
     if (!e.target.files || e.target.files.length === 0) return;
     const file = e.target.files[0];
 
+    if (file.size > PULSE_MAX_AUDIO_BYTES) {
+      e.target.value = '';
+      showNote({ content: lang?.file_too_large || 'Файл слишком большой', type: 'error', time: 5 });
+      return;
+    }
+
     setSingleAudioFile(file);
     const audioUrl = previews.create(file);
     setSingleAudioUrl(audioUrl);
@@ -331,6 +337,12 @@ export default function UploadContent() {
   const handleAlbumAudioUpload = async (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
     const file = e.target.files[0];
+
+    if (file.size > PULSE_MAX_AUDIO_BYTES) {
+      e.target.value = '';
+      showNote({ content: lang?.file_too_large || 'Файл слишком большой', type: 'error', time: 5 });
+      return;
+    }
 
     const audioUrl = previews.create(file);
     updateAlbumTrack(index, 'audioUrl', audioUrl);
@@ -552,7 +564,7 @@ export default function UploadContent() {
                           ? (lang?.creators_audio_uploading || 'Идёт загрузка аудио...')
                           : singleUploadedId
                             ? `✓ ${lang?.creators_audio_uploaded || 'Аудиофайл загружен'}`
-                            : lang?.creators_audio_drop_subtitle || 'До 10 MB, битрейт до 320 kbps'}
+                            : lang?.creators_audio_drop_subtitle || 'До 25 MB, битрейт до 320 kbps'}
                       </span>
                     </div>
                   </div>

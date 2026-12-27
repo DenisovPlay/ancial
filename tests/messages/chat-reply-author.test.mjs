@@ -34,5 +34,6 @@ test('composer and persisted quote bubble use the shared author resolution', () 
   const bubble = readFileSync(new URL('../../app/messages/components/message-bubble.tsx', import.meta.url), 'utf8');
   assert.match(chat, /replyingTo \? getReplyAuthorLabel\(replyingTo\.sender_id, true\)/);
   assert.match(chat, /replyAuthorLabel=\{item\.message\.reply_to \? getReplyAuthorLabel\(\s*quotedMessageAuthorId\(\s*item\.message\.reply_author,\s*groupReplySendersByMessageId\.get\(Number\(item\.message\.reply_to\)\)/);
-  assert.match(bubble, /<span className="font-semibold text-purple-300 text-xs">\s*\{replyAuthorLabel \?\?/);
+  assert.match(bubble, /<span className="block max-w-full truncate font-semibold text-purple-300 text-xs">\s*\{replyAuthorLabel \?\?/);
+  assert.doesNotMatch(bubble, /max-w-\[min\(100%,/);
 });

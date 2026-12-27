@@ -962,21 +962,21 @@ function MessageBubble({
                             onReplyClick(message.reply_to!);
                           }}
                           className={cn(
-                            'flex flex-col text-left cursor-pointer border-l-2 border-purple-400 bg-zinc-900 rounded-3xl p-1 px-1.5 text-sm hover:bg-zinc-800 max-w-full shadow active:scale-95 duration-300',
+                            'flex w-fit min-w-0 max-w-full flex-col overflow-hidden text-left cursor-pointer border-l-2 border-purple-400 bg-zinc-900 rounded-3xl py-1 px-3 text-sm hover:bg-zinc-800 shadow active:scale-95 transition-[background-color,scale,transform] duration-300',
                             !isOwn && isTextMessage && !isStickerOnlyMessage && 'bg-zinc-800 hover:bg-zinc-700',
                           )}
                         >
-                          <span className="font-semibold text-purple-300 text-xs">
+                          <span className="block max-w-full truncate font-semibold text-purple-300 text-xs">
                             {replyAuthorLabel ?? (message.reply_author == currentUserId
                               ? (lang?.you || 'Вы')
                               : isGroupChat ? (lang?.group_participant || 'Участник') : (foreignUser?.fname || (lang?.interlocutor || 'Собеседник')))}
                           </span>
-                          <span className="text-zinc-200 truncate opacity-90 max-w-[min(100%,200px)] sm:max-w-[min(100%,20rem)] -mt-1 text-xs">
+                          <span className="block max-w-full truncate text-zinc-200 opacity-90 -mt-0.5 text-xs">
                             {message.reply_type == 1
                               ? (lang?.image_sticker || 'Картинка/стикер')
                               : (getSevenTvStickerTokenData(message.reply_msg) || isSingleSticker(message.reply_msg)
                                 ? (lang?.image_sticker || 'Картинка/стикер')
-                                : (decodeHtml(stripHtml(message.reply_msg)) || (lang?.message || 'Сообщение')))
+                                : (decodeHtml(stripHtml(message.reply_msg)).replace(/\s+/g, ' ').trim() || (lang?.message || 'Сообщение')))
                             }
                           </span>
                         </button>
