@@ -1,3 +1,4 @@
+import * as emailConfirmation from '../../app/lib/email-confirmation.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -493,6 +494,7 @@ test('Pulse release editor wires both original modes to the shared Liquid select
     'next/navigation': { useSearchParams: () => new URLSearchParams(React.useSyncExternalStore(subscribe, () => window.location.search)), useRouter: () => ({}) },
     '../../../context/AuthContext': { useAuth: () => ({ lang: {}, isAuthenticated: true }) },
     '../../../context/NotificationContext': { useNotification: () => ({ showNote: note => notes.push(note.content) }) },
+    '../../../lib/email-confirmation': emailConfirmation,
     '../../../lib/api-v2': { AncialAPI: { pulseManagement: async () => [] } },
     '../../../lib/upload': {},
     '../../../pulse/pulse-constants': { PULSE_GENRES: ['Rock'], PULSE_MOODS: [{ id: 'happy', labelKey: 'happy' }], PULSE_TRACK_LANGUAGES: [{ code: '', label: '—' }, { code: 'en', label: 'English' }] },

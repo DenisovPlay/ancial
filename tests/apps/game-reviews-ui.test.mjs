@@ -1,3 +1,4 @@
+import * as emailConfirmation from '../../app/lib/email-confirmation.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -49,6 +50,7 @@ function loadUI(useAuth, request) {
     '../lib/cn': { cn },
     '../context/AuthContext': { useAuth },
     '../context/NotificationContext': { useNotification: () => ({ showNote: () => {} }) },
+    '../lib/email-confirmation': emailConfirmation,
     '../lib/api-v2': { AncialAPI: { request } },
     '../lib/cache': { cache },
     './game-view-cache': gameViewCache,
@@ -61,10 +63,11 @@ function loadUI(useAuth, request) {
 test('Game reviews shows text safely, scopes editor and reuses a single own review', async () => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://zypo.cc/apps/game/10', pretendToBeVisual: true });
   const globals = {
-    window: globalThis.window, document: globalThis.document,
+    Event: globalThis.Event, window: globalThis.window, document: globalThis.document,
     IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT, IntersectionObserver: globalThis.IntersectionObserver,
   };
   globalThis.window = dom.window;
+  globalThis.Event = dom.window.Event;
   globalThis.document = dom.window.document;
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   let nextBatch = null;
@@ -81,6 +84,9 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
   };
   let auth = { user: null, lang: en, langCode: 'en', isAuthenticated: false, isLoading: false };
   let draftReview = own;
+  let confirmationRequired = true;
+  let prompts = 0;
+  window.addEventListener('email_confirmation_required', () => { prompts++; });
   let paged = false;
   const recorded = [];
   const reports = [];
@@ -93,6 +99,7 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     if (init?.method === 'POST') {
       const input = JSON.parse(init.body);
       if (input.action === 'report') { reports.push(input); return {}; }
+      if (confirmationRequired && input.action === 'save') throw new Error('email_confirmation_required');
       recorded.push(input);
       if (input.action === 'remove') draftReview = null;
       else draftReview = { ...draftReview, body: input.body, recommended: input.recommended };
@@ -146,6 +153,12 @@ test('Game reviews shows text safely, scopes editor and reuses a single own revi
     assert.equal(dislike.querySelector('[data-icon="IC-dislike"]').classList.contains('rotate-180'), false);
     await act(async () => dislike.click());
     assert.equal(dislike.getAttribute('aria-pressed'), 'true');
+    await act(async () => container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+    assert.equal(prompts, 1);
+    assert.equal(recorded.length, 0);
+    assert.equal(container.querySelector('textarea').value, own.body);
+    assert.equal(dislike.getAttribute('aria-pressed'), 'true');
+    confirmationRequired = false;
     await act(async () => container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
     assert.deepEqual(recorded[0], { app_id: 10, action: 'save', body: own.body, recommended: false });
 

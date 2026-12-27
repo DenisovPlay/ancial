@@ -3,6 +3,7 @@
 import { usePreviewUrls } from '../../../lib/use-preview-url';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { handleEmailRequirement, promptEmailConfirmation } from '../../../lib/email-confirmation';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../../lib/api-v2';
@@ -62,7 +63,7 @@ interface AlbumTrackItem {
 }
 
 export default function UploadContent() {
-  const { lang, isAuthenticated } = useAuth();
+  const { lang, user, isAuthenticated } = useAuth();
   const { showNote } = useNotification();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -184,6 +185,10 @@ export default function UploadContent() {
     if (!e.target.files || e.target.files.length === 0) return;
     const file = e.target.files[0];
 
+    if (user?.email_confirmation_required) {
+      e.target.value = '';
+      return promptEmailConfirmation();
+    }
     if (file.size > PULSE_MAX_AUDIO_BYTES) {
       e.target.value = '';
       showNote({ content: lang?.file_too_large || 'Файл слишком большой', type: 'error', time: 5 });
@@ -231,6 +236,10 @@ export default function UploadContent() {
         throw new Error('Upload failed');
       }
     } catch (err) {
+      if (handleEmailRequirement(err)) {
+        setStatusText('');
+        return;
+      }
       console.error(err);
       showNote({
         content: getApiMessage(err instanceof Error ? err.message : null, lang, lang?.errorhappend || 'Ошибка при загрузке аудио'),
@@ -284,6 +293,7 @@ export default function UploadContent() {
       showNote({ content: lang?.creators_single_published || 'Сингл опубликован!', type: 'success', time: 4 });
       router.push('/creators/pulse/tracks');
     } catch (err) {
+      if (handleEmailRequirement(err)) return;
       console.error(err);
       showNote({
         content: getApiMessage(err instanceof Error ? err.message : null, lang, lang?.errorhappend || 'Ошибка сохранения сингла'),
@@ -338,6 +348,10 @@ export default function UploadContent() {
     if (!e.target.files || e.target.files.length === 0) return;
     const file = e.target.files[0];
 
+    if (user?.email_confirmation_required) {
+      e.target.value = '';
+      return promptEmailConfirmation();
+    }
     if (file.size > PULSE_MAX_AUDIO_BYTES) {
       e.target.value = '';
       showNote({ content: lang?.file_too_large || 'Файл слишком большой', type: 'error', time: 5 });
@@ -395,6 +409,7 @@ export default function UploadContent() {
         showNote({ content: lang?.errorhappend || 'Ошибка при загрузке аудио', type: 'error', time: 5 });
       }
     } catch (err) {
+      if (handleEmailRequirement(err)) return;
       console.error(err);
       showNote({
         content: getApiMessage(err instanceof Error ? err.message : null, lang, lang?.somethingwrong || 'Ошибка загрузки'),
@@ -461,6 +476,7 @@ export default function UploadContent() {
       showNote({ content: lang?.albumUploadS || 'Альбом успешно опубликован!', type: 'success', time: 4 });
       router.push('/creators/pulse/albums');
     } catch (err) {
+      if (handleEmailRequirement(err)) return;
       console.error(err);
       showNote({
         content: getApiMessage(err instanceof Error ? err.message : null, lang, lang?.errorhappend || 'Ошибка сохранения альбома'),

@@ -50,6 +50,7 @@ export interface User {
   pushdevice?: string;
   numberverif?: boolean | string;
   emailverif?: boolean | string;
+  email_confirmation_required?: boolean;
   veriflevel?: number | string;
   language?: string;
   lang?: string;

@@ -1,4 +1,6 @@
 'use client';
+
+import { handleEmailRequirement } from '../../../lib/email-confirmation';
 import { coerceToFinite as toNumber } from '../../../lib/convert';
 
 import { goBackOr } from '../../../lib/go-back';
@@ -416,8 +418,9 @@ export default function SinglePostContent({ postId }: { postId: string }) {
       updatePost((currentPost) => ({ ...currentPost, comments_count: Math.max(0, toNumber(currentPost.comments_count) + (1)) }));
       return true;
     } catch (nextError) {
-      console.error('Create comment failed', nextError);
       setReplyTo(reply);
+      if (handleEmailRequirement(nextError)) return false;
+      console.error('Create comment failed', nextError);
       showNote({
         content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
         type: 'error',

@@ -3,6 +3,7 @@
 import { usePreviewUrl } from '../lib/use-preview-url';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { handleEmailRequirement, promptEmailConfirmation } from '../lib/email-confirmation';
 import { useAuth } from '../context/AuthContext';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { uploadImage } from '../lib/upload';
@@ -128,7 +129,7 @@ export default function PulseUploadTrackModal({
   onUploaded,
   showNote,
 }: PulseUploadTrackModalProps) {
-  const { lang } = useAuth();
+  const { lang, user } = useAuth();
   const preview = usePreviewUrl();
   const [artist, setArtist] = useState('');
   const [coverPreview, setCoverPreview] = useState('');
@@ -268,6 +269,7 @@ export default function PulseUploadTrackModal({
       onUploaded();
     } catch (error) {
       setStatusText('');
+      if (handleEmailRequirement(error)) return;
       showNote(getApiMessage(error instanceof Error ? error.message : null, lang, lang?.failedtosavetrack || 'Не удалось сохранить трек'), 'error', 5);
     } finally {
       setIsSaving(false);
@@ -325,6 +327,10 @@ export default function PulseUploadTrackModal({
     const file = event.target.files?.[0];
     if (!file) return;
 
+    if (user?.email_confirmation_required) {
+      event.target.value = '';
+      return promptEmailConfirmation();
+    }
     if (file.size > PULSE_MAX_AUDIO_BYTES) {
       event.target.value = '';
       showNote(lang?.file_too_large || 'Файл слишком большой', 'error', 5);
@@ -375,11 +381,12 @@ export default function PulseUploadTrackModal({
       await saveTrack(nextTrackId, nextName, nextArtist, nextCoverUrl, trackLang, explicit);
     } catch (error) {
       setStatusText('');
+      if (handleEmailRequirement(error)) return;
       showNote(getApiMessage(error instanceof Error ? error.message : null, lang, lang?.audiouploaderror || 'Ошибка загрузки аудио'), 'error', 5);
     } finally {
       setIsAudioUploading(false);
     }
-  }, [clearSuccessTimer, explicit, lang, trackLang, saveTrack, preview, showNote]);
+  }, [clearSuccessTimer, explicit, lang, trackLang, saveTrack, preview, showNote, user?.email_confirmation_required]);
 
   const handleCoverChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

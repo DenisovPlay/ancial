@@ -1,4 +1,6 @@
 'use client';
+
+import { handleEmailRequirement } from '../../lib/email-confirmation';
 import { coerceToFinite as toNumber } from '../../lib/convert';
 
 import AppImage from '../../components/app-image';
@@ -698,8 +700,9 @@ export default function GroupProfileContent({ link }: { link: string }) {
       incrementCommentsCount(postId, 1);
       return true;
     } catch (nextError) {
-      console.error('Create comment failed', nextError);
       setReplyTo(reply);
+      if (handleEmailRequirement(nextError)) return false;
+      console.error('Create comment failed', nextError);
       showNote({
         content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
         type: 'error',

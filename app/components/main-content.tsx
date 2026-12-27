@@ -11,6 +11,7 @@ import { toInternalPath } from '../lib/internal-link';
 import { isUnmodifiedPrimaryClick, nativeHtmlRouteHref } from '../lib/html-route-actions';
 import { getTrustedExternalUrl, openLinkGuard, parseRedirectHref } from '../lib/link-guard-store';
 import { IS_NATIVE_APP } from '../lib/platform';
+import EmailConfirmationModal from './email-confirmation-modal';
 import LinkGuardHost from './link-guard-host';
 import NotificationToaster from './notification-toaster';
 import { installScrollRestore } from '../lib/scroll-restore';
@@ -115,6 +116,7 @@ export default function MainContent({ children }: { children: React.ReactNode })
     >
       {isSettingsOrAbout ? <SettingsHeaderShell>{children}</SettingsHeaderShell> : children}
       <LinkGuardHost />
+      <EmailConfirmationModal />
       <NotificationToaster />
     </div>
   );

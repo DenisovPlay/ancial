@@ -13,10 +13,16 @@ import AppImage from '../components/app-image';
 import Icon from '../components/svg-icon';
 import { LoadingButton } from '../components/loading-button';
 import { PasswordInput } from '../components/password-input';
+import dynamic from 'next/dynamic';
+import BrandLoader from '../components/brand-loader';
+import { EmailConfirmationDialog } from '../components/email-confirmation-modal';
+import SignupChallenge from './signup-challenge';
 import OAuthButtons from '../components/oauth-buttons';
 import { stashPendingChallenge } from '../lib/oauth-login';
 import { SITE_DOMAIN } from '../config';
 import { LEGAL_CONSENT_VERSION } from '../about/legal/documents/catalog';
+
+const ChallengePreview = dynamic(() => import('./challenge-preview'), { loading: () => <BrandLoader page /> });
 
 const LEGAL_LINK_CLASS = 'text-blue-400 hover:text-blue-300 transition-colors ease-[ease] duration-300';
 
@@ -39,6 +45,8 @@ export default function SignupContent() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<'demo' | 'live' | 'email' | null>(null);
+  const [challenge, setChallenge] = useState('');
   // Согласие с Правилами, Политикой и на обработку ПД: без него регистрация (и через Яндекс/Telegram) недоступна.
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -52,10 +60,24 @@ export default function SignupContent() {
     // Приложение: предупреждение о домене — про сайт, а не про внутренний https://localhost.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setHostname(IS_NATIVE_APP ? SITE_DOMAIN : window.location.host);
-    if (isAuthenticated) {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('captcha');
+    if (params.get('preview') === 'email') {
+      setPreview('email');
+    } else if (mode === 'demo' || mode === 'live') {
+      setPreview(mode);
+    } else if (isAuthenticated) {
       router.push('/');
     }
   }, [isAuthenticated, router]);
+
+  if (preview === 'email') {
+    return <EmailConfirmationDialog open hasEmail close={() => {
+      setPreview(null);
+      router.replace('/signup');
+    }} />;
+  }
+  if (preview) return <ChallengePreview mode={preview} />;
 
   const completeSignup = async (token: string) => {
     setAuthToken(token);
@@ -63,15 +85,15 @@ export default function SignupContent() {
     router.push('/');
   };
 
-  const handleRegister = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!agreed) return;
+  const handleRegister = async (challengeToken?: string) => {
+    if (!agreed || isLoading) return;
+    setChallenge('');
 
     setError(null);
     setIsLoading(true);
 
     try {
-      const result = await AncialAPI.signupResponse({
+      const result = await AncialAPI.signupResponse<{ token?: string; turnstile_sitekey?: string }>({
         login,
         email,
         fname,
@@ -80,16 +102,27 @@ export default function SignupContent() {
         password_2,
         consent: '1',
         consent_version: LEGAL_CONSENT_VERSION,
+        ...(challengeToken && { turnstile_token: challengeToken }),
       });
 
       if (!result.success) {
+        if (result.error === 'rate_limited' && result.data?.turnstile_sitekey) {
+          if (challengeToken) {
+            setError(getApiMessage('signup_challenge_failed', lang));
+            setIsLoading(false);
+            return;
+          }
+          setChallenge(result.data.turnstile_sitekey);
+          setIsLoading(false);
+          return;
+        }
         setError(getApiMessage(result.error, lang, lang?.signup_error || 'Ошибка регистрации'));
         setIsLoading(false);
         return;
       }
 
       // Приложение: SignUp сразу отдаёт токен сессии (куки для входа там нет) — второй вход не нужен.
-      const signupToken = (result.data as { token?: string } | undefined)?.token;
+      const signupToken = result.data?.token;
       if (IS_NATIVE_APP && signupToken) {
         await completeSignup(signupToken);
         return;
@@ -162,7 +195,7 @@ export default function SignupContent() {
           <div className="bg-zinc-800 transition-[max-width] ease-[ease] duration-300 flex flex-col gap-3 p-3 lg:max-w-xs justify-center items-center shadow">
             <span className="text-zinc-200 text-lg font-bold w-full">{lang?.regcitata || 'Присоединяйся к нам'}</span>
 
-            <form onSubmit={handleRegister} className="flex flex-col gap-3 justify-center items-center w-full">
+            <form onSubmit={event => { event.preventDefault(); void handleRegister(); }} className="flex flex-col gap-3 justify-center items-center w-full">
               <div className="flex items-center bg-zinc-900 rounded-3xl w-full shadow border border-zinc-600/30">
                 <input
                   autoComplete="username"
@@ -324,6 +357,10 @@ export default function SignupContent() {
           </div>
         </div>
       </div>
+      {challenge && (
+        <SignupChallenge siteKey={challenge} onClose={() => setChallenge('')}
+          onVerified={token => void handleRegister(token)} />
+      )}
     </main>
   );
 }

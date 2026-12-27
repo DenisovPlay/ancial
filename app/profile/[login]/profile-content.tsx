@@ -32,6 +32,7 @@ import {
 import PostsRenderer, {
   type PostData,
 } from '../../components/posts-renderer';
+import { handleEmailRequirement } from '../../lib/email-confirmation';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -746,8 +747,9 @@ export default function UserProfileContent({ login }: { login: string }) {
       incrementCommentsCount(postId, 1);
       return true;
     } catch (nextError) {
-      console.error('Create comment failed', nextError);
       setReplyTo(reply);
+      if (handleEmailRequirement(nextError)) return false;
+      console.error('Create comment failed', nextError);
       showNote({
         content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.somethingwrong),
         type: 'error',
@@ -876,6 +878,7 @@ export default function UserProfileContent({ login }: { login: string }) {
 
       await loadProfile();
     } catch (nextError) {
+      if (handleEmailRequirement(nextError)) return;
       console.error('Friend action failed', nextError);
       showNote({
         content: strings.errorhappend,
@@ -901,6 +904,7 @@ export default function UserProfileContent({ login }: { login: string }) {
         });
       }
     } catch (nextError) {
+      if (handleEmailRequirement(nextError)) return;
       console.error('Create dialog failed', nextError);
       showNote({
         content: getApiMessage(nextError instanceof Error ? nextError.message : null, lang, strings.errorhappend),

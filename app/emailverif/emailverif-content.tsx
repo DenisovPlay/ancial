@@ -8,6 +8,8 @@ import { useNotification } from '../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { sanitizeUserHtml } from '../lib/sanitize-html';
 import Icon from '../components/svg-icon';
+import { LoadingButton } from '../components/loading-button';
+import { ACCOUNT_BUTTON, ACCOUNT_FIELD, ACCOUNT_INPUT, ACCOUNT_LABEL } from '../settings/account/form-styles';
 import BrandLoader from '../components/brand-loader';
 
 function EmailVerifContentInner() {
@@ -64,7 +66,7 @@ function EmailVerifContentInner() {
   const handleManualVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     const codeToVerify = manualCode.trim();
-    if (!codeToVerify) return;
+    if (submitting || codeToVerify.length !== 6) return;
 
     setSubmitting(true);
     try {
@@ -93,7 +95,7 @@ function EmailVerifContentInner() {
 
   return (
     <main className="min-h-[calc(100vh-5rem)] flex items-center justify-center p-3">
-      <div className="glass-panel [--glass-alpha:0.8] [--glass-blur:40px] w-full max-w-md border border-zinc-800 rounded-3xl p-3 flex flex-col items-center text-center gap-3 shadow-2xl transition-[var(--glass-filter-transition,backdrop-filter),background-color] duration-300">
+      <div className="glass-panel [--glass-alpha:0.8] [--glass-blur:40px] w-full max-w-md border border-zinc-600/30 rounded-3xl p-3 flex flex-col items-center text-center gap-3 shadow-2xl transition-[var(--glass-filter-transition,backdrop-filter),background-color] duration-300">
         <h1 className="text-2xl font-bold text-white tracking-tight">
           {lang?.verifimyemail || 'Подтвердить почту'}
         </h1>
@@ -103,7 +105,7 @@ function EmailVerifContentInner() {
           <div className="flex flex-col items-center gap-3 py-6">
             <BrandLoader size="md" />
             <p className="text-zinc-400 text-sm animate-pulse">
-              Проверка кода подтверждения...
+              {lang?.email_checking_code}
             </p>
           </div>
         )}
@@ -120,7 +122,7 @@ function EmailVerifContentInner() {
 
             <Link
               href="/settings/security"
-              className="w-full py-3.5 px-5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-medium rounded-3xl transition-[background-color,scale,transform] duration-300 shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 cursor-pointer"
+              className={ACCOUNT_BUTTON}
             >
               <span>{lang?.Popensecsettings || 'Открыть настройки безопасности'}</span>
             </Link>
@@ -136,38 +138,40 @@ function EmailVerifContentInner() {
 
             <button
               onClick={() => setStatus('idle')}
-              className="w-full py-3 px-5 bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 text-sm font-medium rounded-3xl transition-[background-color,scale,transform] duration-300 cursor-pointer"
+              className={ACCOUNT_BUTTON}
             >
-              Ввести код вручную
+              {lang?.email_enter_code}
             </button>
           </div>
         )}
 
         {/* IDLE / MANUAL INPUT FORM */}
         {status === 'idle' && (
-          <form onSubmit={handleManualVerify} className="w-full flex flex-col gap-3">
-            <p className="text-zinc-400 text-sm">
-              Введи код подтверждения из электронного письма:
-            </p>
-            <input
-              type="text"
-              value={manualCode}
-              onChange={(e) => setManualCode(e.target.value)}
-              placeholder="123456"
-              maxLength={12}
-              className="w-full px-4 py-3.5 bg-zinc-950/60 border border-zinc-600/30 rounded-full text-center text-xl font-mono tracking-widest text-white placeholder-zinc-600 focus:outline-none focus:border-indigo-500 transition-[border-color,outline-color] duration-300"
-            />
-            <button
+          <form onSubmit={handleManualVerify} className="w-full flex flex-col text-left">
+            <label htmlFor="email-code" className={ACCOUNT_LABEL}>{lang?.email_code_label}</label>
+            <div className={ACCOUNT_FIELD}>
+              <input
+                id="email-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={manualCode}
+                onChange={(event) => setManualCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="123456"
+                required
+                disabled={submitting}
+                className={ACCOUNT_INPUT}
+              />
+            </div>
+            <LoadingButton
               type="submit"
-              disabled={submitting || !manualCode.trim()}
-              className="border border-zinc-600/30 w-full py-3.5 px-5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 text-white font-medium rounded-full transition-[background-color,opacity,scale,transform] duration-300 shadow-lg shadow-indigo-600/20 cursor-pointer flex items-center justify-center gap-2"
+              loading={submitting}
+              loadingText={lang?.email_checking_code}
+              disabled={manualCode.length !== 6}
+              className={ACCOUNT_BUTTON}
             >
-              {submitting ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <span>{lang?.verifimyemail || 'Подтвердить почту'}</span>
-              )}
-            </button>
+              {lang?.verifimyemail}
+            </LoadingButton>
           </form>
         )}
       </div>

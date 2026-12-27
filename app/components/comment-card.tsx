@@ -1,5 +1,7 @@
 'use client';
 
+import { handleEmailRequirement } from '../lib/email-confirmation';
+
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { useRouter } from 'next/navigation';
@@ -317,7 +319,7 @@ export default function CommentCard<T extends CommentCardData>({
       if (updated) applyPatch({ content: updated.content, raw: updated.raw, edited: true } as Partial<T>);
       setEditing(false);
     } catch (error) {
-      console.error('Edit comment failed', error);
+      if (!handleEmailRequirement(error)) console.error('Edit comment failed', error);
     } finally {
       setSaving(false);
     }

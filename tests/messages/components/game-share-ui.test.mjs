@@ -1,3 +1,4 @@
+import * as emailConfirmation from '../../../app/lib/email-confirmation.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -69,6 +70,7 @@ test('Share presents the self-dialog as Favorites in the picker and after select
     './svg-icon': Icon,
     './modal': { default: ({ children }) => children },
     './share-modal-model': {},
+    '../lib/email-confirmation': emailConfirmation,
     '../lib/api-v2': { AncialAPI: { getDialogList: async () => ({ dialogs: [
       { id: 64, creator_id: '10', recipient_id: '10', Uname: 'Own Full Name', Uimg: '/own.png' },
       { id: 65, creator_id: '10', recipient_id: '20', Uname: 'Friend Name', Uimg: '/friend.png' },

@@ -22,9 +22,7 @@ import {
   type OwnProfileInfo,
 } from '../../lib/profile-fields';
 
-const PILL = 'relative flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30';
-const FIELD = 'bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600';
-
+import { ACCOUNT_BUTTON, ACCOUNT_FIELD, ACCOUNT_INPUT, ACCOUNT_LABEL } from './form-styles';
 
 export default function AccountSettingsPage() {
   const { user, lang, checkAuth } = useAuth();
@@ -171,29 +169,29 @@ export default function AccountSettingsPage() {
             
             <div className="grid grid-cols-2 gap-3 w-full">
                 <div className="flex flex-col w-full">
-                    <label htmlFor="fname" className="text-zinc-400 pl-4 z-20">{lang?.name || 'Имя'}</label>
-                    <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                        <input id="fname" name="fname" type="text" autoComplete="off" value={formData.fname} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
+                    <label htmlFor="fname" className={ACCOUNT_LABEL}>{lang?.name || 'Имя'}</label>
+                    <div className={ACCOUNT_FIELD}>
+                        <input id="fname" name="fname" type="text" autoComplete="off" value={formData.fname} onChange={handleChange} className={ACCOUNT_INPUT} />
                     </div>
                 </div>
                 <div className="flex flex-col w-full">
-                    <label htmlFor="lname" className="text-zinc-400 pl-4 z-20">{lang?.lname || 'Фамилия'}</label>
-                    <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                        <input id="lname" name="lname" type="text" autoComplete="off" value={formData.lname} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
+                    <label htmlFor="lname" className={ACCOUNT_LABEL}>{lang?.lname || 'Фамилия'}</label>
+                    <div className={ACCOUNT_FIELD}>
+                        <input id="lname" name="lname" type="text" autoComplete="off" value={formData.lname} onChange={handleChange} className={ACCOUNT_INPUT} />
                     </div>
                 </div>
             </div>
             
             <div className="flex flex-col w-full">
-                <label htmlFor="desk" className="text-zinc-400 pl-4 z-20">{lang?.description || 'О себе'}</label>
-                <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                    <input id="desk" name="desk" type="text" autoComplete="off" value={formData.desk} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
+                <label htmlFor="desk" className={ACCOUNT_LABEL}>{lang?.description || 'О себе'}</label>
+                <div className={ACCOUNT_FIELD}>
+                    <input id="desk" name="desk" type="text" autoComplete="off" value={formData.desk} onChange={handleChange} className={ACCOUNT_INPUT} />
                 </div>
             </div>
             
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 w-full">
                 <div className="flex flex-col w-full">
-                    <span className="text-zinc-400 pl-4 z-20">{lang?.country || 'Страна'}</span>
+                    <span className={ACCOUNT_LABEL}>{lang?.country || 'Страна'}</span>
                     <CountrySelect
                       ariaLabel={lang?.country || 'Страна'}
                       id="country"
@@ -205,15 +203,15 @@ export default function AccountSettingsPage() {
                     />
                 </div>
                 <div className="flex flex-col w-full">
-                    <label htmlFor="city" className="text-zinc-400 pl-4 z-20">{lang?.city || 'Город'}</label>
-                    <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                        <input id="city" name="city" type="text" autoComplete="off" value={formData.city} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
+                    <label htmlFor="city" className={ACCOUNT_LABEL}>{lang?.city || 'Город'}</label>
+                    <div className={ACCOUNT_FIELD}>
+                        <input id="city" name="city" type="text" autoComplete="off" value={formData.city} onChange={handleChange} className={ACCOUNT_INPUT} />
                     </div>
                 </div>
                 <div className="flex flex-col w-full col-span-2 lg:col-span-1 -mt-3 lg:mt-0">
-                    <label htmlFor="address" className="text-zinc-400 pl-4 z-20">{lang?.address || 'Адрес'}</label>
-                    <div className="flex bg-zinc-800/90 rounded-full w-full p-1 h-12 -mt-3 z-10 border border-zinc-600/30">
-                        <input id="address" name="address" type="text" autoComplete="off" value={formData.address} onChange={handleChange} className="bg-transparent w-full focus:ring-0 focus:outline-0 focus:border-0 px-3 placeholder-zinc-600" /> 
+                    <label htmlFor="address" className={ACCOUNT_LABEL}>{lang?.address || 'Адрес'}</label>
+                    <div className={ACCOUNT_FIELD}>
+                        <input id="address" name="address" type="text" autoComplete="off" value={formData.address} onChange={handleChange} className={ACCOUNT_INPUT} />
                     </div>
                 </div>
             </div>
@@ -230,7 +228,7 @@ export default function AccountSettingsPage() {
                     />
                 </div>
                 <div className="flex flex-col w-full">
-                    <span className="text-zinc-400 pl-4 z-20">{lang?.gender || 'Пол'}</span>
+                    <span className={ACCOUNT_LABEL}>{lang?.gender || 'Пол'}</span>
                     <SelectDropdown
                       id="gender"
                       value={extra.gender}
@@ -245,9 +243,9 @@ export default function AccountSettingsPage() {
             </div>
 
             <div className="flex flex-col w-full">
-                <label htmlFor="work" className="text-zinc-400 pl-4 z-20">{lang?.work_study || 'Работа / учёба'}</label>
-                <div className={PILL}>
-                    <input id="work" type="text" autoComplete="off" maxLength={100} value={extra.work} onChange={(e) => { touch(); setExtra((prev) => ({ ...prev, work: e.target.value })); }} className={FIELD} />
+                <label htmlFor="work" className={ACCOUNT_LABEL}>{lang?.work_study || 'Работа / учёба'}</label>
+                <div className={`relative ${ACCOUNT_FIELD}`}>
+                    <input id="work" type="text" autoComplete="off" maxLength={100} value={extra.work} onChange={(e) => { touch(); setExtra((prev) => ({ ...prev, work: e.target.value })); }} className={ACCOUNT_INPUT} />
                 </div>
             </div>
 
@@ -290,7 +288,7 @@ export default function AccountSettingsPage() {
               success={isSaved}
               loadingText={lang?.saving || 'Сохранение...'}
               successText={lang?.informupdated || 'Информация обновлена'}
-              className="border border-zinc-600/30 cursor-pointer mt-3 flex items-center justify-center gap-3 px-4 py-2 text-lg transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 active:scale-95 bg-purple-700 hover:bg-purple-800 text-zinc-100 rounded-full w-full shadow disabled:opacity-50"
+              className={ACCOUNT_BUTTON}
             >
               {lang?.save || 'Сохранить'}
             </LoadingButton>

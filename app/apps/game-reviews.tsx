@@ -1,5 +1,7 @@
 'use client';
 
+import { handleEmailRequirement } from '../lib/email-confirmation';
+
 import ZippyEmptyState from '../components/zippy-empty-state';
 import ErrorState from '../components/error-state';
 import { LoadingButton } from '../components/loading-button';
@@ -256,8 +258,8 @@ function GameReviewsContent({
       setConfirmDelete(false);
       setPagingFailed(false);
       return true;
-    } catch {
-      if (!signal.aborted) setActionError(copy.writeFailed);
+    } catch (error) {
+      if (!signal.aborted && !handleEmailRequirement(error)) setActionError(copy.writeFailed);
       return false;
     } finally {
       postingLock.current = false;

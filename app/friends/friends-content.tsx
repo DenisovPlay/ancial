@@ -4,6 +4,7 @@ import ZippyEmptyState from '../components/zippy-empty-state';
 import React, { memo, useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useNotification } from '../context/NotificationContext';
+import { handleEmailRequirement } from '../lib/email-confirmation';
 import { useAuth } from '../context/AuthContext';
 import Link from "@/app/components/app-link";
 import YandexRtb from '../components/yandex-rtb';
@@ -493,6 +494,7 @@ function FriendsContent() {
         showNote({ content: getApiMessage(response.message, lang), type: 'info', time: 5 });
       }
     } catch (e) {
+      if (handleEmailRequirement(e)) return;
       console.error(e);
       showNote({ content: getApiMessage(e instanceof Error ? e.message : null, lang, lang?.errorhappend || 'Произошла ошибка'), type: 'error', time: 5 });
     }
@@ -509,11 +511,12 @@ function FriendsContent() {
 
   const handleAddSuggestion = async (friend: Friend) => {
     try {
-      const response = await AncialAPI.friendAction<{ message?: string }>('add', String(friend.id));
+      const response = await AncialAPI.friendAction<{ message?: string }>('create', String(friend.id));
       setSuggestions((current) => (current ?? []).filter((item) => item.id !== friend.id));
       showNote({ content: getApiMessage(response?.message, lang, lang?.friends_request_sent || 'Заявка отправлена'), type: 'success', time: 3 });
       setRefresh((value) => value + 1);
     } catch (e) {
+      if (handleEmailRequirement(e)) return;
       console.error(e);
       showNote({ content: getApiMessage(e instanceof Error ? e.message : null, lang, lang?.errorhappend || 'Произошла ошибка'), type: 'error', time: 5 });
     }

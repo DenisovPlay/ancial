@@ -1,3 +1,4 @@
+import * as emailConfirmation from '../../app/lib/email-confirmation.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -33,6 +34,7 @@ test('comments and replies use post vote spacing without losing their reply acti
     'next/navigation': { useRouter: () => ({}) },
     '../context/AuthContext': { useAuth: () => ({ isAuthenticated: true, lang: {} }) },
     '../hooks/use-comments': { COMMENT_EVENT: 'comment-event', emitCommentEvent: noop },
+    '../lib/email-confirmation': emailConfirmation,
     '../lib/api-v2': { AncialAPI: { likeComment: async (id, value) => {
       sent.push([id, value]);
       return { liked: false, likes_count: 0, rating: -1, my_vote: value };

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { handleEmailRequirement } from '../../lib/email-confirmation';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { AncialAPI, getApiMessage } from '../../lib/api-v2';
@@ -493,6 +494,7 @@ function CreatePostForm() {
       });
       router.replace('/feed');
     } catch (error) {
+      if (handleEmailRequirement(error)) return;
       console.error('Create post failed', error);
       showNote({
         content: getApiMessage(

@@ -7,6 +7,7 @@ import Modal from './modal';
 import { getShareServiceUrl, type ShareService } from './share-modal-model';
 import { AncialAPI, getApiMessage } from '../lib/api-v2';
 import { cn } from '../pulse/pulse-components';
+import { handleEmailRequirement } from '../lib/email-confirmation';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { useDragScroll } from '../hooks/useDragScroll';
@@ -175,6 +176,7 @@ export default function ShareModal({
       onReply?.();
       setTimeout(() => onClose(), 1500);
     } catch (e) {
+      if (handleEmailRequirement(e)) return;
       console.error('Reply failed', e);
       showNote({
         content: getApiMessage(e instanceof Error ? e.message : null, lang, lang?.errorhappend || 'Произошла ошибка при публикации'),

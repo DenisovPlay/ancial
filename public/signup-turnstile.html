@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;display:flex;justify-content:center}</style>
+<div id="widget"></div>
+<script>
+  // The same HTTPS origin hosts the challenge for the website and Capacitor.
+  function start(event) {
+    if (event.source !== parent || parent === window || !event.ports[0]) return;
+    const origin = new URL(event.origin);
+    const local = origin.hostname === 'localhost' && ['https:', 'http:', 'capacitor:'].includes(origin.protocol);
+    if (!local && event.origin !== location.origin &&
+        !['https://ancial.vercel.app', 'https://frontend.ru.zypo.cc'].includes(event.origin)) return;
+    const { sitekey, language } = event.data || {};
+    if (typeof sitekey !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(sitekey)) return;
+    window.removeEventListener('message', start);
+    const port = event.ports[0];
+    const fail = () => port.postMessage({ error: true });
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.onerror = fail;
+    script.onload = () => {
+      try {
+        turnstile.render('#widget', {
+          sitekey, action: 'signup', theme: 'dark', size: 'normal',
+          language: language === 'en' ? 'en' : 'ru',
+          callback: token => port.postMessage({ token }),
+          'error-callback': fail,
+          'expired-callback': fail,
+          'timeout-callback': fail,
+          retry: 'never'
+        });
+        port.postMessage({ ready: true });
+      } catch { fail(); }
+    };
+    document.head.append(script);
+  }
+  window.addEventListener('message', start);
+</script>

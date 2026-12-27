@@ -3,6 +3,7 @@
 import ZippyEmptyState from '../components/zippy-empty-state';
 import React, { memo, useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { handleEmailRequirement } from '../lib/email-confirmation';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import YandexRtb from '../components/yandex-rtb';
@@ -288,6 +289,7 @@ function GroupsContent() {
       setRefresh((value) => value + 1);
       return true;
     } catch (error) {
+      if (handleEmailRequirement(error)) return false;
       console.error('Ошибка создания сообщества:', error);
       const rawMsg = error instanceof Error ? error.message : null;
       showNote({ content: getApiMessage(rawMsg, lang, lang?.errorhappend || 'Произошла ошибка'), type: 'error', time: 5 });
