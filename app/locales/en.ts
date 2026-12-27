@@ -2873,4 +2873,9 @@ export const en: Record<string, string> = {
   "pulse_crossfade": "Crossfade",
   "pulse_crossfade_off": "Off",
   "pulse_seconds_short": "s",
+  "pulse_delete_playlist": "Delete playlist",
+  "pulse_delete_playlist_title": "Delete playlist?",
+  "pulse_delete_playlist_desc": "This playlist will be permanently deleted.",
+  "pulse_playlist_deleted": "Playlist deleted",
+  "pulse_failed_delete_playlist": "Failed to delete playlist",
 };

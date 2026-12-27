@@ -33,6 +33,14 @@ import {
   setMediaSessionPlaybackState,
   SILENT_WAV_DATA_URI,
 } from '../pulse/player/web-crossfade';
+import {
+  matchRestoredTrackIndex,
+  parseNativeSessionSnapshot,
+  queueTrackToPulseTrack,
+  readNativeSessionSnapshotFromStorage,
+  saveNativeSessionSnapshotToStorage,
+  type NativeSessionSnapshot,
+} from '../pulse/player/native-session-snapshot';
 import { usePulseFavorites } from '../pulse/player/use-pulse-favorites';
 import { useAddToPlaylist } from '../pulse/player/use-add-to-playlist';
 import {
@@ -215,56 +223,15 @@ function releaseObjectUrl(objectUrl: string | null | undefined) {
 }
 
 const FULL_PLAYER_UNMOUNT_DELAY_MS = 1000;
-const NATIVE_SESSION_STORAGE_KEY = 'pulse_native_active_session';
 
-type NativeSessionSnapshot = {
-  playlist: PulseTrack[];
-  index: number;
-  isPlaylist: boolean;
-  collectionId: string;
-  collectionKind: PulseCollectionKind | '';
-  collectionRawId: string;
-  isRadioMode: boolean;
-  radioSeedName: string;
-};
-
-function saveNativeSessionSnapshot(snapshot: NativeSessionSnapshot | null) {
-  if (!IS_NATIVE_APP || typeof window === 'undefined') return;
-  try {
-    if (!snapshot || !snapshot.playlist.length) {
-      window.localStorage.removeItem(NATIVE_SESSION_STORAGE_KEY);
-      return;
-    }
-    window.localStorage.setItem(NATIVE_SESSION_STORAGE_KEY, JSON.stringify({
-      ...snapshot,
-      playlist: snapshot.playlist.slice(0, 200),
-      index: Math.max(0, Math.min(snapshot.index, Math.min(snapshot.playlist.length, 200) - 1)),
-    }));
-  } catch {
-    // ignore storage quota errors
-  }
+function saveNativeSessionSnapshot(snapshot: NativeSessionSnapshot | null): string {
+  if (!IS_NATIVE_APP) return '';
+  return saveNativeSessionSnapshotToStorage(snapshot);
 }
 
 function readNativeSessionSnapshot(): NativeSessionSnapshot | null {
-  if (!IS_NATIVE_APP || typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(NATIVE_SESSION_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<NativeSessionSnapshot> | null;
-    if (!parsed || !Array.isArray(parsed.playlist) || !parsed.playlist.length) return null;
-    return {
-      playlist: parsed.playlist,
-      index: Number.isFinite(parsed.index) ? Number(parsed.index) : 0,
-      isPlaylist: Boolean(parsed.isPlaylist),
-      collectionId: String(parsed.collectionId ?? '0'),
-      collectionKind: parsed.collectionKind ?? '',
-      collectionRawId: String(parsed.collectionRawId ?? '0'),
-      isRadioMode: Boolean(parsed.isRadioMode),
-      radioSeedName: String(parsed.radioSeedName ?? ''),
-    };
-  } catch {
-    return null;
-  }
+  if (!IS_NATIVE_APP) return null;
+  return readNativeSessionSnapshotFromStorage();
 }
 
 /**
@@ -667,7 +634,7 @@ export function PulsePlayerEngine({ publish }: {
     setPlaylistId(nextPlaylistId);
 
     // Сбрасываем режим радио/Вейва при ручном запуске нового плейлиста/трека
-    if (!nextPlaylistId.startsWith('radio_') && nextPlaylistId !== 'wave') {
+    if (!nextPlaylistId.startsWith('radio_') && nextPlaylistId !== 'wave' && !nextPlaylistId.startsWith('artist_wave_')) {
       isRadioModeRef.current = false;
       setIsRadioMode(false);
       setRadioSeedName('');
@@ -1269,6 +1236,9 @@ export function PulsePlayerEngine({ publish }: {
 
     stopProgressLoop();
     saveNativeSessionSnapshot(null);
+    if (nativeAudioReady) {
+      (audioRef.current as unknown as NativeIosAudioElement | null)?.setSessionContext?.('');
+    }
     clearMediaSession();
     setMode('mini');
     setIsPlaying(false);
@@ -3120,34 +3090,33 @@ export function PulsePlayerEngine({ publish }: {
       const meta = native.advancedTrack ?? native.restoredMetadata;
       const targetSid = String(native.advancedTrack?.sid ?? '').trim();
       const targetUrl = String(audio.src ?? '').trim();
-      const saved = readNativeSessionSnapshot();
+      const resolvedExternal = getResolvedExternalIds();
+      const targetNumId = targetSid ? songIdWith(resolvedExternal, targetSid) : 0;
+      const saved = parseNativeSessionSnapshot(native.restoredSessionContext) ?? readNativeSessionSnapshot();
       let restoredList: PulseTrack[] = [];
       let restoredIndex = 0;
       let restoredIsPlaylist = false;
       let restoredCollectionId = '0';
+      let restoredFromSnapshot: NativeSessionSnapshot | null = null;
 
       if (saved && saved.playlist.length > 0) {
-        let matched = -1;
-        if (targetSid) {
-          matched = saved.playlist.findIndex((item) => String(item.sid ?? '').trim() === targetSid);
-        }
-        if (matched < 0 && targetUrl) {
-          matched = saved.playlist.findIndex((item) => {
-            const normalized = normalizeTrackSource(item.src);
-            return normalized && (normalized === targetUrl || apiUrl(normalized) === targetUrl);
-          });
-        }
+        const matched = matchRestoredTrackIndex(saved.playlist, {
+          targetSid,
+          targetNumId,
+          targetUrl,
+          title: normalizeText(meta?.title),
+          artist: normalizeText(meta?.artist),
+          hintIndex: typeof native.advancedTrack?.index === 'number' ? native.advancedTrack.index : saved.index,
+          resolveNumericId: (sid) => songIdWith(resolvedExternal, sid),
+          normalizeUrl: (src) => normalizeTrackSource(src),
+          toApiUrl: (path) => apiUrl(path),
+        });
         if (matched >= 0) {
           restoredList = saved.playlist;
           restoredIndex = matched;
           restoredIsPlaylist = saved.isPlaylist;
           restoredCollectionId = saved.collectionId;
-          currentCollectionKindRef.current = saved.collectionKind;
-          currentCollectionRawIdRef.current = saved.collectionRawId;
-          isRadioModeRef.current = saved.isRadioMode;
-          setIsRadioMode(saved.isRadioMode);
-          radioSeedNameRef.current = saved.radioSeedName;
-          setRadioSeedName(saved.radioSeedName);
+          restoredFromSnapshot = saved;
         }
       }
 
@@ -3156,7 +3125,7 @@ export function PulsePlayerEngine({ publish }: {
         const artist = normalizeText(meta?.artist);
         const artwork = normalizeText(meta?.artwork);
         if (!targetSid && !title) return;
-        restoredList = [{
+        const activeFallback: PulseTrack = {
           sid: targetSid || '0',
           title: title || (langRef.current?.pulse_unknown_track || 'Неизвестный трек'),
           artist: artist || 'Pulse',
@@ -3164,8 +3133,19 @@ export function PulsePlayerEngine({ publish }: {
           src: targetUrl || undefined,
           status: '1',
           artwork: artwork ? [{ src: artwork, sizes: '512x512', type: 'image/png' }] : [],
-        }];
-        restoredIndex = 0;
+        };
+        // Если снимок потерялся, но в памяти Swift ещё осталась очередь плейлиста —
+        // восстанавливаем её вместо сброса в одиночный трек и запуска радио.
+        const nativeQueue = native.restoredQueue;
+        if (nativeQueue.length > 0) {
+          restoredList = [activeFallback, ...nativeQueue.map(queueTrackToPulseTrack)];
+          restoredIndex = 0;
+          restoredIsPlaylist = true;
+          restoredCollectionId = saved?.collectionId && saved.collectionId !== '0' ? saved.collectionId : 'restored_queue';
+        } else {
+          restoredList = [activeFallback];
+          restoredIndex = 0;
+        }
       }
 
       const active = restoredList[restoredIndex] ?? null;
@@ -3173,18 +3153,48 @@ export function PulsePlayerEngine({ publish }: {
       setPlaylistState(restoredList);
       setPlaylistIndex(restoredIndex);
       setPlaylistMode(restoredIsPlaylist, restoredCollectionId);
-      currentSongIdRef.current = songIdWith(getResolvedExternalIds(), active.sid);
+
+      // Восстанавливаем расширенный контекст ПОСЛЕ setPlaylistMode, чтобы он не сбросил
+      // радио/Вейв/повтор и коллекцию, из которой играл плейлист.
+      if (restoredFromSnapshot) {
+        currentCollectionKindRef.current = restoredFromSnapshot.collectionKind;
+        currentCollectionRawIdRef.current = restoredFromSnapshot.collectionRawId;
+        offlineCollectionRef.current = restoredFromSnapshot.offlineCollection;
+        queueShuffledRef.current = restoredFromSnapshot.queueShuffled;
+        queueDirtyRef.current = restoredFromSnapshot.queueDirty;
+        repeatModeRef.current = restoredFromSnapshot.repeatMode;
+        setRepeatMode(restoredFromSnapshot.repeatMode);
+        isRadioModeRef.current = restoredFromSnapshot.isRadioMode;
+        setIsRadioMode(restoredFromSnapshot.isRadioMode);
+        infiniteKindRef.current = restoredFromSnapshot.infiniteKind;
+        setInfiniteKind(restoredFromSnapshot.infiniteKind);
+        radioSeedNameRef.current = restoredFromSnapshot.radioSeedName;
+        setRadioSeedName(restoredFromSnapshot.radioSeedName);
+        radioSeedTrackIdRef.current = restoredFromSnapshot.radioSeedTrackId;
+        radioSeedRawRef.current = restoredFromSnapshot.radioSeedRaw;
+        artistWaveIdRef.current = restoredFromSnapshot.artistWaveId;
+        if (restoredFromSnapshot.isRadioMode) {
+          radioPlayedIdsRef.current = new Set(
+            restoredList.slice(0, restoredIndex + 1).map((item) => playedKeyOf(item.sid)).filter(Boolean),
+          );
+        }
+      }
+
+      currentSongIdRef.current = songIdWith(resolvedExternal, active.sid);
       isPlayingMirrorRef.current = !audio.paused;
       setIsPlaying(!audio.paused);
       setCurrentTime(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
       setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
-      setStatusAudio(audio.paused ? 'Ready' : 'Ready');
+      setStatusAudio('Ready');
       setLoading(false);
       setNativeLoad({ sid: String(active.sid ?? '') });
       showPlayer();
       bindMediaSession();
       syncTrackProgress({ forceProgressUpdate: true });
       if (isAuthenticated) void ensureLikedSongsLoaded();
+      if (restoredFromSnapshot?.isRadioMode && restoredIndex >= restoredList.length - 3) {
+        void prefetchInfiniteQueue();
+      }
     };
 
     const handleVisibility = () => {
@@ -3249,10 +3259,11 @@ export function PulsePlayerEngine({ publish }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nativeAudioReady]);
 
-  // iOS: сохраняем снимок активной очереди, чтобы мгновенно восстановить UI после выгрузки WKWebView в фоне.
+  // iOS: сохраняем компактный снимок активной очереди в localStorage и в память нативного плагина,
+  // чтобы после выгрузки WKWebView в фоне мгновенно восстановить весь плейлист и режим воспроизведения.
   useEffect(() => {
     if (!IS_NATIVE_APP || !nativeAudioReady || !currentTrack) return;
-    saveNativeSessionSnapshot({
+    const serialized = saveNativeSessionSnapshot({
       playlist,
       index,
       isPlaylist,
@@ -3260,9 +3271,20 @@ export function PulsePlayerEngine({ publish }: {
       collectionKind: currentCollectionKindRef.current,
       collectionRawId: currentCollectionRawIdRef.current,
       isRadioMode,
+      infiniteKind,
       radioSeedName,
+      radioSeedTrackId: radioSeedTrackIdRef.current,
+      radioSeedRaw: radioSeedRawRef.current,
+      artistWaveId: artistWaveIdRef.current,
+      repeatMode,
+      queueShuffled: queueShuffledRef.current,
+      queueDirty: queueDirtyRef.current,
+      offlineCollection: offlineCollectionRef.current,
     });
-  }, [nativeAudioReady, playlist, index, isPlaylist, playlistId, currentTrack, isRadioMode, radioSeedName]);
+    if (serialized) {
+      (audioRef.current as unknown as NativeIosAudioElement | null)?.setSessionContext?.(serialized);
+    }
+  }, [nativeAudioReady, playlist, index, isPlaylist, playlistId, currentTrack, isRadioMode, infiniteKind, radioSeedName, repeatMode]);
 
   // Приложение: мост к нативной медиасессии ставится после запуска плеера — если трек уже выбран,
   // отдаём его метаданные заново (иначе уведомление остаётся без названия и обложки до смены трека).

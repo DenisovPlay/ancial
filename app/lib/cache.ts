@@ -104,6 +104,7 @@ export const PERSISTENT_KEYS = new Set([
   'token',
   'pulse-volume',
   'pulse-eq-bands',
+  'pulse_native_active_session',
   'ancial:cache_played_tracks_setting',
   'ancial:max_audio_cache_size_setting',
 ]);

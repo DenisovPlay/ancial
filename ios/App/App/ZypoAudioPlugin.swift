@@ -250,6 +250,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setCrossfade", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "writeTempAudio", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setSessionContext", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setNowPlaying", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setPositionState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setExternalPlayerState", returnType: CAPPluginReturnPromise),
@@ -276,6 +277,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private var loadID = 0
     private var step = 0
     private var queue: [JSObject] = []
+    private var sessionContext: String = ""
     private var advancedTrack: JSObject?
     private var prepared: AVURLAsset?
     private var ended = false
@@ -823,7 +825,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         tapAttached = true
     }
 
-    private func snapshot() -> [String: Any] {
+    private func snapshot(includeSession: Bool = false) -> [String: Any] {
         guard let p = player else {
             return [
                 "loadID": loadID, "step": step, "seekID": seekID, "src": currentSrc, "revision": eventRevision,
@@ -860,6 +862,10 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 "album": nowPlayingAlbum,
                 "artwork": nowPlayingArtworkUrl,
             ]
+        }
+        if includeSession {
+            if !queue.isEmpty { state["queue"] = queue }
+            if !sessionContext.isEmpty { state["sessionContext"] = sessionContext }
         }
         return state
     }
@@ -1213,6 +1219,7 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             self.cleanupItemObservers()
             self.lastSyncedNowPlayingDuration = 0
             self.queue = []
+            self.sessionContext = ""
             self.prepared = nil
             self.loadID = call.getInt("loadID") ?? 0
             self.step = 0
@@ -1461,7 +1468,17 @@ public class ZypoAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func getState(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            call.resolve(self.snapshot())
+            call.resolve(self.snapshot(includeSession: true))
+        }
+    }
+
+    /// Хранит компактный контекст очереди в памяти плагина, чтобы после выгрузки WKWebView
+    /// в фоне плеер восстанавливал весь плейлист и режим, даже если localStorage очистился.
+    @objc func setSessionContext(_ call: CAPPluginCall) {
+        let json = call.getString("json") ?? ""
+        DispatchQueue.main.async {
+            self.sessionContext = json
+            call.resolve()
         }
     }
 

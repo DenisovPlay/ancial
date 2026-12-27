@@ -571,7 +571,6 @@ export default function PulseUploadTrackModal({
             successText={saveSuccessText}
             className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-zinc-600/30 bg-purple-700 px-4 py-2.5 font-medium text-zinc-100 shadow transition-[background-color,opacity,scale,transform] ease-[ease] duration-300 hover:bg-purple-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Icon name="IC-check" className="inline h-4 w-4 fill-current" />
             <span>{lang?.save || 'Сохранить'}</span>
           </LoadingButton>
         </div>

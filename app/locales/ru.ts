@@ -2873,4 +2873,9 @@ export const ru: Record<string, string> = {
   "pulse_crossfade": "Кроссфейд",
   "pulse_crossfade_off": "Выкл",
   "pulse_seconds_short": "с",
+  "pulse_delete_playlist": "Удалить плейлист",
+  "pulse_delete_playlist_title": "Удалить плейлист?",
+  "pulse_delete_playlist_desc": "Плейлист будет удалён без возможности восстановления.",
+  "pulse_playlist_deleted": "Плейлист удалён",
+  "pulse_failed_delete_playlist": "Не удалось удалить плейлист",
 };

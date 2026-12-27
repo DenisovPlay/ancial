@@ -26,6 +26,8 @@ export type NowPlayingMeta = {
 type AudioEventPayload = PlaybackID & {
   track?: QueueTrack;
   metadata?: NowPlayingMeta;
+  queue?: QueueTrack[];
+  sessionContext?: string;
   revision?: number;
   failed?: boolean;
   recoverable?: boolean;
@@ -54,6 +56,7 @@ type ZypoAudioPluginInterface = {
   setCrossfade(options: { seconds: number }): Promise<void>;
   writeTempAudio(options: { id: string; base64: string; offset: number; final: boolean }): Promise<{ url: string }>;
   getState(): Promise<AudioEventPayload>;
+  setSessionContext(options: { json: string }): Promise<void>;
   setExternalPlayerState(options: { visible: boolean; stateJson: string }): Promise<void>;
   addListener(eventName: 'audioEvent', listenerFunc: (data: AudioEventPayload) => void): Promise<PluginListenerHandle>;
 };
@@ -137,10 +140,20 @@ export class NativeIosAudioElement {
   private activeTrack?: QueueTrack;
   private pendingMeta?: QueueTrack;
   private _restoredMetadata?: NowPlayingMeta;
+  private _restoredQueue: QueueTrack[] = [];
+  private _restoredSessionContext = '';
   private _hasRestored = false;
   get advancedTrack() { return this.activeTrack; }
   get restoredMetadata() { return this._restoredMetadata; }
+  get restoredQueue() { return this._restoredQueue; }
+  get restoredSessionContext() { return this._restoredSessionContext; }
   get hasRestored() { return this._hasRestored; }
+
+  setSessionContext(json: string) {
+    void this.bridge.then(({ plugin }) => plugin.setSessionContext({ json })).catch(() => {
+      // Старые нативные сборки без setSessionContext продолжают работать через localStorage.
+    });
+  }
 
   setTrackMeta(meta: QueueTrack | undefined) {
     this.pendingMeta = meta;
@@ -180,6 +193,8 @@ export class NativeIosAudioElement {
     this._currentSrc = state.src;
     this.activeTrack = state.track;
     this._restoredMetadata = state.metadata;
+    this._restoredQueue = Array.isArray(state.queue) ? state.queue : [];
+    this._restoredSessionContext = typeof state.sessionContext === 'string' ? state.sessionContext : '';
     this._hasRestored = true;
     this.syncFromPayload(state);
     this.dispatch('restore');

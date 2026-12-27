@@ -436,6 +436,16 @@ function PulsePlaylistContentInner({ playlistId }: { playlistId: string }) {
       : currentPlaylist);
   }, [playlistId]);
 
+  const handlePlaylistDeleted = useCallback(() => {
+    removePulseCache(
+      getPulsePlaylistCacheKey(playlistId),
+      getPulsePlaylistTracksCacheKey(playlistId, playlist),
+      'pulse_library',
+      'pulse_library_big',
+    );
+    router.replace('/pulse/my');
+  }, [playlist, playlistId, router]);
+
   const openUploadTrack = useCallback(() => {
     if (!requireAuth(lang?.logintouploadtrack || 'Войдите, чтобы загрузить трек')) return;
 
@@ -1421,6 +1431,7 @@ function PulsePlaylistContentInner({ playlistId }: { playlistId: string }) {
           <PulsePlaylistEditorModal
             isOpen={isPlaylistEditorOpen}
             onClose={() => setIsPlaylistEditorOpen(false)}
+            onDeleted={handlePlaylistDeleted}
             onSaved={handlePlaylistSaved}
             playlist={playlist}
             showNote={showPulseNote}
