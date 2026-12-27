@@ -1,0 +1,26 @@
+/* Match the 404×122 wordmark inside the 1080×400 artboard. The bottom
+   edge touches the search field across the home layout's gap-3. */
+.art {
+  position: absolute;
+  bottom: calc(-3 * var(--spacing));
+  width: min(100%, 17.7rem);
+  height: auto;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms;
+}
+
+@media (min-width: 64rem) {
+  .art { width: min(100%, 22.125rem); }
+}
+
+.logo {
+  transition: opacity 300ms;
+}
+
+.art[data-ready] { opacity: 1; }
+.art[data-ready] + div .logo { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .art, .logo { transition: none; }
+}

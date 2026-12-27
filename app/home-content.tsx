@@ -24,9 +24,10 @@ import {
 } from './lib/home-info-cache';
 import { safeFetchJson } from './lib/safe-fetch-json';
 import SearchBox from './components/search-box';
-import SearchFrostDecoration from './components/search-frost-decoration';
+import { seasonFor } from './components/home-doodle/calendar';
+import { useHomeDay } from './components/home-doodle/use-home-day';
+import HomeDoodle from './components/home-doodle/home-doodle';
 import WeatherMarkerOnboarding from './components/weather-marker-onboarding';
-import AppImage from './components/app-image';
 import Icon from './components/svg-icon';
 import SearchContent from './search/search-content';
 
@@ -52,10 +53,34 @@ function readHomeVideoViewport() {
   return window.matchMedia(HOME_VIDEO_QUERY).matches;
 }
 
-function HomeBackgroundVideo() {
+// Мобильные фото под Unsplash License. Летний фон остаётся прежним.
+const mobileBackgrounds = {
+  winter: '/img/backgrounds/home-winter.webp', // Alexandra, https://unsplash.com/photos/Jl0SA1Axyrw
+  spring: '/img/backgrounds/home-spring.webp', // @andyadcon, https://unsplash.com/photos/Nckk1H_yrOY
+  summer: '/img/backgrounds/bg.webp',
+  autumn: '/img/backgrounds/home-autumn.webp', // Volodymyr Leush, https://unsplash.com/photos/t3TV-MCWUZo
+};
+
+function HomeBackground({ day }: { day: number | null }) {
   // До определения ширины не скачиваем MP4 и не создаём видеоплеер.
   const showVideo = useSyncExternalStore(subscribeHomeVideo, readHomeVideoViewport, () => false);
-  return showVideo ? <WideHomeBackgroundVideo /> : null;
+  if (showVideo) return <WideHomeBackgroundVideo />;
+  if (day === null) return null;
+  const season = seasonFor(new Date(day));
+  return (
+    <Image
+      src={mobileBackgrounds[season]}
+      style={season === 'summer' ? undefined : {
+        maskImage: 'linear-gradient(black 18%, rgb(0 0 0 / 45%) 40%, black 68%)',
+      }}
+      fill
+      unoptimized
+      loading="eager"
+      alt=""
+      className="pointer-events-none absolute inset-0 -z-10 h-full w-full select-none object-cover opacity-40 lg:hidden"
+      draggable={false}
+    />
+  );
 }
 
 function WideHomeBackgroundVideo() {
@@ -133,6 +158,7 @@ function WideHomeBackgroundVideo() {
 export default function HomeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const day = useHomeDay();
   const queryParam = searchParams.get('q') || '';
 
   const { langCode } = useAuth();
@@ -280,39 +306,22 @@ export default function HomeContent() {
       {/* 1. Главная (скрыта, пока задан запрос) */}
       <div className={`w-full h-full flex flex-col items-center justify-center p-3 md:p-0 gap-3 absolute inset-0 duration-300 transition-opacity ${queryParam ? 'opacity-0 pointer-events-none z-0' : 'opacity-100 z-10'}`}>
         {/* Backgrounds */}
-        <HomeBackgroundVideo />
-        <Image
-          src="/img/backgrounds/bg.webp"
-          fill
-          alt="Background"
-          sizes="100vw"
-          className="z-[-1] absolute inset-0 w-full h-full object-cover opacity-40 pointer-events-none select-none lg:hidden"
-          draggable={false}
-          priority
-        />
+        <HomeBackground day={day} />
 
-        {/* Welcome Notification Card */}
+        {/* Общий логотип остаётся на месте до перехода в выдачу. */}
         <m.div
           initial={false}
           animate={{ opacity: queryParam ? 0 : 1, y: queryParam ? -20 : 0 }}
           transition={{ duration: 0.3 }}
           className="-mt-32 w-full max-w-screen-md flex items-center gap-3 relative z-10 select-none"
         >
-          {/* Высота фиксирована: логотип уезжает в шапку выдачи (layoutId), а карточка не схлопывается. */}
-          <div className="flex h-8 flex-col items-center justify-center text-center w-full lg:h-10">
-            {!queryParam && (
-              <m.div layoutId="home-logo" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="inline-flex">
-                <AppImage width={132} height={40} loading="eager" src="/img/zypo/letter.svg" className='h-8 lg:h-10 w-auto inline pointer-events-none select-none' draggable={false} alt="Zypo" />
-              </m.div>
-            )}
-          </div>
+          <HomeDoodle day={day} active={!queryParam} />
         </m.div>
 
         {/* Search Input Container */}
         {!queryParam && (
           <m.div layoutId="search-bar" transition={{ type: 'spring', stiffness: 600, damping: 50 }} className="relative flex w-full max-w-screen-md flex-col z-[99999]">
             <SearchBox onSearch={handleSearch} />
-            <SearchFrostDecoration />
           </m.div>
         )}
 
