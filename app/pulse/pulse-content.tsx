@@ -624,8 +624,33 @@ export default function PulseContent() {
   }, [isAuthenticated, replaceFavoriteIds]);
 
   useEffect(() => {
-    const cachedFromPulse = readJsonCache<PulseHomePlaylistCard[]>(HOME_CACHE_KEYS.fromPulse);
     const cachedArtists = readJsonCache<PulseHomeArtist[]>(HOME_CACHE_KEYS.artists);
+
+    let cancelled = false;
+
+    void AncialAPI.pulseGetHomePage<PulseHomeArtist[]>('artists')
+      .then((result) => {
+        if (cancelled) return;
+        if (Array.isArray(result)) {
+          writeJsonCache(HOME_CACHE_KEYS.artists, result);
+          setArtists(result);
+        } else if (!cachedArtists) {
+          setArtists([]);
+        }
+      })
+      .catch(() => {
+        if (!cancelled && !cachedArtists) {
+          setArtists([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    const cachedFromPulse = readJsonCache<PulseHomePlaylistCard[]>(HOME_CACHE_KEYS.fromPulse);
     const cachedWeLike = readJsonCache<PulseHomePlaylistCard[]>(HOME_CACHE_KEYS.weLike);
     const cachedNowListen = readJsonCache<PulseHomePlaylistCard[]>(HOME_CACHE_KEYS.nowListen);
 
@@ -633,13 +658,12 @@ export default function PulseContent() {
 
     const requests = [
       AncialAPI.pulseGetHomePage<PulseHomePlaylistCard[]>('from_pulse'),
-      AncialAPI.pulseGetHomePage<PulseHomeArtist[]>('artists'),
       AncialAPI.pulseGetHomePage<PulseHomePlaylistCard[]>('welike'),
       AncialAPI.pulseGetHomePage<PulseHomePlaylistCard[]>('nowlisten'),
       AncialAPI.pulseGetHomePage<PulseShelf[]>('shelves'),
     ] as const;
 
-    void Promise.allSettled(requests).then(([fromPulseResult, artistsResult, weLikeResult, nowListenResult, shelvesResult]) => {
+    void Promise.allSettled(requests).then(([fromPulseResult, weLikeResult, nowListenResult, shelvesResult]) => {
       if (cancelled) return;
 
       // Полки без кэша и без ответа просто не рисуются — пустой заголовок хуже, чем ничего.
@@ -653,13 +677,6 @@ export default function PulseContent() {
         setFromPulse(fromPulseResult.value);
       } else if (!cachedFromPulse) {
         setFromPulse([]);
-      }
-
-      if (artistsResult.status === 'fulfilled' && Array.isArray(artistsResult.value)) {
-        writeJsonCache(HOME_CACHE_KEYS.artists, artistsResult.value);
-        setArtists(artistsResult.value);
-      } else if (!cachedArtists) {
-        setArtists([]);
       }
 
       if (weLikeResult.status === 'fulfilled' && Array.isArray(weLikeResult.value)) {

@@ -22,6 +22,8 @@ import { usePulseFavoriteIds } from '../../player/use-pulse-favorite-ids';
 import {
   DEFAULT_ARTIST_IMAGE,
   DEFAULT_TRACK_IMAGE,
+  PulseArtistTile,
+  PulseArtistTileSkeleton,
   PulseEmptyState,
   PulseLegalFooter,
   PulsePlaylistTile,
@@ -35,6 +37,7 @@ import {
   getImageUrl,
   normalizeText,
   toNumber,
+  type PulseArtistCardData,
   type PulsePlaylistCardData,
   type PulseTrack,
 } from '../../pulse-components';
@@ -66,6 +69,10 @@ type PulseArtistTracksResponse = {
   popular_tracks?: PulseTrack[] | null;
 };
 
+type PulseSimilarArtistsResponse = {
+  similar_artists?: PulseArtistCardData[] | null;
+};
+
 function isGenlistPlaylist(card: PulsePlaylistCardData) {
   return String(card.type ?? '') === '4';
 }
@@ -78,6 +85,11 @@ function getCardPlayableId(card: PulsePlaylistCardData) {
 
 
 export default function PulseArtistContent({ artistId }: { artistId: string }) {
+  const cacheId = normalizeText(artistId) || '0';
+  return <PulseArtistContentInner key={cacheId} cacheId={cacheId} />;
+}
+
+function PulseArtistContentInner({ cacheId }: { cacheId: string }) {
   const router = useRouter();
   const { isAuthenticated, lang, user } = useAuth();
   const {
@@ -92,11 +104,12 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
     togglePlay,
   } = usePulsePlayer();
 
-  const cacheId = normalizeText(artistId) || '0';
   const artistTracksCacheKey = getPulsePlaylistTracksCacheKey(cacheId, { genlist: '', type: '5' }, cacheId);
   const cachedTracks = readPulseJsonCache<PulseTrack[]>(artistTracksCacheKey) ?? [];
+  const cachedSimilar = readPulseJsonCache<PulseSimilarArtistsResponse>(`artist_similar_${cacheId}`)?.similar_artists ?? [];
   const [artist, setArtist] = useState<PulseArtist | null>(() => readPulseJsonCache<PulseArtistResponse>(`artist_${cacheId}`)?.artist ?? null);
   const playlistsScrollRef = useDragScroll({ speed: 2 });
+  const similarScrollRef = useDragScroll({ speed: 2 });
   const { replaceFavoriteIds } = usePulseFavoriteIds();
   const [trackToDelete, setTrackToDelete] = useState<PulseTrack | null>(null);
   const [trackToEdit, setTrackToEdit] = useState<PulseTrack | null>(null);
@@ -104,8 +117,10 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
   const [loadingArtist, setLoadingArtist] = useState(!artist);
   const [loadingPlaylists, setLoadingPlaylists] = useState(true);
   const [loadingTracks, setLoadingTracks] = useState(!cachedTracks.length);
+  const [loadingSimilar, setLoadingSimilar] = useState(!cachedSimilar.length);
   const [playlists, setPlaylists] = useState<PulsePlaylistCardData[]>(() => readPulseJsonCache<PulseArtistPlaylistsResponse>(`artist_playlists_${cacheId}`)?.playlists ?? []);
   const [tracks, setTracks] = useState<PulseTrack[]>(cachedTracks);
+  const [similarArtists, setSimilarArtists] = useState<PulseArtistCardData[]>(cachedSimilar);
 
   const userCountry = useUserCountry();
 
@@ -123,7 +138,7 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
   useEffect(() => {
     let cancelled = false;
 
-    void AncialAPI.pulseGetArtist<PulseArtistResponse & PulseArtistPlaylistsResponse & PulseArtistTracksResponse>(cacheId)
+    void AncialAPI.pulseGetArtist<PulseArtistResponse & PulseArtistPlaylistsResponse & PulseArtistTracksResponse & PulseSimilarArtistsResponse>(cacheId)
       .then((result) => {
         if (cancelled) return;
 
@@ -146,6 +161,13 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
         }
         setTracks(nextTracks);
         setLoadingTracks(false);
+
+        const nextSimilar = Array.isArray(result.similar_artists) ? result.similar_artists : [];
+        if (nextSimilar.length) {
+          writePulseJsonCache(`artist_similar_${cacheId}`, { similar_artists: nextSimilar });
+        }
+        setSimilarArtists(nextSimilar);
+        setLoadingSimilar(false);
       })
       .catch(() => {
         // При ошибке сети (офлайн) оставляем кэшированные данные артиста, плейлистов и треков
@@ -154,6 +176,7 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
         if (!cancelled) {
           setLoadingArtist(false);
           setLoadingPlaylists(false);
+          setLoadingSimilar(false);
         }
       });
 
@@ -400,6 +423,24 @@ export default function PulseArtistContent({ artistId }: { artistId: string }) {
               <PulseEmptyState description={lang?.hope_not_long || 'Надеемся, что это не на долго'} title={lang?.empty_here || 'Здесь пока пусто'} />
             ) : null}
           </div>
+        </>
+      ) : null}
+
+      {!missing && (loadingSimilar || similarArtists.length > 0) ? (
+        <>
+          <PulseSectionTitle>{lang?.similar || 'Похожие'}</PulseSectionTitle>
+          <PulseScrollSection scrollRef={similarScrollRef}>
+            {loadingSimilar && !similarArtists.length
+              ? Array.from({ length: 6 }).map((_, index) => <PulseArtistTileSkeleton key={index} />)
+              : null}
+            {similarArtists.map((similarArtist) => (
+              <PulseArtistTile
+                key={`similar-artist-${similarArtist.id ?? similarArtist.name}`}
+                artist={similarArtist}
+                onOpen={() => router.push(`/pulse/artist/${encodeURIComponent(normalizeText(String(similarArtist.id ?? '')) || '0')}`)}
+              />
+            ))}
+          </PulseScrollSection>
         </>
       ) : null}
 

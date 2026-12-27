@@ -345,7 +345,7 @@ export default function PulseMyContent() {
         </>
       }
     >
-      <div className={cn('flex w-full items-center justify-center gap-3 px-3 lg:px-0', !libraryItems.length && !libraryLoading && 'hidden')}>
+      <div className={cn('relative z-20 flex w-full items-center justify-center gap-3 px-3 lg:px-0', !libraryItems.length && !libraryLoading && 'hidden')}>
         <span className={personalCollectionSectionTitleClass}>{lang?.mylibrary || 'Моя библиотека'}</span>
         <Link
           href="/pulse/library"
@@ -377,7 +377,7 @@ export default function PulseMyContent() {
         </div>
       </PulseScrollSection>
 
-      <div className={cn('flex w-full items-center justify-center gap-3 px-3 lg:px-0', !history?.length && !historyLoading && 'hidden')}>
+      <div className={cn('relative z-20 flex w-full items-center justify-center gap-3 px-3 lg:px-0', !history?.length && !historyLoading && 'hidden')}>
         <span className={personalCollectionSectionTitleClass}>{lang?.mylistened || 'Вы слушали'}</span>
         <button
           type="button"

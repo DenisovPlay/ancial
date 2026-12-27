@@ -217,7 +217,7 @@ interface DislikeResponse {
 
 function addTrackId(id: number) {
   if (id <= 0 || snapshot.trackIds.has(id)) return;
-  setSnapshot({ ...snapshot, trackIds: new Set([...snapshot.trackIds, id]) });
+  setSnapshot({ ...snapshot, trackIds: new Set([id, ...snapshot.trackIds]) });
   persist();
 }
 
@@ -297,6 +297,26 @@ export async function undislikeArtist(item: PulseDislikedArtist): Promise<boolea
     return true;
   } catch (error) {
     console.error('[Pulse] undislike artist failed', error);
+    return false;
+  }
+}
+
+export async function clearAllPulseDislikes(): Promise<boolean> {
+  try {
+    await AncialAPI.pulseTrackActionWith('clear_dislikes', 0, {});
+    setSnapshot({
+      loaded: true,
+      trackIds: new Set(),
+      artistKeys: new Set(),
+      artistIds: new Set(),
+      virtualSids: new Set(),
+      artists: [],
+      remembered: {},
+    });
+    persist();
+    return true;
+  } catch (error) {
+    console.error('[Pulse] clear dislikes failed', error);
     return false;
   }
 }

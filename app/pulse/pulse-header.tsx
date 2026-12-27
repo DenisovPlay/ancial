@@ -195,12 +195,12 @@ export function PulseHeader({
             <Icon name="IC-chevron-left" className="inline h-8 w-8 shrink-0 fill-current" />
           </span>
 
-          {/* Логотип и текстовый заголовок в одном слоте с плавным кроссфейдом */}
-          <span className="relative flex items-center">
+          {/* Логотип и текстовый заголовок в одном слоте с плавным кроссфейдом (grid, чтобы длинный заголовок не обрезался шириной логотипа) */}
+          <span className="relative grid items-center">
             <span
               aria-hidden={showTitle || undefined}
               className={cn(
-                'flex items-center transition-[opacity,scale,transform]',
+                'col-start-1 row-start-1 flex items-center transition-[opacity,scale,transform]',
                 EASE_HEADER,
                 showTitle ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100',
               )}
@@ -211,7 +211,7 @@ export function PulseHeader({
               <span
                 aria-hidden={!showTitle || undefined}
                 className={cn(
-                  'absolute left-0 top-1/2 -translate-y-1/2 whitespace-nowrap text-2xl font-extralight text-white transition-[opacity,translate,transform] sm:text-3xl',
+                  'col-start-1 row-start-1 whitespace-nowrap text-3xl font-extralight leading-tight text-white transition-[opacity,translate,transform]',
                   EASE_HEADER,
                   showTitle ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none',
                 )}

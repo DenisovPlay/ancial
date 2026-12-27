@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: PulseArtistPageProps): Promis
     }
     const url = new URL('/api/V2/pulse/GetArtist.php', API_BASE);
     url.searchParams.set('id', id);
+    url.searchParams.set('meta', '1');
     const data = await httpsGetJson<ArtistSeoResponse>(url);
     if (data?.success && data?.data?.artist) {
       const artist = data.data.artist;

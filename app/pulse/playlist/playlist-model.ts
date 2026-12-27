@@ -405,7 +405,6 @@ export function getPulseTrackUploadPayload(input: PulseTrackUploadPayloadInput, 
   payload.set('src', String(input.trackId ?? '').trim());
   payload.set('genre', input.genre != null ? String(input.genre).trim() : '');
   payload.set('status', input.status != null ? String(input.status).trim() : '1');
-  payload.set('artists_ids', '');
   payload.set('duration', '0');
 
   return payload;

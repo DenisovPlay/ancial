@@ -552,7 +552,7 @@ export function PulseArtistsModal({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={lang?.pulse_artists || 'Исполнители'} width="sm">
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-3">
         {artistIds.map((id) => {
           const artist = loaded[id];
           const isLoading = !(id in loaded);
@@ -564,7 +564,7 @@ export function PulseArtistsModal({
                 onClose();
                 onOpenArtist(id);
               }}
-              className="flex cursor-pointer items-center gap-3 rounded-full p-1.5 pr-3 text-left transition-[background-color,scale,transform] ease-[ease] duration-300 hover:bg-zinc-800 active:scale-95"
+              className="flex w-full cursor-pointer items-center gap-2 rounded-full border border-transparent p-0 text-left transition-[background-color,border-color,padding,scale,transform] ease-[ease] duration-300 hover:border-zinc-600/30 hover:bg-zinc-800/70 hover:pr-3 active:scale-95"
             >
               <AppImage
                 width={40}
@@ -577,7 +577,7 @@ export function PulseArtistsModal({
               {isLoading ? (
                 <span className="h-4 w-32 animate-pulse rounded-full bg-zinc-800" />
               ) : (
-                <span className="flex min-w-0 items-center gap-1.5 text-white">
+                <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-white">
                   <span className="truncate">{decodeHtmlEntities(artist?.name) || lang?.artist || 'Исполнитель'}</span>
                   {String(artist?.verify ?? '') === '1' ? <Icon name="IC-verify" className="h-4 w-4 shrink-0 fill-blue-500" /> : null}
                 </span>
