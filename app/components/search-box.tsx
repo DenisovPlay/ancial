@@ -97,7 +97,8 @@ export default function SearchBox({
 
   return (
     <div className={cn('relative flex w-full flex-col', className)}>
-      <form onSubmit={onSubmit} className="glass-input [--glass-sat:2] relative z-[11] flex h-12 w-full items-center justify-center rounded-full border border-zinc-600/30 p-1">
+      <form onSubmit={onSubmit} className="relative isolate z-[11] flex h-12 w-full items-center justify-center rounded-full border border-zinc-600/30 p-1">
+        <span aria-hidden="true" className="glass-input [--glass-sat:2] pointer-events-none absolute inset-0 -z-10 rounded-full [transform:translateZ(0)]" />
         <input
           autoFocus={autoFocus}
           value={value}

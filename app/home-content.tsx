@@ -137,7 +137,7 @@ function WideHomeBackgroundVideo() {
     <div
       aria-hidden="true"
       data-home-desktop-background
-      className="pointer-events-none absolute inset-0 -z-10 bg-[url(/img/backgrounds/ygX-poster.webp)] bg-cover bg-center opacity-50"
+      className="pointer-events-none absolute inset-0 -z-10 isolate bg-[url(/img/backgrounds/ygX-poster.webp)] bg-cover bg-center opacity-50"
     >
       {source ? (
         <video
@@ -149,7 +149,7 @@ function WideHomeBackgroundVideo() {
           muted
           loop
           playsInline
-          className="absolute inset-0 h-full w-full select-none object-cover opacity-0 data-[playing]:opacity-100"
+          className="absolute inset-0 h-full w-full select-none object-cover opacity-0 transition-opacity duration-300 data-[playing]:opacity-100"
           src={source}
         />
       ) : null}
@@ -309,7 +309,7 @@ export default function HomeContent() {
   };
 
   return (
-    <div className="home-route relative isolate h-screen min-h-screen max-h-screen h-[100dvh] max-h-[100dvh] min-h-[100dvh] w-full flex flex-col items-center overflow-hidden overscroll-none transition ease-[ease] duration-300">
+    <div className="home-route relative isolate h-screen min-h-screen max-h-screen h-[100dvh] max-h-[100dvh] min-h-[100dvh] w-full flex flex-col items-center overflow-hidden overscroll-none">
       {/* 1. Главная (скрыта, пока задан запрос) */}
       <div className={`w-full h-full flex flex-col items-center justify-center p-3 md:p-0 gap-3 absolute inset-0 duration-300 transition-opacity ${queryParam ? 'opacity-0 pointer-events-none z-0' : 'opacity-100 z-10'}`}>
         {/* Backgrounds */}
