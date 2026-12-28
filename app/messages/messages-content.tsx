@@ -18,6 +18,8 @@ import { useChatWindow } from './lib/use-chat-window';
 import { linkedCommunityPath } from './lib/group-info-actions';
 import ChatComposer, { type AttachedChatImage, type ChatComposerHandle } from './components/chat-composer';
 import DialogsSidebar from './components/dialogs-sidebar';
+import ChatCelebrationOverlay, { type ActiveChatCelebration } from './components/chat-celebration-overlay';
+import { detectChatCelebration } from './lib/celebration-effects';
 import { hasUnreadyChatAttachments } from './lib/chat-attachment-state';
 import { quotedMessageAuthorId, resolveReplyAuthorLabel } from './lib/reply-author';
 import { markDialogRead } from './lib/dialog-unread';
@@ -197,6 +199,21 @@ export default function MessagesContent() {
   const [dialogLoading, setDialogLoading] = useState(false);
   const [dialogError, setDialogError] = useState('');
   const [messages, setMessages] = useState<DialogMessage[]>([]);
+  const [celebrationEffect, setCelebrationEffect] = useState<ActiveChatCelebration | null>(null);
+  const lastCelebrationAtRef = useRef(0);
+  const celebrationSeqRef = useRef(0);
+  const triggerCelebration = useCallback((rawText: string | null | undefined) => {
+    const kind = detectChatCelebration(rawText);
+    if (!kind) return;
+    const now = Date.now();
+    if (now - lastCelebrationAtRef.current < 4000) return;
+    lastCelebrationAtRef.current = now;
+    celebrationSeqRef.current += 1;
+    setCelebrationEffect({ id: celebrationSeqRef.current, kind });
+  }, []);
+  const handleCelebrationDone = useCallback(() => {
+    setCelebrationEffect(null);
+  }, []);
   const [outbox, setOutbox] = useState<Record<string, QueuedChatSend>>({});
   const [outboxUserId, setOutboxUserId] = useState(0);
   useEffect(() => {
@@ -747,6 +764,7 @@ export default function MessagesContent() {
     setDialogLoading(false);
     setDialogError('');
     setMessages([]);
+    setCelebrationEffect(null);
     setMessagesLoading(false);
     setVoiceRoomParticipantCount(0);
     setLoadingOlder(false);
@@ -1016,6 +1034,17 @@ export default function MessagesContent() {
       const mergedMessages = mergeMessages(currentMessages, newerMessages);
       const nextForeignUser = mergeDialogUser(currentForeignUserRef.current, newForeignUser);
       setMessages(mergedMessages);
+
+      if (latestId > 0) {
+        for (let i = newerMessages.length - 1; i >= 0; i -= 1) {
+          const incoming = newerMessages[i];
+          if (toNumber(incoming.sender_id) === currentUserId) continue;
+          if (incoming.message) {
+            triggerCelebration(incoming.message);
+            break;
+          }
+        }
+      }
 
       if (nextForeignUser) {
         currentForeignUserRef.current = nextForeignUser;
@@ -2387,6 +2416,7 @@ export default function MessagesContent() {
     setAttachedImages([]);
     setReplyingTo(null);
     scrollToLatest();
+    if (entry.payload.message) triggerCelebration(entry.payload.message);
     void transmitChatMessage(entry);
     return true;
   };
@@ -2485,6 +2515,7 @@ export default function MessagesContent() {
     composerRef.current?.closeStickers();
     setReplyingTo(null);
     scrollToLatest();
+    if (entry.payload.message) triggerCelebration(entry.payload.message);
     void transmitChatMessage(entry);
   };
 
@@ -2717,13 +2748,14 @@ export default function MessagesContent() {
                       customImageUrl={dialogBackgroundUrl}
                       className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[100lvh] w-full lg:hidden"
                     />
+                  <ChatCelebrationOverlay effect={celebrationEffect} onDone={handleCelebrationDone} />
                   {isDraggingOverChat && (
                     <div className="glass-panel [--glass-tint:var(--color-zinc-950)] [--glass-alpha:0.8] absolute inset-0 z-50 flex flex-col items-center justify-center border-2 border-dashed border-purple-500 rounded-3xl pointer-events-none p-3">
                       <Icon name="IC-image" className="w-16 h-16 fill-purple-400 mb-3" />
                       <span className="text-lg font-bold text-zinc-200">Перетащите изображения для прикрепления</span>
                     </div>
                   )}
-                  <div className={`flex h-full min-h-0 w-full flex-col transition-opacity duration-200 ${isChatInfoOpen ? 'pointer-events-none invisible opacity-0' : 'opacity-100'}`}>
+                  <div className={`relative z-[10] flex h-full min-h-0 w-full flex-col transition-opacity duration-200 ${isChatInfoOpen ? 'pointer-events-none invisible opacity-0' : 'opacity-100'}`}>
                   <div ref={observeChatHeader} className="absolute inset-x-0 top-0 z-[20] flex flex-col bg-gradient-to-b from-black via-black/90 to-transparent lg:from-transparent lg:via-transparent p-2">
                     {/* z-10: плеер в шапке выезжает из-под этой строки, а меню аватарки ложится поверх плеера. */}
                     <div className="relative z-10 flex items-center justify-center">
