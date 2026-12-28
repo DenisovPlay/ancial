@@ -16,7 +16,7 @@ const CLOUD = 'M19 47a9 9 0 0 1-1.4-17.9A13 13 0 0 1 43 26.5 10.5 10.5 0 0 1 45 
 export default function AnimatedWeatherIcon({
   day = true,
   kind,
-  className,
+  className = 'h-14 w-14',
 }: {
   day?: boolean;
   kind: WeatherIconKind;
@@ -90,7 +90,7 @@ export default function AnimatedWeatherIcon({
   }
 
   return (
-    <svg viewBox="6 4 52 52" className={cn('h-14 w-14 shrink-0', className)} aria-hidden="true">
+    <svg viewBox="6 4 52 52" className={cn('shrink-0', className)} aria-hidden="true">
       {content}
     </svg>
   );

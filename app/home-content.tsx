@@ -28,8 +28,6 @@ import { seasonFor } from './components/home-doodle/calendar';
 import { useHomeDay } from './components/home-doodle/use-home-day';
 import HomeDoodle from './components/home-doodle/home-doodle';
 import AnimatedRate from './components/animated-rate';
-import AnimatedWeatherIcon, { detectWeatherIconKind } from './components/animated-weather-icon';
-import { isDayTime } from './apps/included/weather/weather-model';
 import WeatherMarkerOnboarding from './components/weather-marker-onboarding';
 import Icon from './components/svg-icon';
 import SearchContent from './search/search-content';
@@ -349,12 +347,6 @@ export default function HomeContent() {
             >
               {weatherLoading ? (
                 <Icon name="IC-loader" className="w-5 h-5 inline animate-spin fill-zinc-300" />
-              ) : weather && weather.weather ? (
-                <AnimatedWeatherIcon
-                  day={isDayTime()}
-                  kind={detectWeatherIconKind(weather.weather)}
-                  className="h-6 w-6 animate-fade-in"
-                />
               ) : weather && weather.wfont ? (
                 <span
                   suppressHydrationWarning
