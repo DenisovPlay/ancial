@@ -75,7 +75,11 @@ function ChatComposer({
   useDialogDraft(selectedDialogId, composerText, setComposerText, isAuthenticated);
 
   useImperativeHandle(ref, () => ({
-    focus: () => textareaRef.current?.focus(),
+    focus: () => {
+      const el = textareaRef.current;
+      if (!el || document.activeElement === el) return;
+      el.focus({ preventScroll: true });
+    },
     blur: () => textareaRef.current?.blur(),
     clear: () => setComposerText(''),
     closeStickers: () => setStickerDropdownOpen(false),

@@ -328,7 +328,7 @@ export default function MessagesContent() {
   }, []);
   const composerRef = useRef<ChatComposerHandle | null>(null);
   const composerPaneRef = useRef<HTMLDivElement | null>(null);
-  const msgScrollTouchYRef = useRef<number | null>(null);
+  const msgScrollTouchYRef = useRef<{ x: number; y: number; axis: 'x' | 'y' | null } | null>(null);
   const wsRefreshTimerRef = useRef<number | null>(null);
   const currentDialogMetaRef = useRef<DialogMeta | null>(null);
   const currentDialogIdRef = useRef(0);
@@ -2891,13 +2891,23 @@ export default function MessagesContent() {
                     id="msg-scroll"
                     onScroll={handleMessagesScroll}
                     onTouchStart={(event) => {
-                      msgScrollTouchYRef.current = event.touches[0]?.clientY ?? null;
+                      const touch = event.touches[0];
+                      msgScrollTouchYRef.current = touch
+                        ? { x: touch.clientX, y: touch.clientY, axis: null }
+                        : null;
                     }}
                     onTouchMove={(event) => {
-                      const startY = msgScrollTouchYRef.current;
-                      const currentY = event.touches[0]?.clientY;
-                      if (startY === null || currentY === undefined) return;
-                      if (Math.abs(currentY - startY) > 10) {
+                      const start = msgScrollTouchYRef.current;
+                      const touch = event.touches[0];
+                      if (!start || !touch) return;
+                      const dx = Math.abs(touch.clientX - start.x);
+                      const dy = Math.abs(touch.clientY - start.y);
+                      if (!start.axis) {
+                        if (dx < 6 && dy < 6) return;
+                        // Горизонтальный жест — свайп для ответа, клавиатуру не закрываем.
+                        start.axis = dx >= dy ? 'x' : 'y';
+                      }
+                      if (start.axis === 'y' && dy > 10) {
                         msgScrollTouchYRef.current = null;
                         composerRef.current?.blur();
                       }
