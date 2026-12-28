@@ -77,6 +77,7 @@ function HomeBackground({ day }: { day: number | null }) {
       fill
       unoptimized
       loading="eager"
+      fetchPriority="high"
       alt=""
       className="pointer-events-none absolute inset-0 -z-10 h-full w-full select-none object-cover opacity-40 lg:hidden"
       draggable={false}

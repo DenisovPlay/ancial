@@ -1,7 +1,6 @@
 import BlockConfirmModal from './components/block-confirm-modal';
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
-import Script from "next/script";
 import "./globals.css"; // force HMR css update
 import AppearanceSync from './components/appearance-sync';
 import BootScript from './components/boot-script';
@@ -69,15 +68,6 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-black text-white">
         <AppearanceSync />
         <Snowfall />
-        {/*<Script
-          id="google-adsense"
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9947484450577422"
-          crossOrigin="anonymous"
-          strategy="afterInteractive"
-        />*/}
-        {/* Замеры с устройства для страницы статуса (status.zypo.cc): без cookie. В приложении не грузим — внешний код рядом с нативным мостом ни к чему. */}
-        {IS_NATIVE_APP ? null : <Script src="https://status.zypo.cc/rum.js" data-site="12f6f1cf2d1a" strategy="afterInteractive" />}
         <IconSprite />
         <TooltipLayer />
         <SWRegister />

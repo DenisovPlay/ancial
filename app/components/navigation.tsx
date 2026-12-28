@@ -26,6 +26,7 @@ export const NavItem = ({
   badgeCount,
   content,
   style,
+  ariaLabel,
 }: {
   href?: string;
   icon?: string;
@@ -37,6 +38,7 @@ export const NavItem = ({
   content?: React.ReactNode;
   /** Например, --nav-active-bg: цвет активного круга (Play в цвет трека). */
   style?: React.CSSProperties;
+  ariaLabel?: string;
 }) => {
   const pathname = usePathname();
   const active = isActive !== undefined
@@ -191,7 +193,7 @@ export const NavItem = ({
             : undefined
         }
       >
-        <Link href={href} className={className} onClick={onClick} style={style}>
+        <Link href={href} className={className} onClick={onClick} style={style} aria-label={ariaLabel}>
           {innerContent}
         </Link>
       </m.div>
@@ -220,7 +222,7 @@ export const NavItem = ({
           : undefined
       }
     >
-      <button type="button" onClick={onClick} className={className} style={style}>
+      <button type="button" onClick={onClick} className={className} style={style} aria-label={ariaLabel}>
         {innerContent}
       </button>
     </m.div>
@@ -643,6 +645,7 @@ export const Dropdown = ({
           badgeCount={badgeCount}
           onClick={handleTriggerClick}
           isActive={isActive}
+          ariaLabel={triggerAriaLabel}
         />
       ) : null}
       {portal && typeof document !== 'undefined'
@@ -1099,27 +1102,27 @@ export default function Navigation() {
           )}
 
           <MotionNavItem id="desktop-home" isVisible={true}>
-            <NavItem href="/" icon="IC-home" />
+            <NavItem href="/" icon="IC-home" ariaLabel={lang?.home || 'Главная'} />
           </MotionNavItem>
 
           <MotionNavItem id="desktop-feed" isVisible={true}>
-            <NavItem href="/feed" icon="IC-feed" />
+            <NavItem href="/feed" icon="IC-feed" ariaLabel={lang?.feed || 'Лента'} />
           </MotionNavItem>
 
           <MotionNavItem id="desktop-messages" isVisible={isAuthenticated && user ? true : false}>
-            <NavItem href="/messages" icon="IC-chats" badgeCount={unreadMessages} />
+            <NavItem href="/messages" icon="IC-chats" badgeCount={unreadMessages} ariaLabel={lang?.messages || 'Сообщения'} />
           </MotionNavItem>
 
           <MotionNavItem id="desktop-friends" isVisible={isAuthenticated && user ? true : false}>
-            <NavItem href="/friends" icon="IC-friends" />
+            <NavItem href="/friends" icon="IC-friends" ariaLabel={lang?.friends || 'Друзья'} />
           </MotionNavItem>
 
           <MotionNavItem id="desktop-groups" isVisible={isAuthenticated && user ? true : false}>
-            <NavItem href="/groups" icon="IC-groups" />
+            <NavItem href="/groups" icon="IC-groups" ariaLabel={lang?.groups || 'Сообщества'} />
           </MotionNavItem>
 
           <MotionNavItem id="desktop-compass" isVisible={isAuthenticated && user ? true : false}>
-            <Dropdown icon="IC-compass" position="right" activePaths={['/pulse', '/wallet', '/apps', '/games']}>
+            <Dropdown icon="IC-compass" triggerAriaLabel={lang?.services || 'Сервисы'} position="right" activePaths={['/pulse', '/wallet', '/apps', '/games']}>
               <DropdownItem href="/pulse" icon="IC-music">
                 Pulse
               </DropdownItem>
@@ -1133,7 +1136,7 @@ export default function Navigation() {
           </MotionNavItem>
 
           <MotionNavItem id="desktop-user" isVisible={isAuthenticated && user ? true : false}>
-            <Dropdown imgSrc={user?.img} badgeCount={avatarNotificationsBadge} onOpenChange={handleUserMenuOpenChange} position="right" activePaths={[`/@${user?.username}`, '/settings', '/notifications']}>
+            <Dropdown imgSrc={user?.img} triggerAriaLabel={lang?.myaccount || 'Аккаунт'} badgeCount={avatarNotificationsBadge} onOpenChange={handleUserMenuOpenChange} position="right" activePaths={[`/@${user?.username}`, '/settings', '/notifications']}>
               <DropdownItem href={`/@${user?.username}`} icon="IC-user">
                 {lang?.myaccount}
               </DropdownItem>
@@ -1150,23 +1153,23 @@ export default function Navigation() {
           </MotionNavItem>
 
           <MotionNavItem id="desktop-games-unauth" isVisible={!isAuthenticated}>
-            <NavItem href="/apps" icon="IC-games" />
+            <NavItem href="/apps" icon="IC-games" ariaLabel="ZYNT" />
           </MotionNavItem>
 
           <MotionNavItem id="desktop-pulse-unauth" isVisible={!isAuthenticated}>
-            <NavItem href="/pulse" icon="IC-music" />
+            <NavItem href="/pulse" icon="IC-music" ariaLabel="Pulse" />
           </MotionNavItem>
 
           <MotionNavItem id="desktop-login-unauth" isVisible={!isAuthenticated}>
-            <NavItem href="/login" icon="IC-login" />
+            <NavItem href="/login" icon="IC-login" ariaLabel={lang?.login || 'Войти'} />
           </MotionNavItem>
 
           <MotionNavItem id="desktop-signup-unauth" isVisible={!isAuthenticated}>
-            <NavItem href="/signup" icon="IC-signup" />
+            <NavItem href="/signup" icon="IC-signup" ariaLabel={lang?.signup || 'Регистрация'} />
           </MotionNavItem>
 
           <MotionNavItem id="desktop-settings-unauth" isVisible={!isAuthenticated}>
-            <NavItem href="/settings" icon="IC-settings" />
+            <NavItem href="/settings" icon="IC-settings" ariaLabel={lang?.settings || 'Настройки'} />
           </MotionNavItem>
         </m.nav>
       )}
@@ -1200,25 +1203,26 @@ export default function Navigation() {
             )}
             {/* PULSE CONTEXT */}
             <MotionNavItem id="pulse" isVisible={isPulseContext}>
-              <NavItem href="/pulse" icon="IC-home" isActive={pathname === '/pulse'} />
+              <NavItem href="/pulse" icon="IC-home" isActive={pathname === '/pulse'} ariaLabel="Pulse" />
             </MotionNavItem>
             <MotionNavItem id="pulse-search" isVisible={isPulseContext}>
-              <NavItem href="/pulse/search" icon="IC-search" />
+              <NavItem href="/pulse/search" icon="IC-search" ariaLabel={lang?.search || 'Поиск'} />
             </MotionNavItem>
             <MotionNavItem id="pulse-my" isVisible={isPulseContext && isAuthenticated && user ? true : false}>
-              <NavItem href="/pulse/my" icon="IC-book" />
+              <NavItem href="/pulse/my" icon="IC-book" ariaLabel={lang?.library || 'Медиатека'} />
             </MotionNavItem>
 
             {/* CINEMA CONTEXT */}
             <MotionNavItem id="cinema-home" isVisible={isCinemaContext}>
-              <NavItem href="/cinema" icon="IC-home" isActive={pathname === '/cinema'} />
+              <NavItem href="/cinema" icon="IC-home" isActive={pathname === '/cinema'} ariaLabel="Cinema" />
             </MotionNavItem>
             <MotionNavItem id="cinema-search" isVisible={isCinemaContext}>
-              <NavItem href="/cinema/search" icon="IC-search" />
+              <NavItem href="/cinema/search" icon="IC-search" ariaLabel={lang?.search || 'Поиск'} />
             </MotionNavItem>
             <MotionNavItem id="cinema-categories" isVisible={isCinemaContext}>
               <Dropdown
                 icon="IC-more"
+                triggerAriaLabel={lang?.categories || 'Категории'}
                 position="top"
                 align="start"
                 direction="col"
@@ -1233,30 +1237,30 @@ export default function Navigation() {
 
             {/* WALLET CONTEXT */}
             <MotionNavItem id="wallet-home" isVisible={isWalletContext}>
-              <NavItem href="/wallet" icon="IC-home" isActive={pathname === '/wallet' || pathname?.startsWith('/wallet/account/')} />
+              <NavItem href="/wallet" icon="IC-home" isActive={pathname === '/wallet' || pathname?.startsWith('/wallet/account/')} ariaLabel="Wallet" />
             </MotionNavItem>
             <MotionNavItem id="wallet-history" isVisible={isWalletContext}>
-              <NavItem href="/wallet/history" icon="IC-clock" />
+              <NavItem href="/wallet/history" icon="IC-clock" ariaLabel={lang?.history || 'История'} />
             </MotionNavItem>
             <MotionNavItem id="wallet-qr" isVisible={isWalletContext}>
-              <NavItem href="/wallet/qr" icon="IC-qr-scanner" />
+              <NavItem href="/wallet/qr" icon="IC-qr-scanner" ariaLabel="QR" />
             </MotionNavItem>
 
             {/* STANDARD CONTEXT */}
             <MotionNavItem id="feed" isVisible={!isMiniAppContext}>
-              <NavItem href="/feed" icon="IC-feed" />
+              <NavItem href="/feed" icon="IC-feed" ariaLabel={lang?.feed || 'Лента'} />
             </MotionNavItem>
             <MotionNavItem id="general-pulse" isVisible={!isMiniAppContext && !isAuthenticated}>
-              <NavItem href="/pulse" icon="IC-music" />
+              <NavItem href="/pulse" icon="IC-music" ariaLabel="Pulse" />
             </MotionNavItem>
             <MotionNavItem id="messages" isVisible={!isMiniAppContext && isAuthenticated && user ? true : false}>
-              <NavItem href="/messages" icon="IC-chats" badgeCount={unreadMessages} />
+              <NavItem href="/messages" icon="IC-chats" badgeCount={unreadMessages} ariaLabel={lang?.messages || 'Сообщения'} />
             </MotionNavItem>
             <MotionNavItem id="friends" isVisible={!isMiniAppContext && isAuthenticated && user ? true : false}>
-              <NavItem href="/friends" icon="IC-friends" />
+              <NavItem href="/friends" icon="IC-friends" ariaLabel={lang?.friends || 'Друзья'} />
             </MotionNavItem>
             <MotionNavItem id="groups" isVisible={!isMiniAppContext && isAuthenticated && user ? true : false}>
-              <NavItem href="/groups" icon="IC-groups" />
+              <NavItem href="/groups" icon="IC-groups" ariaLabel={lang?.groups || 'Сообщества'} />
             </MotionNavItem>
           </m.div>
           <div className="flex-grow"></div>
@@ -1284,14 +1288,14 @@ export default function Navigation() {
             )}
 
             <MotionNavItem id="mobile-login" isVisible={!isAuthenticated}>
-              <NavItem href="/login" icon="IC-login" />
+              <NavItem href="/login" icon="IC-login" ariaLabel={lang?.login || 'Войти'} />
             </MotionNavItem>
             <MotionNavItem id="mobile-signup" isVisible={!isAuthenticated}>
-              <NavItem href="/signup" icon="IC-signup" />
+              <NavItem href="/signup" icon="IC-signup" ariaLabel={lang?.signup || 'Регистрация'} />
             </MotionNavItem>
 
             <MotionNavItem id="mobile-user" isVisible={isAuthenticated && user ? true : false}>
-              <Dropdown imgSrc={user?.img} badgeCount={avatarNotificationsBadge} onOpenChange={handleUserMenuOpenChange} position="top" align="end" activePaths={[`/@${user?.username}`, '/settings', '/notifications']}>
+              <Dropdown imgSrc={user?.img} triggerAriaLabel={lang?.myaccount || 'Аккаунт'} badgeCount={avatarNotificationsBadge} onOpenChange={handleUserMenuOpenChange} position="top" align="end" activePaths={[`/@${user?.username}`, '/settings', '/notifications']}>
                 <DropdownItem href={`/@${user?.username}`} icon="IC-user">
                   {lang?.myaccount}
                 </DropdownItem>
@@ -1310,6 +1314,7 @@ export default function Navigation() {
             <MotionNavItem id="mobile-compass" isVisible={true}>
               <Dropdown
                 icon="IC-compass"
+                triggerAriaLabel={lang?.services || 'Сервисы'}
                 position="top"
                 align="end"
                 direction="row"
@@ -1319,15 +1324,15 @@ export default function Navigation() {
                 )}
                 activePaths={isWalletContext ? ['/pulse', '/apps', '/games'] : isMiniAppContext ? ['/wallet', '/apps', '/games'] : ['/pulse', '/wallet', '/apps', '/games']}
               >
-                {isMiniAppContext && <NavItem href="/feed" icon="IC-feed" />}
-                {isMiniAppContext && isAuthenticated && user && <NavItem href="/messages" icon="IC-chats" />}
-                {isMiniAppContext && isAuthenticated && user && <NavItem href="/friends" icon="IC-friends" />}
-                {isMiniAppContext && isAuthenticated && user && <NavItem href="/groups" icon="IC-groups" />}
-                {!isPulseContext && isAuthenticated && user && <NavItem href="/pulse" icon="IC-music" />}
-                {!isWalletContext && isAuthenticated && user && <NavItem href="/wallet" icon="IC-wallet" />}
-                <NavItem href="/apps" icon="IC-games" />
-                {!isAuthenticated && <NavItem href="/settings" icon="IC-settings" />}
-                <NavItem href="/" icon="IC-search" />
+                {isMiniAppContext && <NavItem href="/feed" icon="IC-feed" ariaLabel={lang?.feed || 'Лента'} />}
+                {isMiniAppContext && isAuthenticated && user && <NavItem href="/messages" icon="IC-chats" ariaLabel={lang?.messages || 'Сообщения'} />}
+                {isMiniAppContext && isAuthenticated && user && <NavItem href="/friends" icon="IC-friends" ariaLabel={lang?.friends || 'Друзья'} />}
+                {isMiniAppContext && isAuthenticated && user && <NavItem href="/groups" icon="IC-groups" ariaLabel={lang?.groups || 'Сообщества'} />}
+                {!isPulseContext && isAuthenticated && user && <NavItem href="/pulse" icon="IC-music" ariaLabel="Pulse" />}
+                {!isWalletContext && isAuthenticated && user && <NavItem href="/wallet" icon="IC-wallet" ariaLabel="Wallet" />}
+                <NavItem href="/apps" icon="IC-games" ariaLabel="ZYNT" />
+                {!isAuthenticated && <NavItem href="/settings" icon="IC-settings" ariaLabel={lang?.settings || 'Настройки'} />}
+                <NavItem href="/" icon="IC-search" ariaLabel={lang?.search || 'Поиск'} />
               </Dropdown>
             </MotionNavItem>
           </m.div>

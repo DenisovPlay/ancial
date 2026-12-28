@@ -26,7 +26,6 @@ export const COOKIES_EN: LegalDoc = {
               ['localStorage (tokens, UI cache)', 'Auth token, glass/motion preferences, offline feed/chat cache', 'Until cleared in Settings → Cache or browser'],
               ['IndexedDB (ancial-offline-audio)', 'Tracks explicitly saved by you for offline Pulse playback', 'Until cleared in Settings → Cache'],
               ['Service Worker cache (ancial-pages/static/images)', 'Fast navigation and offline availability on the web', 'Until updated or cleared in Settings → Cache'],
-              ['Cookieless status RUM (status.zypo.cc/rum.js)', 'Measuring site uptime/latency without storing cookies or cross-site tracking', 'Aggregated metrics only'],
             ],
           },
         },
