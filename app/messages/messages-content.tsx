@@ -516,7 +516,12 @@ export default function MessagesContent() {
     Number(effectiveForeignUser?.id) === currentUserId
     || (Number(dialogListItem?.creator_id) === currentUserId && Number(dialogListItem?.recipient_id) === currentUserId)
   );
-  const canStartDirectCall = !isGroupDialog && !blockedDialog && !isSavedDialog && currentUserId > 0
+  const isForeignBanned = !isGroupDialog && !isSavedDialog && (
+    Boolean(selectedDialog?.foreign_banned)
+    || (foreignUser?.active !== undefined && foreignUser?.active !== null && Number(foreignUser.active) === 0)
+  );
+  const isChatBlocked = blockedDialog || isForeignBanned;
+  const canStartDirectCall = !isGroupDialog && !isChatBlocked && !isSavedDialog && currentUserId > 0
     && (dialogListItem !== null || toNumber(effectiveForeignUser?.id) > 0);
   const dialogTitle = isSavedDialog ? (lang?.saved_messages || 'Избранное') : isGroupDialog
     ? (selectedDialog?.title || dialogListItem?.title || (lang?.group_chat || 'Групповой чат'))
@@ -1323,7 +1328,11 @@ export default function MessagesContent() {
       currentDialogHashRef.current = normalizedHash;
       currentForeignUserIdRef.current = toNumber(cachedForeignUser?.id);
       currentMessageCacheKeyRef.current = getMessageCacheKey(currentUserId, currentDialogIdRef.current);
-      setBlockedDialog(Boolean(cachedDialogMeta.blocked));
+      setBlockedDialog(Boolean(
+        cachedDialogMeta.blocked
+        || cachedDialogMeta.foreign_banned
+        || (cachedForeignUser?.active !== undefined && cachedForeignUser?.active !== null && Number(cachedForeignUser.active) === 0),
+      ));
 
       const cachedMsgs = cached?.messages ? sortMessages(cached.messages) : [];
       // Always set messages (even empty) to immediately clear the previous dialog's messages
@@ -1371,7 +1380,11 @@ export default function MessagesContent() {
       setForeignUser(nextForeignUser);
       currentForeignUserRef.current = nextForeignUser;
 
-      setBlockedDialog(Boolean(dialogMeta?.blocked ?? false));
+      setBlockedDialog(Boolean(
+        dialogMeta?.blocked
+        || dialogMeta?.foreign_banned
+        || (nextForeignUser?.active !== undefined && nextForeignUser?.active !== null && Number(nextForeignUser.active) === 0),
+      ));
 
       currentDialogIdRef.current = toNumber(dialogMeta.id);
       currentDialogHashRef.current = normalizeHash(dialogMeta.hash ?? hash);
@@ -3092,15 +3105,19 @@ export default function MessagesContent() {
                     </button>
                   </div>
 
-                  {blockedDialog ? (
+                  {isChatBlocked ? (
                     <div
                       id="blocked-pane"
                       className="absolute bottom-0 inset-x-0 z-20 flex items-center justify-center gap-1.5 p-3 pt-0"
                     >
                       <div className="flex items-center gap-3 rounded-3xl border border-zinc-600/30 bg-zinc-900/90 p-3 text-zinc-300 shadow">
                         <Icon name="IC-block" className="h-5 w-5 shrink-0 fill-zinc-400" />
-                        <span>{lang?.chat_blocked || 'Переписка недоступна'}</span>
-                        {selectedDialog?.blocked_by_me && foreignUser?.id ? (
+                        <span>
+                          {isForeignBanned
+                            ? (lang?.chat_user_banned || 'Пользователь заблокирован, написать ему не получится')
+                            : (lang?.chat_blocked || 'Переписка недоступна')}
+                        </span>
+                        {!isForeignBanned && selectedDialog?.blocked_by_me && foreignUser?.id ? (
                           <button
                             type="button"
                             onClick={() => void unblockForeign()}

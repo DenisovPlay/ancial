@@ -719,6 +719,7 @@ export const ru: Record<string, string> = {
     "block_confirm_title": "Добавить в чёрный список?",
     "block_confirm_text": "Вы не будете видеть друг друга, а {name} удалится из друзей.",
     "chat_blocked": "Переписка недоступна",
+    "chat_user_banned": "Пользователь заблокирован, написать ему не получится",
     "block_user": "В чёрный список",
     "unblock_user": "Разблокировать",
     "ignore_user": "Игнорировать",

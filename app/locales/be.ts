@@ -719,6 +719,7 @@ export const be: Record<string, string> = {
     "block_confirm_title": "Дадаць у чорны спіс?",
     "block_confirm_text": "Вы не будзеце бачыць адно аднаго, а {name} выдаліцца з сяброў.",
     "chat_blocked": "Перапіска недаступная",
+    "chat_user_banned": "Карыстальнік заблакіраваны, напісаць яму не атрымаецца",
     "block_user": "У чорны спіс",
     "unblock_user": "Разблакаваць",
     "ignore_user": "Ігнараваць",

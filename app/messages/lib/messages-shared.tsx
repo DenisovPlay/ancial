@@ -89,6 +89,8 @@ export type DialogMeta = {
   members_count?: number | string | null;
   /** Блокировку поставили вы (можно снять прямо в чате). */
   blocked_by_me?: boolean | null;
+  /** Аккаунт собеседника заблокирован администрацией (active = 0). */
+  foreign_banned?: boolean | null;
   blocked?: boolean | number | string | null;
   active_mute?: boolean | Record<string, unknown> | null;
   community_permissions?: CommunityPermissionMap | null;
@@ -105,6 +107,7 @@ export type DialogUser = {
   username?: string | null;
   verify?: number | string | null;
   badges?: string | null;
+  active?: number | string | boolean | null;
   /** Строка «о себе» из профиля (экран «Информация о чате»). */
   desk?: string | null;
 };

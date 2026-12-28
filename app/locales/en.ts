@@ -691,6 +691,7 @@ export const en: Record<string, string> = {
   "block_confirm_title": "Block this user?",
   "block_confirm_text": "You won’t see each other, and {name} will be removed from your friends.",
   "chat_blocked": "Messaging is unavailable",
+  "chat_user_banned": "This user is banned and cannot receive messages",
   "block_user": "Block",
   "unblock_user": "Unblock",
   "ignore_user": "Ignore",
