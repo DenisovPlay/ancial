@@ -143,6 +143,7 @@ test('both sticker pickers enter the same reliable queue and preserve the reply'
     scrollToLatest: () => {},
     composerRef: { current: { focus: () => {}, clear: () => {}, closeStickers: () => {} } },
     setReplyingTo: () => {},
+    triggerCelebration: () => {},
     seedSevenTvStickerCache: s => seeds.push(...s),
     transmitChatMessage: entry => queued.push(entry),
     normalizeText: name => name.trim(),

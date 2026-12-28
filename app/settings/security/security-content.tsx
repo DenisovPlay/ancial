@@ -1,5 +1,6 @@
 'use client';
 
+import Appeals from './appeals';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
@@ -31,6 +32,7 @@ export default function SecuritySettingsContent() {
     <div className="flex flex-col justify-center items-center gap-3 pt-3 pb-3 w-full">
 
       <div className="flex flex-col gap-3 w-full max-w-3xl px-3 lg:px-0">
+        <Appeals key={user.id} />
         <div className="rounded-3xl flex flex-col border border-zinc-600/30 bg-zinc-900 overflow-hidden">
           <SettingsItem
             href="/settings/security/password"
