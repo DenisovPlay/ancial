@@ -161,11 +161,35 @@ function notifyEvent(eventName: string, payload?: unknown) {
         );
       }
     } else if (eventName === 'notification:new') {
-      window.dispatchEvent(
-        new CustomEvent('ancial:unread_update', {
-          detail: { type: 'notifications', delta: 1, payload }
-        })
-      );
+      const data = ((payload as WsPayload)?.data ?? payload) as Record<string, unknown> | undefined;
+      const replacesId = Number(data?.replaces_id ?? 0);
+      // Если новое событие заменило уже существующую непрочитанную строку (группировка),
+      // число непрочитанных строк не растёт.
+      if (!replacesId) {
+        window.dispatchEvent(
+          new CustomEvent('ancial:unread_update', {
+            detail: { type: 'notifications', delta: 1, payload }
+          })
+        );
+      }
+    } else if (eventName === 'notification:read') {
+      const data = ((payload as WsPayload)?.data ?? payload) as Record<string, unknown> | undefined;
+      if (data?.all === true || data?.cleared === true) {
+        window.dispatchEvent(
+          new CustomEvent('ancial:unread_update', {
+            detail: { type: 'clear_notifications', payload }
+          })
+        );
+      } else {
+        const count = Number(data?.count ?? (Number(data?.id ?? 0) > 0 ? 1 : 0));
+        if (count > 0) {
+          window.dispatchEvent(
+            new CustomEvent('ancial:unread_update', {
+              detail: { type: 'notifications', delta: -count, payload }
+            })
+          );
+        }
+      }
     }
   }
 
@@ -326,9 +350,29 @@ function handlePresenceEvent(payload: WsPayload) {
   });
 }
 
+function isDocumentVisible() {
+  if (typeof document === 'undefined') return true;
+  return document.visibilityState !== 'hidden';
+}
+
+let visibilitySyncBound = false;
+
+function ensureVisibilitySync() {
+  if (visibilitySyncBound || typeof document === 'undefined') return;
+  visibilitySyncBound = true;
+  document.addEventListener('visibilitychange', () => {
+    if (isAuthed) {
+      sendRaw({ type: 'client:visibility', visible: isDocumentVisible() });
+    }
+  });
+}
+
 function flushPendingSubscriptions() {
+  const visible = isDocumentVisible();
+  sendRaw({ type: 'client:visibility', visible });
+
   pendingSubscriptions.forEach((dialogId) => {
-    sendRaw({ type: 'subscribe', dialog_id: dialogId });
+    sendRaw({ type: 'subscribe', dialog_id: dialogId, visible });
   });
 
   pendingPostSubscriptions.forEach((_count, postId) => {
@@ -492,6 +536,7 @@ function connect() {
 
 export const globalWS: GlobalWSClient = {
   init() {
+    ensureVisibilitySync();
     const nextToken = getToken();
 
     if (nextToken.length < MIN_TOKEN_LENGTH || !hasBrowserWebSocket()) {
@@ -545,9 +590,10 @@ export const globalWS: GlobalWSClient = {
     const normalizedId = normalizeUserId(dialogId);
     if (!normalizedId) return;
 
+    ensureVisibilitySync();
     pendingSubscriptions.add(normalizedId);
     if (isAuthed) {
-      sendRaw({ type: 'subscribe', dialog_id: normalizedId });
+      sendRaw({ type: 'subscribe', dialog_id: normalizedId, visible: isDocumentVisible() });
     }
   },
 
