@@ -85,8 +85,8 @@ export default function Home() {
             <div className="w-full max-w-3xl flex flex-col px-3 lg:px-0">
                 <span className="text-xl font-bold text-zinc-100">Внутреннее ПО</span>
                 <span className="w-full max-w-3xl text-lg text-zinc-300">{`ZypoClient v${APP_VERSION}`}</span>
-                <span className="w-full max-w-3xl text-lg text-zinc-300">LiteAPI v2.10.3</span>
-                <span className="w-full max-w-3xl text-lg text-zinc-300">GG-Connect v3.3 (V2-API implementation)</span>
+                <span className="w-full max-w-3xl text-lg text-zinc-300">LiteAPI v2.14.2</span>
+                <span className="w-full max-w-3xl text-lg text-zinc-300">GG-Connect v3.9.3</span>
                 <span className="text-xl font-bold text-zinc-100 mt-1.5">Стороннее ПО</span>
                 <div className="border border-zinc-600/30 p-3 bg-amber-500/25 text-amber-500 shadow rounded-3xl flex items-center w-full gap-3">
                     <Icon name="IC-warning" className="w-8 h-8 fill-amber-500" />
